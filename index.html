@@ -148,42 +148,284 @@ TITLE SCREEN
   background:
     linear-gradient(
       180deg,
-      rgba(0,0,0,.02),
-      rgba(0,0,0,.01) 55%,
-      rgba(0,0,0,.12)
+      rgba(0,0,0,.01),
+      rgba(0,0,0,.00) 55%,
+      rgba(0,0,0,.08)
     );
 }
 
 /*
-  This is intentionally transparent.
+  This element is positioned by
+  JavaScript directly over the
+  START GAME graphic contained
+  inside title-screen.PNG.
 
-  The artwork already contains the
-  START GAME graphic.
+  It is NOT positioned with rough
+  viewport percentages anymore.
 
-  The button provides the real
-  interactive hitbox without placing
-  another button over the artwork.
+  The game calculates where the
+  original artwork is rendered
+  after object-fit:cover cropping.
 */
 
 #startGameButton{
   position:absolute;
 
-  left:10%;
-  right:10%;
-
-  top:50%;
-  bottom:18%;
+  z-index:5;
 
   border:0;
+
+  border-radius:
+    18px;
 
   background:
     rgba(0,0,0,0);
 
-  color:transparent;
+  color:
+    transparent;
 
   cursor:pointer;
 
-  touch-action:manipulation;
+  touch-action:
+    manipulation;
+
+  outline:none;
+}
+
+/*
+  ELECTRIC START BUTTON PULSE
+
+  This sits directly around the
+  actual START GAME artwork.
+*/
+
+#startButtonPulse{
+  position:absolute;
+
+  z-index:4;
+
+  pointer-events:none;
+
+  border:
+    3px solid
+    rgba(77,187,255,.88);
+
+  border-radius:
+    18px;
+
+  box-shadow:
+    0
+    0
+    8px
+    rgba(40,165,255,.95),
+
+    0
+    0
+    18px
+    rgba(31,126,255,.80),
+
+    inset
+    0
+    0
+    10px
+    rgba(55,176,255,.38);
+
+  animation:
+    startButtonElectricPulse
+    1.15s
+    infinite
+    ease-in-out;
+}
+
+#startButtonPulse::before,
+#startButtonPulse::after{
+  content:"";
+
+  position:absolute;
+
+  inset:
+    -7px;
+
+  border-radius:
+    22px;
+
+  pointer-events:none;
+}
+
+#startButtonPulse::before{
+  border:
+    1px solid
+    rgba(150,225,255,.70);
+
+  box-shadow:
+    0
+    0
+    8px
+    rgba(70,185,255,.70);
+
+  animation:
+    startButtonOuterPulse
+    .78s
+    infinite
+    alternate;
+}
+
+#startButtonPulse::after{
+  inset:
+    -2px;
+
+  background:
+    linear-gradient(
+      90deg,
+
+      transparent 0%,
+
+      rgba(80,190,255,.0) 10%,
+
+      rgba(130,225,255,.42) 18%,
+
+      transparent 24%,
+
+      transparent 52%,
+
+      rgba(70,175,255,.30) 61%,
+
+      transparent 68%,
+
+      transparent 100%
+    );
+
+  filter:
+    blur(2px);
+
+  opacity:
+    .75;
+
+  animation:
+    startButtonCurrent
+    1.05s
+    linear
+    infinite;
+}
+
+@keyframes startButtonElectricPulse{
+
+  0%,
+  100%{
+
+    opacity:
+      .72;
+
+    filter:
+      brightness(1);
+
+    box-shadow:
+      0
+      0
+      7px
+      rgba(40,165,255,.75),
+
+      0
+      0
+      15px
+      rgba(31,126,255,.56),
+
+      inset
+      0
+      0
+      8px
+      rgba(55,176,255,.28);
+
+  }
+
+  48%{
+
+    opacity:
+      1;
+
+    filter:
+      brightness(1.35);
+
+    box-shadow:
+      0
+      0
+      12px
+      rgba(110,220,255,1),
+
+      0
+      0
+      28px
+      rgba(33,132,255,.95),
+
+      0
+      0
+      44px
+      rgba(0,89,255,.52),
+
+      inset
+      0
+      0
+      14px
+      rgba(110,220,255,.46);
+
+  }
+
+  56%{
+
+    opacity:
+      .82;
+
+  }
+
+  65%{
+
+    opacity:
+      1;
+
+  }
+
+}
+
+@keyframes startButtonOuterPulse{
+
+  from{
+
+    transform:
+      scale(.992);
+
+    opacity:
+      .32;
+
+  }
+
+  to{
+
+    transform:
+      scale(1.018);
+
+    opacity:
+      .95;
+
+  }
+
+}
+
+@keyframes startButtonCurrent{
+
+  from{
+
+    transform:
+      translateX(-20%);
+
+  }
+
+  to{
+
+    transform:
+      translateX(20%);
+
+  }
+
 }
 
 #titleLoading{
@@ -422,6 +664,41 @@ HUD
 }
 
 /* =========================================================
+TEMP WEAPON HUD
+========================================================= */
+
+#weaponHud{
+  margin-top:
+    4px;
+
+  min-height:
+    13px;
+
+  color:
+    #f7d55d;
+
+  font-size:
+    9px;
+
+  font-weight:
+    900;
+
+  letter-spacing:
+    .4px;
+
+  opacity:
+    0;
+
+  transition:
+    opacity .18s;
+}
+
+#weaponHud.active{
+  opacity:
+    1;
+}
+
+/* =========================================================
 DANGER MODE
 ========================================================= */
 
@@ -541,6 +818,11 @@ MESSAGES
 
   transform:
     translateX(-50%);
+
+  width:
+    94%;
+
+  text-align:center;
 
   font-size:
     15px;
@@ -905,6 +1187,56 @@ CONTROLS
 
   color:
     #ff6258;
+}
+
+/* =========================================================
+PC CONTROL TIP
+========================================================= */
+
+#pcControlTip{
+  position:fixed;
+
+  z-index:16;
+
+  left:50%;
+
+  bottom:
+    18px;
+
+  transform:
+    translateX(-50%);
+
+  padding:
+    8px
+    13px;
+
+  border:
+    1px solid
+    rgba(100,190,255,.22);
+
+  border-radius:
+    10px;
+
+  background:
+    rgba(3,8,15,.72);
+
+  color:
+    rgba(255,255,255,.74);
+
+  font-size:
+    10px;
+
+  font-weight:
+    800;
+
+  letter-spacing:
+    .4px;
+
+  pointer-events:none;
+
+  display:none;
+
+  visibility:hidden;
 }
 
 /* =========================================================
@@ -1529,7 +1861,7 @@ BOSS CINEMATIC
 }
 
 /* =========================================================
-MOBILE
+NORMAL MOBILE
 ========================================================= */
 
 @media(
@@ -1547,6 +1879,245 @@ MOBILE
 
     transform-origin:
       bottom right;
+  }
+
+}
+
+/* =========================================================
+SMALL PHONE MODE
+
+IMPORTANT:
+
+This threshold is intentionally
+below the width of a Pro Max.
+
+A 430px-wide Pro Max keeps the
+normal layout.
+
+Compact scaling is aimed at phones
+around 390px wide and below.
+========================================================= */
+
+@media(
+  max-width:390px
+){
+
+  #topHud{
+    left:
+      4px;
+
+    right:
+      4px;
+
+    gap:
+      3px;
+  }
+
+  .panel{
+    padding:
+      4px
+      6px;
+
+    border-radius:
+      8px;
+  }
+
+  #playerPanel{
+    width:
+      42vw;
+  }
+
+  .playerName{
+    font-size:
+      13px;
+  }
+
+  .lives{
+    font-size:
+      10px;
+  }
+
+  #centerPanel{
+    min-width:
+      78px;
+
+    font-size:
+      10px;
+  }
+
+  #scorePanel{
+    min-width:
+      76px;
+
+    font-size:
+      9px;
+  }
+
+  .statRow{
+    font-size:
+      8px;
+  }
+
+  #joystick{
+    width:
+      118px;
+
+    height:
+      118px;
+
+    left:
+      max(
+        10px,
+        env(safe-area-inset-left)
+      );
+
+    bottom:
+      max(
+        15px,
+        env(safe-area-inset-bottom)
+      );
+  }
+
+  #stick{
+    width:
+      52px;
+
+    height:
+      52px;
+  }
+
+  #buttons{
+    right:
+      max(
+        7px,
+        env(safe-area-inset-right)
+      );
+
+    bottom:
+      max(
+        13px,
+        env(safe-area-inset-bottom)
+      );
+
+    transform:
+      scale(.76);
+
+    transform-origin:
+      bottom right;
+  }
+
+  #pauseButton,
+  #quickMuteButton{
+    width:
+      38px;
+
+    height:
+      38px;
+
+    font-size:
+      16px;
+  }
+
+  #quickMuteButton{
+    right:
+      max(
+        53px,
+        calc(
+          env(safe-area-inset-right)
+          +
+          45px
+        )
+      );
+  }
+
+  #message{
+    font-size:
+      clamp(
+        17px,
+        5vw,
+        30px
+      );
+
+    top:
+      18%;
+  }
+
+  #pickupMessage{
+    font-size:
+      12px;
+  }
+
+}
+
+/* =========================================================
+SHORT PHONE MODE
+
+This catches devices that may be
+fairly wide but have a short game
+viewport due to browser chrome.
+========================================================= */
+
+@media(
+  max-height:700px
+)
+and
+(
+  max-width:430px
+){
+
+  #joystick{
+    transform:
+      scale(.82);
+
+    transform-origin:
+      bottom left;
+  }
+
+  #buttons{
+    transform:
+      scale(.74);
+
+    transform-origin:
+      bottom right;
+  }
+
+}
+
+/* =========================================================
+DESKTOP / LAPTOP
+
+Touch controls stay supported,
+but the desktop control hint is
+shown.
+
+The virtual controls are slightly
+dimmed because keyboard/controller
+are the intended desktop methods.
+========================================================= */
+
+@media(
+  hover:hover
+)
+and
+(
+  pointer:fine
+){
+
+  #pcControlTip{
+    display:block;
+  }
+
+  #controls{
+    opacity:
+      .33;
+
+    transition:
+      opacity .2s;
+  }
+
+  #controls:hover{
+    opacity:
+      .78;
   }
 
 }
@@ -1570,6 +2141,8 @@ TITLE SCREEN
   >
 
   <div id="titleShade"></div>
+
+  <div id="startButtonPulse"></div>
 
   <button
     id="startGameButton"
@@ -1610,7 +2183,10 @@ HUD
       id="playerPanel"
     >
 
-      <div class="playerName">
+      <div
+        class="playerName"
+        id="playerNameDisplay"
+      >
         ⚡ CHOSEN
       </div>
 
@@ -1671,6 +2247,8 @@ HUD
         ></div>
 
       </div>
+
+      <div id="weaponHud"></div>
 
     </div>
 
@@ -1825,6 +2403,14 @@ TOP BUTTONS
 </button>
 
 <!-- =======================================================
+PC TIP
+======================================================= -->
+
+<div id="pcControlTip">
+  MOVE: WASD / ARROWS • LIGHT: J/Z • HEAVY: K/X • POWER: L/C • DASH: SHIFT/SPACE • CONTROLLER SUPPORTED
+</div>
+
+<!-- =======================================================
 CONTROLS
 ======================================================= -->
 
@@ -1885,7 +2471,7 @@ CONTROLS
       ⚡
 
       <small>
-        DASH
+        DODGE
       </small>
 
     </button>
@@ -2056,9 +2642,9 @@ SHOP
         </b>
 
         <p>
-          High-speed electric
-          attack with Evolution
-          powers.
+          Offensive dodge with
+          invulnerability and
+          Evolution powers.
         </p>
 
         <div
@@ -2243,7 +2829,7 @@ PAUSE MENU
           </span>
 
           <span>
-            A
+            A / J / Z
           </span>
 
         </div>
@@ -2264,7 +2850,7 @@ PAUSE MENU
           </span>
 
           <span>
-            H
+            H / K / X
           </span>
 
         </div>
@@ -2286,7 +2872,7 @@ PAUSE MENU
           </span>
 
           <span>
-            S
+            S / L / C
           </span>
 
         </div>
@@ -2303,19 +2889,20 @@ PAUSE MENU
         <div class="moveTitle">
 
           <span>
-            LIGHTNING DASH
+            LIGHTNING DODGE
           </span>
 
           <span>
-            ⚡
+            ⚡ / SHIFT / SPACE
           </span>
 
         </div>
 
         <p>
-          High-speed movement
-          attack with temporary
-          invulnerability.
+          High-speed offensive dodge.
+          Chosen becomes briefly
+          invulnerable while surging
+          through danger.
         </p>
 
       </div>
@@ -2365,6 +2952,53 @@ PAUSE MENU
           </span>
 
         </div>
+
+      </div>
+
+      <div class="moveCard">
+
+        <div class="moveTitle">
+
+          <span>
+            PIPE / BAT
+          </span>
+
+          <span>
+            TEMP WEAPON
+          </span>
+
+        </div>
+
+        <p>
+          Massive range, damage and
+          knockback. Durability is
+          consumed only on successful
+          hits. Breaks after 7 hits.
+        </p>
+
+      </div>
+
+      <div class="moveCard">
+
+        <div class="moveTitle">
+
+          <span>
+            PISTOL
+          </span>
+
+          <span>
+            TEMP WEAPON
+          </span>
+
+        </div>
+
+        <p>
+          Light Attack fires a shot.
+          Ten total rounds. Heavy
+          Attack becomes a pistol
+          whip and does not consume
+          ammunition.
+        </p>
 
       </div>
 
@@ -2530,6 +3164,28 @@ PAUSE MENU
           life every time the score
           reaches another 50,000-point
           milestone.
+        </p>
+
+      </div>
+
+      <div class="moveCard">
+
+        <div class="moveTitle">
+
+          <span>
+            BOSS VOLTAGE
+          </span>
+
+          <span>
+            LIGHTNING DROPS
+          </span>
+
+        </div>
+
+        <p>
+          Defeated bosses scatter
+          bonus lightning-bolt
+          currency pickups.
         </p>
 
       </div>
@@ -2911,6 +3567,205 @@ function positionBossHud(){
 
 }
 
+/* =========================================================
+TITLE SCREEN ARTWORK POSITIONING
+
+SOURCE IMAGE REFERENCE:
+
+The approved portrait title image
+is approximately:
+
+712 x 1536
+
+The START GAME artwork occupies
+approximately this rectangle in
+source-image coordinates:
+
+X: 96
+Y: 1168
+W: 520
+H: 142
+
+Because CSS uses object-fit:cover,
+we calculate the actual rendered
+rectangle after cropping.
+========================================================= */
+
+const TITLE_REFERENCE_WIDTH=
+  712;
+
+const TITLE_REFERENCE_HEIGHT=
+  1536;
+
+const TITLE_BUTTON_BOX={
+
+  x:
+    96,
+
+  y:
+    1168,
+
+  width:
+    520,
+
+  height:
+    142
+
+};
+
+function positionTitleButton(){
+
+  const image=
+    $("titleArtwork");
+
+  const button=
+    $("startGameButton");
+
+  const pulse=
+    $("startButtonPulse");
+
+  if(
+    !image ||
+    !button ||
+    !pulse
+  ){
+    return;
+  }
+
+  const sourceWidth=
+    image.naturalWidth ||
+    TITLE_REFERENCE_WIDTH;
+
+  const sourceHeight=
+    image.naturalHeight ||
+    TITLE_REFERENCE_HEIGHT;
+
+  const viewportWidth=
+    window.innerWidth;
+
+  const viewportHeight=
+    window.innerHeight;
+
+  const scale=
+    Math.max(
+      viewportWidth/
+      sourceWidth,
+
+      viewportHeight/
+      sourceHeight
+    );
+
+  const renderedWidth=
+    sourceWidth*
+    scale;
+
+  const renderedHeight=
+    sourceHeight*
+    scale;
+
+  const imageLeft=
+    (
+      viewportWidth-
+      renderedWidth
+    )/
+    2;
+
+  const imageTop=
+    (
+      viewportHeight-
+      renderedHeight
+    )/
+    2;
+
+  /*
+    Scale the approved reference
+    box if the uploaded image has
+    slightly different pixel
+    dimensions from 712x1536.
+  */
+
+  const referenceScaleX=
+    sourceWidth/
+    TITLE_REFERENCE_WIDTH;
+
+  const referenceScaleY=
+    sourceHeight/
+    TITLE_REFERENCE_HEIGHT;
+
+  const boxX=
+    TITLE_BUTTON_BOX.x*
+    referenceScaleX;
+
+  const boxY=
+    TITLE_BUTTON_BOX.y*
+    referenceScaleY;
+
+  const boxWidth=
+    TITLE_BUTTON_BOX.width*
+    referenceScaleX;
+
+  const boxHeight=
+    TITLE_BUTTON_BOX.height*
+    referenceScaleY;
+
+  const left=
+    imageLeft+
+    boxX*
+    scale;
+
+  const top=
+    imageTop+
+    boxY*
+    scale;
+
+  const width=
+    boxWidth*
+    scale;
+
+  const height=
+    boxHeight*
+    scale;
+
+  button.style.left=
+    left+
+    "px";
+
+  button.style.top=
+    top+
+    "px";
+
+  button.style.width=
+    width+
+    "px";
+
+  button.style.height=
+    height+
+    "px";
+
+  pulse.style.left=
+    left+
+    "px";
+
+  pulse.style.top=
+    top+
+    "px";
+
+  pulse.style.width=
+    width+
+    "px";
+
+  pulse.style.height=
+    height+
+    "px";
+
+}
+
+$("titleArtwork")
+  .addEventListener(
+    "load",
+    positionTitleButton
+  );
+
 function resize(){
 
   DPR=
@@ -2952,6 +3807,8 @@ function resize(){
 
   positionBossHud();
 
+  positionTitleButton();
+
 }
 
 resize();
@@ -2959,6 +3816,18 @@ resize();
 window.addEventListener(
   "resize",
   resize
+);
+
+window.addEventListener(
+  "orientationchange",
+  ()=>{
+
+    setTimeout(
+      resize,
+      80
+    );
+
+  }
 );
 
 /* =========================================================
@@ -3058,6 +3927,194 @@ value
     );
 
   }catch(error){}
+
+}
+
+/* =========================================================
+FUTURE CHARACTER FRAMEWORK
+
+Chosen remains the only playable
+character in this build.
+
+Ember and Levi are intentionally
+defined now so future builds do
+not require us to rip apart the
+player architecture later.
+========================================================= */
+
+const characterDefinitions={
+
+  chosen:{
+
+    id:
+      "chosen",
+
+    name:
+      "CHOSEN",
+
+    element:
+      "electric",
+
+    role:
+      "ALL-AROUND",
+
+    weapon:
+      "dualSwords",
+
+    power:
+      4,
+
+    speed:
+      4,
+
+    range:
+      3,
+
+    crowdControl:
+      3,
+
+    defense:
+      4,
+
+    evasion:
+      4,
+
+    baseHp:
+      100,
+
+    baseEnergy:
+      100,
+
+    moveSpeed:
+      4.3,
+
+    relationship:
+      "MAIN CHARACTER"
+
+  },
+
+  ember:{
+
+    id:
+      "ember",
+
+    name:
+      "EMBER",
+
+    element:
+      "fire",
+
+    role:
+      "GLASS CANNON",
+
+    weapon:
+      "flamingChain",
+
+    power:
+      5,
+
+    speed:
+      2,
+
+    range:
+      4,
+
+    crowdControl:
+      5,
+
+    defense:
+      2,
+
+    evasion:
+      2,
+
+    baseHp:
+      82,
+
+    baseEnergy:
+      100,
+
+    moveSpeed:
+      3.7,
+
+    transformation:{
+
+      name:
+        "INFERNO MODE",
+
+      baseDurationSeconds:
+        5,
+
+      bodyEngulfedInFire:
+        true
+
+    },
+
+    relationship:
+      "CHOSEN LOVE INTEREST"
+
+  },
+
+  levi:{
+
+    id:
+      "levi",
+
+    name:
+      "LEVI",
+
+    element:
+      "wind",
+
+    role:
+      "SPEED / EVASION",
+
+    weapon:
+      "windStaff",
+
+    power:
+      3,
+
+    speed:
+      5,
+
+    range:
+      5,
+
+    crowdControl:
+      4,
+
+    defense:
+      3,
+
+    evasion:
+      5,
+
+    baseHp:
+      92,
+
+    baseEnergy:
+      110,
+
+    moveSpeed:
+      5.05,
+
+    relationship:
+      "CHOSEN RIVAL / FRIEND"
+
+  }
+
+};
+
+let activeCharacterId=
+  "chosen";
+
+function getActiveCharacter(){
+
+  return characterDefinitions[
+    activeCharacterId
+  ] ||
+  characterDefinitions.chosen;
 
 }
 
@@ -3616,6 +4673,92 @@ level=
 
   }
 
+  else if(
+    kind===
+    "gun"
+  ){
+
+    tone(
+      155,
+      .06,
+      .065,
+      "square"
+    );
+
+    setTimeout(
+      ()=>{
+
+        tone(
+          72,
+          .07,
+          .035,
+          "sawtooth"
+        );
+
+      },
+      15
+    );
+
+  }
+
+  else if(
+    kind===
+    "pipe"
+  ){
+
+    tone(
+      105,
+      .13,
+      .075,
+      "square"
+    );
+
+  }
+
+  else if(
+    kind===
+    "break"
+  ){
+
+    tone(
+      145,
+      .09,
+      .06,
+      "square"
+    );
+
+    setTimeout(
+      ()=>{
+
+        tone(
+          82,
+          .12,
+          .05,
+          "sawtooth"
+        );
+
+      },
+      55
+    );
+
+  }
+
+  else if(
+    kind===
+    "foot"
+  ){
+
+    tone(
+      58+
+      Math.random()*
+      8,
+      .025,
+      .008,
+      "sine"
+    );
+
+  }
+
 }
 
 [
@@ -3931,11 +5074,6 @@ img.voodoo.src=
 img.mardi.src=
   "assets/mardi_gras_atlas.PNG";
 
-/*
-  IMPORTANT:
-  User-uploaded filename.
-*/
-
 img.roux.src=
   "assets/rouxgaroux_atlas.PNG";
 
@@ -3944,12 +5082,6 @@ const BASIC_W=
 
 const BASIC_H=
   128;
-
-/*
-  Both Mardi Gras and the rebuilt
-  Rouxgaroux atlas are read as
-  strict 8-column x 9-row grids.
-*/
 
 const BOSS_COLS=
   8;
@@ -4006,20 +5138,6 @@ const animBase={
   }
 
 };
-
-/*
-  Boss atlas rows:
-
-  0 idle
-  1 walk
-  2 attack
-  3 heavy
-  4 special
-  5 hit
-  6 knockback
-  7 defeat
-  8 entrance
-*/
 
 const bossAnim={
 
@@ -4319,11 +5437,80 @@ const player={
 
   electric:0,
 
-  electricLevel:1
+  electricLevel:1,
+
+  /*
+    FOOTSTEP / WALK SYSTEM
+  */
+
+  previousStepX:0,
+  previousStepY:0,
+
+  stepTravel:0,
+
+  nextFootSide:
+    -1,
+
+  /*
+    TEMPORARY WEAPONS
+
+    null
+    pipe
+    gun
+  */
+
+  tempWeapon:
+    null,
+
+  weaponUses:
+    0,
+
+  weaponMaxUses:
+    0
 
 };
 
+/* =========================================================
+INPUT SOURCES
+========================================================= */
+
 const input={
+
+  x:0,
+  y:0,
+
+  light:false,
+  heavy:false,
+  special:false,
+  dash:false
+
+};
+
+const touchInput={
+
+  x:0,
+  y:0,
+
+  light:false,
+  heavy:false,
+  special:false,
+  dash:false
+
+};
+
+const keyboardInput={
+
+  x:0,
+  y:0,
+
+  light:false,
+  heavy:false,
+  special:false,
+  dash:false
+
+};
+
+const gamepadInput={
 
   x:0,
   y:0,
@@ -4346,6 +5533,644 @@ let specialHeld=
 
 let dashHeld=
   false;
+
+/* =========================================================
+KEYBOARD SUPPORT
+========================================================= */
+
+const keyState=
+  Object.create(
+    null
+  );
+
+function keyIsDown(
+key
+){
+
+  return !!keyState[
+    key
+  ];
+
+}
+
+document.addEventListener(
+  "keydown",
+  event=>{
+
+    const key=
+      event.key
+        .toLowerCase();
+
+    /*
+      TITLE SCREEN
+    */
+
+    if(
+      !gameStarted &&
+      (
+        event.key===
+        "Enter" ||
+        event.key===
+        " "
+      )
+    ){
+
+      event.preventDefault();
+
+      startGameFromTitle();
+
+      return;
+
+    }
+
+    /*
+      ESC PAUSE
+    */
+
+    if(
+      gameStarted &&
+      key===
+      "escape"
+    ){
+
+      event.preventDefault();
+
+      if(
+        pauseOpen
+      ){
+
+        closePause();
+
+      }else{
+
+        openPause();
+
+      }
+
+      return;
+
+    }
+
+    const controlledKeys=[
+      "w",
+      "a",
+      "s",
+      "d",
+      "arrowup",
+      "arrowdown",
+      "arrowleft",
+      "arrowright",
+      "j",
+      "z",
+      "k",
+      "x",
+      "l",
+      "c",
+      "shift",
+      " "
+    ];
+
+    if(
+      controlledKeys.includes(
+        key
+      )
+    ){
+
+      event.preventDefault();
+
+    }
+
+    keyState[
+      key
+    ]=
+      true;
+
+  }
+);
+
+document.addEventListener(
+  "keyup",
+  event=>{
+
+    const key=
+      event.key
+        .toLowerCase();
+
+    keyState[
+      key
+    ]=
+      false;
+
+  }
+);
+
+window.addEventListener(
+  "blur",
+  ()=>{
+
+    Object.keys(
+      keyState
+    )
+    .forEach(
+      key=>{
+
+        keyState[
+          key
+        ]=
+          false;
+
+      }
+    );
+
+  }
+);
+
+function updateKeyboardInput(){
+
+  let x=
+    0;
+
+  let y=
+    0;
+
+  if(
+    keyIsDown(
+      "a"
+    ) ||
+    keyIsDown(
+      "arrowleft"
+    )
+  ){
+
+    x-=1;
+
+  }
+
+  if(
+    keyIsDown(
+      "d"
+    ) ||
+    keyIsDown(
+      "arrowright"
+    )
+  ){
+
+    x+=1;
+
+  }
+
+  if(
+    keyIsDown(
+      "w"
+    ) ||
+    keyIsDown(
+      "arrowup"
+    )
+  ){
+
+    y-=1;
+
+  }
+
+  if(
+    keyIsDown(
+      "s"
+    ) ||
+    keyIsDown(
+      "arrowdown"
+    )
+  ){
+
+    y+=1;
+
+  }
+
+  const magnitude=
+    Math.hypot(
+      x,
+      y
+    );
+
+  if(
+    magnitude>
+    1
+  ){
+
+    x/=
+      magnitude;
+
+    y/=
+      magnitude;
+
+  }
+
+  keyboardInput.x=
+    x;
+
+  keyboardInput.y=
+    y;
+
+  keyboardInput.light=
+    keyIsDown(
+      "j"
+    ) ||
+    keyIsDown(
+      "z"
+    );
+
+  keyboardInput.heavy=
+    keyIsDown(
+      "k"
+    ) ||
+    keyIsDown(
+      "x"
+    );
+
+  keyboardInput.special=
+    keyIsDown(
+      "l"
+    ) ||
+    keyIsDown(
+      "c"
+    );
+
+  keyboardInput.dash=
+    keyIsDown(
+      "shift"
+    ) ||
+    keyIsDown(
+      " "
+    );
+
+}
+
+/* =========================================================
+GAMEPAD SUPPORT
+
+Standard Gamepad Mapping:
+
+Left Stick / D-Pad = move
+
+Button 0 = light
+Button 1 = heavy
+Button 2 = special
+Button 3 = dash
+
+LB / RB / LT / RT can also
+trigger dash for players who
+prefer bumper dodge controls.
+========================================================= */
+
+function gamepadButtonPressed(
+pad,
+index
+){
+
+  return !!(
+    pad &&
+    pad.buttons &&
+    pad.buttons[
+      index
+    ] &&
+    pad.buttons[
+      index
+    ].pressed
+  );
+
+}
+
+function updateGamepadInput(){
+
+  gamepadInput.x=
+    0;
+
+  gamepadInput.y=
+    0;
+
+  gamepadInput.light=
+    false;
+
+  gamepadInput.heavy=
+    false;
+
+  gamepadInput.special=
+    false;
+
+  gamepadInput.dash=
+    false;
+
+  if(
+    !navigator.getGamepads
+  ){
+    return;
+  }
+
+  const pads=
+    navigator.getGamepads();
+
+  let pad=
+    null;
+
+  for(
+    let i=
+      0;
+    i<
+    pads.length;
+    i++
+  ){
+
+    if(
+      pads[
+        i
+      ]
+    ){
+
+      pad=
+        pads[
+          i
+        ];
+
+      break;
+
+    }
+
+  }
+
+  if(
+    !pad
+  ){
+    return;
+  }
+
+  const deadzone=
+    .18;
+
+  let x=
+    pad.axes &&
+    pad.axes.length>
+    0
+      ?
+      pad.axes[
+        0
+      ]
+      :
+      0;
+
+  let y=
+    pad.axes &&
+    pad.axes.length>
+    1
+      ?
+      pad.axes[
+        1
+      ]
+      :
+      0;
+
+  if(
+    Math.abs(
+      x
+    )<
+    deadzone
+  ){
+
+    x=
+      0;
+
+  }
+
+  if(
+    Math.abs(
+      y
+    )<
+    deadzone
+  ){
+
+    y=
+      0;
+
+  }
+
+  /*
+    D-PAD
+  */
+
+  if(
+    gamepadButtonPressed(
+      pad,
+      14
+    )
+  ){
+
+    x=
+      -1;
+
+  }
+
+  if(
+    gamepadButtonPressed(
+      pad,
+      15
+    )
+  ){
+
+    x=
+      1;
+
+  }
+
+  if(
+    gamepadButtonPressed(
+      pad,
+      12
+    )
+  ){
+
+    y=
+      -1;
+
+  }
+
+  if(
+    gamepadButtonPressed(
+      pad,
+      13
+    )
+  ){
+
+    y=
+      1;
+
+  }
+
+  gamepadInput.x=
+    clamp(
+      x,
+      -1,
+      1
+    );
+
+  gamepadInput.y=
+    clamp(
+      y,
+      -1,
+      1
+    );
+
+  gamepadInput.light=
+    gamepadButtonPressed(
+      pad,
+      0
+    );
+
+  gamepadInput.heavy=
+    gamepadButtonPressed(
+      pad,
+      1
+    );
+
+  gamepadInput.special=
+    gamepadButtonPressed(
+      pad,
+      2
+    );
+
+  gamepadInput.dash=
+    gamepadButtonPressed(
+      pad,
+      3
+    ) ||
+    gamepadButtonPressed(
+      pad,
+      4
+    ) ||
+    gamepadButtonPressed(
+      pad,
+      5
+    ) ||
+    gamepadButtonPressed(
+      pad,
+      6
+    ) ||
+    gamepadButtonPressed(
+      pad,
+      7
+    );
+
+}
+
+window.addEventListener(
+  "gamepadconnected",
+  event=>{
+
+    if(
+      gameStarted
+    ){
+
+      pickmsg(
+        "🎮 CONTROLLER CONNECTED"
+      );
+
+    }
+
+  }
+);
+
+function resolveInput(){
+
+  updateKeyboardInput();
+
+  updateGamepadInput();
+
+  const moveSources=[
+
+    {
+      x:
+        touchInput.x,
+      y:
+        touchInput.y
+    },
+
+    {
+      x:
+        keyboardInput.x,
+      y:
+        keyboardInput.y
+    },
+
+    {
+      x:
+        gamepadInput.x,
+      y:
+        gamepadInput.y
+    }
+
+  ];
+
+  let selectedX=
+    0;
+
+  let selectedY=
+    0;
+
+  let selectedMagnitude=
+    0;
+
+  moveSources.forEach(
+    source=>{
+
+      const magnitude=
+        Math.hypot(
+          source.x,
+          source.y
+        );
+
+      if(
+        magnitude>
+        selectedMagnitude
+      ){
+
+        selectedMagnitude=
+          magnitude;
+
+        selectedX=
+          source.x;
+
+        selectedY=
+          source.y;
+
+      }
+
+    }
+  );
+
+  input.x=
+    selectedX;
+
+  input.y=
+    selectedY;
+
+  input.light=
+    touchInput.light ||
+    keyboardInput.light ||
+    gamepadInput.light;
+
+  input.heavy=
+    touchInput.heavy ||
+    keyboardInput.heavy ||
+    gamepadInput.heavy;
+
+  input.special=
+    touchInput.special ||
+    keyboardInput.special ||
+    gamepadInput.special;
+
+  input.dash=
+    touchInput.dash ||
+    keyboardInput.dash ||
+    gamepadInput.dash;
+
+}
 
 /* =========================================================
 MESSAGES
@@ -4421,6 +6246,9 @@ function showGameUI(){
   $("quickMuteButton").style.visibility=
     "visible";
 
+  $("pcControlTip").style.visibility=
+    "visible";
+
 }
 
 function hideGameUI(){
@@ -4435,6 +6263,9 @@ function hideGameUI(){
     "hidden";
 
   $("quickMuteButton").style.visibility=
+    "hidden";
+
+  $("pcControlTip").style.visibility=
     "hidden";
 
 }
@@ -4476,41 +6307,9 @@ function startGameFromTitle(){
 $("startGameButton").onclick=
   startGameFromTitle;
 
-$("titleScreen").addEventListener(
-  "pointerdown",
-  event=>{
-
-    event.preventDefault();
-
-    startGameFromTitle();
-
-  }
-);
-
-document.addEventListener(
-  "keydown",
-  event=>{
-
-    if(
-      !gameStarted &&
-      (
-        event.key===
-        "Enter" ||
-        event.key===
-        " "
-      )
-    ){
-
-      event.preventDefault();
-
-      startGameFromTitle();
-
-    }
-
-  }
-);
-
 hideGameUI();
+
+positionTitleButton();
 
 /* =========================================================
 PAUSE
@@ -4914,6 +6713,60 @@ function clearInput(){
   input.dash=
     false;
 
+  touchInput.x=
+    0;
+
+  touchInput.y=
+    0;
+
+  touchInput.light=
+    false;
+
+  touchInput.heavy=
+    false;
+
+  touchInput.special=
+    false;
+
+  touchInput.dash=
+    false;
+
+  keyboardInput.x=
+    0;
+
+  keyboardInput.y=
+    0;
+
+  keyboardInput.light=
+    false;
+
+  keyboardInput.heavy=
+    false;
+
+  keyboardInput.special=
+    false;
+
+  keyboardInput.dash=
+    false;
+
+  gamepadInput.x=
+    0;
+
+  gamepadInput.y=
+    0;
+
+  gamepadInput.light=
+    false;
+
+  gamepadInput.heavy=
+    false;
+
+  gamepadInput.special=
+    false;
+
+  gamepadInput.dash=
+    false;
+
   lightHeld=
     false;
 
@@ -4997,34 +6850,34 @@ clientY
 
   }
 
-  input.x=
+  touchInput.x=
     dx/
     max;
 
-  input.y=
+  touchInput.y=
     dy/
     max;
 
   if(
     Math.abs(
-      input.x
+      touchInput.x
     )<
     .09
   ){
 
-    input.x=
+    touchInput.x=
       0;
 
   }
 
   if(
     Math.abs(
-      input.y
+      touchInput.y
     )<
     .09
   ){
 
-    input.y=
+    touchInput.y=
       0;
 
   }
@@ -5093,10 +6946,10 @@ event
     joyPointer=
       null;
 
-    input.x=
+    touchInput.x=
       0;
 
-    input.y=
+    touchInput.y=
       0;
 
     stick.style.transform=
@@ -5146,7 +6999,9 @@ property
         return;
       }
 
-      input[property]=
+      touchInput[
+        property
+      ]=
         true;
 
     }
@@ -5157,7 +7012,9 @@ property
 
     event.preventDefault();
 
-    input[property]=
+    touchInput[
+      property
+    ]=
       false;
 
   };
@@ -5236,6 +7093,25 @@ map
       entity.state
     ] ||
     map.idle;
+
+  /*
+    Walking animation is now
+    controlled by actual movement
+    distance.
+
+    This prevents feet cycling
+    quickly while a character
+    barely moves, which is one
+    reason they appeared to slide.
+  */
+
+  if(
+    entity.state===
+    "walk" &&
+    entity.walkDistanceDriven
+  ){
+    return;
+  }
 
   entity.ft++;
 
@@ -5322,13 +7198,37 @@ cellHeight=
     cellHeight*
     s;
 
+  /*
+    Small vertical body motion
+    reinforces foot planting.
+  */
+
+  const walkBob=
+    entity.state===
+    "walk"
+      ?
+      Math.sin(
+        entity.frame/
+        Math.max(
+          1,
+          animation.frames
+        )*
+        Math.PI*
+        2
+      )*
+      1.7*
+      s
+      :
+      0;
+
   ctx.save();
 
   ctx.translate(
     entity.x,
     entity.y+
     6*
-    s
+    s+
+    walkBob
   );
 
   if(
@@ -5400,6 +7300,190 @@ scale
     cellWidth,
     cellHeight
   );
+
+}
+
+/* =========================================================
+MOVEMENT-BASED FOOTSTEPS
+========================================================= */
+
+function initializeStepTracking(
+entity
+){
+
+  entity.previousStepX=
+    entity.x;
+
+  entity.previousStepY=
+    entity.y;
+
+  entity.stepTravel=
+    0;
+
+  entity.nextFootSide=
+    -1;
+
+  entity.walkDistanceDriven=
+    true;
+
+}
+
+function createFootstep(
+entity,
+heavy=
+  false
+){
+
+  const s=
+    depth(
+      entity.y
+    );
+
+  const side=
+    entity.nextFootSide ||
+    -1;
+
+  entity.nextFootSide=
+    -side;
+
+  effect(
+    "footstep",
+    entity.x+
+    side*
+    8*
+    s,
+    entity.y+
+    1,
+    1,
+    heavy
+      ?
+      22
+      :
+      16,
+    {
+      size:
+        (
+          heavy
+            ?
+            16
+            :
+            11
+        )*
+        s,
+
+      heavy,
+
+      footSide:
+        side
+    }
+  );
+
+  if(
+    entity===
+    player
+  ){
+
+    sfx(
+      "foot"
+    );
+
+  }
+
+}
+
+function updateMovementAnimation(
+entity,
+stepDistance=
+  8,
+heavy=
+  false
+){
+
+  if(
+    entity.previousStepX===
+    undefined ||
+    entity.previousStepY===
+    undefined
+  ){
+
+    initializeStepTracking(
+      entity
+    );
+
+  }
+
+  const moved=
+    Math.hypot(
+      entity.x-
+      entity.previousStepX,
+
+      entity.y-
+      entity.previousStepY
+    );
+
+  entity.previousStepX=
+    entity.x;
+
+  entity.previousStepY=
+    entity.y;
+
+  if(
+    entity.state!==
+    "walk"
+  ){
+
+    entity.stepTravel=
+      Math.min(
+        entity.stepTravel,
+        stepDistance*
+        .5
+      );
+
+    return;
+  }
+
+  entity.stepTravel+=
+    moved;
+
+  const frameDistance=
+    stepDistance/
+    2;
+
+  while(
+    entity.stepTravel>=
+    frameDistance
+  ){
+
+    entity.stepTravel-=
+      frameDistance;
+
+    entity.frame=
+      (
+        entity.frame+
+        1
+      )%
+      8;
+
+    /*
+      Two planted-foot moments
+      per full 8-frame cycle.
+    */
+
+    if(
+      entity.frame===
+      1 ||
+      entity.frame===
+      5
+    ){
+
+      createFootstep(
+        entity,
+        heavy
+      );
+
+    }
+
+  }
 
 }
 
@@ -5477,12 +7561,6 @@ function nearestEnemy(){
 
 }
 
-/*
-  Locks Chosen toward the enemy
-  while attacking so he does not
-  flip backwards during combat.
-*/
-
 function faceCombatTarget(){
 
   const enemy=
@@ -5537,6 +7615,118 @@ extra=
     ...extra
 
   });
+
+}
+
+/* =========================================================
+DIRECT ENEMY DAMAGE
+
+Used by projectiles where damage
+is applied to one specific enemy.
+========================================================= */
+
+function damageEnemyDirect(
+enemy,
+damage,
+knockback=
+  0,
+ability=
+  null
+){
+
+  if(
+    !enemy ||
+    enemy.dead ||
+    enemy.dying ||
+    enemy.entering
+  ){
+    return false;
+  }
+
+  enemy.hp-=
+    damage*
+    atkMult();
+
+  enemy.hit=
+    9;
+
+  enemy.stun=
+    enemy.boss
+      ?
+      11
+      :
+      19;
+
+  enemy.vx+=
+    (
+      Math.sign(
+        enemy.x-
+        player.x
+      ) ||
+      player.facing
+    )*
+    knockback*
+    (
+      enemy.boss
+        ?
+        .55
+        :
+        1
+    );
+
+  if(
+    enemy.boss
+  ){
+
+    state(
+      enemy,
+      damage>=
+      35
+        ?
+        "knockback"
+        :
+        "hit"
+    );
+
+  }
+
+  effect(
+    ability
+      ?
+      "electricHit"
+      :
+      "hit",
+
+    enemy.x,
+
+    enemy.y-
+    40,
+
+    ability
+      ?
+      upgrades[
+        ability
+      ] ||
+      1
+      :
+      1,
+
+    14
+  );
+
+  if(
+    enemy.hp<=
+    0
+  ){
+
+    kill(
+      enemy,
+      ability
+    );
+
+  }
+
+  return true;
 
 }
 
@@ -5700,6 +7890,407 @@ vertical=
   }
 
   return hits;
+
+}
+
+/* =========================================================
+TEMP WEAPON SYSTEM
+========================================================= */
+
+function weaponDisplayName(
+type
+){
+
+  if(
+    type===
+    "pipe"
+  ){
+
+    return "PIPE";
+
+  }
+
+  if(
+    type===
+    "gun"
+  ){
+
+    return "PISTOL";
+
+  }
+
+  return "";
+
+}
+
+function updateWeaponHud(){
+
+  const hud=
+    $("weaponHud");
+
+  if(
+    !player.tempWeapon
+  ){
+
+    hud.textContent=
+      "";
+
+    hud.classList.remove(
+      "active"
+    );
+
+    return;
+
+  }
+
+  hud.classList.add(
+    "active"
+  );
+
+  if(
+    player.tempWeapon===
+    "pipe"
+  ){
+
+    hud.textContent=
+      "🔩 PIPE • "+
+      player.weaponUses+
+      " HITS LEFT";
+
+  }
+
+  else if(
+    player.tempWeapon===
+    "gun"
+  ){
+
+    hud.textContent=
+      "🔫 PISTOL • "+
+      player.weaponUses+
+      " SHOTS";
+
+  }
+
+}
+
+function dematerializeHeldWeapon(){
+
+  if(
+    !player.tempWeapon
+  ){
+    return;
+  }
+
+  effect(
+    "weaponFade",
+    player.x+
+    player.facing*
+    20,
+    player.y-
+    38,
+    1,
+    24,
+    {
+      weapon:
+        player.tempWeapon
+    }
+  );
+
+  player.tempWeapon=
+    null;
+
+  player.weaponUses=
+    0;
+
+  player.weaponMaxUses=
+    0;
+
+  updateWeaponHud();
+
+}
+
+function equipTemporaryWeapon(
+type
+){
+
+  if(
+    player.tempWeapon
+  ){
+
+    dematerializeHeldWeapon();
+
+  }
+
+  if(
+    type===
+    "pipe"
+  ){
+
+    player.tempWeapon=
+      "pipe";
+
+    player.weaponUses=
+      7;
+
+    player.weaponMaxUses=
+      7;
+
+    pickmsg(
+      "🔩 PIPE EQUIPPED — 7 HITS"
+    );
+
+  }
+
+  else if(
+    type===
+    "gun"
+  ){
+
+    player.tempWeapon=
+      "gun";
+
+    player.weaponUses=
+      10;
+
+    player.weaponMaxUses=
+      10;
+
+    pickmsg(
+      "🔫 PISTOL EQUIPPED — 10 SHOTS"
+    );
+
+  }
+
+  updateWeaponHud();
+
+  sfx(
+    "pickup"
+  );
+
+}
+
+function breakPipe(){
+
+  if(
+    player.tempWeapon!==
+    "pipe"
+  ){
+    return;
+  }
+
+  effect(
+    "weaponBreak",
+    player.x+
+    player.facing*
+    34,
+    player.y-
+    38,
+    1,
+    32,
+    {
+      weapon:
+        "pipe"
+    }
+  );
+
+  sfx(
+    "break"
+  );
+
+  player.tempWeapon=
+    null;
+
+  player.weaponUses=
+    0;
+
+  player.weaponMaxUses=
+    0;
+
+  pickmsg(
+    "💥 PIPE BROKE"
+  );
+
+  updateWeaponHud();
+
+}
+
+function emptyGun(){
+
+  if(
+    player.tempWeapon!==
+    "gun"
+  ){
+    return;
+  }
+
+  effect(
+    "weaponFade",
+    player.x+
+    player.facing*
+    28,
+    player.y-
+    38,
+    1,
+    26,
+    {
+      weapon:
+        "gun"
+    }
+  );
+
+  player.tempWeapon=
+    null;
+
+  player.weaponUses=
+    0;
+
+  player.weaponMaxUses=
+    0;
+
+  pickmsg(
+    "🔫 OUT OF AMMO"
+  );
+
+  updateWeaponHud();
+
+}
+
+function firePlayerGun(){
+
+  const target=
+    nearestEnemy();
+
+  let directionX=
+    player.facing;
+
+  let directionY=
+    0;
+
+  if(
+    target
+  ){
+
+    const dx=
+      target.x-
+      player.x;
+
+    const dy=
+      target.y-
+      player.y;
+
+    const d=
+      Math.hypot(
+        dx,
+        dy
+      ) ||
+      1;
+
+    directionX=
+      dx/
+      d;
+
+    directionY=
+      dy/
+      d;
+
+    if(
+      Math.abs(
+        directionX
+      )>
+      .05
+    ){
+
+      player.facing=
+        Math.sign(
+          directionX
+        );
+
+    }
+
+  }
+
+  effect(
+    "playerBullet",
+
+    player.x+
+    player.facing*
+    34,
+
+    player.y-
+    45,
+
+    1,
+
+    75,
+
+    {
+      vx:
+        directionX*
+        13,
+
+      vy:
+        directionY*
+        8,
+
+      damage:
+        34,
+
+      knockback:
+        11,
+
+      hitDone:
+        false
+    }
+  );
+
+  effect(
+    "gunFlash",
+
+    player.x+
+    player.facing*
+    42,
+
+    player.y-
+    45,
+
+    1,
+
+    8,
+
+    {
+      facing:
+        player.facing
+    }
+  );
+
+  player.weaponUses--;
+
+  sfx(
+    "gun"
+  );
+
+  camera(
+    1.2,
+    3
+  );
+
+  if(
+    player.weaponUses<=
+    0
+  ){
+
+    setTimeout(
+      ()=>{
+
+        emptyGun();
+
+      },
+      120
+    );
+
+  }
+
+  updateWeaponHud();
 
 }
 
@@ -6137,6 +8728,27 @@ function registerCombo(
 letter
 ){
 
+  /*
+    Temporary weapons replace
+    Chosen's standard sword combo
+    chain until the weapon is
+    dropped, broken or emptied.
+  */
+
+  if(
+    player.tempWeapon
+  ){
+
+    comboSequence=
+      [];
+
+    comboSequenceTimer=
+      0;
+
+    return;
+
+  }
+
   comboSequence.push(
     letter
   );
@@ -6377,6 +8989,8 @@ PLAYER UPDATE
 
 function updatePlayer(){
 
+  resolveInput();
+
   let ix=
     input.x;
 
@@ -6402,8 +9016,11 @@ function updatePlayer(){
 
   }
 
+  const character=
+    getActiveCharacter();
+
   const maxSpeed=
-    4.3;
+    character.moveSpeed;
 
   let targetX=
     ix*
@@ -6578,9 +9195,20 @@ function updatePlayer(){
 
   }
 
-  /* -------------------------
-  LIGHT
-  ------------------------- */
+  /*
+    Movement-based animation
+    creates actual planted steps.
+  */
+
+  updateMovementAnimation(
+    player,
+    7.4,
+    false
+  );
+
+  /* =======================================================
+  LIGHT ATTACK
+  ======================================================= */
 
   if(
     input.light &&
@@ -6594,65 +9222,212 @@ function updatePlayer(){
 
     faceCombatTarget();
 
-    player.locked=
-      18;
+    /*
+      PIPE / BAT LIGHT
+    */
 
-    player.lightCd=
-      Math.max(
-        8,
-        Math.floor(
-          19*
-          speedMult()
-        )
+    if(
+      player.tempWeapon===
+      "pipe"
+    ){
+
+      player.locked=
+        23;
+
+      player.lightCd=
+        Math.max(
+          12,
+          Math.floor(
+            28*
+            speedMult()
+          )
+        );
+
+      state(
+        player,
+        "heavy"
       );
 
-    state(
-      player,
-      "light"
-    );
+      effect(
+        "pipeSwing",
 
-    effect(
-      "slash",
-      player.x+
-      player.facing*
-      30,
-      player.y-
-      42,
-      1,
-      10,
-      {
-        facing:
-          player.facing
-      }
-    );
+        player.x+
+        player.facing*
+        44,
 
-    sfx(
-      "slash"
-    );
+        player.y-
+        45,
 
-    setTimeout(
-      ()=>{
+        1,
 
-        if(
-          !gameOver &&
-          gameStarted
-        ){
+        16,
 
-          hitEnemies(
-            86,
-            15,
-            9
-          );
-
+        {
+          facing:
+            player.facing
         }
+      );
 
-      },
-      55
-    );
+      sfx(
+        "pipe"
+      );
 
-    registerCombo(
-      "A"
-    );
+      setTimeout(
+        ()=>{
+
+          if(
+            gameOver ||
+            !gameStarted ||
+            player.tempWeapon!==
+            "pipe"
+          ){
+            return;
+          }
+
+          const hits=
+            hitEnemies(
+              158,
+              58,
+              29,
+              null,
+              .48
+            );
+
+          /*
+            DURABILITY ONLY COUNTS
+            SUCCESSFUL HITS.
+          */
+
+          if(
+            hits>
+            0
+          ){
+
+            player.weaponUses--;
+
+            camera(
+              4.5,
+              7
+            );
+
+            if(
+              player.weaponUses<=
+              0
+            ){
+
+              breakPipe();
+
+            }else{
+
+              updateWeaponHud();
+
+            }
+
+          }
+
+        },
+        80
+      );
+
+    }
+
+    /*
+      GUN LIGHT
+    */
+
+    else if(
+      player.tempWeapon===
+      "gun"
+    ){
+
+      player.locked=
+        10;
+
+      player.lightCd=
+        Math.max(
+          8,
+          Math.floor(
+            15*
+            speedMult()
+          )
+        );
+
+      state(
+        player,
+        "light"
+      );
+
+      firePlayerGun();
+
+    }
+
+    /*
+      STANDARD CHOSEN LIGHT
+    */
+
+    else{
+
+      player.locked=
+        18;
+
+      player.lightCd=
+        Math.max(
+          8,
+          Math.floor(
+            19*
+            speedMult()
+          )
+        );
+
+      state(
+        player,
+        "light"
+      );
+
+      effect(
+        "slash",
+        player.x+
+        player.facing*
+        30,
+        player.y-
+        42,
+        1,
+        10,
+        {
+          facing:
+            player.facing
+        }
+      );
+
+      sfx(
+        "slash"
+      );
+
+      setTimeout(
+        ()=>{
+
+          if(
+            !gameOver &&
+            gameStarted
+          ){
+
+            hitEnemies(
+              86,
+              15,
+              9
+            );
+
+          }
+
+        },
+        55
+      );
+
+      registerCombo(
+        "A"
+      );
+
+    }
 
   }
 
@@ -6665,9 +9440,9 @@ function updatePlayer(){
 
   }
 
-  /* -------------------------
-  HEAVY
-  ------------------------- */
+  /* =======================================================
+  HEAVY ATTACK
+  ======================================================= */
 
   if(
     input.heavy &&
@@ -6681,83 +9456,291 @@ function updatePlayer(){
 
     faceCombatTarget();
 
-    player.locked=
-      26;
+    /*
+      PIPE HEAVY
 
-    player.heavyCd=
-      Math.max(
-        14,
-        Math.floor(
-          38*
-          speedMult()
-        )
+      Pipe already has huge reach
+      on the main attack.
+
+      Heavy becomes an even slower
+      overhead strike.
+    */
+
+    if(
+      player.tempWeapon===
+      "pipe"
+    ){
+
+      player.locked=
+        31;
+
+      player.heavyCd=
+        Math.max(
+          18,
+          Math.floor(
+            45*
+            speedMult()
+          )
+        );
+
+      state(
+        player,
+        "heavy"
       );
 
-    player.electric=
-      24;
+      effect(
+        "pipeHeavy",
 
-    player.electricLevel=
-      1;
+        player.x+
+        player.facing*
+        48,
 
-    state(
-      player,
-      "heavy"
-    );
+        player.y-
+        50,
 
-    effect(
-      "heavy",
-      player.x+
-      player.facing*
-      34,
-      player.y-
-      45,
-      1,
-      14,
-      {
-        facing:
-          player.facing
-      }
-    );
+        1,
 
-    sfx(
-      "heavy"
-    );
+        20,
 
-    setTimeout(
-      ()=>{
+        {
+          facing:
+            player.facing
+        }
+      );
 
-        if(
-          !gameOver &&
-          gameStarted
-        ){
+      sfx(
+        "pipe"
+      );
+
+      setTimeout(
+        ()=>{
+
+          if(
+            gameOver ||
+            !gameStarted ||
+            player.tempWeapon!==
+            "pipe"
+          ){
+            return;
+          }
 
           const hits=
             hitEnemies(
-              106,
-              29,
-              18
+              175,
+              76,
+              38,
+              null,
+              .50
             );
 
           if(
-            hits
+            hits>
+            0
           ){
 
+            player.weaponUses--;
+
             camera(
-              3,
-              5
+              6,
+              9
             );
+
+            if(
+              player.weaponUses<=
+              0
+            ){
+
+              breakPipe();
+
+            }else{
+
+              updateWeaponHud();
+
+            }
 
           }
 
+        },
+        105
+      );
+
+    }
+
+    /*
+      PISTOL WHIP
+
+      Does NOT consume ammo.
+    */
+
+    else if(
+      player.tempWeapon===
+      "gun"
+    ){
+
+      player.locked=
+        21;
+
+      player.heavyCd=
+        Math.max(
+          13,
+          Math.floor(
+            31*
+            speedMult()
+          )
+        );
+
+      state(
+        player,
+        "heavy"
+      );
+
+      effect(
+        "pistolWhip",
+
+        player.x+
+        player.facing*
+        28,
+
+        player.y-
+        43,
+
+        1,
+
+        13,
+
+        {
+          facing:
+            player.facing
         }
+      );
 
-      },
-      75
-    );
+      sfx(
+        "heavy"
+      );
 
-    registerCombo(
-      "H"
-    );
+      setTimeout(
+        ()=>{
+
+          if(
+            !gameOver &&
+            gameStarted &&
+            player.tempWeapon===
+            "gun"
+          ){
+
+            const hits=
+              hitEnemies(
+                91,
+                31,
+                17,
+                null,
+                .44
+              );
+
+            if(
+              hits
+            ){
+
+              camera(
+                2.8,
+                5
+              );
+
+            }
+
+          }
+
+        },
+        68
+      );
+
+    }
+
+    /*
+      STANDARD CHOSEN HEAVY
+    */
+
+    else{
+
+      player.locked=
+        26;
+
+      player.heavyCd=
+        Math.max(
+          14,
+          Math.floor(
+            38*
+            speedMult()
+          )
+        );
+
+      player.electric=
+        24;
+
+      player.electricLevel=
+        1;
+
+      state(
+        player,
+        "heavy"
+      );
+
+      effect(
+        "heavy",
+        player.x+
+        player.facing*
+        34,
+        player.y-
+        45,
+        1,
+        14,
+        {
+          facing:
+            player.facing
+        }
+      );
+
+      sfx(
+        "heavy"
+      );
+
+      setTimeout(
+        ()=>{
+
+          if(
+            !gameOver &&
+            gameStarted
+          ){
+
+            const hits=
+              hitEnemies(
+                106,
+                29,
+                18
+              );
+
+            if(
+              hits
+            ){
+
+              camera(
+                3,
+                5
+              );
+
+            }
+
+          }
+
+        },
+        75
+      );
+
+      registerCombo(
+        "H"
+      );
+
+    }
 
   }
 
@@ -6770,9 +9753,12 @@ function updatePlayer(){
 
   }
 
-  /* -------------------------
+  /* =======================================================
   THUNDER BURST
-  ------------------------- */
+
+  Still available while carrying
+  a temporary weapon.
+  ======================================================= */
 
   if(
     input.special &&
@@ -6911,9 +9897,16 @@ function updatePlayer(){
 
   }
 
-  /* -------------------------
-  DASH
-  ------------------------- */
+  /* =======================================================
+  LIGHTNING DASH / DODGE
+
+  This is now explicitly a
+  defensive dodge AND attack.
+
+  Invulnerability begins
+  immediately and lasts through
+  the primary movement burst.
+  ======================================================= */
 
   if(
     input.dash &&
@@ -6936,15 +9929,35 @@ function updatePlayer(){
         3
       );
 
+    /*
+      Stronger defensive window
+      than the previous build.
+    */
+
     player.inv=
-      18+
-      level*
-      2;
+      Math.max(
+        player.inv,
+        25+
+        level*
+        2
+      );
+
+    /*
+      Small action lock prevents
+      an attack animation from
+      instantly canceling the dodge.
+    */
+
+    player.locked=
+      Math.max(
+        player.locked,
+        7
+      );
 
     player.electric=
-      28+
+      34+
       level*
-      7;
+      8;
 
     player.electricLevel=
       level;
@@ -6971,6 +9984,25 @@ function updatePlayer(){
 
     }
 
+    const directionMagnitude=
+      Math.hypot(
+        dx,
+        dy
+      );
+
+    if(
+      directionMagnitude>
+      1
+    ){
+
+      dx/=
+        directionMagnitude;
+
+      dy/=
+        directionMagnitude;
+
+    }
+
     if(
       Math.abs(
         dx
@@ -6986,20 +10018,26 @@ function updatePlayer(){
     }
 
     const dashDistance=
-      10+
+      11.5+
       level*
-      1.9;
+      2.05;
 
-    player.vx+=
+    /*
+      Replace part of current
+      velocity rather than merely
+      adding forever-growing speed.
+    */
+
+    player.vx=
       dx*
       dashDistance;
 
-    player.vy+=
+    player.vy=
       dy*
       (
-        5.5+
+        6.4+
         level*
-        .65
+        .72
       );
 
     effect(
@@ -7008,15 +10046,24 @@ function updatePlayer(){
       player.y-
       35,
       level,
-      18,
+      20,
       {
         facing:
           player.facing
       }
     );
 
+    effect(
+      "dodgeFlash",
+      player.x,
+      player.y-
+      38,
+      level,
+      18
+    );
+
     hitEnemies(
-      80+
+      84+
       level*
       6,
 
@@ -7057,6 +10104,258 @@ function updatePlayer(){
 }
 
 /* =========================================================
+VOODOO CLAN CLASSES
+========================================================= */
+
+const voodooClassData={
+
+  standard:{
+
+    name:
+      "STANDARD",
+
+    hpMultiplier:
+      1,
+
+    damageMultiplier:
+      1,
+
+    speedMultiplier:
+      1,
+
+    attackRange:
+      62,
+
+    verticalRange:
+      28,
+
+    preferredDistance:
+      55,
+
+    weapon:
+      null,
+
+    dropWeapon:
+      false
+
+  },
+
+  brawler:{
+
+    name:
+      "BRAWLER",
+
+    hpMultiplier:
+      1.18,
+
+    damageMultiplier:
+      1.23,
+
+    speedMultiplier:
+      1.08,
+
+    attackRange:
+      57,
+
+    verticalRange:
+      27,
+
+    preferredDistance:
+      50,
+
+    weapon:
+      "brassKnuckles",
+
+    dropWeapon:
+      false
+
+  },
+
+  knife:{
+
+    name:
+      "KNIFE",
+
+    hpMultiplier:
+      .90,
+
+    damageMultiplier:
+      1.12,
+
+    speedMultiplier:
+      1.30,
+
+    attackRange:
+      68,
+
+    verticalRange:
+      27,
+
+    preferredDistance:
+      58,
+
+    weapon:
+      "knife",
+
+    dropWeapon:
+      false
+
+  },
+
+  bruiser:{
+
+    name:
+      "BRUISER",
+
+    hpMultiplier:
+      1.45,
+
+    damageMultiplier:
+      1.60,
+
+    speedMultiplier:
+      .82,
+
+    attackRange:
+      102,
+
+    verticalRange:
+      32,
+
+    preferredDistance:
+      88,
+
+    weapon:
+      "pipe",
+
+    dropWeapon:
+      true
+
+  },
+
+  gunner:{
+
+    name:
+      "GUNNER",
+
+    hpMultiplier:
+      .92,
+
+    damageMultiplier:
+      1,
+
+    speedMultiplier:
+      .93,
+
+    attackRange:
+      310,
+
+    verticalRange:
+      70,
+
+    preferredDistance:
+      235,
+
+    weapon:
+      "gun",
+
+    dropWeapon:
+      true
+
+  }
+
+};
+
+function chooseVoodooClass(){
+
+  const roll=
+    Math.random();
+
+  /*
+    Early waves remain mostly
+    standard.
+
+    Variety increases as the run
+    progresses.
+  */
+
+  if(
+    wave<=
+    2
+  ){
+
+    return roll<
+    .82
+      ?
+      "standard"
+      :
+      "brawler";
+
+  }
+
+  if(
+    wave<=
+    5
+  ){
+
+    if(
+      roll<
+      .48
+    ){
+      return "standard";
+    }
+
+    if(
+      roll<
+      .68
+    ){
+      return "brawler";
+    }
+
+    if(
+      roll<
+      .85
+    ){
+      return "knife";
+    }
+
+    return "bruiser";
+
+  }
+
+  if(
+    roll<
+    .28
+  ){
+    return "standard";
+  }
+
+  if(
+    roll<
+    .47
+  ){
+    return "brawler";
+  }
+
+  if(
+    roll<
+    .65
+  ){
+    return "knife";
+  }
+
+  if(
+    roll<
+    .83
+  ){
+    return "bruiser";
+  }
+
+  return "gunner";
+
+}
+
+/* =========================================================
 ENEMIES
 ========================================================= */
 
@@ -7091,11 +10390,84 @@ elite=
       W+
       75;
 
-  return{
+  const classType=
+    chooseVoodooClass();
+
+  const classInfo=
+    voodooClassData[
+      classType
+    ];
+
+  const baseHp=
+    elite
+      ?
+      135
+      :
+      72;
+
+  const baseDamage=
+    elite
+      ?
+      14
+      :
+      8;
+
+  const baseSpeed=
+    elite
+      ?
+      1.6
+      :
+      rnd(
+        1.25,
+        1.48
+      );
+
+  const hp=
+    Math.round(
+      baseHp*
+      classInfo.hpMultiplier
+    );
+
+  const damage=
+    Math.round(
+      baseDamage*
+      classInfo.damageMultiplier
+    );
+
+  const speed=
+    baseSpeed*
+    classInfo.speedMultiplier;
+
+  const weapon=
+    classType===
+    "bruiser"
+      ?
+      (
+        Math.random()<
+        .5
+          ?
+          "pipe"
+          :
+          "bat"
+      )
+      :
+      classInfo.weapon;
+
+  const enemy={
 
     boss:false,
 
     elite,
+
+    classType,
+
+    className:
+      classInfo.name,
+
+    weapon,
+
+    canDropWeapon:
+      classInfo.dropWeapon,
 
     entering:true,
 
@@ -7105,36 +10477,23 @@ elite=
     vx:0,
     vy:0,
 
-    hp:
-      elite
-        ?
-        135
-        :
-        72,
+    hp,
 
     maxHp:
-      elite
-        ?
-        135
-        :
-        72,
+      hp,
 
-    damage:
-      elite
-        ?
-        14
-        :
-        8,
+    damage,
 
-    speed:
-      elite
-        ?
-        1.6
-        :
-        rnd(
-          1.25,
-          1.48
-        ),
+    speed,
+
+    attackRange:
+      classInfo.attackRange,
+
+    verticalAttackRange:
+      classInfo.verticalRange,
+
+    preferredDistance:
+      classInfo.preferredDistance,
 
     attackCd:
       rnd(
@@ -7143,6 +10502,12 @@ elite=
       ),
 
     specialCd:0,
+
+    rangedCd:
+      rnd(
+        50,
+        85
+      ),
 
     stun:0,
 
@@ -7169,9 +10534,26 @@ elite=
 
     frame:0,
 
-    ft:0
+    ft:0,
+
+    previousStepX:
+      x,
+
+    previousStepY:
+      y,
+
+    stepTravel:
+      0,
+
+    nextFootSide:
+      -1,
+
+    walkDistanceDriven:
+      true
 
   };
+
+  return enemy;
 
 }
 
@@ -7289,7 +10671,7 @@ side=
       35
     );
 
-  return{
+  const boss={
 
     boss:true,
 
@@ -7315,6 +10697,15 @@ side=
     damage,
 
     speed,
+
+    attackRange:
+      62,
+
+    verticalAttackRange:
+      28,
+
+    preferredDistance:
+      58,
 
     attackCd:
       60,
@@ -7347,9 +10738,26 @@ side=
 
     frame:0,
 
-    ft:0
+    ft:0,
+
+    previousStepX:
+      x,
+
+    previousStepY:
+      y,
+
+    stepTravel:
+      0,
+
+    nextFootSide:
+      -1,
+
+    walkDistanceDriven:
+      true
 
   };
+
+  return boss;
 
 }
 
@@ -7440,6 +10848,10 @@ boss
       roadBottom()
     );
 
+  initializeStepTracking(
+    player
+  );
+
   player.facing=
     1;
 
@@ -7473,6 +10885,10 @@ boss
 
   boss.facing=
     -1;
+
+  initializeStepTracking(
+    boss
+  );
 
   if(
     boss.name===
@@ -7689,6 +11105,10 @@ function updateBossIntro(){
         roadBottom()
       );
 
+    initializeStepTracking(
+      boss
+    );
+
     boss.attackCd=
       Math.max(
         boss.attackCd,
@@ -7751,11 +11171,6 @@ function spawnBossWave(){
     bossNames[
       primaryIndex
     ];
-
-  /*
-    WAVE 75+
-    TRIPLE BOSSES
-  */
 
   if(
     wave>=
@@ -7823,11 +11238,6 @@ function spawnBossWave(){
 
   }
 
-  /*
-    WAVE 50+
-    DOUBLE BOSSES
-  */
-
   if(
     wave>=
     50
@@ -7893,10 +11303,6 @@ function spawnBossWave(){
     return;
 
   }
-
-  /*
-    SINGLE BOSS
-  */
 
   const boss=
     makeBoss(
@@ -8017,6 +11423,16 @@ amount,
 source=
   null
 ){
+
+  /*
+    player.inv now serves as the
+    core dodge / damage immunity
+    timer.
+
+    Dash sets this before movement,
+    so well-timed dodges actually
+    avoid incoming hits.
+  */
 
   if(
     player.inv>
@@ -8171,6 +11587,10 @@ function updateRespawn(){
       player
     );
 
+    initializeStepTracking(
+      player
+    );
+
     player.vx=
       0;
 
@@ -8223,6 +11643,107 @@ function updateRespawn(){
 }
 
 /* =========================================================
+ENEMY PROJECTILES
+========================================================= */
+
+function fireEnemyBullet(
+enemy
+){
+
+  const dx=
+    player.x-
+    enemy.x;
+
+  const dy=
+    player.y-
+    enemy.y;
+
+  const d=
+    Math.hypot(
+      dx,
+      dy
+    ) ||
+    1;
+
+  const directionX=
+    dx/
+    d;
+
+  const directionY=
+    dy/
+    d;
+
+  enemy.facing=
+    Math.sign(
+      directionX
+    ) ||
+    enemy.facing;
+
+  effect(
+    "enemyBullet",
+
+    enemy.x+
+    enemy.facing*
+    28,
+
+    enemy.y-
+    43,
+
+    1,
+
+    85,
+
+    {
+      vx:
+        directionX*
+        8.8,
+
+      vy:
+        directionY*
+        5.6,
+
+      damage:
+        Math.max(
+          7,
+          enemy.damage+
+          2
+        ),
+
+      owner:
+        enemy,
+
+      hitDone:
+        false
+    }
+  );
+
+  effect(
+    "enemyMuzzle",
+
+    enemy.x+
+    enemy.facing*
+    34,
+
+    enemy.y-
+    44,
+
+    1,
+
+    7,
+
+    {
+      facing:
+        enemy.facing
+    }
+  );
+
+  sfx(
+    "gun"
+  );
+
+}
+
+/* =========================================================
 BOSS SPECIALS
 ========================================================= */
 
@@ -8243,10 +11764,6 @@ distanceToPlayer
   ){
     return false;
   }
-
-  /* -------------------------
-  MARDI GRAS
-  ------------------------- */
 
   if(
     enemy.name===
@@ -8396,10 +11913,6 @@ distanceToPlayer
 
   }
 
-  /* -------------------------
-  ROUXGAROUX
-  ------------------------- */
-
   if(
     enemy.name===
     "ROUXGAROUX"
@@ -8446,11 +11959,6 @@ distanceToPlayer
           return;
         }
 
-        /*
-          Heavy frame during
-          impact portion.
-        */
-
         state(
           enemy,
           "heavy"
@@ -8479,6 +11987,10 @@ distanceToPlayer
             roadTop(),
             roadBottom()
           );
+
+        initializeStepTracking(
+          enemy
+        );
 
         enemy.facing=
           Math.sign(
@@ -8527,10 +12039,6 @@ distanceToPlayer
     return true;
 
   }
-
-  /* -------------------------
-  KOOSHMA
-  ------------------------- */
 
   if(
     enemy.name===
@@ -8599,6 +12107,10 @@ distanceToPlayer
             roadTop(),
             roadBottom()
           );
+
+        initializeStepTracking(
+          enemy
+        );
 
         enemy.facing=
           Math.sign(
@@ -8716,6 +12228,15 @@ function updateEnemies(){
       }
 
       if(
+        enemy.rangedCd>
+        0
+      ){
+
+        enemy.rangedCd--;
+
+      }
+
+      if(
         enemy.stun>
         0
       ){
@@ -8742,10 +12263,6 @@ function updateEnemies(){
 
       }
 
-      /* -------------------------
-      BOSS INTRO
-      ------------------------- */
-
       if(
         bossIntroActive &&
         enemy===
@@ -8756,9 +12273,9 @@ function updateEnemies(){
 
       }
 
-      /* -------------------------
+      /* ===================================================
       ENTERING
-      ------------------------- */
+      =================================================== */
 
       if(
         enemy.entering
@@ -8811,11 +12328,25 @@ function updateEnemies(){
             enemy
           );
 
+          initializeStepTracking(
+            enemy
+          );
+
         }
 
         state(
           enemy,
           "walk"
+        );
+
+        updateMovementAnimation(
+          enemy,
+          enemy.boss
+            ?
+            9.5
+            :
+            8.1,
+          enemy.boss
         );
 
         anim(
@@ -8834,9 +12365,9 @@ function updateEnemies(){
 
       }
 
-      /* -------------------------
+      /* ===================================================
       WAIT DURING RESPAWN
-      ------------------------- */
+      =================================================== */
 
       if(
         respawning
@@ -8869,9 +12400,9 @@ function updateEnemies(){
 
       }
 
-      /* -------------------------
+      /* ===================================================
       STUN
-      ------------------------- */
+      =================================================== */
 
       if(
         enemy.stun>
@@ -8935,9 +12466,9 @@ function updateEnemies(){
 
       }
 
-      /* -------------------------
+      /* ===================================================
       LOCKED ATTACK
-      ------------------------- */
+      =================================================== */
 
       if(
         enemy.locked>
@@ -8986,9 +12517,9 @@ function updateEnemies(){
         ) ||
         enemy.facing;
 
-      /* -------------------------
+      /* ===================================================
       BOSS SPECIAL
-      ------------------------- */
+      =================================================== */
 
       if(
         enemy.boss &&
@@ -9019,34 +12550,140 @@ function updateEnemies(){
       let targetVy=
         0;
 
+      /* ===================================================
+      GUNNER AI
+
+      Gunners try to stay roughly
+      180-280 pixels away instead
+      of charging directly into
+      melee.
+      =================================================== */
+
       if(
-        Math.abs(
-          dx
-        )>
-        58
+        !enemy.boss &&
+        enemy.classType===
+        "gunner"
       ){
 
-        targetVx=
-          Math.sign(
-            dx
-          )*
-          enemy.speed;
+        if(
+          d<
+          145
+        ){
+
+          targetVx=
+            -Math.sign(
+              dx
+            )*
+            enemy.speed*
+            1.1;
+
+        }
+
+        else if(
+          d>
+          265
+        ){
+
+          targetVx=
+            Math.sign(
+              dx
+            )*
+            enemy.speed*
+            .85;
+
+        }
+
+        if(
+          Math.abs(
+            dy
+          )>
+          23
+        ){
+
+          targetVy=
+            Math.sign(
+              dy
+            )*
+            enemy.speed*
+            .50;
+
+        }
+
+        if(
+          d>
+          95 &&
+          d<
+          340 &&
+          Math.abs(
+            dy
+          )<
+          80 &&
+          enemy.rangedCd<=
+          0
+        ){
+
+          enemy.rangedCd=
+            rnd(
+              70,
+              105
+            );
+
+          enemy.locked=
+            15;
+
+          state(
+            enemy,
+            "attack"
+          );
+
+          fireEnemyBullet(
+            enemy
+          );
+
+        }
 
       }
 
-      if(
-        Math.abs(
-          dy
-        )>
-        16
-      ){
+      /* ===================================================
+      STANDARD MELEE MOVEMENT
+      =================================================== */
 
-        targetVy=
-          Math.sign(
+      else{
+
+        const preferredDistance=
+          enemy.preferredDistance ||
+          58;
+
+        if(
+          Math.abs(
+            dx
+          )>
+          preferredDistance
+        ){
+
+          targetVx=
+            Math.sign(
+              dx
+            )*
+            enemy.speed;
+
+        }
+
+        if(
+          Math.abs(
             dy
-          )*
-          enemy.speed*
-          .54;
+          )>
+          16
+        ){
+
+          targetVy=
+            Math.sign(
+              dy
+            )*
+            enemy.speed*
+            .54;
+
+        }
 
       }
 
@@ -9064,19 +12701,32 @@ function updateEnemies(){
           .10
         );
 
-      /* -------------------------
+      const attackRange=
+        enemy.attackRange ||
+        62;
+
+      const verticalRange=
+        enemy.verticalAttackRange ||
+        28;
+
+      /* ===================================================
       CLOSE ATTACK
-      ------------------------- */
+      =================================================== */
 
       if(
+        !(
+          !enemy.boss &&
+          enemy.classType===
+          "gunner"
+        ) &&
         Math.abs(
           dx
         )<
-        62 &&
+        attackRange &&
         Math.abs(
           dy
         )<
-        28 &&
+        verticalRange &&
         enemy.attackCd<=
         0
       ){
@@ -9086,22 +12736,55 @@ function updateEnemies(){
             ?
             62
             :
-            rnd(
-              55,
-              80
-            );
+            enemy.classType===
+            "knife"
+              ?
+              rnd(
+                42,
+                60
+              )
+              :
+              enemy.classType===
+              "bruiser"
+                ?
+                rnd(
+                  78,
+                  100
+                )
+                :
+                rnd(
+                  55,
+                  80
+                );
 
         enemy.locked=
           enemy.boss
             ?
             22
             :
-            18;
+            enemy.classType===
+            "bruiser"
+              ?
+              26
+              :
+              18;
 
         state(
           enemy,
           "attack"
         );
+
+        if(
+          enemy.classType===
+          "bruiser"
+        ){
+
+          camera(
+            2,
+            4
+          );
+
+        }
 
         damagePlayer(
           enemy.damage,
@@ -9110,18 +12793,25 @@ function updateEnemies(){
 
       }else{
 
-        state(
-          enemy,
-          Math.hypot(
-            enemy.vx,
-            enemy.vy
-          )>
-          .22
-            ?
-            "walk"
-            :
-            "idle"
-        );
+        if(
+          enemy.locked<=
+          0
+        ){
+
+          state(
+            enemy,
+            Math.hypot(
+              enemy.vx,
+              enemy.vy
+            )>
+            .22
+              ?
+              "walk"
+              :
+              "idle"
+          );
+
+        }
 
       }
 
@@ -9133,6 +12823,23 @@ function updateEnemies(){
 
       constrain(
         enemy
+      );
+
+      updateMovementAnimation(
+        enemy,
+        enemy.boss
+          ?
+          9.5
+          :
+          enemy.classType===
+          "bruiser"
+            ?
+            9.2
+            :
+            8.0,
+        enemy.boss ||
+        enemy.classType===
+        "bruiser"
       );
 
       anim(
@@ -9227,6 +12934,7 @@ PICKUPS
 const pickupTypes={
 
   handGrenade:{
+
     name:
       "HAND GRENADE",
 
@@ -9238,9 +12946,11 @@ const pickupTypes={
 
     color:
       "#71ff4d"
+
   },
 
   kingCake:{
+
     name:
       "KING CAKE",
 
@@ -9252,9 +12962,11 @@ const pickupTypes={
 
     color:
       "#b95cff"
+
   },
 
   crawfish:{
+
     name:
       "CRAWFISH",
 
@@ -9266,9 +12978,11 @@ const pickupTypes={
 
     color:
       "#ff5749"
+
   },
 
   boudin:{
+
     name:
       "BOUDIN",
 
@@ -9280,9 +12994,11 @@ const pickupTypes={
 
     color:
       "#ffb14b"
+
   },
 
   daiquiri:{
+
     name:
       "DAIQUIRI",
 
@@ -9294,9 +13010,11 @@ const pickupTypes={
 
     color:
       "#ff4ca0"
+
   },
 
   beignets:{
+
     name:
       "BEIGNETS",
 
@@ -9308,9 +13026,11 @@ const pickupTypes={
 
     color:
       "#fff0b0"
+
   },
 
   beads:{
+
     name:
       "MARDI GRAS BEADS",
 
@@ -9325,6 +13045,58 @@ const pickupTypes={
 
     color:
       "#b858ff"
+
+  },
+
+  bossBolt:{
+
+    name:
+      "VOLTAGE BOLT",
+
+    score:
+      100,
+
+    voltage:
+      100,
+
+    emoji:
+      "⚡",
+
+    color:
+      "#4fcfff"
+
+  },
+
+  weaponPipe:{
+
+    name:
+      "PIPE",
+
+    weapon:
+      "pipe",
+
+    emoji:
+      "🔩",
+
+    color:
+      "#d7dde5"
+
+  },
+
+  weaponGun:{
+
+    name:
+      "PISTOL",
+
+    weapon:
+      "gun",
+
+    emoji:
+      "🔫",
+
+    color:
+      "#ffd96a"
+
   }
 
 };
@@ -9360,6 +13132,118 @@ function dropMultiplier(){
   }
 
   return .27;
+
+}
+
+/* =========================================================
+BOSS LIGHTNING CURRENCY DROPS
+========================================================= */
+
+function spawnBossVoltageBolts(
+enemy
+){
+
+  if(
+    !enemy ||
+    !enemy.boss
+  ){
+    return;
+  }
+
+  const tier=
+    Math.max(
+      1,
+      enemy.tier ||
+      1
+    );
+
+  const count=
+    clamp(
+      3+
+      tier,
+      4,
+      8
+    );
+
+  const value=
+    75+
+    tier*
+    25;
+
+  for(
+    let i=
+      0;
+    i<
+    count;
+    i++
+  ){
+
+    const angle=
+      Math.PI*
+      2*
+      i/
+      count+
+      rnd(
+        -.28,
+        .28
+      );
+
+    const radius=
+      rnd(
+        28,
+        82
+      );
+
+    pickups.push({
+
+      type:
+        "bossBolt",
+
+      x:
+        clamp(
+          enemy.x+
+          Math.cos(
+            angle
+          )*
+          radius,
+          35,
+          W-
+          35
+        ),
+
+      y:
+        clamp(
+          enemy.y+
+          Math.sin(
+            angle
+          )*
+          radius*
+          .35,
+          roadTop(),
+          roadBottom()
+        ),
+
+      bob:
+        rnd(
+          0,
+          Math.PI*
+          2
+        ),
+
+      life:
+        1100,
+
+      customVoltage:
+        value,
+
+      customScore:
+        100+
+        tier*
+        25
+
+    });
+
+  }
 
 }
 
@@ -9562,6 +13446,97 @@ enemy
 
 }
 
+/* =========================================================
+15% WEAPON DROP
+
+Only:
+
+Bruiser with bat/pipe
+Gunner with pistol
+========================================================= */
+
+function dropEnemyWeapon(
+enemy
+){
+
+  if(
+    !enemy ||
+    enemy.boss ||
+    !enemy.canDropWeapon
+  ){
+    return;
+  }
+
+  if(
+    Math.random()>
+    .15
+  ){
+    return;
+  }
+
+  let pickupType=
+    null;
+
+  if(
+    enemy.classType===
+    "bruiser"
+  ){
+
+    pickupType=
+      "weaponPipe";
+
+  }
+
+  else if(
+    enemy.classType===
+    "gunner"
+  ){
+
+    pickupType=
+      "weaponGun";
+
+  }
+
+  if(
+    !pickupType
+  ){
+    return;
+  }
+
+  pickups.push({
+
+    type:
+      pickupType,
+
+    x:
+      clamp(
+        enemy.x+
+        rnd(
+          -15,
+          15
+        ),
+        35,
+        W-
+        35
+      ),
+
+    y:
+      enemy.y,
+
+    bob:
+      rnd(
+        0,
+        Math.PI*
+        2
+      ),
+
+    life:
+      850
+
+  });
+
+}
+
 function updatePickups(){
 
   pickups.forEach(
@@ -9586,6 +13561,12 @@ function updatePickups(){
           pickupTypes[
             pickup.type
           ];
+
+        if(
+          !data
+        ){
+          return;
+        }
 
         if(
           data.heal
@@ -9617,6 +13598,37 @@ function updatePickups(){
         }
 
         if(
+          pickup.type===
+          "bossBolt"
+        ){
+
+          const gainedVoltage=
+            pickup.customVoltage ||
+            data.voltage;
+
+          const gainedScore=
+            pickup.customScore ||
+            data.score;
+
+          voltage+=
+            gainedVoltage;
+
+          earned+=
+            gainedVoltage;
+
+          addScore(
+            gainedScore
+          );
+
+          pickmsg(
+            "⚡ +"+
+            gainedVoltage+
+            " VOLTAGE"
+          );
+
+        }
+
+        else if(
           data.score
         ){
 
@@ -9635,6 +13647,16 @@ function updatePickups(){
             " +"+
             data.score+
             " PTS"
+          );
+
+        }
+
+        if(
+          data.weapon
+        ){
+
+          equipTemporaryWeapon(
+            data.weapon
           );
 
         }
@@ -9676,11 +13698,6 @@ ability=
   ){
     return;
   }
-
-  /*
-    Bosses with real atlases
-    play defeat animation.
-  */
 
   if(
     enemy.boss &&
@@ -9728,9 +13745,23 @@ ability=
     enemy
   );
 
+  dropEnemyWeapon(
+    enemy
+  );
+
   if(
     enemy.boss
   ){
+
+    /*
+      NEW:
+      Bosses scatter mini
+      lightning currency pickups.
+    */
+
+    spawnBossVoltageBolts(
+      enemy
+    );
 
     const base=
       enemy.name===
@@ -9859,6 +13890,206 @@ function updateEffects(){
         e.angle+=
           e.spin ||
           0;
+
+      }
+
+      /* ===================================================
+      PLAYER BULLET
+      =================================================== */
+
+      if(
+        e.type===
+        "playerBullet"
+      ){
+
+        e.x+=
+          e.vx ||
+          0;
+
+        e.y+=
+          e.vy ||
+          0;
+
+        if(
+          !e.hitDone
+        ){
+
+          for(
+            let i=
+              0;
+            i<
+            enemies.length;
+            i++
+          ){
+
+            const enemy=
+              enemies[
+                i
+              ];
+
+            if(
+              enemy.dead ||
+              enemy.dying ||
+              enemy.entering
+            ){
+              continue;
+            }
+
+            if(
+              Math.abs(
+                enemy.x-
+                e.x
+              )<
+              28 &&
+              Math.abs(
+                enemy.y-
+                e.y
+              )<
+              48
+            ){
+
+              e.hitDone=
+                true;
+
+              e.life=
+                0;
+
+              damageEnemyDirect(
+                enemy,
+                e.damage ||
+                34,
+                e.knockback ||
+                10,
+                null
+              );
+
+              combo++;
+
+              comboTimer=
+                110;
+
+              addScore(
+                combo*
+                5
+              );
+
+              effect(
+                "gunImpact",
+                enemy.x,
+                enemy.y-
+                42,
+                1,
+                12
+              );
+
+              break;
+
+            }
+
+          }
+
+        }
+
+        if(
+          e.x<
+          -40 ||
+          e.x>
+          W+
+          40 ||
+          e.y<
+          roadTop()-
+          100 ||
+          e.y>
+          roadBottom()+
+          100
+        ){
+
+          e.life=
+            0;
+
+        }
+
+      }
+
+      /* ===================================================
+      ENEMY BULLET
+      =================================================== */
+
+      if(
+        e.type===
+        "enemyBullet"
+      ){
+
+        e.x+=
+          e.vx ||
+          0;
+
+        e.y+=
+          e.vy ||
+          0;
+
+        if(
+          !e.hitDone &&
+          Math.abs(
+            player.x-
+            e.x
+          )<
+          24 &&
+          Math.abs(
+            player.y-
+            e.y
+          )<
+          42
+        ){
+
+          e.hitDone=
+            true;
+
+          e.life=
+            0;
+
+          /*
+            Dash invulnerability is
+            automatically respected
+            by damagePlayer().
+          */
+
+          damagePlayer(
+            e.damage ||
+            9,
+            e.owner ||
+            null
+          );
+
+          effect(
+            "gunImpact",
+            player.x,
+            player.y-
+            42,
+            1,
+            12
+          );
+
+        }
+
+        if(
+          e.x<
+          -40 ||
+          e.x>
+          W+
+          40 ||
+          e.y<
+          roadTop()-
+          100 ||
+          e.y>
+          roadBottom()+
+          100
+        ){
+
+          e.life=
+            0;
+
+        }
 
       }
 
@@ -10855,6 +15086,16 @@ function resetRun(){
   upgrades.twinThunder=
     1;
 
+  activeCharacterId=
+    "chosen";
+
+  const character=
+    getActiveCharacter();
+
+  $("playerNameDisplay").textContent=
+    "⚡ "+
+    character.name;
+
   player.x=
     W*
     .5;
@@ -10870,16 +15111,16 @@ function resetRun(){
     0;
 
   player.maxHp=
-    100;
+    character.baseHp;
 
   player.hp=
-    100;
+    character.baseHp;
 
   player.maxEnergy=
-    100;
+    character.baseEnergy;
 
   player.energy=
-    100;
+    character.baseEnergy;
 
   player.facing=
     1;
@@ -10917,11 +15158,26 @@ function resetRun(){
   player.electricLevel=
     1;
 
+  player.tempWeapon=
+    null;
+
+  player.weaponUses=
+    0;
+
+  player.weaponMaxUses=
+    0;
+
+  initializeStepTracking(
+    player
+  );
+
   clearInput();
 
   constrain(
     player
   );
+
+  updateWeaponHud();
 
   $("shop").style.display=
     "none";
@@ -11015,10 +15271,6 @@ function drawStage(){
 
   }
 
-  /* -------------------------
-  SIDEWALK
-  ------------------------- */
-
   const sidewalkTop=
     H*
     .50;
@@ -11087,10 +15339,6 @@ function drawStage(){
 
   }
 
-  /* -------------------------
-  CURB
-  ------------------------- */
-
   ctx.fillStyle=
     "#696064";
 
@@ -11111,10 +15359,6 @@ function drawStage(){
     W,
     5
   );
-
-  /* -------------------------
-  STREET
-  ------------------------- */
 
   const street=
     ctx.createLinearGradient(
@@ -11150,10 +15394,6 @@ function drawStage(){
     H-
     roadTop()
   );
-
-  /* -------------------------
-  STREET TEXTURE
-  ------------------------- */
 
   ctx.strokeStyle=
     "rgba(180,170,165,.06)";
@@ -11299,11 +15539,6 @@ function drawStage(){
     27,
     58
   );
-
-  /*
-    LIGHT RAIN
-    Reduced for mobile performance.
-  */
 
   const now=
     performance.now();
@@ -11641,11 +15876,6 @@ function drawPlayerAura(){
   ctx.globalAlpha=
     .74;
 
-  /*
-    Main crackling bolts
-    around Chosen.
-  */
-
   const boltCount=
     level>=
     10
@@ -11734,11 +15964,6 @@ function drawPlayerAura(){
 
   }
 
-  /*
-    Bright short sparks close
-    to his body.
-  */
-
   ctx.strokeStyle=
     color.core;
 
@@ -11801,10 +16026,6 @@ function drawPlayerAura(){
 
   }
 
-  /*
-    Ground crackle.
-  */
-
   ctx.strokeStyle=
     color.main;
 
@@ -11866,11 +16087,6 @@ function drawPlayerAura(){
     );
 
   }
-
-  /*
-    Royal Blue gets an
-    additional white-blue core.
-  */
 
   if(
     level===
@@ -11937,6 +16153,181 @@ function drawPlayerAura(){
 }
 
 /* =========================================================
+DRAW HELD TEMP WEAPON
+========================================================= */
+
+function drawHeldWeapon(){
+
+  if(
+    !player.tempWeapon
+  ){
+    return;
+  }
+
+  const s=
+    depth(
+      player.y
+    );
+
+  ctx.save();
+
+  ctx.translate(
+    player.x,
+    player.y-
+    46*
+    s
+  );
+
+  if(
+    player.facing<
+    0
+  ){
+
+    ctx.scale(
+      -1,
+      1
+    );
+
+  }
+
+  if(
+    player.tempWeapon===
+    "pipe"
+  ){
+
+    ctx.strokeStyle=
+      "#cfd7de";
+
+    ctx.shadowColor=
+      "#6e7d8b";
+
+    ctx.shadowBlur=
+      4;
+
+    ctx.lineWidth=
+      5*
+      s;
+
+    ctx.beginPath();
+
+    ctx.moveTo(
+      10*
+      s,
+      8*
+      s
+    );
+
+    ctx.lineTo(
+      53*
+      s,
+      -17*
+      s
+    );
+
+    ctx.stroke();
+
+    ctx.strokeStyle=
+      "#818b94";
+
+    ctx.lineWidth=
+      2*
+      s;
+
+    ctx.beginPath();
+
+    ctx.moveTo(
+      12*
+      s,
+      7*
+      s
+    );
+
+    ctx.lineTo(
+      52*
+      s,
+      -16*
+      s
+    );
+
+    ctx.stroke();
+
+  }
+
+  else if(
+    player.tempWeapon===
+    "gun"
+  ){
+
+    ctx.fillStyle=
+      "#2d3239";
+
+    ctx.strokeStyle=
+      "#9aa4ae";
+
+    ctx.lineWidth=
+      1*
+      s;
+
+    ctx.beginPath();
+
+    ctx.rect(
+      12*
+      s,
+      -7*
+      s,
+      28*
+      s,
+      9*
+      s
+    );
+
+    ctx.fill();
+
+    ctx.stroke();
+
+    ctx.beginPath();
+
+    ctx.moveTo(
+      22*
+      s,
+      2*
+      s
+    );
+
+    ctx.lineTo(
+      18*
+      s,
+      14*
+      s
+    );
+
+    ctx.lineTo(
+      26*
+      s,
+      14*
+      s
+    );
+
+    ctx.lineTo(
+      31*
+      s,
+      2*
+      s
+    );
+
+    ctx.closePath();
+
+    ctx.fill();
+
+    ctx.stroke();
+
+  }
+
+  ctx.restore();
+
+}
+
+/* =========================================================
 PLAYER DRAW
 ========================================================= */
 
@@ -11980,7 +16371,212 @@ function drawPlayer(){
   ctx.globalAlpha=
     1;
 
+  drawHeldWeapon();
+
   drawPlayerAura();
+
+}
+
+/* =========================================================
+DRAW ENEMY WEAPON OVERLAYS
+
+Until separate class sprite atlases
+are created, these canvas overlays
+visually distinguish the Voodoo
+classes without requiring new
+assets.
+========================================================= */
+
+function drawEnemyWeapon(
+enemy
+){
+
+  if(
+    enemy.boss ||
+    !enemy.weapon
+  ){
+    return;
+  }
+
+  const s=
+    depth(
+      enemy.y
+    );
+
+  ctx.save();
+
+  ctx.translate(
+    enemy.x,
+    enemy.y-
+    43*
+    s
+  );
+
+  if(
+    enemy.facing<
+    0
+  ){
+
+    ctx.scale(
+      -1,
+      1
+    );
+
+  }
+
+  if(
+    enemy.weapon===
+    "knife"
+  ){
+
+    ctx.strokeStyle=
+      "#e8edf2";
+
+    ctx.shadowColor=
+      "#ffffff";
+
+    ctx.shadowBlur=
+      4;
+
+    ctx.lineWidth=
+      3*
+      s;
+
+    ctx.beginPath();
+
+    ctx.moveTo(
+      15*
+      s,
+      4*
+      s
+    );
+
+    ctx.lineTo(
+      35*
+      s,
+      -6*
+      s
+    );
+
+    ctx.stroke();
+
+  }
+
+  else if(
+    enemy.weapon===
+    "pipe" ||
+    enemy.weapon===
+    "bat"
+  ){
+
+    ctx.strokeStyle=
+      enemy.weapon===
+      "pipe"
+        ?
+        "#b9c4cc"
+        :
+        "#9e693f";
+
+    ctx.shadowColor=
+      "#161616";
+
+    ctx.shadowBlur=
+      3;
+
+    ctx.lineWidth=
+      5*
+      s;
+
+    ctx.beginPath();
+
+    ctx.moveTo(
+      11*
+      s,
+      8*
+      s
+    );
+
+    ctx.lineTo(
+      45*
+      s,
+      -18*
+      s
+    );
+
+    ctx.stroke();
+
+  }
+
+  else if(
+    enemy.weapon===
+    "gun"
+  ){
+
+    ctx.fillStyle=
+      "#343a41";
+
+    ctx.strokeStyle=
+      "#9ba4ac";
+
+    ctx.lineWidth=
+      1*
+      s;
+
+    ctx.fillRect(
+      16*
+      s,
+      -6*
+      s,
+      24*
+      s,
+      8*
+      s
+    );
+
+    ctx.strokeRect(
+      16*
+      s,
+      -6*
+      s,
+      24*
+      s,
+      8*
+      s
+    );
+
+  }
+
+  else if(
+    enemy.weapon===
+    "brassKnuckles"
+  ){
+
+    ctx.strokeStyle=
+      "#d9b45e";
+
+    ctx.lineWidth=
+      2*
+      s;
+
+    ctx.beginPath();
+
+    ctx.arc(
+      21*
+      s,
+      1*
+      s,
+      6*
+      s,
+      0,
+      Math.PI*
+      2
+    );
+
+    ctx.stroke();
+
+  }
+
+  ctx.restore();
 
 }
 
@@ -12073,12 +16669,14 @@ enemy
   ){
 
     /*
-      NEW ROUXGAROUX ATLAS
+      ROUXGAROUX IS INTENTIONALLY
+      LEFT USING THE CURRENT
+      ATLAS HANDLING.
 
-      assets/rouxgaroux_atlas.PNG
-
-      8 columns
-      9 rows
+      We are not trying to solve
+      his sprite-sheet alignment
+      problem inside this gameplay
+      update.
     */
 
     const drawn=
@@ -12087,11 +16685,6 @@ enemy
         enemy,
         size
       );
-
-    /*
-      Fallback prevents
-      invisible boss.
-    */
 
     if(
       !drawn
@@ -12111,11 +16704,6 @@ enemy
 
   else{
 
-    /*
-      KOOSHMA TEMPORARILY
-      uses the Voodoo atlas.
-    */
-
     drawAtlas(
       img.voodoo,
       enemy,
@@ -12127,6 +16715,10 @@ enemy
 
   ctx.globalAlpha=
     1;
+
+  drawEnemyWeapon(
+    enemy
+  );
 
   if(
     !enemy.boss &&
@@ -12159,12 +16751,55 @@ enemy
       5
     );
 
-    ctx.fillStyle=
+    let hpColor=
       enemy.elite
         ?
         "#a546db"
         :
         "#da3041";
+
+    if(
+      enemy.classType===
+      "gunner"
+    ){
+
+      hpColor=
+        "#d1a52f";
+
+    }
+
+    else if(
+      enemy.classType===
+      "bruiser"
+    ){
+
+      hpColor=
+        "#a45838";
+
+    }
+
+    else if(
+      enemy.classType===
+      "knife"
+    ){
+
+      hpColor=
+        "#d84f84";
+
+    }
+
+    else if(
+      enemy.classType===
+      "brawler"
+    ){
+
+      hpColor=
+        "#b83d3d";
+
+    }
+
+    ctx.fillStyle=
+      hpColor;
 
     ctx.fillRect(
       enemy.x-
@@ -12204,6 +16839,12 @@ function drawPickups(){
           pickup.type
         ];
 
+      if(
+        !data
+      ){
+        return;
+      }
+
       const s=
         depth(
           pickup.y
@@ -12226,10 +16867,22 @@ function drawPickups(){
         data.color;
 
       ctx.shadowBlur=
-        14;
+        pickup.type===
+        "bossBolt"
+          ?
+          24
+          :
+          14;
 
       ctx.font=
-        `bold ${26*s}px Arial`;
+        `bold ${
+          pickup.type===
+          "bossBolt"
+            ?
+            31*s
+            :
+            26*s
+        }px Arial`;
 
       ctx.fillStyle=
         "#fff";
@@ -12298,11 +16951,66 @@ function drawEffects(){
           ratio
         );
 
-      /* -------------------------
-      HIT
-      ------------------------- */
+      /* ===================================================
+      FOOTSTEP
+      =================================================== */
 
       if(
+        e.type===
+        "footstep"
+      ){
+
+        ctx.strokeStyle=
+          e.heavy
+            ?
+            "rgba(190,205,215,.32)"
+            :
+            "rgba(145,185,210,.30)";
+
+        ctx.lineWidth=
+          e.heavy
+            ?
+            2
+            :
+            1;
+
+        const width=
+          (
+            e.size ||
+            11
+          )*
+          (
+            .60+
+            progress*
+            .48
+          );
+
+        const height=
+          width*
+          .25;
+
+        ctx.beginPath();
+
+        ctx.ellipse(
+          e.x,
+          e.y,
+          width,
+          height,
+          0,
+          0,
+          Math.PI*
+          2
+        );
+
+        ctx.stroke();
+
+      }
+
+      /* ===================================================
+      HIT
+      =================================================== */
+
+      else if(
         e.type===
         "hit" ||
         e.type===
@@ -12339,9 +17047,9 @@ function drawEffects(){
 
       }
 
-      /* -------------------------
+      /* ===================================================
       SLASH
-      ------------------------- */
+      =================================================== */
 
       else if(
         e.type===
@@ -12376,9 +17084,9 @@ function drawEffects(){
 
       }
 
-      /* -------------------------
+      /* ===================================================
       HEAVY
-      ------------------------- */
+      =================================================== */
 
       else if(
         e.type===
@@ -12413,9 +17121,277 @@ function drawEffects(){
 
       }
 
-      /* -------------------------
+      /* ===================================================
+      PIPE SWING
+      =================================================== */
+
+      else if(
+        e.type===
+        "pipeSwing"
+      ){
+
+        ctx.strokeStyle=
+          "#dce4ea";
+
+        ctx.shadowColor=
+          "#73818c";
+
+        ctx.shadowBlur=
+          9;
+
+        ctx.lineWidth=
+          7;
+
+        const radius=
+          76+
+          progress*
+          26;
+
+        ctx.beginPath();
+
+        ctx.arc(
+          e.x,
+          e.y,
+          radius,
+          -1.08,
+          .88
+        );
+
+        ctx.stroke();
+
+      }
+
+      else if(
+        e.type===
+        "pipeHeavy"
+      ){
+
+        ctx.strokeStyle=
+          "#eef3f6";
+
+        ctx.shadowColor=
+          "#8d9ca8";
+
+        ctx.shadowBlur=
+          13;
+
+        ctx.lineWidth=
+          9;
+
+        ctx.beginPath();
+
+        ctx.arc(
+          e.x,
+          e.y,
+          96+
+          progress*
+          33,
+          -1.18,
+          .85
+        );
+
+        ctx.stroke();
+
+      }
+
+      /* ===================================================
+      PISTOL WHIP
+      =================================================== */
+
+      else if(
+        e.type===
+        "pistolWhip"
+      ){
+
+        ctx.strokeStyle=
+          "#e0e4e9";
+
+        ctx.shadowColor=
+          "#ffffff";
+
+        ctx.shadowBlur=
+          5;
+
+        ctx.lineWidth=
+          5;
+
+        ctx.beginPath();
+
+        ctx.arc(
+          e.x,
+          e.y,
+          43+
+          progress*
+          9,
+          -.9,
+          .8
+        );
+
+        ctx.stroke();
+
+      }
+
+      /* ===================================================
+      GUN FLASHES
+      =================================================== */
+
+      else if(
+        e.type===
+        "gunFlash" ||
+        e.type===
+        "enemyMuzzle"
+      ){
+
+        ctx.fillStyle=
+          "#fff8a8";
+
+        ctx.shadowColor=
+          "#ffb72f";
+
+        ctx.shadowBlur=
+          20;
+
+        ctx.beginPath();
+
+        ctx.arc(
+          e.x,
+          e.y,
+          5+
+          progress*
+          8,
+          0,
+          Math.PI*
+          2
+        );
+
+        ctx.fill();
+
+      }
+
+      /* ===================================================
+      PLAYER BULLET
+      =================================================== */
+
+      else if(
+        e.type===
+        "playerBullet"
+      ){
+
+        ctx.strokeStyle=
+          "#ffe7a2";
+
+        ctx.shadowColor=
+          "#ffb73d";
+
+        ctx.shadowBlur=
+          9;
+
+        ctx.lineWidth=
+          3;
+
+        ctx.beginPath();
+
+        ctx.moveTo(
+          e.x-
+          (
+            e.vx ||
+            0
+          )*
+          1.3,
+
+          e.y-
+          (
+            e.vy ||
+            0
+          )*
+          1.3
+        );
+
+        ctx.lineTo(
+          e.x,
+          e.y
+        );
+
+        ctx.stroke();
+
+      }
+
+      /* ===================================================
+      ENEMY BULLET
+      =================================================== */
+
+      else if(
+        e.type===
+        "enemyBullet"
+      ){
+
+        ctx.strokeStyle=
+          "#ff875f";
+
+        ctx.shadowColor=
+          "#ff311f";
+
+        ctx.shadowBlur=
+          8;
+
+        ctx.lineWidth=
+          3;
+
+        ctx.beginPath();
+
+        ctx.moveTo(
+          e.x-
+          (
+            e.vx ||
+            0
+          )*
+          1.15,
+
+          e.y-
+          (
+            e.vy ||
+            0
+          )*
+          1.15
+        );
+
+        ctx.lineTo(
+          e.x,
+          e.y
+        );
+
+        ctx.stroke();
+
+      }
+
+      else if(
+        e.type===
+        "gunImpact"
+      ){
+
+        ctx.fillStyle=
+          "#ffd05f";
+
+        ctx.shadowColor=
+          "#ff5d32";
+
+        ctx.shadowBlur=
+          14;
+
+        ctx.fillRect(
+          e.x-
+          4,
+          e.y-
+          4,
+          8,
+          8
+        );
+
+      }
+
+      /* ===================================================
       BURST
-      ------------------------- */
+      =================================================== */
 
       else if(
         e.type===
@@ -12460,10 +17436,6 @@ function drawEffects(){
         );
 
         ctx.stroke();
-
-        /*
-          Crackling radial bolts.
-        */
 
         const boltCount=
           Math.min(
@@ -12522,9 +17494,9 @@ function drawEffects(){
 
       }
 
-      /* -------------------------
+      /* ===================================================
       DASH
-      ------------------------- */
+      =================================================== */
 
       else if(
         e.type===
@@ -12571,9 +17543,54 @@ function drawEffects(){
 
       }
 
-      /* -------------------------
+      /* ===================================================
+      DODGE FLASH
+      =================================================== */
+
+      else if(
+        e.type===
+        "dodgeFlash"
+      ){
+
+        ctx.strokeStyle=
+          c.core;
+
+        ctx.shadowColor=
+          c.glow;
+
+        ctx.shadowBlur=
+          22;
+
+        ctx.lineWidth=
+          3;
+
+        ctx.beginPath();
+
+        ctx.ellipse(
+          e.x,
+          e.y,
+
+          12+
+          progress*
+          42,
+
+          30+
+          progress*
+          15,
+
+          0,
+          0,
+          Math.PI*
+          2
+        );
+
+        ctx.stroke();
+
+      }
+
+      /* ===================================================
       DASH WAVE
-      ------------------------- */
+      =================================================== */
 
       else if(
         e.type===
@@ -12621,9 +17638,9 @@ function drawEffects(){
 
       }
 
-      /* -------------------------
+      /* ===================================================
       TELEPORT
-      ------------------------- */
+      =================================================== */
 
       else if(
         e.type===
@@ -12659,9 +17676,9 @@ function drawEffects(){
 
       }
 
-      /* -------------------------
+      /* ===================================================
       SWORD WAVE
-      ------------------------- */
+      =================================================== */
 
       else if(
         e.type===
@@ -12716,9 +17733,9 @@ function drawEffects(){
 
       }
 
-      /* -------------------------
+      /* ===================================================
       CROSS
-      ------------------------- */
+      =================================================== */
 
       else if(
         e.type===
@@ -12785,9 +17802,9 @@ function drawEffects(){
 
       }
 
-      /* -------------------------
+      /* ===================================================
       CROSS RING
-      ------------------------- */
+      =================================================== */
 
       else if(
         e.type===
@@ -12831,9 +17848,9 @@ function drawEffects(){
 
       }
 
-      /* -------------------------
+      /* ===================================================
       TWIN
-      ------------------------- */
+      =================================================== */
 
       else if(
         e.type===
@@ -12897,9 +17914,9 @@ function drawEffects(){
 
       }
 
-      /* -------------------------
+      /* ===================================================
       SHOCK FLOOR
-      ------------------------- */
+      =================================================== */
 
       else if(
         e.type===
@@ -12947,9 +17964,9 @@ function drawEffects(){
 
       }
 
-      /* -------------------------
+      /* ===================================================
       STATIC FIELD
-      ------------------------- */
+      =================================================== */
 
       else if(
         e.type===
@@ -13009,9 +18026,9 @@ function drawEffects(){
 
       }
 
-      /* -------------------------
+      /* ===================================================
       STORM
-      ------------------------- */
+      =================================================== */
 
       else if(
         e.type===
@@ -13059,9 +18076,9 @@ function drawEffects(){
 
       }
 
-      /* -------------------------
+      /* ===================================================
       LIGHTNING STRIKE
-      ------------------------- */
+      =================================================== */
 
       else if(
         e.type===
@@ -13097,9 +18114,9 @@ function drawEffects(){
 
       }
 
-      /* -------------------------
+      /* ===================================================
       CONFETTI
-      ------------------------- */
+      =================================================== */
 
       else if(
         e.type===
@@ -13130,9 +18147,9 @@ function drawEffects(){
 
       }
 
-      /* -------------------------
+      /* ===================================================
       MARDI RING
-      ------------------------- */
+      =================================================== */
 
       else if(
         e.type===
@@ -13180,9 +18197,9 @@ function drawEffects(){
 
       }
 
-      /* -------------------------
+      /* ===================================================
       ROUX CHARGE
-      ------------------------- */
+      =================================================== */
 
       else if(
         e.type===
@@ -13218,9 +18235,9 @@ function drawEffects(){
 
       }
 
-      /* -------------------------
+      /* ===================================================
       ROUX ROAR
-      ------------------------- */
+      =================================================== */
 
       else if(
         e.type===
@@ -13267,9 +18284,9 @@ function drawEffects(){
 
       }
 
-      /* -------------------------
+      /* ===================================================
       SWAMP IMPACT
-      ------------------------- */
+      =================================================== */
 
       else if(
         e.type===
@@ -13317,9 +18334,9 @@ function drawEffects(){
 
       }
 
-      /* -------------------------
+      /* ===================================================
       TERROR
-      ------------------------- */
+      =================================================== */
 
       else if(
         e.type===
@@ -13359,9 +18376,9 @@ function drawEffects(){
 
       }
 
-      /* -------------------------
+      /* ===================================================
       BOSS DEATH
-      ------------------------- */
+      =================================================== */
 
       else if(
         e.type===
@@ -13397,9 +18414,9 @@ function drawEffects(){
 
       }
 
-      /* -------------------------
+      /* ===================================================
       EXTRA LIFE
-      ------------------------- */
+      =================================================== */
 
       else if(
         e.type===
@@ -13458,6 +18475,118 @@ function drawEffects(){
           e.y+
           7
         );
+
+      }
+
+      /* ===================================================
+      WEAPON FADE
+      =================================================== */
+
+      else if(
+        e.type===
+        "weaponFade"
+      ){
+
+        ctx.globalAlpha=
+          ratio*
+          .75;
+
+        ctx.strokeStyle=
+          "#a8dfff";
+
+        ctx.shadowColor=
+          "#37aaff";
+
+        ctx.shadowBlur=
+          12;
+
+        ctx.lineWidth=
+          3;
+
+        ctx.beginPath();
+
+        ctx.arc(
+          e.x,
+          e.y,
+          8+
+          progress*
+          28,
+          0,
+          Math.PI*
+          2
+        );
+
+        ctx.stroke();
+
+      }
+
+      /* ===================================================
+      WEAPON BREAK
+      =================================================== */
+
+      else if(
+        e.type===
+        "weaponBreak"
+      ){
+
+        ctx.strokeStyle=
+          "#e0e5e9";
+
+        ctx.shadowColor=
+          "#ffffff";
+
+        ctx.shadowBlur=
+          6;
+
+        ctx.lineWidth=
+          3;
+
+        for(
+          let i=
+            0;
+          i<
+          5;
+          i++
+        ){
+
+          const angle=
+            Math.PI*
+            2*
+            i/
+            5;
+
+          ctx.beginPath();
+
+          ctx.moveTo(
+            e.x,
+            e.y
+          );
+
+          ctx.lineTo(
+            e.x+
+            Math.cos(
+              angle
+            )*
+            (
+              18+
+              progress*
+              35
+            ),
+
+            e.y+
+            Math.sin(
+              angle
+            )*
+            (
+              9+
+              progress*
+              20
+            )
+          );
+
+          ctx.stroke();
+
+        }
 
       }
 
@@ -13653,6 +18782,8 @@ function updateHud(){
       danger
     );
 
+  updateWeaponHud();
+
   updateBossHud();
 
 }
@@ -13715,12 +18846,6 @@ function update(){
       0;
 
   }
-
-  /*
-    Boss intro freezes combat
-    but keeps cinematic animation
-    and effects moving.
-  */
 
   if(
     bossIntroActive
@@ -13974,7 +19099,13 @@ constrain(
   player
 );
 
+initializeStepTracking(
+  player
+);
+
 positionBossHud();
+
+positionTitleButton();
 
 /*
   IMPORTANT:
@@ -13995,3 +19126,4 @@ requestAnimationFrame(
 </script>
 
 </body>
+</html>
