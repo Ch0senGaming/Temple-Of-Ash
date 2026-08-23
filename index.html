@@ -1,77 +1,35 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 
-<meta
-  name="viewport"
-  content="
-    width=device-width,
-    initial-scale=1,
-    maximum-scale=1,
-    minimum-scale=1,
-    user-scalable=no,
-    viewport-fit=cover
-  "
->
-
-<meta
-  name="apple-mobile-web-app-capable"
-  content="yes"
->
-
-<meta
-  name="apple-mobile-web-app-status-bar-style"
-  content="black-translucent"
->
-
-<title>
-  CHOSEN: POWER SURGE
-</title>
+<title>CHOSEN: POWER SURGE</title>
 
 <style>
 
-/* =========================================================
-GLOBAL
-========================================================= */
-
 *{
   box-sizing:border-box;
-
   -webkit-user-select:none;
   user-select:none;
-
   -webkit-touch-callout:none;
-
-  -webkit-tap-highlight-color:
-    transparent;
+  -webkit-tap-highlight-color:transparent;
 }
 
 html,
 body{
   margin:0;
-
   width:100%;
   height:100%;
-
   position:fixed;
-
   inset:0;
-
   overflow:hidden;
-
   background:#02040a;
-
   color:#fff;
-
-  font-family:
-    Arial,
-    Helvetica,
-    sans-serif;
-
+  font-family:Arial,Helvetica,sans-serif;
   touch-action:none;
-
   overscroll-behavior:none;
 }
 
@@ -87,16 +45,11 @@ button{
 
 canvas{
   position:fixed;
-
   inset:0;
-
   width:100vw;
   height:100dvh;
-
   display:block;
-
   image-rendering:pixelated;
-
   touch-action:none;
 }
 
@@ -106,104 +59,54 @@ TITLE SCREEN
 
 #titleScreen{
   position:fixed;
-
   inset:0;
-
   z-index:100;
-
   display:flex;
-
   justify-content:center;
   align-items:center;
-
   overflow:hidden;
-
   background:#000;
-
   touch-action:manipulation;
 }
 
 #titleArtwork{
   position:absolute;
-
   inset:0;
-
   width:100%;
   height:100%;
-
   object-fit:cover;
-
   object-position:center center;
-
   pointer-events:none;
 }
 
 #titleShade{
   position:absolute;
-
   inset:0;
-
   pointer-events:none;
-
   background:
     linear-gradient(
       180deg,
       rgba(0,0,0,.01),
-      rgba(0,0,0,.00) 55%,
+      rgba(0,0,0,0) 55%,
       rgba(0,0,0,.08)
     );
 }
 
-/*
-  This element is positioned by
-  JavaScript directly over the
-  START GAME graphic contained
-  inside title-screen.PNG.
-
-  It is NOT positioned with rough
-  viewport percentages anymore.
-
-  The game calculates where the
-  original artwork is rendered
-  after object-fit:cover cropping.
-*/
-
 #startGameButton{
   position:absolute;
-
   z-index:5;
-
   border:0;
-
-  border-radius:
-    18px;
-
-  background:
-    rgba(0,0,0,0);
-
-  color:
-    transparent;
-
+  border-radius:18px;
+  background:transparent;
+  color:transparent;
   cursor:pointer;
-
-  touch-action:
-    manipulation;
-
+  touch-action:manipulation;
   outline:none;
 }
 
-/*
-  ELECTRIC START BUTTON PULSE
-
-  This sits directly around the
-  actual START GAME artwork.
-*/
-
 #startButtonPulse{
   position:absolute;
-
   z-index:4;
-
   pointer-events:none;
 
   border:
@@ -214,31 +117,19 @@ TITLE SCREEN
     18px;
 
   box-shadow:
-    0
-    0
-    8px
-    rgba(40,165,255,.95),
-
-    0
-    0
-    18px
-    rgba(31,126,255,.80),
-
-    inset
-    0
-    0
-    10px
-    rgba(55,176,255,.38);
+    0 0 8px rgba(40,165,255,.95),
+    0 0 18px rgba(31,126,255,.8),
+    inset 0 0 10px rgba(55,176,255,.38);
 
   animation:
-    startButtonElectricPulse
+    startPulse
     1.15s
     infinite
     ease-in-out;
 }
 
-#startButtonPulse::before,
-#startButtonPulse::after{
+#startButtonPulse:before,
+#startButtonPulse:after{
   content:"";
 
   position:absolute;
@@ -252,47 +143,35 @@ TITLE SCREEN
   pointer-events:none;
 }
 
-#startButtonPulse::before{
+#startButtonPulse:before{
   border:
     1px solid
-    rgba(150,225,255,.70);
+    rgba(150,225,255,.7);
 
   box-shadow:
-    0
-    0
-    8px
-    rgba(70,185,255,.70);
+    0 0 8px
+    rgba(70,185,255,.7);
 
   animation:
-    startButtonOuterPulse
+    startOuter
     .78s
     infinite
     alternate;
 }
 
-#startButtonPulse::after{
+#startButtonPulse:after{
   inset:
     -2px;
 
   background:
     linear-gradient(
       90deg,
-
-      transparent 0%,
-
-      rgba(80,190,255,.0) 10%,
-
-      rgba(130,225,255,.42) 18%,
-
+      transparent,
+      rgba(130,225,255,.42),
       transparent 24%,
-
       transparent 52%,
-
-      rgba(70,175,255,.30) 61%,
-
-      transparent 68%,
-
-      transparent 100%
+      rgba(70,175,255,.3),
+      transparent 68%
     );
 
   filter:
@@ -302,182 +181,70 @@ TITLE SCREEN
     .75;
 
   animation:
-    startButtonCurrent
+    startCurrent
     1.05s
     linear
     infinite;
 }
 
-@keyframes startButtonElectricPulse{
+@keyframes startPulse{
 
   0%,
   100%{
-
-    opacity:
-      .72;
-
-    filter:
-      brightness(1);
+    opacity:.72;
+    filter:brightness(1);
 
     box-shadow:
-      0
-      0
-      7px
-      rgba(40,165,255,.75),
-
-      0
-      0
-      15px
-      rgba(31,126,255,.56),
-
-      inset
-      0
-      0
-      8px
-      rgba(55,176,255,.28);
-
+      0 0 7px rgba(40,165,255,.75),
+      0 0 15px rgba(31,126,255,.56),
+      inset 0 0 8px rgba(55,176,255,.28);
   }
 
   48%{
-
-    opacity:
-      1;
-
-    filter:
-      brightness(1.35);
+    opacity:1;
+    filter:brightness(1.35);
 
     box-shadow:
-      0
-      0
-      12px
-      rgba(110,220,255,1),
-
-      0
-      0
-      28px
-      rgba(33,132,255,.95),
-
-      0
-      0
-      44px
-      rgba(0,89,255,.52),
-
-      inset
-      0
-      0
-      14px
-      rgba(110,220,255,.46);
-
+      0 0 12px rgba(110,220,255,1),
+      0 0 28px rgba(33,132,255,.95),
+      0 0 44px rgba(0,89,255,.52),
+      inset 0 0 14px rgba(110,220,255,.46);
   }
 
   56%{
-
-    opacity:
-      .82;
-
+    opacity:.82;
   }
 
   65%{
-
-    opacity:
-      1;
-
+    opacity:1;
   }
 
 }
 
-@keyframes startButtonOuterPulse{
+@keyframes startOuter{
 
   from{
-
-    transform:
-      scale(.992);
-
-    opacity:
-      .32;
-
+    transform:scale(.992);
+    opacity:.32;
   }
 
   to{
-
-    transform:
-      scale(1.018);
-
-    opacity:
-      .95;
-
+    transform:scale(1.018);
+    opacity:.95;
   }
 
 }
 
-@keyframes startButtonCurrent{
+@keyframes startCurrent{
 
   from{
-
-    transform:
-      translateX(-20%);
-
+    transform:translateX(-20%);
   }
 
   to{
-
-    transform:
-      translateX(20%);
-
+    transform:translateX(20%);
   }
 
-}
-
-#titleLoading{
-  position:absolute;
-
-  left:50%;
-
-  bottom:
-    max(
-      22px,
-      calc(
-        env(safe-area-inset-bottom)
-        +
-        10px
-      )
-    );
-
-  transform:
-    translateX(-50%);
-
-  padding:
-    8px
-    13px;
-
-  border-radius:
-    999px;
-
-  background:
-    rgba(0,0,0,.48);
-
-  color:
-    rgba(255,255,255,.82);
-
-  font-size:
-    10px;
-
-  font-weight:
-    800;
-
-  letter-spacing:
-    1.4px;
-
-  pointer-events:none;
-
-  opacity:0;
-
-  transition:
-    opacity .2s;
-}
-
-#titleLoading.visible{
-  opacity:1;
 }
 
 /* =========================================================
@@ -486,13 +253,9 @@ HUD
 
 #hud{
   position:fixed;
-
   inset:0;
-
   z-index:10;
-
   pointer-events:none;
-
   visibility:hidden;
 }
 
@@ -531,7 +294,8 @@ HUD
     9px;
 
   padding:
-    5px 8px;
+    5px
+    8px;
 
   box-shadow:
     0
@@ -664,42 +428,7 @@ HUD
 }
 
 /* =========================================================
-TEMP WEAPON HUD
-========================================================= */
-
-#weaponHud{
-  margin-top:
-    4px;
-
-  min-height:
-    13px;
-
-  color:
-    #f7d55d;
-
-  font-size:
-    9px;
-
-  font-weight:
-    900;
-
-  letter-spacing:
-    .4px;
-
-  opacity:
-    0;
-
-  transition:
-    opacity .18s;
-}
-
-#weaponHud.active{
-  opacity:
-    1;
-}
-
-/* =========================================================
-DANGER MODE
+DANGER
 ========================================================= */
 
 #dangerText{
@@ -1149,48 +878,30 @@ CONTROLS
 
 #lightBtn{
   left:0;
-
-  top:
-    58px;
-
-  color:
-    #62bcff;
+  top:58px;
+  color:#62bcff;
 }
 
 #heavyBtn{
-  left:
-    65px;
-
+  left:65px;
   top:0;
-
-  color:
-    #ffd65c;
+  color:#ffd65c;
 }
 
 #specialBtn{
-  left:
-    65px;
-
-  top:
-    115px;
-
-  color:
-    #65e7ff;
+  left:65px;
+  top:115px;
+  color:#65e7ff;
 }
 
 #dashBtn{
-  left:
-    125px;
-
-  top:
-    58px;
-
-  color:
-    #ff6258;
+  left:125px;
+  top:58px;
+  color:#ff6258;
 }
 
 /* =========================================================
-PC CONTROL TIP
+PC HELP
 ========================================================= */
 
 #pcControlTip{
@@ -1258,7 +969,7 @@ OVERLAYS
   padding:16px;
 
   background:
-    rgba(0,0,0,.80);
+    rgba(0,0,0,.8);
 
   backdrop-filter:
     blur(8px);
@@ -1381,7 +1092,8 @@ OVERLAYS
   width:100%;
 
   margin:
-    6px 0;
+    6px
+    0;
 
   padding:
     14px;
@@ -1400,14 +1112,11 @@ OVERLAYS
     #671d26;
 }
 
-/* =========================================================
-PAUSE CONTENT
-========================================================= */
-
 .moveCard,
 .audioRow{
   margin:
-    8px 0;
+    8px
+    0;
 
   padding:
     11px;
@@ -1441,7 +1150,8 @@ PAUSE CONTENT
 
 .moveCard p{
   margin:
-    6px 0;
+    6px
+    0;
 
   font-size:
     11px;
@@ -1530,7 +1240,8 @@ SHOP
     28px;
 
   margin:
-    7px 0;
+    7px
+    0;
 
   font-size:
     10px;
@@ -1547,7 +1258,8 @@ SHOP
     1px;
 
   margin:
-    6px 0;
+    6px
+    0;
 }
 
 .currency{
@@ -1608,7 +1320,7 @@ SHOP
 }
 
 /* =========================================================
-LEADERBOARD
+LEADERBOARD / GAME OVER
 ========================================================= */
 
 #leaderboardTable{
@@ -1638,10 +1350,6 @@ LEADERBOARD
 #leaderboardTable td:first-child{
   text-align:center;
 }
-
-/* =========================================================
-GAME OVER
-========================================================= */
 
 #gameOver{
   z-index:60;
@@ -1713,7 +1421,8 @@ GAME OVER
   text-align:center;
 
   margin:
-    12px 0;
+    12px
+    0;
 
   padding:
     10px;
@@ -1735,7 +1444,7 @@ GAME OVER
 }
 
 /* =========================================================
-BOSS CINEMATIC
+BOSS CINEMA
 ========================================================= */
 
 #bossCinema{
@@ -1861,7 +1570,7 @@ BOSS CINEMATIC
 }
 
 /* =========================================================
-NORMAL MOBILE
+RESPONSIVE
 ========================================================= */
 
 @media(
@@ -1883,34 +1592,14 @@ NORMAL MOBILE
 
 }
 
-/* =========================================================
-SMALL PHONE MODE
-
-IMPORTANT:
-
-This threshold is intentionally
-below the width of a Pro Max.
-
-A 430px-wide Pro Max keeps the
-normal layout.
-
-Compact scaling is aimed at phones
-around 390px wide and below.
-========================================================= */
-
 @media(
   max-width:390px
 ){
 
   #topHud{
-    left:
-      4px;
-
-    right:
-      4px;
-
-    gap:
-      3px;
+    left:4px;
+    right:4px;
+    gap:3px;
   }
 
   .panel{
@@ -2049,14 +1738,6 @@ around 390px wide and below.
 
 }
 
-/* =========================================================
-SHORT PHONE MODE
-
-This catches devices that may be
-fairly wide but have a short game
-viewport due to browser chrome.
-========================================================= */
-
 @media(
   max-height:700px
 )
@@ -2082,18 +1763,6 @@ and
   }
 
 }
-
-/* =========================================================
-DESKTOP / LAPTOP
-
-Touch controls stay supported,
-but the desktop control hint is
-shown.
-
-The virtual controls are slightly
-dimmed because keyboard/controller
-are the intended desktop methods.
-========================================================= */
 
 @media(
   hover:hover
@@ -2123,14 +1792,9 @@ and
 }
 
 </style>
-
 </head>
 
 <body>
-
-<!-- =======================================================
-TITLE SCREEN
-======================================================= -->
 
 <div id="titleScreen">
 
@@ -2151,15 +1815,7 @@ TITLE SCREEN
     START GAME
   </button>
 
-  <div id="titleLoading">
-    LOADING...
-  </div>
-
 </div>
-
-<!-- =======================================================
-GAME CANVAS
-======================================================= -->
 
 <canvas id="game"></canvas>
 
@@ -2169,10 +1825,6 @@ GAME CANVAS
   preload="auto"
   loop
 ></audio>
-
-<!-- =======================================================
-HUD
-======================================================= -->
 
 <div id="hud">
 
@@ -2247,8 +1899,6 @@ HUD
         ></div>
 
       </div>
-
-      <div id="weaponHud"></div>
 
     </div>
 
@@ -2384,10 +2034,6 @@ HUD
 
 </div>
 
-<!-- =======================================================
-TOP BUTTONS
-======================================================= -->
-
 <button
   id="quickMuteButton"
   aria-label="Mute all sound"
@@ -2402,17 +2048,9 @@ TOP BUTTONS
   Ⅱ
 </button>
 
-<!-- =======================================================
-PC TIP
-======================================================= -->
-
 <div id="pcControlTip">
   MOVE: WASD / ARROWS • LIGHT: J/Z • HEAVY: K/X • POWER: L/C • DASH: SHIFT/SPACE • CONTROLLER SUPPORTED
 </div>
-
-<!-- =======================================================
-CONTROLS
-======================================================= -->
 
 <div id="controls">
 
@@ -2480,10 +2118,6 @@ CONTROLS
 
 </div>
 
-<!-- =======================================================
-BOSS CINEMA
-======================================================= -->
-
 <div id="bossCinema">
 
   <div id="bossCinemaTop"></div>
@@ -2495,10 +2129,6 @@ BOSS CINEMA
   <div id="bossCinemaSub"></div>
 
 </div>
-
-<!-- =======================================================
-SHOP
-======================================================= -->
 
 <div
   class="overlay"
@@ -2620,8 +2250,8 @@ SHOP
 
         <p>
           Area attack with
-          Evolution powers
-          at Levels 5 and 10.
+          Evolution powers at
+          Levels 5 and 10.
         </p>
 
         <div
@@ -2735,10 +2365,6 @@ SHOP
   </div>
 
 </div>
-
-<!-- =======================================================
-PAUSE MENU
-======================================================= -->
 
 <div
   class="overlay"
@@ -2952,53 +2578,6 @@ PAUSE MENU
           </span>
 
         </div>
-
-      </div>
-
-      <div class="moveCard">
-
-        <div class="moveTitle">
-
-          <span>
-            PIPE / BAT
-          </span>
-
-          <span>
-            TEMP WEAPON
-          </span>
-
-        </div>
-
-        <p>
-          Massive range, damage and
-          knockback. Durability is
-          consumed only on successful
-          hits. Breaks after 7 hits.
-        </p>
-
-      </div>
-
-      <div class="moveCard">
-
-        <div class="moveTitle">
-
-          <span>
-            PISTOL
-          </span>
-
-          <span>
-            TEMP WEAPON
-          </span>
-
-        </div>
-
-        <p>
-          Light Attack fires a shot.
-          Ten total rounds. Heavy
-          Attack becomes a pistol
-          whip and does not consume
-          ammunition.
-        </p>
 
       </div>
 
@@ -3219,10 +2798,6 @@ PAUSE MENU
 
 </div>
 
-<!-- =======================================================
-LEADERBOARD
-======================================================= -->
-
 <div
   class="overlay"
   id="leaderboard"
@@ -3279,10 +2854,6 @@ LEADERBOARD
   </div>
 
 </div>
-
-<!-- =======================================================
-GAME OVER
-======================================================= -->
 
 <div
   class="overlay"
@@ -3387,10 +2958,6 @@ GAME OVER
 
 "use strict";
 
-/* =========================================================
-MOBILE ZOOM PROTECTION
-========================================================= */
-
 document.addEventListener(
   "touchmove",
   event=>{
@@ -3433,35 +3000,6 @@ document.addEventListener(
   }
 );
 
-let lastTouchEnd=
-  0;
-
-document.addEventListener(
-  "touchend",
-  event=>{
-
-    const now=
-      Date.now();
-
-    if(
-      now-
-      lastTouchEnd<=
-      350
-    ){
-
-      event.preventDefault();
-
-    }
-
-    lastTouchEnd=
-      now;
-
-  },
-  {
-    passive:false
-  }
-);
-
 document.addEventListener(
   "dblclick",
   event=>{
@@ -3483,16 +3021,6 @@ document.addEventListener(
   }
 );
 
-document.documentElement.style.touchAction=
-  "none";
-
-document.body.style.touchAction=
-  "none";
-
-/* =========================================================
-GAME
-========================================================= */
-
 (()=>{
 
 const $=
@@ -3511,324 +3039,6 @@ const ctx=
 
 ctx.imageSmoothingEnabled=
   false;
-
-/* =========================================================
-CANVAS SIZE
-========================================================= */
-
-let W=
-  0;
-
-let H=
-  0;
-
-let DPR=
-  1;
-
-let lastBossHudBottom=
-  -1;
-
-function positionBossHud(){
-
-  const topHud=
-    $("topHud");
-
-  const bossHud=
-    $("bossHud");
-
-  if(
-    !topHud ||
-    !bossHud
-  ){
-    return;
-  }
-
-  const bottom=
-    Math.ceil(
-      topHud
-        .getBoundingClientRect()
-        .bottom+
-      7
-    );
-
-  if(
-    bottom!==
-    lastBossHudBottom
-  ){
-
-    bossHud.style.top=
-      bottom+
-      "px";
-
-    lastBossHudBottom=
-      bottom;
-
-  }
-
-}
-
-/* =========================================================
-TITLE SCREEN ARTWORK POSITIONING
-
-SOURCE IMAGE REFERENCE:
-
-The approved portrait title image
-is approximately:
-
-712 x 1536
-
-The START GAME artwork occupies
-approximately this rectangle in
-source-image coordinates:
-
-X: 96
-Y: 1168
-W: 520
-H: 142
-
-Because CSS uses object-fit:cover,
-we calculate the actual rendered
-rectangle after cropping.
-========================================================= */
-
-const TITLE_REFERENCE_WIDTH=
-  712;
-
-const TITLE_REFERENCE_HEIGHT=
-  1536;
-
-const TITLE_BUTTON_BOX={
-
-  x:
-    96,
-
-  y:
-    1168,
-
-  width:
-    520,
-
-  height:
-    142
-
-};
-
-function positionTitleButton(){
-
-  const image=
-    $("titleArtwork");
-
-  const button=
-    $("startGameButton");
-
-  const pulse=
-    $("startButtonPulse");
-
-  if(
-    !image ||
-    !button ||
-    !pulse
-  ){
-    return;
-  }
-
-  const sourceWidth=
-    image.naturalWidth ||
-    TITLE_REFERENCE_WIDTH;
-
-  const sourceHeight=
-    image.naturalHeight ||
-    TITLE_REFERENCE_HEIGHT;
-
-  const viewportWidth=
-    window.innerWidth;
-
-  const viewportHeight=
-    window.innerHeight;
-
-  const scale=
-    Math.max(
-      viewportWidth/
-      sourceWidth,
-
-      viewportHeight/
-      sourceHeight
-    );
-
-  const renderedWidth=
-    sourceWidth*
-    scale;
-
-  const renderedHeight=
-    sourceHeight*
-    scale;
-
-  const imageLeft=
-    (
-      viewportWidth-
-      renderedWidth
-    )/
-    2;
-
-  const imageTop=
-    (
-      viewportHeight-
-      renderedHeight
-    )/
-    2;
-
-  /*
-    Scale the approved reference
-    box if the uploaded image has
-    slightly different pixel
-    dimensions from 712x1536.
-  */
-
-  const referenceScaleX=
-    sourceWidth/
-    TITLE_REFERENCE_WIDTH;
-
-  const referenceScaleY=
-    sourceHeight/
-    TITLE_REFERENCE_HEIGHT;
-
-  const boxX=
-    TITLE_BUTTON_BOX.x*
-    referenceScaleX;
-
-  const boxY=
-    TITLE_BUTTON_BOX.y*
-    referenceScaleY;
-
-  const boxWidth=
-    TITLE_BUTTON_BOX.width*
-    referenceScaleX;
-
-  const boxHeight=
-    TITLE_BUTTON_BOX.height*
-    referenceScaleY;
-
-  const left=
-    imageLeft+
-    boxX*
-    scale;
-
-  const top=
-    imageTop+
-    boxY*
-    scale;
-
-  const width=
-    boxWidth*
-    scale;
-
-  const height=
-    boxHeight*
-    scale;
-
-  button.style.left=
-    left+
-    "px";
-
-  button.style.top=
-    top+
-    "px";
-
-  button.style.width=
-    width+
-    "px";
-
-  button.style.height=
-    height+
-    "px";
-
-  pulse.style.left=
-    left+
-    "px";
-
-  pulse.style.top=
-    top+
-    "px";
-
-  pulse.style.width=
-    width+
-    "px";
-
-  pulse.style.height=
-    height+
-    "px";
-
-}
-
-$("titleArtwork")
-  .addEventListener(
-    "load",
-    positionTitleButton
-  );
-
-function resize(){
-
-  DPR=
-    Math.min(
-      window.devicePixelRatio||
-      1,
-      2
-    );
-
-  W=
-    window.innerWidth;
-
-  H=
-    window.innerHeight;
-
-  canvas.width=
-    Math.floor(
-      W*
-      DPR
-    );
-
-  canvas.height=
-    Math.floor(
-      H*
-      DPR
-    );
-
-  ctx.setTransform(
-    DPR,
-    0,
-    0,
-    DPR,
-    0,
-    0
-  );
-
-  ctx.imageSmoothingEnabled=
-    false;
-
-  positionBossHud();
-
-  positionTitleButton();
-
-}
-
-resize();
-
-window.addEventListener(
-  "resize",
-  resize
-);
-
-window.addEventListener(
-  "orientationchange",
-  ()=>{
-
-    setTimeout(
-      resize,
-      80
-    );
-
-  }
-);
 
 /* =========================================================
 HELPERS
@@ -3931,15 +3141,279 @@ value
 }
 
 /* =========================================================
+CANVAS SIZE
+========================================================= */
+
+let W=
+  0;
+
+let H=
+  0;
+
+let DPR=
+  1;
+
+let lastBossHudBottom=
+  -1;
+
+function positionBossHud(){
+
+  const topHud=
+    $("topHud");
+
+  const bossHud=
+    $("bossHud");
+
+  if(
+    !topHud ||
+    !bossHud
+  ){
+    return;
+  }
+
+  const bottom=
+    Math.ceil(
+      topHud
+        .getBoundingClientRect()
+        .bottom+
+      7
+    );
+
+  if(
+    bottom!==
+    lastBossHudBottom
+  ){
+
+    bossHud.style.top=
+      bottom+
+      "px";
+
+    lastBossHudBottom=
+      bottom;
+
+  }
+
+}
+
+/* =========================================================
+TITLE SCREEN BUTTON ALIGNMENT
+========================================================= */
+
+const TITLE_REFERENCE_WIDTH=
+  712;
+
+const TITLE_REFERENCE_HEIGHT=
+  1536;
+
+const TITLE_BUTTON_BOX={
+
+  x:
+    96,
+
+  y:
+    1168,
+
+  width:
+    520,
+
+  height:
+    142
+
+};
+
+function positionTitleButton(){
+
+  const image=
+    $("titleArtwork");
+
+  const button=
+    $("startGameButton");
+
+  const pulse=
+    $("startButtonPulse");
+
+  if(
+    !image ||
+    !button ||
+    !pulse
+  ){
+    return;
+  }
+
+  const sourceWidth=
+    image.naturalWidth ||
+    TITLE_REFERENCE_WIDTH;
+
+  const sourceHeight=
+    image.naturalHeight ||
+    TITLE_REFERENCE_HEIGHT;
+
+  const viewportWidth=
+    window.innerWidth;
+
+  const viewportHeight=
+    window.innerHeight;
+
+  const scale=
+    Math.max(
+      viewportWidth/
+      sourceWidth,
+
+      viewportHeight/
+      sourceHeight
+    );
+
+  const renderedWidth=
+    sourceWidth*
+    scale;
+
+  const renderedHeight=
+    sourceHeight*
+    scale;
+
+  const imageLeft=
+    (
+      viewportWidth-
+      renderedWidth
+    )/
+    2;
+
+  const imageTop=
+    (
+      viewportHeight-
+      renderedHeight
+    )/
+    2;
+
+  const referenceScaleX=
+    sourceWidth/
+    TITLE_REFERENCE_WIDTH;
+
+  const referenceScaleY=
+    sourceHeight/
+    TITLE_REFERENCE_HEIGHT;
+
+  const left=
+    imageLeft+
+    TITLE_BUTTON_BOX.x*
+    referenceScaleX*
+    scale;
+
+  const top=
+    imageTop+
+    TITLE_BUTTON_BOX.y*
+    referenceScaleY*
+    scale;
+
+  const width=
+    TITLE_BUTTON_BOX.width*
+    referenceScaleX*
+    scale;
+
+  const height=
+    TITLE_BUTTON_BOX.height*
+    referenceScaleY*
+    scale;
+
+  [
+    button,
+    pulse
+  ].forEach(
+    element=>{
+
+      element.style.left=
+        left+
+        "px";
+
+      element.style.top=
+        top+
+        "px";
+
+      element.style.width=
+        width+
+        "px";
+
+      element.style.height=
+        height+
+        "px";
+
+    }
+  );
+
+}
+
+$("titleArtwork")
+  .addEventListener(
+    "load",
+    positionTitleButton
+  );
+
+function resize(){
+
+  DPR=
+    Math.min(
+      window.devicePixelRatio||
+      1,
+      2
+    );
+
+  W=
+    window.innerWidth;
+
+  H=
+    window.innerHeight;
+
+  canvas.width=
+    Math.floor(
+      W*
+      DPR
+    );
+
+  canvas.height=
+    Math.floor(
+      H*
+      DPR
+    );
+
+  ctx.setTransform(
+    DPR,
+    0,
+    0,
+    DPR,
+    0,
+    0
+  );
+
+  ctx.imageSmoothingEnabled=
+    false;
+
+  positionBossHud();
+
+  positionTitleButton();
+
+}
+
+resize();
+
+window.addEventListener(
+  "resize",
+  resize
+);
+
+window.addEventListener(
+  "orientationchange",
+  ()=>{
+
+    setTimeout(
+      resize,
+      80
+    );
+
+  }
+);
+
+/* =========================================================
 FUTURE CHARACTER FRAMEWORK
-
-Chosen remains the only playable
-character in this build.
-
-Ember and Levi are intentionally
-defined now so future builds do
-not require us to rip apart the
-player architecture later.
 ========================================================= */
 
 const characterDefinitions={
@@ -3986,10 +3460,7 @@ const characterDefinitions={
       100,
 
     moveSpeed:
-      4.3,
-
-    relationship:
-      "MAIN CHARACTER"
+      4.3
 
   },
 
@@ -4048,10 +3519,7 @@ const characterDefinitions={
       bodyEngulfedInFire:
         true
 
-    },
-
-    relationship:
-      "CHOSEN LOVE INTEREST"
+    }
 
   },
 
@@ -4097,10 +3565,7 @@ const characterDefinitions={
       110,
 
     moveSpeed:
-      5.05,
-
-    relationship:
-      "CHOSEN RIVAL / FRIEND"
+      5.05
 
   }
 
@@ -4148,15 +3613,6 @@ let kills=
 
 let lives=
   3;
-
-/*
-  +1 life at:
-  50k
-  100k
-  150k
-  200k
-  etc.
-*/
 
 let nextExtraLifeScore=
   50000;
@@ -4221,10 +3677,6 @@ let highScore=
     0
   );
 
-/* =========================================================
-BOSS INTRO STATE
-========================================================= */
-
 let bossIntroActive=
   false;
 
@@ -4238,7 +3690,7 @@ const BOSS_INTRO_LENGTH=
   145;
 
 /* =========================================================
-SCORE + EXTRA LIVES
+SCORE / EXTRA LIVES
 ========================================================= */
 
 function addScore(
@@ -4249,7 +3701,8 @@ amount
     !Number.isFinite(
       amount
     ) ||
-    amount<=0
+    amount<=
+    0
   ){
     return;
   }
@@ -4675,76 +4128,6 @@ level=
 
   else if(
     kind===
-    "gun"
-  ){
-
-    tone(
-      155,
-      .06,
-      .065,
-      "square"
-    );
-
-    setTimeout(
-      ()=>{
-
-        tone(
-          72,
-          .07,
-          .035,
-          "sawtooth"
-        );
-
-      },
-      15
-    );
-
-  }
-
-  else if(
-    kind===
-    "pipe"
-  ){
-
-    tone(
-      105,
-      .13,
-      .075,
-      "square"
-    );
-
-  }
-
-  else if(
-    kind===
-    "break"
-  ){
-
-    tone(
-      145,
-      .09,
-      .06,
-      "square"
-    );
-
-    setTimeout(
-      ()=>{
-
-        tone(
-          82,
-          .12,
-          .05,
-          "sawtooth"
-        );
-
-      },
-      55
-    );
-
-  }
-
-  else if(
-    kind===
     "foot"
   ){
 
@@ -5090,7 +4473,7 @@ const BOSS_ROWS=
   9;
 
 /* =========================================================
-ANIMATIONS
+ANIMATION DATA
 ========================================================= */
 
 const animBase={
@@ -5207,7 +4590,7 @@ const bossAnim={
 };
 
 /* =========================================================
-ABILITY COLORS
+ABILITY COLORS 1–10
 ========================================================= */
 
 const colors={
@@ -5299,7 +4682,7 @@ level
 }
 
 /* =========================================================
-ROAD
+ROAD / DEPTH
 ========================================================= */
 
 function roadTop(){
@@ -5439,10 +4822,6 @@ const player={
 
   electricLevel:1,
 
-  /*
-    FOOTSTEP / WALK SYSTEM
-  */
-
   previousStepX:0,
   previousStepY:0,
 
@@ -5451,27 +4830,16 @@ const player={
   nextFootSide:
     -1,
 
-  /*
-    TEMPORARY WEAPONS
+  walkDistanceDriven:
+    true,
 
-    null
-    pipe
-    gun
-  */
-
-  tempWeapon:
-    null,
-
-  weaponUses:
-    0,
-
-  weaponMaxUses:
+  hitFlash:
     0
 
 };
 
 /* =========================================================
-INPUT SOURCES
+INPUT
 ========================================================= */
 
 const input={
@@ -5534,24 +4902,10 @@ let specialHeld=
 let dashHeld=
   false;
 
-/* =========================================================
-KEYBOARD SUPPORT
-========================================================= */
-
 const keyState=
   Object.create(
     null
   );
-
-function keyIsDown(
-key
-){
-
-  return !!keyState[
-    key
-  ];
-
-}
 
 document.addEventListener(
   "keydown",
@@ -5560,10 +4914,6 @@ document.addEventListener(
     const key=
       event.key
         .toLowerCase();
-
-    /*
-      TITLE SCREEN
-    */
 
     if(
       !gameStarted &&
@@ -5582,10 +4932,6 @@ document.addEventListener(
       return;
 
     }
-
-    /*
-      ESC PAUSE
-    */
 
     if(
       gameStarted &&
@@ -5611,27 +4957,25 @@ document.addEventListener(
 
     }
 
-    const controlledKeys=[
-      "w",
-      "a",
-      "s",
-      "d",
-      "arrowup",
-      "arrowdown",
-      "arrowleft",
-      "arrowright",
-      "j",
-      "z",
-      "k",
-      "x",
-      "l",
-      "c",
-      "shift",
-      " "
-    ];
-
     if(
-      controlledKeys.includes(
+      [
+        "w",
+        "a",
+        "s",
+        "d",
+        "arrowup",
+        "arrowdown",
+        "arrowleft",
+        "arrowright",
+        "j",
+        "z",
+        "k",
+        "x",
+        "l",
+        "c",
+        "shift",
+        " "
+      ].includes(
         key
       )
     ){
@@ -5652,12 +4996,9 @@ document.addEventListener(
   "keyup",
   event=>{
 
-    const key=
-      event.key
-        .toLowerCase();
-
     keyState[
-      key
+      event.key
+        .toLowerCase()
     ]=
       false;
 
@@ -5671,16 +5012,16 @@ window.addEventListener(
     Object.keys(
       keyState
     )
-    .forEach(
-      key=>{
+      .forEach(
+        key=>{
 
-        keyState[
-          key
-        ]=
-          false;
+          keyState[
+            key
+          ]=
+            false;
 
-      }
-    );
+        }
+      );
 
   }
 );
@@ -5694,54 +5035,38 @@ function updateKeyboardInput(){
     0;
 
   if(
-    keyIsDown(
-      "a"
-    ) ||
-    keyIsDown(
-      "arrowleft"
-    )
+    keyState.a ||
+    keyState.arrowleft
   ){
 
-    x-=1;
+    x--;
 
   }
 
   if(
-    keyIsDown(
-      "d"
-    ) ||
-    keyIsDown(
-      "arrowright"
-    )
+    keyState.d ||
+    keyState.arrowright
   ){
 
-    x+=1;
+    x++;
 
   }
 
   if(
-    keyIsDown(
-      "w"
-    ) ||
-    keyIsDown(
-      "arrowup"
-    )
+    keyState.w ||
+    keyState.arrowup
   ){
 
-    y-=1;
+    y--;
 
   }
 
   if(
-    keyIsDown(
-      "s"
-    ) ||
-    keyIsDown(
-      "arrowdown"
-    )
+    keyState.s ||
+    keyState.arrowdown
   ){
 
-    y+=1;
+    y++;
 
   }
 
@@ -5771,55 +5096,32 @@ function updateKeyboardInput(){
     y;
 
   keyboardInput.light=
-    keyIsDown(
-      "j"
-    ) ||
-    keyIsDown(
-      "z"
+    !!(
+      keyState.j ||
+      keyState.z
     );
 
   keyboardInput.heavy=
-    keyIsDown(
-      "k"
-    ) ||
-    keyIsDown(
-      "x"
+    !!(
+      keyState.k ||
+      keyState.x
     );
 
   keyboardInput.special=
-    keyIsDown(
-      "l"
-    ) ||
-    keyIsDown(
-      "c"
+    !!(
+      keyState.l ||
+      keyState.c
     );
 
   keyboardInput.dash=
-    keyIsDown(
-      "shift"
-    ) ||
-    keyIsDown(
-      " "
+    !!(
+      keyState.shift ||
+      keyState[
+        " "
+      ]
     );
 
 }
-
-/* =========================================================
-GAMEPAD SUPPORT
-
-Standard Gamepad Mapping:
-
-Left Stick / D-Pad = move
-
-Button 0 = light
-Button 1 = heavy
-Button 2 = special
-Button 3 = dash
-
-LB / RB / LT / RT can also
-trigger dash for players who
-prefer bumper dodge controls.
-========================================================= */
 
 function gamepadButtonPressed(
 pad,
@@ -5841,23 +5143,17 @@ index
 
 function updateGamepadInput(){
 
-  gamepadInput.x=
-    0;
-
-  gamepadInput.y=
-    0;
-
-  gamepadInput.light=
-    false;
-
-  gamepadInput.heavy=
-    false;
-
-  gamepadInput.special=
-    false;
-
-  gamepadInput.dash=
-    false;
+  Object.assign(
+    gamepadInput,
+    {
+      x:0,
+      y:0,
+      light:false,
+      heavy:false,
+      special:false,
+      dash:false
+    }
+  );
 
   if(
     !navigator.getGamepads
@@ -5865,36 +5161,13 @@ function updateGamepadInput(){
     return;
   }
 
-  const pads=
-    navigator.getGamepads();
-
-  let pad=
-    null;
-
-  for(
-    let i=
-      0;
-    i<
-    pads.length;
-    i++
-  ){
-
-    if(
-      pads[
-        i
-      ]
-    ){
-
-      pad=
-        pads[
-          i
-        ];
-
-      break;
-
-    }
-
-  }
+  const pad=
+    [
+      ...navigator.getGamepads()
+    ]
+      .find(
+        Boolean
+      );
 
   if(
     !pad
@@ -5902,36 +5175,23 @@ function updateGamepadInput(){
     return;
   }
 
-  const deadzone=
-    .18;
-
   let x=
-    pad.axes &&
-    pad.axes.length>
-    0
-      ?
-      pad.axes[
-        0
-      ]
-      :
-      0;
+    pad.axes?.[
+      0
+    ] ||
+    0;
 
   let y=
-    pad.axes &&
-    pad.axes.length>
-    1
-      ?
-      pad.axes[
-        1
-      ]
-      :
-      0;
+    pad.axes?.[
+      1
+    ] ||
+    0;
 
   if(
     Math.abs(
       x
     )<
-    deadzone
+    .18
   ){
 
     x=
@@ -5943,17 +5203,13 @@ function updateGamepadInput(){
     Math.abs(
       y
     )<
-    deadzone
+    .18
   ){
 
     y=
       0;
 
   }
-
-  /*
-    D-PAD
-  */
 
   if(
     gamepadButtonPressed(
@@ -6061,7 +5317,7 @@ function updateGamepadInput(){
 
 window.addEventListener(
   "gamepadconnected",
-  event=>{
+  ()=>{
 
     if(
       gameStarted
@@ -6082,73 +5338,31 @@ function resolveInput(){
 
   updateGamepadInput();
 
-  const moveSources=[
-
-    {
-      x:
-        touchInput.x,
-      y:
-        touchInput.y
-    },
-
-    {
-      x:
-        keyboardInput.x,
-      y:
-        keyboardInput.y
-    },
-
-    {
-      x:
-        gamepadInput.x,
-      y:
-        gamepadInput.y
-    }
-
-  ];
-
-  let selectedX=
-    0;
-
-  let selectedY=
-    0;
-
-  let selectedMagnitude=
-    0;
-
-  moveSources.forEach(
-    source=>{
-
-      const magnitude=
-        Math.hypot(
-          source.x,
-          source.y
-        );
-
-      if(
-        magnitude>
-        selectedMagnitude
-      ){
-
-        selectedMagnitude=
-          magnitude;
-
-        selectedX=
-          source.x;
-
-        selectedY=
-          source.y;
-
-      }
-
-    }
-  );
+  const source=
+    [
+      touchInput,
+      keyboardInput,
+      gamepadInput
+    ]
+      .sort(
+        (a,b)=>
+          Math.hypot(
+            b.x,
+            b.y
+          )-
+          Math.hypot(
+            a.x,
+            a.y
+          )
+      )[
+        0
+      ];
 
   input.x=
-    selectedX;
+    source.x;
 
   input.y=
-    selectedY;
+    source.y;
 
   input.light=
     touchInput.light ||
@@ -6173,7 +5387,7 @@ function resolveInput(){
 }
 
 /* =========================================================
-MESSAGES
+MESSAGES / SHAKE
 ========================================================= */
 
 function msg(
@@ -6229,44 +5443,46 @@ frames=
 }
 
 /* =========================================================
-TITLE SCREEN
+TITLE / GAME UI
 ========================================================= */
 
 function showGameUI(){
 
-  $("hud").style.visibility=
-    "visible";
+  [
+    "hud",
+    "controls",
+    "pauseButton",
+    "quickMuteButton",
+    "pcControlTip"
+  ]
+    .forEach(
+      id=>{
 
-  $("controls").style.visibility=
-    "visible";
+        $(id).style.visibility=
+          "visible";
 
-  $("pauseButton").style.visibility=
-    "visible";
-
-  $("quickMuteButton").style.visibility=
-    "visible";
-
-  $("pcControlTip").style.visibility=
-    "visible";
+      }
+    );
 
 }
 
 function hideGameUI(){
 
-  $("hud").style.visibility=
-    "hidden";
+  [
+    "hud",
+    "controls",
+    "pauseButton",
+    "quickMuteButton",
+    "pcControlTip"
+  ]
+    .forEach(
+      id=>{
 
-  $("controls").style.visibility=
-    "hidden";
+        $(id).style.visibility=
+          "hidden";
 
-  $("pauseButton").style.visibility=
-    "hidden";
-
-  $("quickMuteButton").style.visibility=
-    "hidden";
-
-  $("pcControlTip").style.visibility=
-    "hidden";
+      }
+    );
 
 }
 
@@ -6280,23 +5496,11 @@ function startGameFromTitle(){
 
   ensureAudio();
 
-  $("titleLoading")
-    .classList
-    .add(
-      "visible"
-    );
-
   gameStarted=
     true;
 
   $("titleScreen").style.display=
     "none";
-
-  $("titleLoading")
-    .classList
-    .remove(
-      "visible"
-    );
 
   showGameUI();
 
@@ -6446,8 +5650,6 @@ function closePause(){
 $("pauseButton").onclick=
 ()=>{
 
-  ensureAudio();
-
   if(
     pauseOpen
   ){
@@ -6510,22 +5712,11 @@ function getLeaderboard(){
         "chosenPowerSurgeLeaderboard"
       );
 
-    if(
-      !raw
-    ){
-      return [];
-    }
-
-    const data=
+    return raw
+      ?
       JSON.parse(
         raw
-      );
-
-    return Array.isArray(
-      data
-    )
-      ?
-      data
+      )
       :
       [];
 
@@ -6601,14 +5792,12 @@ function renderLeaderboard(){
     body.innerHTML=
       `
       <tr>
-
         <td
           colspan="4"
           style="text-align:center"
         >
           No completed runs yet.
         </td>
-
       </tr>
       `;
 
@@ -6681,7 +5870,7 @@ $("closeLeaderboard").onclick=
   closeLeaderboard;
 
 /* =========================================================
-JOYSTICK
+TOUCH CONTROLS
 ========================================================= */
 
 const joystick=
@@ -6695,77 +5884,53 @@ let joyPointer=
 
 function clearInput(){
 
-  input.x=
-    0;
+  Object.assign(
+    input,
+    {
+      x:0,
+      y:0,
+      light:false,
+      heavy:false,
+      special:false,
+      dash:false
+    }
+  );
 
-  input.y=
-    0;
+  Object.assign(
+    touchInput,
+    {
+      x:0,
+      y:0,
+      light:false,
+      heavy:false,
+      special:false,
+      dash:false
+    }
+  );
 
-  input.light=
-    false;
+  Object.assign(
+    keyboardInput,
+    {
+      x:0,
+      y:0,
+      light:false,
+      heavy:false,
+      special:false,
+      dash:false
+    }
+  );
 
-  input.heavy=
-    false;
-
-  input.special=
-    false;
-
-  input.dash=
-    false;
-
-  touchInput.x=
-    0;
-
-  touchInput.y=
-    0;
-
-  touchInput.light=
-    false;
-
-  touchInput.heavy=
-    false;
-
-  touchInput.special=
-    false;
-
-  touchInput.dash=
-    false;
-
-  keyboardInput.x=
-    0;
-
-  keyboardInput.y=
-    0;
-
-  keyboardInput.light=
-    false;
-
-  keyboardInput.heavy=
-    false;
-
-  keyboardInput.special=
-    false;
-
-  keyboardInput.dash=
-    false;
-
-  gamepadInput.x=
-    0;
-
-  gamepadInput.y=
-    0;
-
-  gamepadInput.light=
-    false;
-
-  gamepadInput.heavy=
-    false;
-
-  gamepadInput.special=
-    false;
-
-  gamepadInput.dash=
-    false;
+  Object.assign(
+    gamepadInput,
+    {
+      x:0,
+      y:0,
+      light:false,
+      heavy:false,
+      special:false,
+      dash:false
+    }
+  );
 
   lightHeld=
     false;
@@ -6805,27 +5970,27 @@ clientY
     joystick
       .getBoundingClientRect();
 
-  const cx=
+  const centerX=
     rect.left+
     rect.width/
     2;
 
-  const cy=
+  const centerY=
     rect.top+
     rect.height/
     2;
 
-  let dx=
-    clientX-
-    cx;
-
-  let dy=
-    clientY-
-    cy;
-
   const max=
     rect.width*
     .31;
+
+  let dx=
+    clientX-
+    centerX;
+
+  let dy=
+    clientY-
+    centerY;
 
   const magnitude=
     Math.hypot(
@@ -6969,10 +6134,6 @@ joystick.addEventListener(
   releaseJoy
 );
 
-/* =========================================================
-ACTION BUTTONS
-========================================================= */
-
 function bindButton(
 id,
 property
@@ -7019,20 +6180,21 @@ property
 
   };
 
-  button.addEventListener(
+  [
     "pointerup",
-    release
-  );
-
-  button.addEventListener(
     "pointercancel",
-    release
-  );
+    "pointerleave"
+  ]
+    .forEach(
+      eventName=>{
 
-  button.addEventListener(
-    "pointerleave",
-    release
-  );
+        button.addEventListener(
+          eventName,
+          release
+        );
+
+      }
+    );
 
 }
 
@@ -7057,7 +6219,7 @@ bindButton(
 );
 
 /* =========================================================
-ANIMATION
+ANIMATION / FOOTSTEPS
 ========================================================= */
 
 function state(
@@ -7094,17 +6256,6 @@ map
     ] ||
     map.idle;
 
-  /*
-    Walking animation is now
-    controlled by actual movement
-    distance.
-
-    This prevents feet cycling
-    quickly while a character
-    barely moves, which is one
-    reason they appeared to slide.
-  */
-
   if(
     entity.state===
     "walk" &&
@@ -7130,20 +6281,13 @@ map
       animation.frames
     ){
 
-      if(
+      entity.frame=
         animation.loop
-      ){
-
-        entity.frame=
-          0;
-
-      }else{
-
-        entity.frame=
+          ?
+          0
+          :
           animation.frames-
           1;
-
-      }
 
     }
 
@@ -7165,8 +6309,7 @@ cellHeight=
 
   if(
     !image.complete ||
-    !image.naturalWidth ||
-    !image.naturalHeight
+    !image.naturalWidth
   ){
     return false;
   }
@@ -7197,11 +6340,6 @@ cellHeight=
   const drawHeight=
     cellHeight*
     s;
-
-  /*
-    Small vertical body motion
-    reinforces foot planting.
-  */
 
   const walkBob=
     entity.state===
@@ -7278,8 +6416,7 @@ scale
 
   if(
     !image.complete ||
-    !image.naturalWidth ||
-    !image.naturalHeight
+    !image.naturalWidth
   ){
     return false;
   }
@@ -7303,11 +6440,7 @@ scale
 
 }
 
-/* =========================================================
-MOVEMENT-BASED FOOTSTEPS
-========================================================= */
-
-function initializeStepTracking(
+function initSteps(
 entity
 ){
 
@@ -7348,18 +6481,23 @@ heavy=
 
   effect(
     "footstep",
+
     entity.x+
     side*
     8*
     s,
+
     entity.y+
     1,
+
     1,
+
     heavy
       ?
       22
       :
       16,
+
     {
       size:
         (
@@ -7371,10 +6509,7 @@ heavy=
         )*
         s,
 
-      heavy,
-
-      footSide:
-        side
+      heavy
     }
   );
 
@@ -7401,12 +6536,10 @@ heavy=
 
   if(
     entity.previousStepX===
-    undefined ||
-    entity.previousStepY===
     undefined
   ){
 
-    initializeStepTracking(
+    initSteps(
       entity
     );
 
@@ -7440,6 +6573,7 @@ heavy=
       );
 
     return;
+
   }
 
   entity.stepTravel+=
@@ -7463,11 +6597,6 @@ heavy=
         1
       )%
       8;
-
-    /*
-      Two planted-foot moments
-      per full 8-frame cycle.
-    */
 
     if(
       entity.frame===
@@ -7535,19 +6664,19 @@ function nearestEnemy(){
         return;
       }
 
-      const d=
+      const distance=
         dist(
           player,
           enemy
         );
 
       if(
-        d<
+        distance<
         closest
       ){
 
         closest=
-          d;
+          distance;
 
         target=
           enemy;
@@ -7615,118 +6744,6 @@ extra=
     ...extra
 
   });
-
-}
-
-/* =========================================================
-DIRECT ENEMY DAMAGE
-
-Used by projectiles where damage
-is applied to one specific enemy.
-========================================================= */
-
-function damageEnemyDirect(
-enemy,
-damage,
-knockback=
-  0,
-ability=
-  null
-){
-
-  if(
-    !enemy ||
-    enemy.dead ||
-    enemy.dying ||
-    enemy.entering
-  ){
-    return false;
-  }
-
-  enemy.hp-=
-    damage*
-    atkMult();
-
-  enemy.hit=
-    9;
-
-  enemy.stun=
-    enemy.boss
-      ?
-      11
-      :
-      19;
-
-  enemy.vx+=
-    (
-      Math.sign(
-        enemy.x-
-        player.x
-      ) ||
-      player.facing
-    )*
-    knockback*
-    (
-      enemy.boss
-        ?
-        .55
-        :
-        1
-    );
-
-  if(
-    enemy.boss
-  ){
-
-    state(
-      enemy,
-      damage>=
-      35
-        ?
-        "knockback"
-        :
-        "hit"
-    );
-
-  }
-
-  effect(
-    ability
-      ?
-      "electricHit"
-      :
-      "hit",
-
-    enemy.x,
-
-    enemy.y-
-    40,
-
-    ability
-      ?
-      upgrades[
-        ability
-      ] ||
-      1
-      :
-      1,
-
-    14
-  );
-
-  if(
-    enemy.hp<=
-    0
-  ){
-
-    kill(
-      enemy,
-      ability
-    );
-
-  }
-
-  return true;
 
 }
 
@@ -7808,24 +6825,15 @@ vertical=
           enemy.boss
         ){
 
-          if(
+          state(
+            enemy,
             damage>=
             35
-          ){
-
-            state(
-              enemy,
+              ?
               "knockback"
-            );
-
-          }else{
-
-            state(
-              enemy,
+              :
               "hit"
-            );
-
-          }
+          );
 
         }
 
@@ -7837,7 +6845,6 @@ vertical=
             "hit",
 
           enemy.x,
-
           enemy.y-
           40,
 
@@ -7894,428 +6901,26 @@ vertical=
 }
 
 /* =========================================================
-TEMP WEAPON SYSTEM
-========================================================= */
-
-function weaponDisplayName(
-type
-){
-
-  if(
-    type===
-    "pipe"
-  ){
-
-    return "PIPE";
-
-  }
-
-  if(
-    type===
-    "gun"
-  ){
-
-    return "PISTOL";
-
-  }
-
-  return "";
-
-}
-
-function updateWeaponHud(){
-
-  const hud=
-    $("weaponHud");
-
-  if(
-    !player.tempWeapon
-  ){
-
-    hud.textContent=
-      "";
-
-    hud.classList.remove(
-      "active"
-    );
-
-    return;
-
-  }
-
-  hud.classList.add(
-    "active"
-  );
-
-  if(
-    player.tempWeapon===
-    "pipe"
-  ){
-
-    hud.textContent=
-      "🔩 PIPE • "+
-      player.weaponUses+
-      " HITS LEFT";
-
-  }
-
-  else if(
-    player.tempWeapon===
-    "gun"
-  ){
-
-    hud.textContent=
-      "🔫 PISTOL • "+
-      player.weaponUses+
-      " SHOTS";
-
-  }
-
-}
-
-function dematerializeHeldWeapon(){
-
-  if(
-    !player.tempWeapon
-  ){
-    return;
-  }
-
-  effect(
-    "weaponFade",
-    player.x+
-    player.facing*
-    20,
-    player.y-
-    38,
-    1,
-    24,
-    {
-      weapon:
-        player.tempWeapon
-    }
-  );
-
-  player.tempWeapon=
-    null;
-
-  player.weaponUses=
-    0;
-
-  player.weaponMaxUses=
-    0;
-
-  updateWeaponHud();
-
-}
-
-function equipTemporaryWeapon(
-type
-){
-
-  if(
-    player.tempWeapon
-  ){
-
-    dematerializeHeldWeapon();
-
-  }
-
-  if(
-    type===
-    "pipe"
-  ){
-
-    player.tempWeapon=
-      "pipe";
-
-    player.weaponUses=
-      7;
-
-    player.weaponMaxUses=
-      7;
-
-    pickmsg(
-      "🔩 PIPE EQUIPPED — 7 HITS"
-    );
-
-  }
-
-  else if(
-    type===
-    "gun"
-  ){
-
-    player.tempWeapon=
-      "gun";
-
-    player.weaponUses=
-      10;
-
-    player.weaponMaxUses=
-      10;
-
-    pickmsg(
-      "🔫 PISTOL EQUIPPED — 10 SHOTS"
-    );
-
-  }
-
-  updateWeaponHud();
-
-  sfx(
-    "pickup"
-  );
-
-}
-
-function breakPipe(){
-
-  if(
-    player.tempWeapon!==
-    "pipe"
-  ){
-    return;
-  }
-
-  effect(
-    "weaponBreak",
-    player.x+
-    player.facing*
-    34,
-    player.y-
-    38,
-    1,
-    32,
-    {
-      weapon:
-        "pipe"
-    }
-  );
-
-  sfx(
-    "break"
-  );
-
-  player.tempWeapon=
-    null;
-
-  player.weaponUses=
-    0;
-
-  player.weaponMaxUses=
-    0;
-
-  pickmsg(
-    "💥 PIPE BROKE"
-  );
-
-  updateWeaponHud();
-
-}
-
-function emptyGun(){
-
-  if(
-    player.tempWeapon!==
-    "gun"
-  ){
-    return;
-  }
-
-  effect(
-    "weaponFade",
-    player.x+
-    player.facing*
-    28,
-    player.y-
-    38,
-    1,
-    26,
-    {
-      weapon:
-        "gun"
-    }
-  );
-
-  player.tempWeapon=
-    null;
-
-  player.weaponUses=
-    0;
-
-  player.weaponMaxUses=
-    0;
-
-  pickmsg(
-    "🔫 OUT OF AMMO"
-  );
-
-  updateWeaponHud();
-
-}
-
-function firePlayerGun(){
-
-  const target=
-    nearestEnemy();
-
-  let directionX=
-    player.facing;
-
-  let directionY=
-    0;
-
-  if(
-    target
-  ){
-
-    const dx=
-      target.x-
-      player.x;
-
-    const dy=
-      target.y-
-      player.y;
-
-    const d=
-      Math.hypot(
-        dx,
-        dy
-      ) ||
-      1;
-
-    directionX=
-      dx/
-      d;
-
-    directionY=
-      dy/
-      d;
-
-    if(
-      Math.abs(
-        directionX
-      )>
-      .05
-    ){
-
-      player.facing=
-        Math.sign(
-          directionX
-        );
-
-    }
-
-  }
-
-  effect(
-    "playerBullet",
-
-    player.x+
-    player.facing*
-    34,
-
-    player.y-
-    45,
-
-    1,
-
-    75,
-
-    {
-      vx:
-        directionX*
-        13,
-
-      vy:
-        directionY*
-        8,
-
-      damage:
-        34,
-
-      knockback:
-        11,
-
-      hitDone:
-        false
-    }
-  );
-
-  effect(
-    "gunFlash",
-
-    player.x+
-    player.facing*
-    42,
-
-    player.y-
-    45,
-
-    1,
-
-    8,
-
-    {
-      facing:
-        player.facing
-    }
-  );
-
-  player.weaponUses--;
-
-  sfx(
-    "gun"
-  );
-
-  camera(
-    1.2,
-    3
-  );
-
-  if(
-    player.weaponUses<=
-    0
-  ){
-
-    setTimeout(
-      ()=>{
-
-        emptyGun();
-
-      },
-      120
-    );
-
-  }
-
-  updateWeaponHud();
-
-}
-
-/* =========================================================
-ABILITY EVOLUTIONS
+EVOLUTIONS
 ========================================================= */
 
 function evolutionLevel(
 abilityKey
 ){
 
-  const level=
+  if(
     upgrades[
       abilityKey
-    ];
-
-  if(
-    level>=
+    ]>=
     10
   ){
     return 10;
   }
 
   if(
-    level>=
+    upgrades[
+      abilityKey
+    ]>=
     5
   ){
     return 5;
@@ -8540,13 +7145,18 @@ function triggerVoltEvolution(){
 
     effect(
       "swordWave",
+
       player.x+
       player.facing*
       45,
+
       player.y-
       40,
+
       5,
+
       20,
+
       {
         radius:
           115,
@@ -8624,13 +7234,18 @@ function triggerCrossEvolution(){
 
     effect(
       "crossRing",
+
       player.x+
       player.facing*
       40,
+
       player.y-
       43,
+
       5,
+
       28,
+
       {
         radius:
           110
@@ -8727,27 +7342,6 @@ COMBOS
 function registerCombo(
 letter
 ){
-
-  /*
-    Temporary weapons replace
-    Chosen's standard sword combo
-    chain until the weapon is
-    dropped, broken or emptied.
-  */
-
-  if(
-    player.tempWeapon
-  ){
-
-    comboSequence=
-      [];
-
-    comboSequenceTimer=
-      0;
-
-    return;
-
-  }
 
   comboSequence.push(
     letter
@@ -8862,13 +7456,18 @@ letter
 
     effect(
       "cross",
+
       player.x+
       player.facing*
       35,
+
       player.y-
       45,
+
       level,
+
       23,
+
       {
         radius:
           60+
@@ -8997,7 +7596,7 @@ function updatePlayer(){
   let iy=
     input.y;
 
-  const magnitude=
+  let magnitude=
     Math.hypot(
       ix,
       iy
@@ -9016,11 +7615,9 @@ function updatePlayer(){
 
   }
 
-  const character=
-    getActiveCharacter();
-
   const maxSpeed=
-    character.moveSpeed;
+    getActiveCharacter()
+      .moveSpeed;
 
   let targetX=
     ix*
@@ -9042,7 +7639,9 @@ function updatePlayer(){
     targetY*=
       .18;
 
-  }else if(
+  }
+
+  else if(
     Math.abs(
       ix
     )>
@@ -9104,68 +7703,34 @@ function updatePlayer(){
     player
   );
 
-  if(
-    player.locked>
-    0
-  ){
+  [
+    "locked",
+    "lightCd",
+    "heavyCd",
+    "specialCd",
+    "dashCd",
+    "inv",
+    "electric",
+    "hitFlash"
+  ]
+    .forEach(
+      key=>{
 
-    player.locked--;
+        if(
+          player[
+            key
+          ]>
+          0
+        ){
 
-  }
+          player[
+            key
+          ]--;
 
-  if(
-    player.lightCd>
-    0
-  ){
+        }
 
-    player.lightCd--;
-
-  }
-
-  if(
-    player.heavyCd>
-    0
-  ){
-
-    player.heavyCd--;
-
-  }
-
-  if(
-    player.specialCd>
-    0
-  ){
-
-    player.specialCd--;
-
-  }
-
-  if(
-    player.dashCd>
-    0
-  ){
-
-    player.dashCd--;
-
-  }
-
-  if(
-    player.inv>
-    0
-  ){
-
-    player.inv--;
-
-  }
-
-  if(
-    player.electric>
-    0
-  ){
-
-    player.electric--;
-
-  }
+      }
+    );
 
   player.energy=
     Math.min(
@@ -9195,20 +7760,15 @@ function updatePlayer(){
 
   }
 
-  /*
-    Movement-based animation
-    creates actual planted steps.
-  */
-
   updateMovementAnimation(
     player,
     7.4,
     false
   );
 
-  /* =======================================================
-  LIGHT ATTACK
-  ======================================================= */
+  /* -------------------------
+  LIGHT
+  ------------------------- */
 
   if(
     input.light &&
@@ -9222,212 +7782,70 @@ function updatePlayer(){
 
     faceCombatTarget();
 
-    /*
-      PIPE / BAT LIGHT
-    */
+    player.locked=
+      18;
 
-    if(
-      player.tempWeapon===
-      "pipe"
-    ){
-
-      player.locked=
-        23;
-
-      player.lightCd=
-        Math.max(
-          12,
-          Math.floor(
-            28*
-            speedMult()
-          )
-        );
-
-      state(
-        player,
-        "heavy"
+    player.lightCd=
+      Math.max(
+        8,
+        Math.floor(
+          19*
+          speedMult()
+        )
       );
 
-      effect(
-        "pipeSwing",
+    state(
+      player,
+      "light"
+    );
 
-        player.x+
-        player.facing*
-        44,
+    effect(
+      "slash",
 
-        player.y-
-        45,
+      player.x+
+      player.facing*
+      30,
 
-        1,
+      player.y-
+      42,
 
-        16,
+      1,
 
-        {
-          facing:
-            player.facing
+      10,
+
+      {
+        facing:
+          player.facing
+      }
+    );
+
+    sfx(
+      "slash"
+    );
+
+    setTimeout(
+      ()=>{
+
+        if(
+          !gameOver &&
+          gameStarted
+        ){
+
+          hitEnemies(
+            86,
+            15,
+            9
+          );
+
         }
-      );
 
-      sfx(
-        "pipe"
-      );
+      },
+      55
+    );
 
-      setTimeout(
-        ()=>{
-
-          if(
-            gameOver ||
-            !gameStarted ||
-            player.tempWeapon!==
-            "pipe"
-          ){
-            return;
-          }
-
-          const hits=
-            hitEnemies(
-              158,
-              58,
-              29,
-              null,
-              .48
-            );
-
-          /*
-            DURABILITY ONLY COUNTS
-            SUCCESSFUL HITS.
-          */
-
-          if(
-            hits>
-            0
-          ){
-
-            player.weaponUses--;
-
-            camera(
-              4.5,
-              7
-            );
-
-            if(
-              player.weaponUses<=
-              0
-            ){
-
-              breakPipe();
-
-            }else{
-
-              updateWeaponHud();
-
-            }
-
-          }
-
-        },
-        80
-      );
-
-    }
-
-    /*
-      GUN LIGHT
-    */
-
-    else if(
-      player.tempWeapon===
-      "gun"
-    ){
-
-      player.locked=
-        10;
-
-      player.lightCd=
-        Math.max(
-          8,
-          Math.floor(
-            15*
-            speedMult()
-          )
-        );
-
-      state(
-        player,
-        "light"
-      );
-
-      firePlayerGun();
-
-    }
-
-    /*
-      STANDARD CHOSEN LIGHT
-    */
-
-    else{
-
-      player.locked=
-        18;
-
-      player.lightCd=
-        Math.max(
-          8,
-          Math.floor(
-            19*
-            speedMult()
-          )
-        );
-
-      state(
-        player,
-        "light"
-      );
-
-      effect(
-        "slash",
-        player.x+
-        player.facing*
-        30,
-        player.y-
-        42,
-        1,
-        10,
-        {
-          facing:
-            player.facing
-        }
-      );
-
-      sfx(
-        "slash"
-      );
-
-      setTimeout(
-        ()=>{
-
-          if(
-            !gameOver &&
-            gameStarted
-          ){
-
-            hitEnemies(
-              86,
-              15,
-              9
-            );
-
-          }
-
-        },
-        55
-      );
-
-      registerCombo(
-        "A"
-      );
-
-    }
+    registerCombo(
+      "A"
+    );
 
   }
 
@@ -9440,9 +7858,9 @@ function updatePlayer(){
 
   }
 
-  /* =======================================================
-  HEAVY ATTACK
-  ======================================================= */
+  /* -------------------------
+  HEAVY
+  ------------------------- */
 
   if(
     input.heavy &&
@@ -9456,291 +7874,88 @@ function updatePlayer(){
 
     faceCombatTarget();
 
-    /*
-      PIPE HEAVY
+    player.locked=
+      26;
 
-      Pipe already has huge reach
-      on the main attack.
-
-      Heavy becomes an even slower
-      overhead strike.
-    */
-
-    if(
-      player.tempWeapon===
-      "pipe"
-    ){
-
-      player.locked=
-        31;
-
-      player.heavyCd=
-        Math.max(
-          18,
-          Math.floor(
-            45*
-            speedMult()
-          )
-        );
-
-      state(
-        player,
-        "heavy"
+    player.heavyCd=
+      Math.max(
+        14,
+        Math.floor(
+          38*
+          speedMult()
+        )
       );
 
-      effect(
-        "pipeHeavy",
+    player.electric=
+      24;
 
-        player.x+
-        player.facing*
-        48,
+    player.electricLevel=
+      1;
 
-        player.y-
-        50,
+    state(
+      player,
+      "heavy"
+    );
 
-        1,
+    effect(
+      "heavy",
 
-        20,
+      player.x+
+      player.facing*
+      34,
 
-        {
-          facing:
-            player.facing
-        }
-      );
+      player.y-
+      45,
 
-      sfx(
-        "pipe"
-      );
+      1,
 
-      setTimeout(
-        ()=>{
+      14,
 
-          if(
-            gameOver ||
-            !gameStarted ||
-            player.tempWeapon!==
-            "pipe"
-          ){
-            return;
-          }
+      {
+        facing:
+          player.facing
+      }
+    );
+
+    sfx(
+      "heavy"
+    );
+
+    setTimeout(
+      ()=>{
+
+        if(
+          !gameOver &&
+          gameStarted
+        ){
 
           const hits=
             hitEnemies(
-              175,
-              76,
-              38,
-              null,
-              .50
+              106,
+              29,
+              18
             );
 
           if(
-            hits>
-            0
+            hits
           ){
-
-            player.weaponUses--;
 
             camera(
-              6,
-              9
+              3,
+              5
             );
 
-            if(
-              player.weaponUses<=
-              0
-            ){
-
-              breakPipe();
-
-            }else{
-
-              updateWeaponHud();
-
-            }
-
           }
 
-        },
-        105
-      );
-
-    }
-
-    /*
-      PISTOL WHIP
-
-      Does NOT consume ammo.
-    */
-
-    else if(
-      player.tempWeapon===
-      "gun"
-    ){
-
-      player.locked=
-        21;
-
-      player.heavyCd=
-        Math.max(
-          13,
-          Math.floor(
-            31*
-            speedMult()
-          )
-        );
-
-      state(
-        player,
-        "heavy"
-      );
-
-      effect(
-        "pistolWhip",
-
-        player.x+
-        player.facing*
-        28,
-
-        player.y-
-        43,
-
-        1,
-
-        13,
-
-        {
-          facing:
-            player.facing
         }
-      );
 
-      sfx(
-        "heavy"
-      );
+      },
+      75
+    );
 
-      setTimeout(
-        ()=>{
-
-          if(
-            !gameOver &&
-            gameStarted &&
-            player.tempWeapon===
-            "gun"
-          ){
-
-            const hits=
-              hitEnemies(
-                91,
-                31,
-                17,
-                null,
-                .44
-              );
-
-            if(
-              hits
-            ){
-
-              camera(
-                2.8,
-                5
-              );
-
-            }
-
-          }
-
-        },
-        68
-      );
-
-    }
-
-    /*
-      STANDARD CHOSEN HEAVY
-    */
-
-    else{
-
-      player.locked=
-        26;
-
-      player.heavyCd=
-        Math.max(
-          14,
-          Math.floor(
-            38*
-            speedMult()
-          )
-        );
-
-      player.electric=
-        24;
-
-      player.electricLevel=
-        1;
-
-      state(
-        player,
-        "heavy"
-      );
-
-      effect(
-        "heavy",
-        player.x+
-        player.facing*
-        34,
-        player.y-
-        45,
-        1,
-        14,
-        {
-          facing:
-            player.facing
-        }
-      );
-
-      sfx(
-        "heavy"
-      );
-
-      setTimeout(
-        ()=>{
-
-          if(
-            !gameOver &&
-            gameStarted
-          ){
-
-            const hits=
-              hitEnemies(
-                106,
-                29,
-                18
-              );
-
-            if(
-              hits
-            ){
-
-              camera(
-                3,
-                5
-              );
-
-            }
-
-          }
-
-        },
-        75
-      );
-
-      registerCombo(
-        "H"
-      );
-
-    }
+    registerCombo(
+      "H"
+    );
 
   }
 
@@ -9753,12 +7968,9 @@ function updatePlayer(){
 
   }
 
-  /* =======================================================
+  /* -------------------------
   THUNDER BURST
-
-  Still available while carrying
-  a temporary weapon.
-  ======================================================= */
+  ------------------------- */
 
   if(
     input.special &&
@@ -9897,16 +8109,9 @@ function updatePlayer(){
 
   }
 
-  /* =======================================================
-  LIGHTNING DASH / DODGE
-
-  This is now explicitly a
-  defensive dodge AND attack.
-
-  Invulnerability begins
-  immediately and lasts through
-  the primary movement burst.
-  ======================================================= */
+  /* -------------------------
+  LIGHTNING DODGE
+  ------------------------- */
 
   if(
     input.dash &&
@@ -9929,11 +8134,6 @@ function updatePlayer(){
         3
       );
 
-    /*
-      Stronger defensive window
-      than the previous build.
-    */
-
     player.inv=
       Math.max(
         player.inv,
@@ -9941,12 +8141,6 @@ function updatePlayer(){
         level*
         2
       );
-
-    /*
-      Small action lock prevents
-      an attack animation from
-      instantly canceling the dodge.
-    */
 
     player.locked=
       Math.max(
@@ -9984,22 +8178,22 @@ function updatePlayer(){
 
     }
 
-    const directionMagnitude=
+    magnitude=
       Math.hypot(
         dx,
         dy
       );
 
     if(
-      directionMagnitude>
+      magnitude>
       1
     ){
 
       dx/=
-        directionMagnitude;
+        magnitude;
 
       dy/=
-        directionMagnitude;
+        magnitude;
 
     }
 
@@ -10017,20 +8211,13 @@ function updatePlayer(){
 
     }
 
-    const dashDistance=
-      11.5+
-      level*
-      2.05;
-
-    /*
-      Replace part of current
-      velocity rather than merely
-      adding forever-growing speed.
-    */
-
     player.vx=
       dx*
-      dashDistance;
+      (
+        11.5+
+        level*
+        2.05
+      );
 
     player.vy=
       dy*
@@ -10104,260 +8291,55 @@ function updatePlayer(){
 }
 
 /* =========================================================
-VOODOO CLAN CLASSES
+VOODOO CLAN
+
+No weapons.
+
+Only mild behavioral/stat variety.
 ========================================================= */
 
-const voodooClassData={
+const classData={
 
   standard:{
 
-    name:
-      "STANDARD",
-
-    hpMultiplier:
+    hp:
       1,
 
-    damageMultiplier:
+    damage:
       1,
 
-    speedMultiplier:
-      1,
-
-    attackRange:
-      62,
-
-    verticalRange:
-      28,
-
-    preferredDistance:
-      55,
-
-    weapon:
-      null,
-
-    dropWeapon:
-      false
+    speed:
+      1
 
   },
 
-  brawler:{
+  runner:{
 
-    name:
-      "BRAWLER",
-
-    hpMultiplier:
-      1.18,
-
-    damageMultiplier:
-      1.23,
-
-    speedMultiplier:
-      1.08,
-
-    attackRange:
-      57,
-
-    verticalRange:
-      27,
-
-    preferredDistance:
-      50,
-
-    weapon:
-      "brassKnuckles",
-
-    dropWeapon:
-      false
-
-  },
-
-  knife:{
-
-    name:
-      "KNIFE",
-
-    hpMultiplier:
-      .90,
-
-    damageMultiplier:
-      1.12,
-
-    speedMultiplier:
-      1.30,
-
-    attackRange:
-      68,
-
-    verticalRange:
-      27,
-
-    preferredDistance:
-      58,
-
-    weapon:
-      "knife",
-
-    dropWeapon:
-      false
-
-  },
-
-  bruiser:{
-
-    name:
-      "BRUISER",
-
-    hpMultiplier:
-      1.45,
-
-    damageMultiplier:
-      1.60,
-
-    speedMultiplier:
-      .82,
-
-    attackRange:
-      102,
-
-    verticalRange:
-      32,
-
-    preferredDistance:
-      88,
-
-    weapon:
-      "pipe",
-
-    dropWeapon:
-      true
-
-  },
-
-  gunner:{
-
-    name:
-      "GUNNER",
-
-    hpMultiplier:
+    hp:
       .92,
 
-    damageMultiplier:
-      1,
+    damage:
+      .90,
 
-    speedMultiplier:
-      .93,
+    speed:
+      1.10
 
-    attackRange:
-      310,
+  },
 
-    verticalRange:
-      70,
+  guard:{
 
-    preferredDistance:
-      235,
+    hp:
+      1.14,
 
-    weapon:
-      "gun",
+    damage:
+      1.08,
 
-    dropWeapon:
-      true
+    speed:
+      .92
 
   }
 
 };
-
-function chooseVoodooClass(){
-
-  const roll=
-    Math.random();
-
-  /*
-    Early waves remain mostly
-    standard.
-
-    Variety increases as the run
-    progresses.
-  */
-
-  if(
-    wave<=
-    2
-  ){
-
-    return roll<
-    .82
-      ?
-      "standard"
-      :
-      "brawler";
-
-  }
-
-  if(
-    wave<=
-    5
-  ){
-
-    if(
-      roll<
-      .48
-    ){
-      return "standard";
-    }
-
-    if(
-      roll<
-      .68
-    ){
-      return "brawler";
-    }
-
-    if(
-      roll<
-      .85
-    ){
-      return "knife";
-    }
-
-    return "bruiser";
-
-  }
-
-  if(
-    roll<
-    .28
-  ){
-    return "standard";
-  }
-
-  if(
-    roll<
-    .47
-  ){
-    return "brawler";
-  }
-
-  if(
-    roll<
-    .65
-  ){
-    return "knife";
-  }
-
-  if(
-    roll<
-    .83
-  ){
-    return "bruiser";
-  }
-
-  return "gunner";
-
-}
-
-/* =========================================================
-ENEMIES
-========================================================= */
 
 function makeVoodoo(
 elite=
@@ -10390,84 +8372,58 @@ elite=
       W+
       75;
 
-  const classType=
-    chooseVoodooClass();
+  const roll=
+    Math.random();
 
-  const classInfo=
-    voodooClassData[
+  const classType=
+    roll<
+    .22
+      ?
+      "runner"
+      :
+      roll<
+      .40
+        ?
+        "guard"
+        :
+        "standard";
+
+  const data=
+    classData[
       classType
     ];
 
   const baseHp=
     elite
       ?
-      135
+      118
       :
-      72;
+      68;
 
   const baseDamage=
     elite
       ?
-      14
+      11
       :
-      8;
+      7;
 
   const baseSpeed=
     elite
       ?
-      1.6
+      1.52
       :
       rnd(
-        1.25,
-        1.48
+        1.24,
+        1.43
       );
 
-  const hp=
-    Math.round(
-      baseHp*
-      classInfo.hpMultiplier
-    );
-
-  const damage=
-    Math.round(
-      baseDamage*
-      classInfo.damageMultiplier
-    );
-
-  const speed=
-    baseSpeed*
-    classInfo.speedMultiplier;
-
-  const weapon=
-    classType===
-    "bruiser"
-      ?
-      (
-        Math.random()<
-        .5
-          ?
-          "pipe"
-          :
-          "bat"
-      )
-      :
-      classInfo.weapon;
-
-  const enemy={
+  return{
 
     boss:false,
 
     elite,
 
     classType,
-
-    className:
-      classInfo.name,
-
-    weapon,
-
-    canDropWeapon:
-      classInfo.dropWeapon,
 
     entering:true,
 
@@ -10477,37 +8433,38 @@ elite=
     vx:0,
     vy:0,
 
-    hp,
+    hp:
+      Math.round(
+        baseHp*
+        data.hp
+      ),
 
     maxHp:
-      hp,
+      Math.round(
+        baseHp*
+        data.hp
+      ),
 
-    damage,
+    damage:
+      Math.max(
+        1,
+        Math.round(
+          baseDamage*
+          data.damage
+        )
+      ),
 
-    speed,
-
-    attackRange:
-      classInfo.attackRange,
-
-    verticalAttackRange:
-      classInfo.verticalRange,
-
-    preferredDistance:
-      classInfo.preferredDistance,
+    speed:
+      baseSpeed*
+      data.speed,
 
     attackCd:
       rnd(
-        45,
-        75
+        58,
+        88
       ),
 
     specialCd:0,
-
-    rangedCd:
-      rnd(
-        50,
-        85
-      ),
 
     stun:0,
 
@@ -10542,20 +8499,35 @@ elite=
     previousStepY:
       y,
 
-    stepTravel:
-      0,
+    stepTravel:0,
 
     nextFootSide:
       -1,
 
     walkDistanceDriven:
-      true
+      true,
+
+    attackWindup:0,
+
+    attackCommitted:
+      false,
+
+    specialWindup:0,
+
+    specialQueued:
+      false,
+
+    landingX:0,
+
+    landingY:0
 
   };
 
-  return enemy;
-
 }
+
+/* =========================================================
+BOSSES / EARLY BALANCE
+========================================================= */
 
 const bossNames=[
   "MARDI GRAS",
@@ -10590,6 +8562,12 @@ side=
   let speed=
     1.55;
 
+  let attackCd=
+    62;
+
+  let specialCd=
+    130;
+
   if(
     name===
     "ROUXGAROUX"
@@ -10604,9 +8582,15 @@ side=
     speed=
       1.4;
 
+    attackCd=
+      58;
+
+    specialCd=
+      115;
+
   }
 
-  if(
+  else if(
     name===
     "KOOSHMA"
   ){
@@ -10620,6 +8604,93 @@ side=
     speed=
       1.55;
 
+    attackCd=
+      58;
+
+    specialCd=
+      125;
+
+  }
+
+  /*
+    TIER 1 BALANCE PASS
+
+    Mardi Gras:
+    -24% HP
+    -20% damage
+    slower attacks/specials
+
+    Rouxgaroux:
+    -18% HP
+    -15% damage
+
+    Kooshma:
+    -10% HP
+    -10% damage
+
+    Higher tiers return toward
+    the original difficulty.
+  */
+
+  if(
+    tier===
+    1
+  ){
+
+    if(
+      name===
+      "MARDI GRAS"
+    ){
+
+      hp*=
+        .76;
+
+      damage*=
+        .80;
+
+      specialCd*=
+        1.22;
+
+      attackCd*=
+        1.12;
+
+    }
+
+    else if(
+      name===
+      "ROUXGAROUX"
+    ){
+
+      hp*=
+        .82;
+
+      damage*=
+        .85;
+
+      specialCd*=
+        1.18;
+
+      attackCd*=
+        1.10;
+
+    }
+
+    else{
+
+      hp*=
+        .90;
+
+      damage*=
+        .90;
+
+      specialCd*=
+        1.10;
+
+      attackCd*=
+        1.06;
+
+    }
+
   }
 
   hp=
@@ -10632,6 +8703,14 @@ side=
           1
         )*
         .42
+      )
+    );
+
+  damage=
+    Math.max(
+      1,
+      Math.floor(
+        damage
       )
     );
 
@@ -10650,6 +8729,12 @@ side=
         damage*
         .92
       );
+
+    attackCd*=
+      1.15;
+
+    specialCd*=
+      1.15;
 
   }
 
@@ -10671,7 +8756,7 @@ side=
       35
     );
 
-  const boss={
+  return{
 
     boss:true,
 
@@ -10698,20 +8783,25 @@ side=
 
     speed,
 
-    attackRange:
-      62,
-
-    verticalAttackRange:
-      28,
-
-    preferredDistance:
-      58,
-
     attackCd:
-      60,
+      Math.floor(
+        attackCd
+      ),
+
+    attackCdBase:
+      Math.floor(
+        attackCd
+      ),
 
     specialCd:
-      120,
+      Math.floor(
+        specialCd
+      ),
+
+    specialCdBase:
+      Math.floor(
+        specialCd
+      ),
 
     stun:0,
 
@@ -10746,23 +8836,34 @@ side=
     previousStepY:
       y,
 
-    stepTravel:
-      0,
+    stepTravel:0,
 
     nextFootSide:
       -1,
 
     walkDistanceDriven:
-      true
+      true,
+
+    attackWindup:0,
+
+    attackCommitted:
+      false,
+
+    specialWindup:0,
+
+    specialQueued:
+      false,
+
+    landingX:0,
+
+    landingY:0
 
   };
-
-  return boss;
 
 }
 
 /* =========================================================
-BOSS CINEMATIC
+BOSS INTRO
 ========================================================= */
 
 function bossSubtitle(
@@ -10848,7 +8949,7 @@ boss
       roadBottom()
     );
 
-  initializeStepTracking(
+  initSteps(
     player
   );
 
@@ -10886,30 +8987,19 @@ boss
   boss.facing=
     -1;
 
-  initializeStepTracking(
+  initSteps(
     boss
   );
 
-  if(
+  state(
+    boss,
     boss.name===
-    "MARDI GRAS" ||
-    boss.name===
-    "ROUXGAROUX"
-  ){
-
-    state(
-      boss,
-      "entrance"
-    );
-
-  }else{
-
-    state(
-      boss,
+    "KOOSHMA"
+      ?
       "walk"
-    );
-
-  }
+      :
+      "entrance"
+  );
 
   $("bossCinema").style.display=
     "block";
@@ -10957,14 +9047,11 @@ function updateBossIntro(){
     70
   ){
 
-    const targetX=
-      W*
-      .72;
-
     boss.x=
       lerp(
         boss.x,
-        targetX,
+        W*
+        .72,
         .055
       );
 
@@ -11067,6 +9154,7 @@ function updateBossIntro(){
 
   anim(
     boss,
+
     boss.name===
     "KOOSHMA"
       ?
@@ -11089,23 +9177,11 @@ function updateBossIntro(){
     boss.entering=
       false;
 
-    boss.x=
-      clamp(
-        boss.x,
-        W*
-        .025,
-        W*
-        .975
-      );
+    constrain(
+      boss
+    );
 
-    boss.y=
-      clamp(
-        boss.y,
-        roadTop(),
-        roadBottom()
-      );
-
-    initializeStepTracking(
+    initSteps(
       boss
     );
 
@@ -11147,11 +9223,9 @@ BOSS SPAWNING
 
 function isBossWave(){
 
-  return(
-    wave%
-    5===
-    0
-  );
+  return wave%
+  5===
+  0;
 
 }
 
@@ -11201,23 +9275,25 @@ function spawnBossWave(){
 
     enemies.push(
       makeBoss(
-        names[0],
+        names[
+          0
+        ],
         true,
         -1
-      )
-    );
+      ),
 
-    enemies.push(
       makeBoss(
-        names[1],
+        names[
+          1
+        ],
         true,
         1
-      )
-    );
+      ),
 
-    enemies.push(
       makeBoss(
-        names[2],
+        names[
+          2
+        ],
         true,
         -1
       )
@@ -11268,22 +9344,17 @@ function spawnBossWave(){
 
     }
 
-    const second=
-      bossNames[
-        secondIndex
-      ];
-
     enemies.push(
       makeBoss(
         first,
         true,
         -1
-      )
-    );
+      ),
 
-    enemies.push(
       makeBoss(
-        second,
+        bossNames[
+          secondIndex
+        ],
         true,
         1
       )
@@ -11325,7 +9396,7 @@ function spawnBossWave(){
 }
 
 /* =========================================================
-WAVE SPAWNING
+WAVES
 ========================================================= */
 
 function spawnWave(){
@@ -11415,7 +9486,7 @@ function spawnWave(){
 }
 
 /* =========================================================
-PLAYER DAMAGE / LIVES
+PLAYER DAMAGE / HIT FEEDBACK
 ========================================================= */
 
 function damagePlayer(
@@ -11423,16 +9494,6 @@ amount,
 source=
   null
 ){
-
-  /*
-    player.inv now serves as the
-    core dodge / damage immunity
-    timer.
-
-    Dash sets this before movement,
-    so well-timed dodges actually
-    avoid incoming hits.
-  */
 
   if(
     player.inv>
@@ -11448,15 +9509,18 @@ source=
     amount;
 
   player.inv=
-    24;
+    28;
+
+  player.hitFlash=
+    12;
 
   effect(
-    "hit",
+    "playerHit",
     player.x,
     player.y-
     45,
     1,
-    14
+    18
   );
 
   if(
@@ -11472,13 +9536,25 @@ source=
 
     player.vx+=
       direction*
-      5.5;
+      5.8;
+
+    player.vy*=
+      .55;
 
   }
 
   camera(
-    3,
-    6
+    source?.boss
+      ?
+      4.5
+      :
+      2.8,
+
+    source?.boss
+      ?
+      8
+      :
+      6
   );
 
   if(
@@ -11587,7 +9663,7 @@ function updateRespawn(){
       player
     );
 
-    initializeStepTracking(
+    initSteps(
       player
     );
 
@@ -11643,10 +9719,40 @@ function updateRespawn(){
 }
 
 /* =========================================================
-ENEMY PROJECTILES
+READABLE ENEMY ATTACKS
 ========================================================= */
 
-function fireEnemyBullet(
+function beginAttack(
+enemy
+){
+
+  enemy.attackCommitted=
+    true;
+
+  enemy.attackWindup=
+    enemy.boss
+      ?
+      20
+      :
+      14;
+
+  enemy.vx*=
+    .35;
+
+  enemy.vy*=
+    .35;
+
+  state(
+    enemy,
+    "attack"
+  );
+
+  enemy.frame=
+    0;
+
+}
+
+function resolveAttack(
 enemy
 ){
 
@@ -11658,501 +9764,328 @@ enemy
     player.y-
     enemy.y;
 
-  const d=
-    Math.hypot(
-      dx,
+  const range=
+    enemy.boss
+      ?
+      84
+      :
+      72;
+
+  const verticalRange=
+    enemy.boss
+      ?
+      37
+      :
+      32;
+
+  if(
+    Math.abs(
+      dx
+    )<
+    range &&
+    Math.abs(
       dy
-    ) ||
-    1;
+    )<
+    verticalRange
+  ){
 
-  const directionX=
-    dx/
-    d;
+    damagePlayer(
+      enemy.damage,
+      enemy
+    );
 
-  const directionY=
-    dy/
-    d;
+  }
 
-  enemy.facing=
-    Math.sign(
-      directionX
-    ) ||
-    enemy.facing;
+  enemy.attackCd=
+    enemy.boss
+      ?
+      enemy.attackCdBase
+      :
+      rnd(
+        62,
+        92
+      );
 
-  effect(
-    "enemyBullet",
+  enemy.attackCommitted=
+    false;
 
-    enemy.x+
-    enemy.facing*
-    28,
-
-    enemy.y-
-    43,
-
-    1,
-
-    85,
-
-    {
-      vx:
-        directionX*
-        8.8,
-
-      vy:
-        directionY*
-        5.6,
-
-      damage:
-        Math.max(
-          7,
-          enemy.damage+
-          2
-        ),
-
-      owner:
-        enemy,
-
-      hitDone:
-        false
-    }
-  );
-
-  effect(
-    "enemyMuzzle",
-
-    enemy.x+
-    enemy.facing*
-    34,
-
-    enemy.y-
-    44,
-
-    1,
-
-    7,
-
-    {
-      facing:
-        enemy.facing
-    }
-  );
-
-  sfx(
-    "gun"
-  );
+  enemy.locked=
+    8;
 
 }
 
-/* =========================================================
-BOSS SPECIALS
-========================================================= */
-
-function bossSpecial(
-enemy,
-dx,
-dy,
-distanceToPlayer
+function beginSpecial(
+enemy
 ){
 
-  if(
-    enemy.specialCd>
-    0 ||
-    enemy.stun>
-    0 ||
-    enemy.entering ||
-    enemy.dying
-  ){
-    return false;
-  }
+  enemy.specialQueued=
+    true;
+
+  enemy.specialWindup=
+    enemy.name===
+    "ROUXGAROUX"
+      ?
+      34
+      :
+      enemy.name===
+      "MARDI GRAS"
+        ?
+        28
+        :
+        30;
+
+  enemy.vx*=
+    .25;
+
+  enemy.vy*=
+    .25;
+
+  enemy.landingX=
+    player.x;
+
+  enemy.landingY=
+    player.y;
 
   if(
     enemy.name===
     "MARDI GRAS"
   ){
 
-    enemy.specialCd=
-      125;
+    msg(
+      "🎭 PARADE CRASH — DODGE!"
+    );
 
-    enemy.locked=
-      48;
+  }
+
+  else if(
+    enemy.name===
+    "ROUXGAROUX"
+  ){
+
+    msg(
+      "🐺 SWAMP LEAP — MOVE!"
+    );
+
+  }
+
+  else{
+
+    msg(
+      "☠ NIGHT TERROR — MOVE!"
+    );
+
+  }
+
+}
+
+function resolveSpecial(
+enemy
+){
+
+  if(
+    enemy.name===
+    "MARDI GRAS"
+  ){
 
     state(
       enemy,
       "special"
     );
 
-    msg(
-      "🎉 CONFETTI STORM!"
-    );
+    enemy.x=
+      clamp(
+        enemy.landingX+
+        rnd(
+          -20,
+          20
+        ),
+        W*
+        .025,
+        W*
+        .975
+      );
+
+    enemy.y=
+      clamp(
+        enemy.landingY+
+        rnd(
+          -10,
+          10
+        ),
+        roadTop(),
+        roadBottom()
+      );
 
     effect(
       "mardiRing",
       enemy.x,
       enemy.y-
-      40,
+      35,
       1,
-      42,
+      28,
       {
         radius:
           120
       }
     );
 
-    for(
-      let i=
-        0;
-      i<
-      22;
-      i++
+    if(
+      dist(
+        enemy,
+        player
+      )<
+      120
     ){
 
-      effects.push({
-
-        type:
-          "confetti",
-
-        x:
-          enemy.x+
-          rnd(
-            -90,
-            90
-          ),
-
-        y:
-          enemy.y-
-          rnd(
-            30,
-            135
-          ),
-
-        vx:
-          rnd(
-            -1.8,
-            1.8
-          ),
-
-        vy:
-          rnd(
-            .5,
-            2.4
-          ),
-
-        spin:
-          rnd(
-            -.18,
-            .18
-          ),
-
-        angle:
-          rnd(
-            0,
-            Math.PI*
-            2
-          ),
-
-        color:
-          [
-            "#7b39c8",
-            "#2cba62",
-            "#f5c842"
-          ][
-            Math.floor(
-              Math.random()*
-              3
-            )
-          ],
-
-        size:
-          rnd(
-            3,
-            6
-          ),
-
-        life:
-          75,
-
-        maxLife:
-          75
-
-      });
+      damagePlayer(
+        enemy.damage+
+        2,
+        enemy
+      );
 
     }
 
-    setTimeout(
-      ()=>{
-
-        if(
-          gameOver ||
-          enemy.dead ||
-          enemy.dying
-        ){
-          return;
-        }
-
-        if(
-          dist(
-            enemy,
-            player
-          )<
-          190
-        ){
-
-          damagePlayer(
-            enemy.damage+
-            3,
-            enemy
-          );
-
-        }
-
-      },
-      260
-    );
-
-    return true;
-
   }
 
-  if(
+  else if(
     enemy.name===
     "ROUXGAROUX"
   ){
 
-    enemy.specialCd=
-      108;
-
-    enemy.locked=
-      34;
-
     state(
       enemy,
-      "special"
+      "heavy"
     );
 
-    msg(
-      "🐺 SWAMP LEAP!"
-    );
+    enemy.x=
+      clamp(
+        enemy.landingX+
+        rnd(
+          -20,
+          20
+        ),
+        W*
+        .025,
+        W*
+        .975
+      );
 
-    const targetX=
-      player.x;
-
-    const targetY=
-      player.y;
-
-    effect(
-      "rouxCharge",
-      enemy.x,
-      enemy.y-
-      45,
-      1,
-      24
-    );
-
-    setTimeout(
-      ()=>{
-
-        if(
-          gameOver ||
-          enemy.dead ||
-          enemy.dying
-        ){
-          return;
-        }
-
-        state(
-          enemy,
-          "heavy"
-        );
-
-        enemy.x=
-          clamp(
-            targetX+
-            rnd(
-              -25,
-              25
-            ),
-            W*
-            .025,
-            W*
-            .975
-          );
-
-        enemy.y=
-          clamp(
-            targetY+
-            rnd(
-              -12,
-              12
-            ),
-            roadTop(),
-            roadBottom()
-          );
-
-        initializeStepTracking(
-          enemy
-        );
-
-        enemy.facing=
-          Math.sign(
-            player.x-
-            enemy.x
-          ) ||
-          enemy.facing;
-
-        effect(
-          "swampImpact",
-          enemy.x,
-          enemy.y,
-          1,
-          25,
-          {
-            radius:
-              100
-          }
-        );
-
-        camera(
-          6,
+    enemy.y=
+      clamp(
+        enemy.landingY+
+        rnd(
+          -10,
           10
-        );
-
-        if(
-          dist(
-            enemy,
-            player
-          )<
-          105
-        ){
-
-          damagePlayer(
-            enemy.damage+
-            7,
-            enemy
-          );
-
-        }
-
-      },
-      220
-    );
-
-    return true;
-
-  }
-
-  if(
-    enemy.name===
-    "KOOSHMA"
-  ){
-
-    enemy.specialCd=
-      118;
-
-    enemy.locked=
-      38;
-
-    state(
-      enemy,
-      "special"
-    );
-
-    msg(
-      "👁 NIGHT TERROR!"
-    );
+        ),
+        roadTop(),
+        roadBottom()
+      );
 
     effect(
-      "terror",
-      player.x,
-      player.y-
-      40,
-      8,
-      34,
+      "swampImpact",
+      enemy.x,
+      enemy.y,
+      1,
+      25,
       {
         radius:
-          105
+          100
       }
     );
 
-    setTimeout(
-      ()=>{
-
-        if(
-          gameOver ||
-          enemy.dead ||
-          enemy.dying
-        ){
-          return;
-        }
-
-        enemy.x=
-          clamp(
-            player.x+
-            rnd(
-              -95,
-              95
-            ),
-            W*
-            .025,
-            W*
-            .975
-          );
-
-        enemy.y=
-          clamp(
-            player.y+
-            rnd(
-              -28,
-              28
-            ),
-            roadTop(),
-            roadBottom()
-          );
-
-        initializeStepTracking(
-          enemy
-        );
-
-        enemy.facing=
-          Math.sign(
-            player.x-
-            enemy.x
-          ) ||
-          enemy.facing;
-
-        effect(
-          "teleport",
-          enemy.x,
-          enemy.y-
-          45,
-          8,
-          18
-        );
-
-        if(
-          dist(
-            enemy,
-            player
-          )<
-          110
-        ){
-
-          damagePlayer(
-            enemy.damage+
-            5,
-            enemy
-          );
-
-        }
-
-      },
-      250
+    camera(
+      6,
+      10
     );
 
-    return true;
+    if(
+      dist(
+        enemy,
+        player
+      )<
+      105
+    ){
+
+      damagePlayer(
+        enemy.damage+
+        5,
+        enemy
+      );
+
+    }
 
   }
 
-  return false;
+  else{
+
+    state(
+      enemy,
+      "special"
+    );
+
+    enemy.x=
+      clamp(
+        enemy.landingX+
+        rnd(
+          -80,
+          80
+        ),
+        W*
+        .025,
+        W*
+        .975
+      );
+
+    enemy.y=
+      clamp(
+        enemy.landingY+
+        rnd(
+          -28,
+          28
+        ),
+        roadTop(),
+        roadBottom()
+      );
+
+    effect(
+      "teleport",
+      enemy.x,
+      enemy.y-
+      45,
+      8,
+      18
+    );
+
+    if(
+      dist(
+        enemy,
+        player
+      )<
+      110
+    ){
+
+      damagePlayer(
+        enemy.damage+
+        3,
+        enemy
+      );
+
+    }
+
+  }
+
+  initSteps(
+    enemy
+  );
+
+  enemy.specialCd=
+    enemy.specialCdBase;
+
+  enemy.specialQueued=
+    false;
+
+  enemy.locked=
+    10;
 
 }
 
@@ -12185,8 +10118,8 @@ function updateEnemies(){
 
         anim(
           enemy,
-          enemy.boss
-            &&
+
+          enemy.boss &&
           enemy.name!==
           "KOOSHMA"
             ?
@@ -12209,59 +10142,31 @@ function updateEnemies(){
 
       }
 
-      if(
-        enemy.attackCd>
-        0
-      ){
+      [
+        "attackCd",
+        "specialCd",
+        "stun",
+        "hit",
+        "locked"
+      ]
+        .forEach(
+          key=>{
 
-        enemy.attackCd--;
+            if(
+              enemy[
+                key
+              ]>
+              0
+            ){
 
-      }
+              enemy[
+                key
+              ]--;
 
-      if(
-        enemy.specialCd>
-        0
-      ){
+            }
 
-        enemy.specialCd--;
-
-      }
-
-      if(
-        enemy.rangedCd>
-        0
-      ){
-
-        enemy.rangedCd--;
-
-      }
-
-      if(
-        enemy.stun>
-        0
-      ){
-
-        enemy.stun--;
-
-      }
-
-      if(
-        enemy.hit>
-        0
-      ){
-
-        enemy.hit--;
-
-      }
-
-      if(
-        enemy.locked>
-        0
-      ){
-
-        enemy.locked--;
-
-      }
+          }
+        );
 
       if(
         bossIntroActive &&
@@ -12272,10 +10177,6 @@ function updateEnemies(){
         return;
 
       }
-
-      /* ===================================================
-      ENTERING
-      =================================================== */
 
       if(
         enemy.entering
@@ -12303,11 +10204,9 @@ function updateEnemies(){
         enemy.vx=
           lerp(
             enemy.vx,
-
             direction*
             enemy.speed*
             1.45,
-
             .13
           );
 
@@ -12328,7 +10227,7 @@ function updateEnemies(){
             enemy
           );
 
-          initializeStepTracking(
+          initSteps(
             enemy
           );
 
@@ -12351,8 +10250,8 @@ function updateEnemies(){
 
         anim(
           enemy,
-          enemy.boss
-            &&
+
+          enemy.boss &&
           enemy.name!==
           "KOOSHMA"
             ?
@@ -12364,10 +10263,6 @@ function updateEnemies(){
         return;
 
       }
-
-      /* ===================================================
-      WAIT DURING RESPAWN
-      =================================================== */
 
       if(
         respawning
@@ -12386,8 +10281,8 @@ function updateEnemies(){
 
         anim(
           enemy,
-          enemy.boss
-            &&
+
+          enemy.boss &&
           enemy.name!==
           "KOOSHMA"
             ?
@@ -12399,10 +10294,6 @@ function updateEnemies(){
         return;
 
       }
-
-      /* ===================================================
-      STUN
-      =================================================== */
 
       if(
         enemy.stun>
@@ -12425,35 +10316,24 @@ function updateEnemies(){
           enemy
         );
 
-        if(
+        state(
+          enemy,
+
           enemy.boss &&
           enemy.name!==
-          "KOOSHMA"
-        ){
-
-          state(
-            enemy,
-            enemy.hit>
-            0
-              ?
-              "hit"
-              :
-              "idle"
-          );
-
-        }else{
-
-          state(
-            enemy,
+          "KOOSHMA" &&
+          enemy.hit>
+          0
+            ?
+            "hit"
+            :
             "idle"
-          );
-
-        }
+        );
 
         anim(
           enemy,
-          enemy.boss
-            &&
+
+          enemy.boss &&
           enemy.name!==
           "KOOSHMA"
             ?
@@ -12466,9 +10346,114 @@ function updateEnemies(){
 
       }
 
-      /* ===================================================
-      LOCKED ATTACK
-      =================================================== */
+      /*
+        ATTACK WINDUP
+
+        Damage cannot occur until
+        this countdown finishes.
+      */
+
+      if(
+        enemy.attackCommitted
+      ){
+
+        enemy.attackWindup--;
+
+        enemy.vx*=
+          .72;
+
+        enemy.vy*=
+          .72;
+
+        if(
+          enemy.attackWindup<=
+          0
+        ){
+
+          resolveAttack(
+            enemy
+          );
+
+        }
+
+        enemy.x+=
+          enemy.vx;
+
+        enemy.y+=
+          enemy.vy;
+
+        constrain(
+          enemy
+        );
+
+        anim(
+          enemy,
+
+          enemy.boss &&
+          enemy.name!==
+          "KOOSHMA"
+            ?
+            bossAnim
+            :
+            animBase
+        );
+
+        return;
+
+      }
+
+      /*
+        SPECIAL WINDUP
+      */
+
+      if(
+        enemy.specialQueued
+      ){
+
+        enemy.specialWindup--;
+
+        enemy.vx*=
+          .70;
+
+        enemy.vy*=
+          .70;
+
+        if(
+          enemy.specialWindup<=
+          0
+        ){
+
+          resolveSpecial(
+            enemy
+          );
+
+        }
+
+        enemy.x+=
+          enemy.vx;
+
+        enemy.y+=
+          enemy.vy;
+
+        constrain(
+          enemy
+        );
+
+        anim(
+          enemy,
+
+          enemy.boss &&
+          enemy.name!==
+          "KOOSHMA"
+            ?
+            bossAnim
+            :
+            animBase
+        );
+
+        return;
+
+      }
 
       if(
         enemy.locked>
@@ -12483,8 +10468,8 @@ function updateEnemies(){
 
         anim(
           enemy,
-          enemy.boss
-            &&
+
+          enemy.boss &&
           enemy.name!==
           "KOOSHMA"
             ?
@@ -12505,7 +10490,7 @@ function updateEnemies(){
         player.y-
         enemy.y;
 
-      const d=
+      const distanceToPlayer=
         Math.hypot(
           dx,
           dy
@@ -12517,173 +10502,40 @@ function updateEnemies(){
         ) ||
         enemy.facing;
 
-      /* ===================================================
-      BOSS SPECIAL
-      =================================================== */
-
-      if(
-        enemy.boss &&
-        enemy.specialCd<=
-        0 &&
-        d>
-        85
-      ){
-
-        if(
-          bossSpecial(
-            enemy,
-            dx,
-            dy,
-            d
-          )
-        ){
-
-          return;
-
-        }
-
-      }
-
       let targetVx=
         0;
 
       let targetVy=
         0;
 
-      /* ===================================================
-      GUNNER AI
-
-      Gunners try to stay roughly
-      180-280 pixels away instead
-      of charging directly into
-      melee.
-      =================================================== */
-
       if(
-        !enemy.boss &&
-        enemy.classType===
-        "gunner"
+        Math.abs(
+          dx
+        )>
+        58
       ){
 
-        if(
-          d<
-          145
-        ){
-
-          targetVx=
-            -Math.sign(
-              dx
-            )*
-            enemy.speed*
-            1.1;
-
-        }
-
-        else if(
-          d>
-          265
-        ){
-
-          targetVx=
-            Math.sign(
-              dx
-            )*
-            enemy.speed*
-            .85;
-
-        }
-
-        if(
-          Math.abs(
-            dy
-          )>
-          23
-        ){
-
-          targetVy=
-            Math.sign(
-              dy
-            )*
-            enemy.speed*
-            .50;
-
-        }
-
-        if(
-          d>
-          95 &&
-          d<
-          340 &&
-          Math.abs(
-            dy
-          )<
-          80 &&
-          enemy.rangedCd<=
-          0
-        ){
-
-          enemy.rangedCd=
-            rnd(
-              70,
-              105
-            );
-
-          enemy.locked=
-            15;
-
-          state(
-            enemy,
-            "attack"
-          );
-
-          fireEnemyBullet(
-            enemy
-          );
-
-        }
+        targetVx=
+          Math.sign(
+            dx
+          )*
+          enemy.speed;
 
       }
 
-      /* ===================================================
-      STANDARD MELEE MOVEMENT
-      =================================================== */
+      if(
+        Math.abs(
+          dy
+        )>
+        16
+      ){
 
-      else{
-
-        const preferredDistance=
-          enemy.preferredDistance ||
-          58;
-
-        if(
-          Math.abs(
-            dx
-          )>
-          preferredDistance
-        ){
-
-          targetVx=
-            Math.sign(
-              dx
-            )*
-            enemy.speed;
-
-        }
-
-        if(
-          Math.abs(
+        targetVy=
+          Math.sign(
             dy
-          )>
-          16
-        ){
-
-          targetVy=
-            Math.sign(
-              dy
-            )*
-            enemy.speed*
-            .54;
-
-        }
+          )*
+          enemy.speed*
+          .54;
 
       }
 
@@ -12701,117 +10553,54 @@ function updateEnemies(){
           .10
         );
 
-      const attackRange=
-        enemy.attackRange ||
-        62;
-
-      const verticalRange=
-        enemy.verticalAttackRange ||
-        28;
-
-      /* ===================================================
-      CLOSE ATTACK
-      =================================================== */
-
       if(
-        !(
-          !enemy.boss &&
-          enemy.classType===
-          "gunner"
-        ) &&
+        enemy.boss &&
+        enemy.specialCd<=
+        0 &&
+        distanceToPlayer>
+        100
+      ){
+
+        beginSpecial(
+          enemy
+        );
+
+      }
+
+      else if(
         Math.abs(
           dx
         )<
-        attackRange &&
+        62 &&
         Math.abs(
           dy
         )<
-        verticalRange &&
+        28 &&
         enemy.attackCd<=
         0
       ){
 
-        enemy.attackCd=
-          enemy.boss
-            ?
-            62
-            :
-            enemy.classType===
-            "knife"
-              ?
-              rnd(
-                42,
-                60
-              )
-              :
-              enemy.classType===
-              "bruiser"
-                ?
-                rnd(
-                  78,
-                  100
-                )
-                :
-                rnd(
-                  55,
-                  80
-                );
-
-        enemy.locked=
-          enemy.boss
-            ?
-            22
-            :
-            enemy.classType===
-            "bruiser"
-              ?
-              26
-              :
-              18;
-
-        state(
-          enemy,
-          "attack"
-        );
-
-        if(
-          enemy.classType===
-          "bruiser"
-        ){
-
-          camera(
-            2,
-            4
-          );
-
-        }
-
-        damagePlayer(
-          enemy.damage,
+        beginAttack(
           enemy
         );
 
-      }else{
+      }
 
-        if(
-          enemy.locked<=
-          0
-        ){
+      else{
 
-          state(
-            enemy,
-            Math.hypot(
-              enemy.vx,
-              enemy.vy
-            )>
-            .22
-              ?
-              "walk"
-              :
-              "idle"
-          );
+        state(
+          enemy,
 
-        }
+          Math.hypot(
+            enemy.vx,
+            enemy.vy
+          )>
+          .22
+            ?
+            "walk"
+            :
+            "idle"
+        );
 
       }
 
@@ -12827,25 +10616,25 @@ function updateEnemies(){
 
       updateMovementAnimation(
         enemy,
+
         enemy.boss
           ?
           9.5
           :
           enemy.classType===
-          "bruiser"
+          "guard"
             ?
-            9.2
+            8.8
             :
             8.0,
-        enemy.boss ||
-        enemy.classType===
-        "bruiser"
+
+        enemy.boss
       );
 
       anim(
         enemy,
-        enemy.boss
-          &&
+
+        enemy.boss &&
         enemy.name!==
         "KOOSHMA"
           ?
@@ -12898,7 +10687,9 @@ function updateEnemies(){
         600
       );
 
-    }else{
+    }
+
+    else{
 
       setTimeout(
         ()=>{
@@ -13065,38 +10856,6 @@ const pickupTypes={
     color:
       "#4fcfff"
 
-  },
-
-  weaponPipe:{
-
-    name:
-      "PIPE",
-
-    weapon:
-      "pipe",
-
-    emoji:
-      "🔩",
-
-    color:
-      "#d7dde5"
-
-  },
-
-  weaponGun:{
-
-    name:
-      "PISTOL",
-
-    weapon:
-      "gun",
-
-    emoji:
-      "🔫",
-
-    color:
-      "#ffd96a"
-
   }
 
 };
@@ -13135,25 +10894,14 @@ function dropMultiplier(){
 
 }
 
-/* =========================================================
-BOSS LIGHTNING CURRENCY DROPS
-========================================================= */
-
 function spawnBossVoltageBolts(
 enemy
 ){
 
-  if(
-    !enemy ||
-    !enemy.boss
-  ){
-    return;
-  }
-
   const tier=
     Math.max(
       1,
-      enemy.tier ||
+      enemy.tier||
       1
     );
 
@@ -13251,7 +10999,7 @@ function dropPickup(
 enemy
 ){
 
-  const mult=
+  const multiplier=
     dropMultiplier();
 
   const beadChance=
@@ -13311,7 +11059,7 @@ enemy
     if(
       roll<
       .065*
-      mult
+      multiplier
     ){
 
       type=
@@ -13322,7 +11070,7 @@ enemy
     else if(
       roll<
       .18*
-      mult
+      multiplier
     ){
 
       type=
@@ -13333,7 +11081,7 @@ enemy
     else if(
       roll<
       .30*
-      mult
+      multiplier
     ){
 
       type=
@@ -13341,12 +11089,14 @@ enemy
 
     }
 
-  }else{
+  }
+
+  else{
 
     if(
       roll<
       .005*
-      mult
+      multiplier
     ){
 
       type=
@@ -13357,7 +11107,7 @@ enemy
     else if(
       roll<
       .018*
-      mult
+      multiplier
     ){
 
       type=
@@ -13368,7 +11118,7 @@ enemy
     else if(
       roll<
       .038*
-      mult
+      multiplier
     ){
 
       type=
@@ -13379,7 +11129,7 @@ enemy
     else if(
       roll<
       .058*
-      mult
+      multiplier
     ){
 
       type=
@@ -13390,7 +11140,7 @@ enemy
     else if(
       roll<
       .083*
-      mult
+      multiplier
     ){
 
       type=
@@ -13401,7 +11151,7 @@ enemy
     else if(
       roll<
       .112*
-      mult
+      multiplier
     ){
 
       type=
@@ -13412,128 +11162,37 @@ enemy
   }
 
   if(
-    !type
-  ){
-    return;
-  }
-
-  pickups.push({
-
-    type,
-
-    x:
-      clamp(
-        enemy.x,
-        40,
-        W-
-        40
-      ),
-
-    y:
-      enemy.y,
-
-    bob:
-      rnd(
-        0,
-        Math.PI*
-        2
-      ),
-
-    life:
-      900
-
-  });
-
-}
-
-/* =========================================================
-15% WEAPON DROP
-
-Only:
-
-Bruiser with bat/pipe
-Gunner with pistol
-========================================================= */
-
-function dropEnemyWeapon(
-enemy
-){
-
-  if(
-    !enemy ||
-    enemy.boss ||
-    !enemy.canDropWeapon
-  ){
-    return;
-  }
-
-  if(
-    Math.random()>
-    .15
-  ){
-    return;
-  }
-
-  let pickupType=
-    null;
-
-  if(
-    enemy.classType===
-    "bruiser"
+    type
   ){
 
-    pickupType=
-      "weaponPipe";
+    pickups.push({
 
-  }
+      type,
 
-  else if(
-    enemy.classType===
-    "gunner"
-  ){
-
-    pickupType=
-      "weaponGun";
-
-  }
-
-  if(
-    !pickupType
-  ){
-    return;
-  }
-
-  pickups.push({
-
-    type:
-      pickupType,
-
-    x:
-      clamp(
-        enemy.x+
-        rnd(
-          -15,
-          15
+      x:
+        clamp(
+          enemy.x,
+          40,
+          W-
+          40
         ),
-        35,
-        W-
-        35
-      ),
 
-    y:
-      enemy.y,
+      y:
+        enemy.y,
 
-    bob:
-      rnd(
-        0,
-        Math.PI*
-        2
-      ),
+      bob:
+        rnd(
+          0,
+          Math.PI*
+          2
+        ),
 
-    life:
-      850
+      life:
+        900
 
-  });
+    });
+
+  }
 
 }
 
@@ -13563,12 +11222,6 @@ function updatePickups(){
           ];
 
         if(
-          !data
-        ){
-          return;
-        }
-
-        if(
           data.heal
         ){
 
@@ -13582,16 +11235,13 @@ function updatePickups(){
               data.heal
             );
 
-          const healed=
-            Math.round(
-              player.hp-
-              before
-            );
-
           pickmsg(
             data.name+
             " +"+
-            healed+
+            Math.round(
+              player.hp-
+              before
+            )+
             " HP"
           );
 
@@ -13647,16 +11297,6 @@ function updatePickups(){
             " +"+
             data.score+
             " PTS"
-          );
-
-        }
-
-        if(
-          data.weapon
-        ){
-
-          equipTemporaryWeapon(
-            data.weapon
           );
 
         }
@@ -13732,7 +11372,9 @@ ability=
       "defeat"
     );
 
-  }else{
+  }
+
+  else{
 
     enemy.dead=
       true;
@@ -13745,19 +11387,9 @@ ability=
     enemy
   );
 
-  dropEnemyWeapon(
-    enemy
-  );
-
   if(
     enemy.boss
   ){
-
-    /*
-      NEW:
-      Bosses scatter mini
-      lightning currency pickups.
-    */
 
     spawnBossVoltageBolts(
       enemy
@@ -13828,7 +11460,9 @@ ability=
       12
     );
 
-  }else{
+  }
+
+  else{
 
     const reward=
       enemy.elite
@@ -13861,386 +11495,159 @@ EFFECT UPDATE
 
 function updateEffects(){
 
-  const current=
-    effects.slice();
-
-  current.forEach(
-    e=>{
-
-      if(
-        e.type===
-        "confetti"
-      ){
-
-        e.x+=
-          e.vx ||
-          0;
-
-        e.y+=
-          e.vy ||
-          0;
-
-        e.vy=
-          (
-            e.vy ||
-            0
-          )+
-          .015;
-
-        e.angle+=
-          e.spin ||
-          0;
-
-      }
-
-      /* ===================================================
-      PLAYER BULLET
-      =================================================== */
-
-      if(
-        e.type===
-        "playerBullet"
-      ){
-
-        e.x+=
-          e.vx ||
-          0;
-
-        e.y+=
-          e.vy ||
-          0;
+  effects
+    .slice()
+    .forEach(
+      effectItem=>{
 
         if(
-          !e.hitDone
+          effectItem.type===
+          "field" &&
+          effectItem.life%
+          28===
+          0
         ){
 
-          for(
-            let i=
-              0;
-            i<
-            enemies.length;
-            i++
-          ){
-
-            const enemy=
-              enemies[
-                i
-              ];
-
-            if(
-              enemy.dead ||
-              enemy.dying ||
-              enemy.entering
-            ){
-              continue;
-            }
-
-            if(
-              Math.abs(
-                enemy.x-
-                e.x
-              )<
-              28 &&
-              Math.abs(
-                enemy.y-
-                e.y
-              )<
-              48
-            ){
-
-              e.hitDone=
-                true;
-
-              e.life=
-                0;
-
-              damageEnemyDirect(
-                enemy,
-                e.damage ||
-                34,
-                e.knockback ||
-                10,
-                null
-              );
-
-              combo++;
-
-              comboTimer=
-                110;
-
-              addScore(
-                combo*
-                5
-              );
-
-              effect(
-                "gunImpact",
-                enemy.x,
-                enemy.y-
-                42,
-                1,
-                12
-              );
-
-              break;
-
-            }
-
-          }
-
-        }
-
-        if(
-          e.x<
-          -40 ||
-          e.x>
-          W+
-          40 ||
-          e.y<
-          roadTop()-
-          100 ||
-          e.y>
-          roadBottom()+
-          100
-        ){
-
-          e.life=
-            0;
-
-        }
-
-      }
-
-      /* ===================================================
-      ENEMY BULLET
-      =================================================== */
-
-      if(
-        e.type===
-        "enemyBullet"
-      ){
-
-        e.x+=
-          e.vx ||
-          0;
-
-        e.y+=
-          e.vy ||
-          0;
-
-        if(
-          !e.hitDone &&
-          Math.abs(
-            player.x-
-            e.x
-          )<
-          24 &&
-          Math.abs(
-            player.y-
-            e.y
-          )<
-          42
-        ){
-
-          e.hitDone=
-            true;
-
-          e.life=
-            0;
-
-          /*
-            Dash invulnerability is
-            automatically respected
-            by damagePlayer().
-          */
-
-          damagePlayer(
-            e.damage ||
-            9,
-            e.owner ||
-            null
-          );
-
-          effect(
-            "gunImpact",
-            player.x,
-            player.y-
-            42,
-            1,
-            12
-          );
-
-        }
-
-        if(
-          e.x<
-          -40 ||
-          e.x>
-          W+
-          40 ||
-          e.y<
-          roadTop()-
-          100 ||
-          e.y>
-          roadBottom()+
-          100
-        ){
-
-          e.life=
-            0;
-
-        }
-
-      }
-
-      if(
-        e.type===
-        "field" &&
-        e.life%
-        28===
-        0
-      ){
-
-        enemies.forEach(
-          enemy=>{
-
-            if(
-              enemy.dead ||
-              enemy.dying ||
-              enemy.entering
-            ){
-              return;
-            }
-
-            if(
-              Math.hypot(
-                enemy.x-
-                e.x,
-
-                enemy.y-
-                e.y
-              )<
-              (
-                e.radius ||
-                125
-              )
-            ){
-
-              enemy.hp-=
-                7*
-                atkMult();
-
-              enemy.stun=
-                Math.max(
-                  enemy.stun,
-
-                  enemy.boss
-                    ?
-                    6
-                    :
-                    12
-                );
-
-              effect(
-                "electricHit",
-                enemy.x,
-                enemy.y-
-                40,
-                5,
-                10
-              );
+          enemies.forEach(
+            enemy=>{
 
               if(
-                enemy.hp<=
-                0
+                enemy.dead ||
+                enemy.dying ||
+                enemy.entering
+              ){
+                return;
+              }
+
+              if(
+                Math.hypot(
+                  enemy.x-
+                  effectItem.x,
+
+                  enemy.y-
+                  effectItem.y
+                )<
+                (
+                  effectItem.radius ||
+                  125
+                )
               ){
 
-                kill(
-                  enemy,
-                  "thunderBurst"
+                enemy.hp-=
+                  7*
+                  atkMult();
+
+                enemy.stun=
+                  Math.max(
+                    enemy.stun,
+
+                    enemy.boss
+                      ?
+                      6
+                      :
+                      12
+                  );
+
+                effect(
+                  "electricHit",
+                  enemy.x,
+                  enemy.y-
+                  40,
+                  5,
+                  10
                 );
+
+                if(
+                  enemy.hp<=
+                  0
+                ){
+
+                  kill(
+                    enemy,
+                    "thunderBurst"
+                  );
+
+                }
 
               }
 
             }
-
-          }
-        );
-
-      }
-
-      if(
-        e.type===
-        "storm" &&
-        e.life%
-        22===
-        0
-      ){
-
-        const living=
-          enemies.filter(
-            enemy=>
-              !enemy.dead &&
-              !enemy.dying &&
-              !enemy.entering
           );
+
+        }
 
         if(
-          living.length
+          effectItem.type===
+          "storm" &&
+          effectItem.life%
+          22===
+          0
         ){
 
-          const target=
-            living[
-              Math.floor(
-                Math.random()*
-                living.length
-              )
-            ];
-
-          effect(
-            "lightningStrike",
-            target.x,
-            target.y,
-            10,
-            16
-          );
-
-          target.hp-=
-            16*
-            atkMult();
-
-          target.stun=
-            target.boss
-              ?
-              8
-              :
-              18;
+          const living=
+            enemies.filter(
+              enemy=>
+                !enemy.dead &&
+                !enemy.dying &&
+                !enemy.entering
+            );
 
           if(
-            target.hp<=
-            0
+            living.length
           ){
 
-            kill(
-              target,
-              "thunderBurst"
+            const target=
+              living[
+                Math.floor(
+                  Math.random()*
+                  living.length
+                )
+              ];
+
+            effect(
+              "lightningStrike",
+              target.x,
+              target.y,
+              10,
+              16
             );
+
+            target.hp-=
+              16*
+              atkMult();
+
+            target.stun=
+              target.boss
+                ?
+                8
+                :
+                18;
+
+            if(
+              target.hp<=
+              0
+            ){
+
+              kill(
+                target,
+                "thunderBurst"
+              );
+
+            }
 
           }
 
         }
 
+        effectItem.life--;
+
       }
-
-      e.life--;
-
-    }
-  );
+    );
 
   effects=
     effects.filter(
-      e=>
-        e.life>
+      effectItem=>
+        effectItem.life>
         0
     );
 
@@ -14259,19 +11666,15 @@ completedWave
     20
   ){
 
-    return(
-      completedWave%
-      5===
-      0
-    );
+    return completedWave%
+    5===
+    0;
 
   }
 
-  return(
-    completedWave%
-    10===
-    0
-  );
+  return completedWave%
+  10===
+  0;
 
 }
 
@@ -14283,7 +11686,9 @@ type
     220*
     Math.pow(
       1.42,
-      upgrades[type]-
+      upgrades[
+        type
+      ]-
       1
     )
   );
@@ -14294,17 +11699,16 @@ function abilityCost(
 type
 ){
 
-  const level=
-    upgrades[
-      type
-    ];
-
   return Math.floor(
     240+
-    level*
+    upgrades[
+      type
+    ]*
     125+
     Math.pow(
-      level,
+      upgrades[
+        type
+      ],
       1.45
     )*
     23
@@ -14380,7 +11784,7 @@ buttonId
       type
     ];
 
-  const dotEl=
+  const dotElement=
     $(dotsId);
 
   const button=
@@ -14391,15 +11795,15 @@ buttonId
       level
     );
 
-  dotEl.textContent=
+  dotElement.textContent=
     dots(
       level
     );
 
-  dotEl.style.color=
+  dotElement.style.color=
     color.main;
 
-  dotEl.style.textShadow=
+  dotElement.style.textShadow=
     `0 0 9px ${color.glow}`;
 
   if(
@@ -14519,40 +11923,41 @@ function updateShop(){
       "speed",
       "speedButton"
     ]
-  ].forEach(
-    pair=>{
+  ]
+    .forEach(
+      pair=>{
 
-      const type=
-        pair[
-          0
-        ];
+        const type=
+          pair[
+            0
+          ];
 
-      const id=
-        pair[
-          1
-        ];
+        const id=
+          pair[
+            1
+          ];
 
-      const price=
-        coreCost(
-          type
+        const price=
+          coreCost(
+            type
+          );
+
+        const button=
+          $(id);
+
+        button.textContent=
+          "⚡ "+
+          price.toLocaleString()+
+          " VOLTAGE";
+
+        setUpgradeDisabled(
+          button,
+          voltage<
+          price
         );
 
-      const button=
-        $(id);
-
-      button.textContent=
-        "⚡ "+
-        price.toLocaleString()+
-        " VOLTAGE";
-
-      setUpgradeDisabled(
-        button,
-        voltage<
-        price
-      );
-
-    }
-  );
+      }
+    );
 
   updateVitality();
 
@@ -14658,7 +12063,7 @@ function buyVitality(){
     return;
   }
 
-  const old=
+  const oldMax=
     player.maxHp;
 
   const nextHp=
@@ -14682,7 +12087,7 @@ function buyVitality(){
       player.hp+
       (
         nextHp-
-        old
+        oldMax
       )
     );
 
@@ -14837,7 +12242,6 @@ $("continueButton").onclick=
   player.hp=
     Math.min(
       player.maxHp,
-
       player.hp+
       player.maxHp*
       .25
@@ -14866,7 +12270,7 @@ $("continueButton").onclick=
 };
 
 /* =========================================================
-GAME OVER
+GAME OVER / RESET
 ========================================================= */
 
 function endGame(){
@@ -14972,10 +12376,6 @@ $("playAgainButton").onclick=
 
 };
 
-/* =========================================================
-RESET RUN
-========================================================= */
-
 function resetRun(){
 
   gameOver=
@@ -15062,29 +12462,24 @@ function resetRun(){
   bossIntroTimer=
     0;
 
-  upgrades.power=
-    1;
+  Object.keys(
+    upgrades
+  )
+    .forEach(
+      key=>{
 
-  upgrades.speed=
-    1;
+        upgrades[
+          key
+        ]=
+          key===
+          "vitality"
+            ?
+            0
+            :
+            1;
 
-  upgrades.vitality=
-    0;
-
-  upgrades.thunderBurst=
-    1;
-
-  upgrades.lightningDash=
-    1;
-
-  upgrades.voltRush=
-    1;
-
-  upgrades.electricCross=
-    1;
-
-  upgrades.twinThunder=
-    1;
+      }
+    );
 
   activeCharacterId=
     "chosen";
@@ -15158,16 +12553,10 @@ function resetRun(){
   player.electricLevel=
     1;
 
-  player.tempWeapon=
-    null;
-
-  player.weaponUses=
+  player.hitFlash=
     0;
 
-  player.weaponMaxUses=
-    0;
-
-  initializeStepTracking(
+  initSteps(
     player
   );
 
@@ -15176,8 +12565,6 @@ function resetRun(){
   constrain(
     player
   );
-
-  updateWeaponHud();
 
   $("shop").style.display=
     "none";
@@ -15225,6 +12612,132 @@ function resetRun(){
 STAGE
 ========================================================= */
 
+function drawReflection(
+x,
+y,
+color,
+width,
+height
+){
+
+  ctx.save();
+
+  const gradient=
+    ctx.createLinearGradient(
+      0,
+      y,
+      0,
+      y+
+      height
+    );
+
+  gradient.addColorStop(
+    0,
+    color
+  );
+
+  gradient.addColorStop(
+    1,
+    "rgba(0,0,0,0)"
+  );
+
+  ctx.globalAlpha=
+    .065;
+
+  ctx.fillStyle=
+    gradient;
+
+  ctx.beginPath();
+
+  ctx.moveTo(
+    x-
+    width*
+    .15,
+    y
+  );
+
+  ctx.lineTo(
+    x+
+    width*
+    .15,
+    y
+  );
+
+  ctx.lineTo(
+    x+
+    width*
+    .4,
+    y+
+    height
+  );
+
+  ctx.lineTo(
+    x-
+    width*
+    .35,
+    y+
+    height
+  );
+
+  ctx.closePath();
+
+  ctx.fill();
+
+  ctx.restore();
+
+}
+
+function drawPuddle(
+x,
+y,
+width,
+height
+){
+
+  ctx.save();
+
+  ctx.fillStyle=
+    "rgba(100,125,145,.06)";
+
+  ctx.beginPath();
+
+  ctx.ellipse(
+    x,
+    y,
+    width,
+    height,
+    -.08,
+    0,
+    Math.PI*
+    2
+  );
+
+  ctx.fill();
+
+  ctx.strokeStyle=
+    "rgba(185,210,225,.08)";
+
+  ctx.beginPath();
+
+  ctx.ellipse(
+    x,
+    y,
+    width*
+    .85,
+    height*
+    .65,
+    -.08,
+    0,
+    Math.PI*
+    2
+  );
+
+  ctx.stroke();
+
+  ctx.restore();
+
+}
+
 function drawStage(){
 
   ctx.fillStyle=
@@ -15242,15 +12755,11 @@ function drawStage(){
     img.stage.naturalWidth
   ){
 
-    const iw=
+    const imageWidth=
       img.stage.naturalWidth;
 
-    const ih=
+    const imageHeight=
       img.stage.naturalHeight;
-
-    const sourceHeight=
-      ih*
-      .69;
 
     ctx.drawImage(
       img.stage,
@@ -15258,8 +12767,9 @@ function drawStage(){
       0,
       0,
 
-      iw,
-      sourceHeight,
+      imageWidth,
+      imageHeight*
+      .69,
 
       0,
       0,
@@ -15309,9 +12819,6 @@ function drawStage(){
 
   ctx.strokeStyle=
     "rgba(220,210,205,.14)";
-
-  ctx.lineWidth=
-    1;
 
   for(
     let x=
@@ -15397,9 +12904,6 @@ function drawStage(){
 
   ctx.strokeStyle=
     "rgba(180,170,165,.06)";
-
-  ctx.lineWidth=
-    1;
 
   let row=
     0;
@@ -15546,9 +13050,6 @@ function drawStage(){
   ctx.strokeStyle=
     "rgba(185,215,235,.09)";
 
-  ctx.lineWidth=
-    1;
-
   for(
     let i=
       0;
@@ -15595,134 +13096,8 @@ function drawStage(){
 
 }
 
-function drawReflection(
-x,
-y,
-color,
-width,
-height
-){
-
-  ctx.save();
-
-  const gradient=
-    ctx.createLinearGradient(
-      0,
-      y,
-      0,
-      y+
-      height
-    );
-
-  gradient.addColorStop(
-    0,
-    color
-  );
-
-  gradient.addColorStop(
-    1,
-    "rgba(0,0,0,0)"
-  );
-
-  ctx.globalAlpha=
-    .065;
-
-  ctx.fillStyle=
-    gradient;
-
-  ctx.beginPath();
-
-  ctx.moveTo(
-    x-
-    width*
-    .15,
-    y
-  );
-
-  ctx.lineTo(
-    x+
-    width*
-    .15,
-    y
-  );
-
-  ctx.lineTo(
-    x+
-    width*
-    .40,
-    y+
-    height
-  );
-
-  ctx.lineTo(
-    x-
-    width*
-    .35,
-    y+
-    height
-  );
-
-  ctx.closePath();
-
-  ctx.fill();
-
-  ctx.restore();
-
-}
-
-function drawPuddle(
-x,
-y,
-w,
-h
-){
-
-  ctx.save();
-
-  ctx.fillStyle=
-    "rgba(100,125,145,.06)";
-
-  ctx.beginPath();
-
-  ctx.ellipse(
-    x,
-    y,
-    w,
-    h,
-    -.08,
-    0,
-    Math.PI*
-    2
-  );
-
-  ctx.fill();
-
-  ctx.strokeStyle=
-    "rgba(185,210,225,.08)";
-
-  ctx.beginPath();
-
-  ctx.ellipse(
-    x,
-    y,
-    w*
-    .85,
-    h*
-    .65,
-    -.08,
-    0,
-    Math.PI*
-    2
-  );
-
-  ctx.stroke();
-
-  ctx.restore();
-
-}
-
 /* =========================================================
-SHADOW
+DRAW HELPERS
 ========================================================= */
 
 function shadow(
@@ -15731,7 +13106,7 @@ size=
   1
 ){
 
-  const s=
+  const scale=
     depth(
       entity.y
     );
@@ -15747,11 +13122,11 @@ size=
     2,
 
     27*
-    s*
+    scale*
     size,
 
     8*
-    s,
+    scale,
 
     0,
     0,
@@ -15762,10 +13137,6 @@ size=
   ctx.fill();
 
 }
-
-/* =========================================================
-CRACKLING PLAYER AURA
-========================================================= */
 
 function drawJaggedBolt(
 startX,
@@ -15795,7 +13166,7 @@ jitter
       i/
       segments;
 
-    const x=
+    ctx.lineTo(
       lerp(
         startX,
         endX,
@@ -15804,9 +13175,8 @@ jitter
       rnd(
         -jitter,
         jitter
-      );
+      ),
 
-    const y=
       lerp(
         startY,
         endY,
@@ -15815,11 +13185,7 @@ jitter
       rnd(
         -jitter,
         jitter
-      );
-
-    ctx.lineTo(
-      x,
-      y
+      )
     );
 
   }
@@ -15850,7 +13216,7 @@ function drawPlayerAura(){
       level
     );
 
-  const s=
+  const scale=
     depth(
       player.y
     );
@@ -15871,12 +13237,12 @@ function drawPlayerAura(){
   ctx.lineWidth=
     1.3+
     level*
-    .10;
+    .1;
 
   ctx.globalAlpha=
     .74;
 
-  const boltCount=
+  const count=
     level>=
     10
       ?
@@ -15898,7 +13264,7 @@ function drawPlayerAura(){
     let i=
       0;
     i<
-    boltCount;
+    count;
     i++
   ){
 
@@ -15918,7 +13284,7 @@ function drawPlayerAura(){
         5,
         18
       )*
-      s;
+      scale;
 
     const startY=
       player.y-
@@ -15926,7 +13292,7 @@ function drawPlayerAura(){
         20,
         68
       )*
-      s;
+      scale;
 
     const endX=
       player.x+
@@ -15937,7 +13303,7 @@ function drawPlayerAura(){
         level*
         1.5
       )*
-      s;
+      scale;
 
     const endY=
       startY+
@@ -15945,7 +13311,7 @@ function drawPlayerAura(){
         -22,
         28
       )*
-      s;
+      scale;
 
     drawJaggedBolt(
       startX,
@@ -15964,371 +13330,12 @@ function drawPlayerAura(){
 
   }
 
-  ctx.strokeStyle=
-    color.core;
-
-  ctx.shadowBlur=
-    18+
-    level;
-
-  ctx.globalAlpha=
-    .85;
-
-  for(
-    let i=
-      0;
-    i<
-    3+
-    Math.floor(
-      level/
-      3
-    );
-    i++
-  ){
-
-    const x1=
-      player.x+
-      rnd(
-        -17,
-        17
-      )*
-      s;
-
-    const y1=
-      player.y-
-      rnd(
-        18,
-        72
-      )*
-      s;
-
-    drawJaggedBolt(
-      x1,
-      y1,
-
-      x1+
-      rnd(
-        -14,
-        14
-      )*
-      s,
-
-      y1+
-      rnd(
-        -17,
-        17
-      )*
-      s,
-
-      3,
-      3.5
-    );
-
-  }
-
-  ctx.strokeStyle=
-    color.main;
-
-  ctx.shadowBlur=
-    10;
-
-  ctx.globalAlpha=
-    .42;
-
-  for(
-    let i=
-      0;
-    i<
-    3;
-    i++
-  ){
-
-    const x1=
-      player.x+
-      rnd(
-        -18,
-        18
-      )*
-      s;
-
-    const y1=
-      player.y-
-      rnd(
-        0,
-        4
-      );
-
-    const x2=
-      player.x+
-      rnd(
-        -42-
-        level*
-        1.5,
-        42+
-        level*
-        1.5
-      )*
-      s;
-
-    const y2=
-      player.y+
-      rnd(
-        -3,
-        4
-      );
-
-    drawJaggedBolt(
-      x1,
-      y1,
-      x2,
-      y2,
-      4,
-      3
-    );
-
-  }
-
-  if(
-    level===
-    10
-  ){
-
-    ctx.strokeStyle=
-      "#ffffff";
-
-    ctx.shadowColor=
-      "#286dff";
-
-    ctx.shadowBlur=
-      24;
-
-    ctx.lineWidth=
-      1.5;
-
-    ctx.globalAlpha=
-      .78;
-
-    drawJaggedBolt(
-      player.x-
-      8*
-      s,
-      player.y-
-      80*
-      s,
-
-      player.x+
-      5*
-      s,
-      player.y-
-      40*
-      s,
-
-      5,
-      4
-    );
-
-    drawJaggedBolt(
-      player.x+
-      11*
-      s,
-      player.y-
-      72*
-      s,
-
-      player.x-
-      7*
-      s,
-      player.y-
-      28*
-      s,
-
-      5,
-      4
-    );
-
-  }
-
   ctx.restore();
 
 }
 
 /* =========================================================
-DRAW HELD TEMP WEAPON
-========================================================= */
-
-function drawHeldWeapon(){
-
-  if(
-    !player.tempWeapon
-  ){
-    return;
-  }
-
-  const s=
-    depth(
-      player.y
-    );
-
-  ctx.save();
-
-  ctx.translate(
-    player.x,
-    player.y-
-    46*
-    s
-  );
-
-  if(
-    player.facing<
-    0
-  ){
-
-    ctx.scale(
-      -1,
-      1
-    );
-
-  }
-
-  if(
-    player.tempWeapon===
-    "pipe"
-  ){
-
-    ctx.strokeStyle=
-      "#cfd7de";
-
-    ctx.shadowColor=
-      "#6e7d8b";
-
-    ctx.shadowBlur=
-      4;
-
-    ctx.lineWidth=
-      5*
-      s;
-
-    ctx.beginPath();
-
-    ctx.moveTo(
-      10*
-      s,
-      8*
-      s
-    );
-
-    ctx.lineTo(
-      53*
-      s,
-      -17*
-      s
-    );
-
-    ctx.stroke();
-
-    ctx.strokeStyle=
-      "#818b94";
-
-    ctx.lineWidth=
-      2*
-      s;
-
-    ctx.beginPath();
-
-    ctx.moveTo(
-      12*
-      s,
-      7*
-      s
-    );
-
-    ctx.lineTo(
-      52*
-      s,
-      -16*
-      s
-    );
-
-    ctx.stroke();
-
-  }
-
-  else if(
-    player.tempWeapon===
-    "gun"
-  ){
-
-    ctx.fillStyle=
-      "#2d3239";
-
-    ctx.strokeStyle=
-      "#9aa4ae";
-
-    ctx.lineWidth=
-      1*
-      s;
-
-    ctx.beginPath();
-
-    ctx.rect(
-      12*
-      s,
-      -7*
-      s,
-      28*
-      s,
-      9*
-      s
-    );
-
-    ctx.fill();
-
-    ctx.stroke();
-
-    ctx.beginPath();
-
-    ctx.moveTo(
-      22*
-      s,
-      2*
-      s
-    );
-
-    ctx.lineTo(
-      18*
-      s,
-      14*
-      s
-    );
-
-    ctx.lineTo(
-      26*
-      s,
-      14*
-      s
-    );
-
-    ctx.lineTo(
-      31*
-      s,
-      2*
-      s
-    );
-
-    ctx.closePath();
-
-    ctx.fill();
-
-    ctx.stroke();
-
-  }
-
-  ctx.restore();
-
-}
-
-/* =========================================================
-PLAYER DRAW
+DRAW PLAYER
 ========================================================= */
 
 function drawPlayer(){
@@ -16345,6 +13352,45 @@ function drawPlayer(){
     player,
     1.08
   );
+
+  /*
+    Red impact flash makes it
+    immediately obvious that
+    Chosen has been struck.
+  */
+
+  if(
+    player.hitFlash>
+    0
+  ){
+
+    ctx.save();
+
+    ctx.globalAlpha=
+      .45;
+
+    ctx.fillStyle=
+      "#ff4d4d";
+
+    ctx.beginPath();
+
+    ctx.ellipse(
+      player.x,
+      player.y-
+      45,
+      34,
+      52,
+      0,
+      0,
+      Math.PI*
+      2
+    );
+
+    ctx.fill();
+
+    ctx.restore();
+
+  }
 
   if(
     player.inv>
@@ -16371,217 +13417,12 @@ function drawPlayer(){
   ctx.globalAlpha=
     1;
 
-  drawHeldWeapon();
-
   drawPlayerAura();
 
 }
 
 /* =========================================================
-DRAW ENEMY WEAPON OVERLAYS
-
-Until separate class sprite atlases
-are created, these canvas overlays
-visually distinguish the Voodoo
-classes without requiring new
-assets.
-========================================================= */
-
-function drawEnemyWeapon(
-enemy
-){
-
-  if(
-    enemy.boss ||
-    !enemy.weapon
-  ){
-    return;
-  }
-
-  const s=
-    depth(
-      enemy.y
-    );
-
-  ctx.save();
-
-  ctx.translate(
-    enemy.x,
-    enemy.y-
-    43*
-    s
-  );
-
-  if(
-    enemy.facing<
-    0
-  ){
-
-    ctx.scale(
-      -1,
-      1
-    );
-
-  }
-
-  if(
-    enemy.weapon===
-    "knife"
-  ){
-
-    ctx.strokeStyle=
-      "#e8edf2";
-
-    ctx.shadowColor=
-      "#ffffff";
-
-    ctx.shadowBlur=
-      4;
-
-    ctx.lineWidth=
-      3*
-      s;
-
-    ctx.beginPath();
-
-    ctx.moveTo(
-      15*
-      s,
-      4*
-      s
-    );
-
-    ctx.lineTo(
-      35*
-      s,
-      -6*
-      s
-    );
-
-    ctx.stroke();
-
-  }
-
-  else if(
-    enemy.weapon===
-    "pipe" ||
-    enemy.weapon===
-    "bat"
-  ){
-
-    ctx.strokeStyle=
-      enemy.weapon===
-      "pipe"
-        ?
-        "#b9c4cc"
-        :
-        "#9e693f";
-
-    ctx.shadowColor=
-      "#161616";
-
-    ctx.shadowBlur=
-      3;
-
-    ctx.lineWidth=
-      5*
-      s;
-
-    ctx.beginPath();
-
-    ctx.moveTo(
-      11*
-      s,
-      8*
-      s
-    );
-
-    ctx.lineTo(
-      45*
-      s,
-      -18*
-      s
-    );
-
-    ctx.stroke();
-
-  }
-
-  else if(
-    enemy.weapon===
-    "gun"
-  ){
-
-    ctx.fillStyle=
-      "#343a41";
-
-    ctx.strokeStyle=
-      "#9ba4ac";
-
-    ctx.lineWidth=
-      1*
-      s;
-
-    ctx.fillRect(
-      16*
-      s,
-      -6*
-      s,
-      24*
-      s,
-      8*
-      s
-    );
-
-    ctx.strokeRect(
-      16*
-      s,
-      -6*
-      s,
-      24*
-      s,
-      8*
-      s
-    );
-
-  }
-
-  else if(
-    enemy.weapon===
-    "brassKnuckles"
-  ){
-
-    ctx.strokeStyle=
-      "#d9b45e";
-
-    ctx.lineWidth=
-      2*
-      s;
-
-    ctx.beginPath();
-
-    ctx.arc(
-      21*
-      s,
-      1*
-      s,
-      6*
-      s,
-      0,
-      Math.PI*
-      2
-    );
-
-    ctx.stroke();
-
-  }
-
-  ctx.restore();
-
-}
-
-/* =========================================================
-ENEMY DRAW
+DRAW ENEMY
 ========================================================= */
 
 function drawEnemy(
@@ -16640,15 +13481,12 @@ enemy
     "MARDI GRAS"
   ){
 
-    const drawn=
-      drawBossAtlas(
+    if(
+      !drawBossAtlas(
         img.mardi,
         enemy,
         size
-      );
-
-    if(
-      !drawn
+      )
     ){
 
       drawAtlas(
@@ -16669,25 +13507,16 @@ enemy
   ){
 
     /*
-      ROUXGAROUX IS INTENTIONALLY
-      LEFT USING THE CURRENT
-      ATLAS HANDLING.
-
-      We are not trying to solve
-      his sprite-sheet alignment
-      problem inside this gameplay
-      update.
+      ROUX ATLAS HANDLING
+      INTENTIONALLY UNCHANGED.
     */
 
-    const drawn=
-      drawBossAtlas(
+    if(
+      !drawBossAtlas(
         img.roux,
         enemy,
         size
-      );
-
-    if(
-      !drawn
+      )
     ){
 
       drawAtlas(
@@ -16716,28 +13545,24 @@ enemy
   ctx.globalAlpha=
     1;
 
-  drawEnemyWeapon(
-    enemy
-  );
-
   if(
     !enemy.boss &&
     !enemy.entering
   ){
 
-    const s=
+    const scale=
       depth(
         enemy.y
       );
 
     const width=
       48*
-      s;
+      scale;
 
     const y=
       enemy.y-
       112*
-      s;
+      scale;
 
     ctx.fillStyle=
       "#17171b";
@@ -16751,55 +13576,22 @@ enemy
       5
     );
 
-    let hpColor=
+    ctx.fillStyle=
       enemy.elite
         ?
         "#a546db"
         :
-        "#da3041";
-
-    if(
-      enemy.classType===
-      "gunner"
-    ){
-
-      hpColor=
-        "#d1a52f";
-
-    }
-
-    else if(
-      enemy.classType===
-      "bruiser"
-    ){
-
-      hpColor=
-        "#a45838";
-
-    }
-
-    else if(
-      enemy.classType===
-      "knife"
-    ){
-
-      hpColor=
-        "#d84f84";
-
-    }
-
-    else if(
-      enemy.classType===
-      "brawler"
-    ){
-
-      hpColor=
-        "#b83d3d";
-
-    }
-
-    ctx.fillStyle=
-      hpColor;
+        enemy.classType===
+        "runner"
+          ?
+          "#d85c89"
+          :
+          enemy.classType===
+          "guard"
+            ?
+            "#a85b3b"
+            :
+            "#da3041";
 
     ctx.fillRect(
       enemy.x-
@@ -16823,7 +13615,7 @@ enemy
 }
 
 /* =========================================================
-PICKUP DRAW
+DRAW PICKUPS
 ========================================================= */
 
 function drawPickups(){
@@ -16839,13 +13631,7 @@ function drawPickups(){
           pickup.type
         ];
 
-      if(
-        !data
-      ){
-        return;
-      }
-
-      const s=
+      const scale=
         depth(
           pickup.y
         );
@@ -16876,12 +13662,15 @@ function drawPickups(){
 
       ctx.font=
         `bold ${
-          pickup.type===
-          "bossBolt"
-            ?
-            31*s
-            :
-            26*s
+          (
+            pickup.type===
+            "bossBolt"
+              ?
+              31
+              :
+              26
+          )*
+          scale
         }px Arial`;
 
       ctx.fillStyle=
@@ -16897,14 +13686,17 @@ function drawPickups(){
         0;
 
       ctx.font=
-        `bold ${8*s}px Arial`;
+        `bold ${
+          8*
+          scale
+        }px Arial`;
 
       ctx.fillText(
         data.name,
         pickup.x,
         y+
         17*
-        s
+        scale
       );
 
       ctx.restore();
@@ -16915,18 +13707,18 @@ function drawPickups(){
 }
 
 /* =========================================================
-EFFECT DRAW
+DRAW EFFECTS
 ========================================================= */
 
 function drawEffects(){
 
   effects.forEach(
-    e=>{
+    effectItem=>{
 
       const ratio=
-        e.life/
+        effectItem.life/
         (
-          e.maxLife ||
+          effectItem.maxLife||
           1
         );
 
@@ -16935,10 +13727,10 @@ function drawEffects(){
         ratio;
 
       const level=
-        e.level ||
+        effectItem.level||
         1;
 
-      const c=
+      const color=
         col(
           level
         );
@@ -16951,24 +13743,20 @@ function drawEffects(){
           ratio
         );
 
-      /* ===================================================
-      FOOTSTEP
-      =================================================== */
-
       if(
-        e.type===
+        effectItem.type===
         "footstep"
       ){
 
         ctx.strokeStyle=
-          e.heavy
+          effectItem.heavy
             ?
             "rgba(190,205,215,.32)"
             :
             "rgba(145,185,210,.30)";
 
         ctx.lineWidth=
-          e.heavy
+          effectItem.heavy
             ?
             2
             :
@@ -16976,7 +13764,7 @@ function drawEffects(){
 
         const width=
           (
-            e.size ||
+            effectItem.size||
             11
           )*
           (
@@ -16985,17 +13773,14 @@ function drawEffects(){
             .48
           );
 
-        const height=
-          width*
-          .25;
-
         ctx.beginPath();
 
         ctx.ellipse(
-          e.x,
-          e.y,
+          effectItem.x,
+          effectItem.y,
           width,
-          height,
+          width*
+          .25,
           0,
           0,
           Math.PI*
@@ -17006,30 +13791,60 @@ function drawEffects(){
 
       }
 
-      /* ===================================================
-      HIT
-      =================================================== */
+      else if(
+        effectItem.type===
+        "playerHit"
+      ){
+
+        ctx.strokeStyle=
+          "#ff6565";
+
+        ctx.shadowColor=
+          "#ff2020";
+
+        ctx.shadowBlur=
+          18;
+
+        ctx.lineWidth=
+          5;
+
+        ctx.beginPath();
+
+        ctx.arc(
+          effectItem.x,
+          effectItem.y,
+          14+
+          progress*
+          28,
+          0,
+          Math.PI*
+          2
+        );
+
+        ctx.stroke();
+
+      }
 
       else if(
-        e.type===
+        effectItem.type===
         "hit" ||
-        e.type===
+        effectItem.type===
         "electricHit"
       ){
 
         ctx.fillStyle=
-          e.type===
+          effectItem.type===
           "electricHit"
             ?
-            c.main
+            color.main
             :
             "#ff554d";
 
         ctx.shadowColor=
-          e.type===
+          effectItem.type===
           "electricHit"
             ?
-            c.glow
+            color.glow
             :
             "#ff1717";
 
@@ -17037,9 +13852,9 @@ function drawEffects(){
           8;
 
         ctx.fillRect(
-          e.x-
+          effectItem.x-
           5,
-          e.y-
+          effectItem.y-
           5,
           10,
           10
@@ -17047,73 +13862,70 @@ function drawEffects(){
 
       }
 
-      /* ===================================================
-      SLASH
-      =================================================== */
-
       else if(
-        e.type===
-        "slash"
-      ){
-
-        ctx.strokeStyle=
-          "#eaf7ff";
-
-        ctx.shadowColor=
-          "#5aaeff";
-
-        ctx.shadowBlur=
-          7;
-
-        ctx.lineWidth=
-          3;
-
-        ctx.beginPath();
-
-        ctx.arc(
-          e.x,
-          e.y,
-          40+
-          progress*
-          8,
-          -.95,
-          .9
-        );
-
-        ctx.stroke();
-
-      }
-
-      /* ===================================================
-      HEAVY
-      =================================================== */
-
-      else if(
-        e.type===
+        effectItem.type===
+        "slash" ||
+        effectItem.type===
         "heavy"
       ){
 
         ctx.strokeStyle=
-          "#72ddff";
+          effectItem.type===
+          "slash"
+            ?
+            "#eaf7ff"
+            :
+            "#72ddff";
 
         ctx.shadowColor=
-          "#1eafff";
+          effectItem.type===
+          "slash"
+            ?
+            "#5aaeff"
+            :
+            "#1eafff";
 
         ctx.shadowBlur=
-          12;
+          effectItem.type===
+          "slash"
+            ?
+            7
+            :
+            12;
 
         ctx.lineWidth=
-          5;
+          effectItem.type===
+          "slash"
+            ?
+            3
+            :
+            5;
 
         ctx.beginPath();
 
         ctx.arc(
-          e.x,
-          e.y,
-          50+
+          effectItem.x,
+          effectItem.y,
+
+          (
+            effectItem.type===
+            "slash"
+              ?
+              40
+              :
+              50
+          )+
           progress*
-          14,
-          -1.05,
+          (
+            effectItem.type===
+            "slash"
+              ?
+              8
+              :
+              14
+          ),
+
+          -1,
           .9
         );
 
@@ -17121,295 +13933,23 @@ function drawEffects(){
 
       }
 
-      /* ===================================================
-      PIPE SWING
-      =================================================== */
-
       else if(
-        e.type===
-        "pipeSwing"
-      ){
-
-        ctx.strokeStyle=
-          "#dce4ea";
-
-        ctx.shadowColor=
-          "#73818c";
-
-        ctx.shadowBlur=
-          9;
-
-        ctx.lineWidth=
-          7;
-
-        const radius=
-          76+
-          progress*
-          26;
-
-        ctx.beginPath();
-
-        ctx.arc(
-          e.x,
-          e.y,
-          radius,
-          -1.08,
-          .88
-        );
-
-        ctx.stroke();
-
-      }
-
-      else if(
-        e.type===
-        "pipeHeavy"
-      ){
-
-        ctx.strokeStyle=
-          "#eef3f6";
-
-        ctx.shadowColor=
-          "#8d9ca8";
-
-        ctx.shadowBlur=
-          13;
-
-        ctx.lineWidth=
-          9;
-
-        ctx.beginPath();
-
-        ctx.arc(
-          e.x,
-          e.y,
-          96+
-          progress*
-          33,
-          -1.18,
-          .85
-        );
-
-        ctx.stroke();
-
-      }
-
-      /* ===================================================
-      PISTOL WHIP
-      =================================================== */
-
-      else if(
-        e.type===
-        "pistolWhip"
-      ){
-
-        ctx.strokeStyle=
-          "#e0e4e9";
-
-        ctx.shadowColor=
-          "#ffffff";
-
-        ctx.shadowBlur=
-          5;
-
-        ctx.lineWidth=
-          5;
-
-        ctx.beginPath();
-
-        ctx.arc(
-          e.x,
-          e.y,
-          43+
-          progress*
-          9,
-          -.9,
-          .8
-        );
-
-        ctx.stroke();
-
-      }
-
-      /* ===================================================
-      GUN FLASHES
-      =================================================== */
-
-      else if(
-        e.type===
-        "gunFlash" ||
-        e.type===
-        "enemyMuzzle"
-      ){
-
-        ctx.fillStyle=
-          "#fff8a8";
-
-        ctx.shadowColor=
-          "#ffb72f";
-
-        ctx.shadowBlur=
-          20;
-
-        ctx.beginPath();
-
-        ctx.arc(
-          e.x,
-          e.y,
-          5+
-          progress*
-          8,
-          0,
-          Math.PI*
-          2
-        );
-
-        ctx.fill();
-
-      }
-
-      /* ===================================================
-      PLAYER BULLET
-      =================================================== */
-
-      else if(
-        e.type===
-        "playerBullet"
-      ){
-
-        ctx.strokeStyle=
-          "#ffe7a2";
-
-        ctx.shadowColor=
-          "#ffb73d";
-
-        ctx.shadowBlur=
-          9;
-
-        ctx.lineWidth=
-          3;
-
-        ctx.beginPath();
-
-        ctx.moveTo(
-          e.x-
-          (
-            e.vx ||
-            0
-          )*
-          1.3,
-
-          e.y-
-          (
-            e.vy ||
-            0
-          )*
-          1.3
-        );
-
-        ctx.lineTo(
-          e.x,
-          e.y
-        );
-
-        ctx.stroke();
-
-      }
-
-      /* ===================================================
-      ENEMY BULLET
-      =================================================== */
-
-      else if(
-        e.type===
-        "enemyBullet"
-      ){
-
-        ctx.strokeStyle=
-          "#ff875f";
-
-        ctx.shadowColor=
-          "#ff311f";
-
-        ctx.shadowBlur=
-          8;
-
-        ctx.lineWidth=
-          3;
-
-        ctx.beginPath();
-
-        ctx.moveTo(
-          e.x-
-          (
-            e.vx ||
-            0
-          )*
-          1.15,
-
-          e.y-
-          (
-            e.vy ||
-            0
-          )*
-          1.15
-        );
-
-        ctx.lineTo(
-          e.x,
-          e.y
-        );
-
-        ctx.stroke();
-
-      }
-
-      else if(
-        e.type===
-        "gunImpact"
-      ){
-
-        ctx.fillStyle=
-          "#ffd05f";
-
-        ctx.shadowColor=
-          "#ff5d32";
-
-        ctx.shadowBlur=
-          14;
-
-        ctx.fillRect(
-          e.x-
-          4,
-          e.y-
-          4,
-          8,
-          8
-        );
-
-      }
-
-      /* ===================================================
-      BURST
-      =================================================== */
-
-      else if(
-        e.type===
+        effectItem.type===
         "burst"
       ){
 
         const radius=
           (
-            e.radius ||
+            effectItem.radius||
             150
           )*
           progress;
 
         ctx.strokeStyle=
-          c.main;
+          color.main;
 
         ctx.shadowColor=
-          c.glow;
+          color.glow;
 
         ctx.shadowBlur=
           10+
@@ -17424,8 +13964,8 @@ function drawEffects(){
         ctx.beginPath();
 
         ctx.ellipse(
-          e.x,
-          e.y,
+          effectItem.x,
+          effectItem.y,
           radius,
           radius*
           .45,
@@ -17437,77 +13977,18 @@ function drawEffects(){
 
         ctx.stroke();
 
-        const boltCount=
-          Math.min(
-            10,
-            3+
-            level
-          );
-
-        ctx.lineWidth=
-          1.5+
-          level*
-          .12;
-
-        for(
-          let i=
-            0;
-          i<
-          boltCount;
-          i++
-        ){
-
-          const angle=
-            Math.PI*
-            2*
-            i/
-            boltCount;
-
-          const rx=
-            Math.cos(
-              angle
-            )*
-            radius;
-
-          const ry=
-            Math.sin(
-              angle
-            )*
-            radius*
-            .45;
-
-          drawJaggedBolt(
-            e.x,
-            e.y,
-
-            e.x+
-            rx,
-
-            e.y+
-            ry,
-
-            5,
-            6
-          );
-
-        }
-
       }
 
-      /* ===================================================
-      DASH
-      =================================================== */
-
       else if(
-        e.type===
+        effectItem.type===
         "dash"
       ){
 
         ctx.strokeStyle=
-          c.main;
+          color.main;
 
         ctx.shadowColor=
-          c.glow;
+          color.glow;
 
         ctx.shadowBlur=
           10+
@@ -17519,23 +14000,24 @@ function drawEffects(){
           .3;
 
         drawJaggedBolt(
-          e.x-
-          e.facing*
+          effectItem.x-
+          effectItem.facing*
           (
             45+
             level*
             8
           ),
 
-          e.y,
+          effectItem.y,
 
-          e.x+
-          e.facing*
+          effectItem.x+
+          effectItem.facing*
           18,
 
-          e.y,
+          effectItem.y,
 
           7,
+
           5+
           level*
           .25
@@ -17543,20 +14025,18 @@ function drawEffects(){
 
       }
 
-      /* ===================================================
-      DODGE FLASH
-      =================================================== */
-
       else if(
-        e.type===
-        "dodgeFlash"
+        effectItem.type===
+        "dodgeFlash" ||
+        effectItem.type===
+        "teleport"
       ){
 
         ctx.strokeStyle=
-          c.core;
+          color.core;
 
         ctx.shadowColor=
-          c.glow;
+          color.glow;
 
         ctx.shadowBlur=
           22;
@@ -17566,67 +14046,132 @@ function drawEffects(){
 
         ctx.beginPath();
 
-        ctx.ellipse(
-          e.x,
-          e.y,
+        if(
+          effectItem.type===
+          "dodgeFlash"
+        ){
 
-          12+
-          progress*
-          42,
+          ctx.ellipse(
+            effectItem.x,
+            effectItem.y,
 
-          30+
-          progress*
-          15,
+            12+
+            progress*
+            42,
 
-          0,
-          0,
-          Math.PI*
-          2
-        );
+            30+
+            progress*
+            15,
+
+            0,
+            0,
+            Math.PI*
+            2
+          );
+
+        }
+
+        else{
+
+          ctx.arc(
+            effectItem.x,
+            effectItem.y,
+            8+
+            progress*
+            42,
+            0,
+            Math.PI*
+            2
+          );
+
+        }
 
         ctx.stroke();
 
       }
 
-      /* ===================================================
-      DASH WAVE
-      =================================================== */
-
       else if(
-        e.type===
-        "dashWave"
+        effectItem.type===
+        "dashWave" ||
+        effectItem.type===
+        "crossRing" ||
+        effectItem.type===
+        "shockFloor" ||
+        effectItem.type===
+        "field" ||
+        effectItem.type===
+        "storm" ||
+        effectItem.type===
+        "mardiRing" ||
+        effectItem.type===
+        "swampImpact"
       ){
 
         ctx.strokeStyle=
-          c.main;
+          effectItem.type===
+          "mardiRing"
+            ?
+            "#8c42d1"
+            :
+            effectItem.type===
+            "swampImpact"
+              ?
+              "#6da551"
+              :
+              color.main;
 
         ctx.shadowColor=
-          c.glow;
+          effectItem.type===
+          "mardiRing"
+            ?
+            "#e1b84b"
+            :
+            effectItem.type===
+            "swampImpact"
+              ?
+              "#335126"
+              :
+              color.glow;
 
         ctx.shadowBlur=
           18;
 
         ctx.lineWidth=
-          4;
+          3;
+
+        const radius=
+          (
+            effectItem.radius||
+            100
+          )*
+          (
+            effectItem.type===
+            "field" ||
+            effectItem.type===
+            "storm"
+              ?
+              1
+              :
+              progress
+          );
 
         ctx.beginPath();
 
         ctx.ellipse(
-          e.x,
-          e.y,
+          effectItem.x,
+          effectItem.y,
 
-          (
-            e.radius ||
-            95
-          )*
-          progress,
+          radius,
 
+          radius*
           (
-            e.radius ||
-            95
-          )*
-          .35*
-          progress,
+            effectItem.type===
+            "crossRing"
+              ?
+              .42
+              :
+              .32
+          ),
 
           0,
           0,
@@ -17638,58 +14183,16 @@ function drawEffects(){
 
       }
 
-      /* ===================================================
-      TELEPORT
-      =================================================== */
-
       else if(
-        e.type===
-        "teleport"
-      ){
-
-        ctx.strokeStyle=
-          c.main;
-
-        ctx.shadowColor=
-          c.glow;
-
-        ctx.shadowBlur=
-          22;
-
-        ctx.lineWidth=
-          3;
-
-        ctx.beginPath();
-
-        ctx.arc(
-          e.x,
-          e.y,
-          8+
-          progress*
-          42,
-          0,
-          Math.PI*
-          2
-        );
-
-        ctx.stroke();
-
-      }
-
-      /* ===================================================
-      SWORD WAVE
-      =================================================== */
-
-      else if(
-        e.type===
+        effectItem.type===
         "swordWave"
       ){
 
         ctx.strokeStyle=
-          c.main;
+          color.main;
 
         ctx.shadowColor=
-          c.glow;
+          color.glow;
 
         ctx.shadowBlur=
           14+
@@ -17700,9 +14203,9 @@ function drawEffects(){
           level*
           .35;
 
-        const r=
+        const radius=
           (
-            e.radius ||
+            effectItem.radius||
             90
           )*
           (
@@ -17714,16 +14217,16 @@ function drawEffects(){
         ctx.beginPath();
 
         ctx.arc(
-          e.x+
+          effectItem.x+
           (
-            e.facing ||
+            effectItem.facing||
             1
           )*
           20,
 
-          e.y,
+          effectItem.y,
 
-          r,
+          radius,
 
           -.95,
           .78
@@ -17733,18 +14236,14 @@ function drawEffects(){
 
       }
 
-      /* ===================================================
-      CROSS
-      =================================================== */
-
       else if(
-        e.type===
+        effectItem.type===
         "cross"
       ){
 
         const size=
           (
-            e.radius ||
+            effectItem.radius||
             60
           )*
           (
@@ -17754,10 +14253,10 @@ function drawEffects(){
           );
 
         ctx.strokeStyle=
-          c.main;
+          color.main;
 
         ctx.shadowColor=
-          c.glow;
+          color.glow;
 
         ctx.shadowBlur=
           15+
@@ -17771,30 +14270,30 @@ function drawEffects(){
         ctx.beginPath();
 
         ctx.moveTo(
-          e.x-
+          effectItem.x-
           size,
-          e.y-
+          effectItem.y-
           size
         );
 
         ctx.lineTo(
-          e.x+
+          effectItem.x+
           size,
-          e.y+
+          effectItem.y+
           size
         );
 
         ctx.moveTo(
-          e.x+
+          effectItem.x+
           size,
-          e.y-
+          effectItem.y-
           size
         );
 
         ctx.lineTo(
-          e.x-
+          effectItem.x-
           size,
-          e.y+
+          effectItem.y+
           size
         );
 
@@ -17802,64 +14301,14 @@ function drawEffects(){
 
       }
 
-      /* ===================================================
-      CROSS RING
-      =================================================== */
-
       else if(
-        e.type===
-        "crossRing"
-      ){
-
-        const r=
-          (
-            e.radius ||
-            110
-          )*
-          progress;
-
-        ctx.strokeStyle=
-          c.main;
-
-        ctx.shadowColor=
-          c.glow;
-
-        ctx.shadowBlur=
-          18;
-
-        ctx.lineWidth=
-          3;
-
-        ctx.beginPath();
-
-        ctx.ellipse(
-          e.x,
-          e.y,
-          r,
-          r*
-          .42,
-          0,
-          0,
-          Math.PI*
-          2
-        );
-
-        ctx.stroke();
-
-      }
-
-      /* ===================================================
-      TWIN
-      =================================================== */
-
-      else if(
-        e.type===
+        effectItem.type===
         "twin"
       ){
 
-        const r=
+        const radius=
           (
-            e.radius ||
+            effectItem.radius||
             90
           )*
           (
@@ -17869,10 +14318,10 @@ function drawEffects(){
           );
 
         ctx.strokeStyle=
-          c.main;
+          color.main;
 
         ctx.shadowColor=
-          c.glow;
+          color.glow;
 
         ctx.shadowBlur=
           16+
@@ -17886,9 +14335,9 @@ function drawEffects(){
         ctx.beginPath();
 
         ctx.arc(
-          e.x,
-          e.y,
-          r,
+          effectItem.x,
+          effectItem.y,
+          radius,
           Math.PI*
           .15,
           Math.PI*
@@ -17900,9 +14349,9 @@ function drawEffects(){
         ctx.beginPath();
 
         ctx.arc(
-          e.x,
-          e.y,
-          r*
+          effectItem.x,
+          effectItem.y,
+          radius*
           .82,
           Math.PI*
           1.04,
@@ -17914,182 +14363,16 @@ function drawEffects(){
 
       }
 
-      /* ===================================================
-      SHOCK FLOOR
-      =================================================== */
-
       else if(
-        e.type===
-        "shockFloor"
-      ){
-
-        ctx.strokeStyle=
-          c.main;
-
-        ctx.shadowColor=
-          c.glow;
-
-        ctx.shadowBlur=
-          20;
-
-        ctx.lineWidth=
-          4;
-
-        ctx.beginPath();
-
-        ctx.ellipse(
-          e.x,
-          e.y,
-
-          (
-            e.radius ||
-            135
-          )*
-          progress,
-
-          (
-            e.radius ||
-            135
-          )*
-          .28*
-          progress,
-
-          0,
-          0,
-          Math.PI*
-          2
-        );
-
-        ctx.stroke();
-
-      }
-
-      /* ===================================================
-      STATIC FIELD
-      =================================================== */
-
-      else if(
-        e.type===
-        "field"
-      ){
-
-        const pulse=
-          .92+
-          Math.sin(
-            performance.now()*
-            .012
-          )*
-          .06;
-
-        ctx.strokeStyle=
-          c.main;
-
-        ctx.shadowColor=
-          c.glow;
-
-        ctx.shadowBlur=
-          14;
-
-        ctx.globalAlpha=
-          ratio*
-          .36;
-
-        ctx.lineWidth=
-          2;
-
-        ctx.beginPath();
-
-        ctx.ellipse(
-          e.x,
-          e.y,
-
-          (
-            e.radius ||
-            125
-          )*
-          pulse,
-
-          (
-            e.radius ||
-            125
-          )*
-          .32*
-          pulse,
-
-          0,
-          0,
-          Math.PI*
-          2
-        );
-
-        ctx.stroke();
-
-      }
-
-      /* ===================================================
-      STORM
-      =================================================== */
-
-      else if(
-        e.type===
-        "storm"
-      ){
-
-        ctx.strokeStyle=
-          c.main;
-
-        ctx.shadowColor=
-          c.glow;
-
-        ctx.shadowBlur=
-          14;
-
-        ctx.globalAlpha=
-          ratio*
-          .25;
-
-        ctx.lineWidth=
-          2;
-
-        ctx.beginPath();
-
-        ctx.ellipse(
-          e.x,
-          e.y,
-
-          e.radius ||
-          170,
-
-          (
-            e.radius ||
-            170
-          )*
-          .34,
-
-          0,
-          0,
-          Math.PI*
-          2
-        );
-
-        ctx.stroke();
-
-      }
-
-      /* ===================================================
-      LIGHTNING STRIKE
-      =================================================== */
-
-      else if(
-        e.type===
+        effectItem.type===
         "lightningStrike"
       ){
 
         ctx.strokeStyle=
-          c.core;
+          color.core;
 
         ctx.shadowColor=
-          c.glow;
+          color.glow;
 
         ctx.shadowBlur=
           22;
@@ -18098,15 +14381,16 @@ function drawEffects(){
           5;
 
         drawJaggedBolt(
-          e.x+
+          effectItem.x+
           rnd(
             -8,
             8
           ),
+
           0,
 
-          e.x,
-          e.y,
+          effectItem.x,
+          effectItem.y,
 
           8,
           12
@@ -18114,133 +14398,8 @@ function drawEffects(){
 
       }
 
-      /* ===================================================
-      CONFETTI
-      =================================================== */
-
       else if(
-        e.type===
-        "confetti"
-      ){
-
-        ctx.translate(
-          e.x,
-          e.y
-        );
-
-        ctx.rotate(
-          e.angle ||
-          0
-        );
-
-        ctx.fillStyle=
-          e.color;
-
-        ctx.fillRect(
-          -e.size/
-          2,
-          -e.size,
-          e.size,
-          e.size*
-          2
-        );
-
-      }
-
-      /* ===================================================
-      MARDI RING
-      =================================================== */
-
-      else if(
-        e.type===
-        "mardiRing"
-      ){
-
-        ctx.strokeStyle=
-          "#8c42d1";
-
-        ctx.shadowColor=
-          "#e1b84b";
-
-        ctx.shadowBlur=
-          15;
-
-        ctx.lineWidth=
-          4;
-
-        ctx.beginPath();
-
-        ctx.ellipse(
-          e.x,
-          e.y,
-
-          (
-            e.radius ||
-            120
-          )*
-          progress,
-
-          (
-            e.radius ||
-            120
-          )*
-          .35*
-          progress,
-
-          0,
-          0,
-          Math.PI*
-          2
-        );
-
-        ctx.stroke();
-
-      }
-
-      /* ===================================================
-      ROUX CHARGE
-      =================================================== */
-
-      else if(
-        e.type===
-        "rouxCharge"
-      ){
-
-        ctx.strokeStyle=
-          "#c0382b";
-
-        ctx.shadowColor=
-          "#6b1712";
-
-        ctx.shadowBlur=
-          18;
-
-        ctx.lineWidth=
-          5;
-
-        ctx.beginPath();
-
-        ctx.arc(
-          e.x,
-          e.y,
-          20+
-          progress*
-          45,
-          0,
-          Math.PI*
-          2
-        );
-
-        ctx.stroke();
-
-      }
-
-      /* ===================================================
-      ROUX ROAR
-      =================================================== */
-
-      else if(
-        e.type===
+        effectItem.type===
         "rouxRoar"
       ){
 
@@ -18267,8 +14426,8 @@ function drawEffects(){
           ctx.beginPath();
 
           ctx.arc(
-            e.x,
-            e.y,
+            effectItem.x,
+            effectItem.y,
             25+
             i*
             20+
@@ -18284,62 +14443,8 @@ function drawEffects(){
 
       }
 
-      /* ===================================================
-      SWAMP IMPACT
-      =================================================== */
-
       else if(
-        e.type===
-        "swampImpact"
-      ){
-
-        ctx.strokeStyle=
-          "#6da551";
-
-        ctx.shadowColor=
-          "#335126";
-
-        ctx.shadowBlur=
-          14;
-
-        ctx.lineWidth=
-          5;
-
-        ctx.beginPath();
-
-        ctx.ellipse(
-          e.x,
-          e.y,
-
-          (
-            e.radius ||
-            100
-          )*
-          progress,
-
-          (
-            e.radius ||
-            100
-          )*
-          .28*
-          progress,
-
-          0,
-          0,
-          Math.PI*
-          2
-        );
-
-        ctx.stroke();
-
-      }
-
-      /* ===================================================
-      TERROR
-      =================================================== */
-
-      else if(
-        e.type===
+        effectItem.type===
         "terror"
       ){
 
@@ -18358,11 +14463,11 @@ function drawEffects(){
         ctx.beginPath();
 
         ctx.arc(
-          e.x,
-          e.y,
+          effectItem.x,
+          effectItem.y,
 
           (
-            e.radius ||
+            effectItem.radius||
             105
           )*
           progress,
@@ -18376,58 +14481,28 @@ function drawEffects(){
 
       }
 
-      /* ===================================================
-      BOSS DEATH
-      =================================================== */
-
       else if(
-        e.type===
-        "bossDeath"
-      ){
-
-        ctx.strokeStyle=
-          c.main;
-
-        ctx.shadowColor=
-          c.glow;
-
-        ctx.shadowBlur=
-          24;
-
-        ctx.lineWidth=
-          6;
-
-        ctx.beginPath();
-
-        ctx.arc(
-          e.x,
-          e.y,
-          18+
-          progress*
-          90,
-          0,
-          Math.PI*
-          2
-        );
-
-        ctx.stroke();
-
-      }
-
-      /* ===================================================
-      EXTRA LIFE
-      =================================================== */
-
-      else if(
-        e.type===
+        effectItem.type===
+        "bossDeath" ||
+        effectItem.type===
         "lifeBurst"
       ){
 
         ctx.strokeStyle=
-          "#ff5f78";
+          effectItem.type===
+          "bossDeath"
+            ?
+            color.main
+            :
+            "#ff5f78";
 
         ctx.shadowColor=
-          "#ff183f";
+          effectItem.type===
+          "bossDeath"
+            ?
+            color.glow
+            :
+            "#ff183f";
 
         ctx.shadowBlur=
           24;
@@ -18435,17 +14510,30 @@ function drawEffects(){
         ctx.lineWidth=
           5;
 
-        const radius=
-          15+
-          progress*
-          70;
-
         ctx.beginPath();
 
         ctx.arc(
-          e.x,
-          e.y,
-          radius,
+          effectItem.x,
+          effectItem.y,
+
+          (
+            effectItem.type===
+            "bossDeath"
+              ?
+              18
+              :
+              15
+          )+
+          progress*
+          (
+            effectItem.type===
+            "bossDeath"
+              ?
+              90
+              :
+              70
+          ),
+
           0,
           Math.PI*
           2
@@ -18453,140 +14541,193 @@ function drawEffects(){
 
         ctx.stroke();
 
-        ctx.globalAlpha=
-          ratio;
-
-        ctx.fillStyle=
-          "#ffffff";
-
-        ctx.font=
-          `bold ${
-            22+
-            progress*
-            12
-          }px Arial`;
-
-        ctx.textAlign=
-          "center";
-
-        ctx.fillText(
-          "♥ +1",
-          e.x,
-          e.y+
-          7
-        );
-
-      }
-
-      /* ===================================================
-      WEAPON FADE
-      =================================================== */
-
-      else if(
-        e.type===
-        "weaponFade"
-      ){
-
-        ctx.globalAlpha=
-          ratio*
-          .75;
-
-        ctx.strokeStyle=
-          "#a8dfff";
-
-        ctx.shadowColor=
-          "#37aaff";
-
-        ctx.shadowBlur=
-          12;
-
-        ctx.lineWidth=
-          3;
-
-        ctx.beginPath();
-
-        ctx.arc(
-          e.x,
-          e.y,
-          8+
-          progress*
-          28,
-          0,
-          Math.PI*
-          2
-        );
-
-        ctx.stroke();
-
-      }
-
-      /* ===================================================
-      WEAPON BREAK
-      =================================================== */
-
-      else if(
-        e.type===
-        "weaponBreak"
-      ){
-
-        ctx.strokeStyle=
-          "#e0e5e9";
-
-        ctx.shadowColor=
-          "#ffffff";
-
-        ctx.shadowBlur=
-          6;
-
-        ctx.lineWidth=
-          3;
-
-        for(
-          let i=
-            0;
-          i<
-          5;
-          i++
+        if(
+          effectItem.type===
+          "lifeBurst"
         ){
 
-          const angle=
-            Math.PI*
-            2*
-            i/
-            5;
+          ctx.fillStyle=
+            "#fff";
 
-          ctx.beginPath();
-
-          ctx.moveTo(
-            e.x,
-            e.y
-          );
-
-          ctx.lineTo(
-            e.x+
-            Math.cos(
-              angle
-            )*
-            (
-              18+
+          ctx.font=
+            `bold ${
+              22+
               progress*
-              35
-            ),
+              12
+            }px Arial`;
 
-            e.y+
-            Math.sin(
-              angle
-            )*
-            (
-              9+
-              progress*
-              20
-            )
+          ctx.textAlign=
+            "center";
+
+          ctx.fillText(
+            "♥ +1",
+            effectItem.x,
+            effectItem.y+
+            7
           );
-
-          ctx.stroke();
 
         }
+
+      }
+
+      ctx.restore();
+
+    }
+  );
+
+}
+
+/* =========================================================
+ATTACK TELEGRAPHS
+========================================================= */
+
+function drawTelegraphs(){
+
+  enemies.forEach(
+    enemy=>{
+
+      if(
+        enemy.dead ||
+        enemy.entering
+      ){
+        return;
+      }
+
+      const windup=
+        enemy.attackCommitted
+          ?
+          enemy.attackWindup
+          :
+          enemy.specialQueued
+            ?
+            enemy.specialWindup
+            :
+            0;
+
+      if(
+        !windup
+      ){
+        return;
+      }
+
+      ctx.save();
+
+      const boss=
+        enemy.boss;
+
+      const radius=
+        enemy.specialQueued
+          ?
+          boss
+            ?
+            58
+            :
+            42
+          :
+          boss
+            ?
+            42
+            :
+            30;
+
+      const pulse=
+        .55+
+        .45*
+        Math.sin(
+          performance.now()/
+          70
+        );
+
+      ctx.globalAlpha=
+        .45+
+        .35*
+        pulse;
+
+      ctx.strokeStyle=
+        enemy.specialQueued
+          ?
+          "#ffd75a"
+          :
+          "#ff5a55";
+
+      ctx.lineWidth=
+        boss
+          ?
+          4
+          :
+          3;
+
+      ctx.shadowColor=
+        ctx.strokeStyle;
+
+      ctx.shadowBlur=
+        12;
+
+      /*
+        Red ring = normal attack
+        Yellow ring = boss special
+      */
+
+      ctx.beginPath();
+
+      ctx.ellipse(
+        enemy.x,
+        enemy.y-
+        4,
+        radius,
+        radius*
+        .34,
+        0,
+        0,
+        Math.PI*
+        2
+      );
+
+      ctx.stroke();
+
+      /*
+        Mardi Gras and Rouxgaroux
+        also show the target zone.
+      */
+
+      if(
+        enemy.specialQueued &&
+        (
+          enemy.name===
+          "ROUXGAROUX" ||
+          enemy.name===
+          "MARDI GRAS"
+        )
+      ){
+
+        ctx.beginPath();
+
+        ctx.ellipse(
+          enemy.landingX,
+          enemy.landingY-
+          3,
+
+          enemy.name===
+          "ROUXGAROUX"
+            ?
+            48
+            :
+            42,
+
+          enemy.name===
+          "ROUXGAROUX"
+            ?
+            18
+            :
+            15,
+
+          0,
+          0,
+          Math.PI*
+          2
+        );
+
+        ctx.stroke();
 
       }
 
@@ -18728,11 +14869,9 @@ function updateHud(){
     "%";
 
   $("energyFill").style.width=
-    (
-      player.energy/
-      player.maxEnergy*
-      100
-    )+
+    player.energy/
+    player.maxEnergy*
+    100+
     "%";
 
   $("waveText").textContent=
@@ -18781,8 +14920,6 @@ function updateHud(){
       "danger",
       danger
     );
-
-  updateWeaponHud();
 
   updateBossHud();
 
@@ -19000,6 +15137,13 @@ function draw(){
 
     drawEffects();
 
+    /*
+      Draw warnings last so they
+      remain easy to see.
+    */
+
+    drawTelegraphs();
+
   }
 
   ctx.restore();
@@ -19015,7 +15159,7 @@ function draw(){
 }
 
 /* =========================================================
-FIXED-STEP GAME LOOP
+FIXED 60 FPS LOOP
 ========================================================= */
 
 let lastFrame=
@@ -19099,7 +15243,7 @@ constrain(
   player
 );
 
-initializeStepTracking(
+initSteps(
   player
 );
 
@@ -19108,13 +15252,8 @@ positionBossHud();
 positionTitleButton();
 
 /*
-  IMPORTANT:
-
-  We intentionally DO NOT call
-  spawnWave() here.
-
-  The first wave begins only after
-  START GAME is pressed.
+  The first wave does NOT spawn
+  until START GAME is pressed.
 */
 
 requestAnimationFrame(
