@@ -2,13 +2,26 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta
+  name="viewport"
+  content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover"
+>
+<meta
+  name="apple-mobile-web-app-capable"
+  content="yes"
+>
+<meta
+  name="apple-mobile-web-app-status-bar-style"
+  content="black-translucent"
+>
 
 <title>CHOSEN: POWER SURGE</title>
 
 <style>
+
+/* =========================================================
+GLOBAL
+========================================================= */
 
 *{
   box-sizing:border-box;
@@ -251,9 +264,16 @@ HUD
 
 #topHud{
   position:absolute;
-  top:max(6px,env(safe-area-inset-top));
+
+  top:
+    max(
+      6px,
+      env(safe-area-inset-top)
+    );
+
   left:6px;
   right:6px;
+
   display:flex;
   justify-content:space-between;
   align-items:flex-start;
@@ -261,16 +281,31 @@ HUD
 }
 
 .panel{
-  background:rgba(2,5,11,.84);
-  border:1px solid rgba(255,255,255,.18);
+  background:
+    rgba(2,5,11,.84);
+
+  border:
+    1px solid
+    rgba(255,255,255,.18);
+
   border-radius:9px;
   padding:5px 8px;
-  box-shadow:0 4px 14px rgba(0,0,0,.55);
+
+  box-shadow:
+    0
+    4px
+    14px
+    rgba(0,0,0,.55);
+
   backdrop-filter:blur(5px);
 }
 
 #playerPanel{
-  width:min(43vw,300px);
+  width:
+    min(
+      43vw,
+      300px
+    );
 }
 
 #centerPanel{
@@ -297,7 +332,12 @@ HUD
   color:#ff5858;
   font-size:12px;
   letter-spacing:2px;
-  text-shadow:0 0 8px rgba(255,60,60,.55);
+
+  text-shadow:
+    0
+    0
+    8px
+    rgba(255,60,60,.55);
 }
 
 .statRow{
@@ -349,18 +389,38 @@ DANGER
   color:#ff3636;
   font-size:9px;
   font-weight:1000;
-  text-shadow:0 0 8px #ff1a1a;
+
+  text-shadow:
+    0
+    0
+    8px
+    #ff1a1a;
 }
 
 #dangerText.active{
   display:inline;
-  animation:dangerPulse .72s infinite;
+
+  animation:
+    dangerPulse
+    .72s
+    infinite;
 }
 
 #hpBarOuter.danger{
-  border:1px solid #ff3434;
-  box-shadow:0 0 12px #f22;
-  animation:dangerPulse .72s infinite;
+  border:
+    1px solid
+    #ff3434;
+
+  box-shadow:
+    0
+    0
+    12px
+    #f22;
+
+  animation:
+    dangerPulse
+    .72s
+    infinite;
 }
 
 @keyframes dangerPulse{
@@ -387,13 +447,27 @@ MESSAGES
   transform:translateX(-50%);
   width:92%;
   text-align:center;
-  font-size:clamp(21px,5vw,44px);
+
+  font-size:
+    clamp(
+      21px,
+      5vw,
+      44px
+    );
+
   font-weight:1000;
   font-style:italic;
 
   text-shadow:
-    0 4px 5px #000,
-    0 0 18px #34c8ff;
+    0
+    4px
+    5px
+    #000,
+
+    0
+    0
+    18px
+    #34c8ff;
 
   opacity:0;
 }
@@ -407,8 +481,95 @@ MESSAGES
   text-align:center;
   font-size:15px;
   font-weight:1000;
-  text-shadow:0 2px 5px #000;
+
+  text-shadow:
+    0
+    2px
+    5px
+    #000;
+
   opacity:0;
+}
+
+/* =========================================================
+OVERLOAD INDICATOR
+========================================================= */
+
+#overloadIndicator{
+  position:absolute;
+
+  left:50%;
+
+  top:
+    max(
+      118px,
+      calc(
+        env(safe-area-inset-top)
+        +
+        108px
+      )
+    );
+
+  transform:
+    translateX(-50%);
+
+  display:none;
+
+  padding:
+    5px
+    10px;
+
+  border:
+    1px solid
+    rgba(255,80,80,.65);
+
+  border-radius:
+    8px;
+
+  background:
+    rgba(65,0,10,.76);
+
+  color:
+    #ff7373;
+
+  font-size:
+    9px;
+
+  font-weight:
+    1000;
+
+  letter-spacing:
+    1.5px;
+
+  text-shadow:
+    0
+    0
+    9px
+    #ff1e1e;
+
+  box-shadow:
+    0
+    0
+    14px
+    rgba(255,20,20,.24);
+
+  animation:
+    overloadPulse
+    .82s
+    infinite;
+}
+
+@keyframes overloadPulse{
+
+  0%,
+  100%{
+    opacity:.76;
+  }
+
+  50%{
+    opacity:1;
+  }
+
 }
 
 /* =========================================================
@@ -419,7 +580,13 @@ BOSS HUD
   position:absolute;
   left:50%;
   transform:translateX(-50%);
-  width:min(70vw,610px);
+
+  width:
+    min(
+      70vw,
+      610px
+    );
+
   display:none;
 }
 
@@ -432,22 +599,39 @@ BOSS HUD
   font-size:10px;
   font-weight:1000;
   letter-spacing:1.5px;
-  text-shadow:0 2px 4px #000;
+
+  text-shadow:
+    0
+    2px
+    4px
+    #000;
 }
 
 .bossBarOuter{
   height:9px;
   margin-top:2px;
   overflow:hidden;
-  border:1px solid rgba(255,255,255,.3);
+
+  border:
+    1px solid
+    rgba(255,255,255,.3);
+
   border-radius:14px;
-  background:rgba(23,11,17,.9);
+
+  background:
+    rgba(23,11,17,.9);
 }
 
 .bossBar{
   width:100%;
   height:100%;
-  background:linear-gradient(90deg,#941536,#ff4549);
+
+  background:
+    linear-gradient(
+      90deg,
+      #941536,
+      #ff4549
+    );
 }
 
 /* =========================================================
@@ -458,31 +642,65 @@ TOP BUTTONS
 #quickMuteButton{
   position:fixed;
   z-index:35;
-  top:max(91px,calc(env(safe-area-inset-top) + 84px));
+
+  top:
+    max(
+      91px,
+      calc(
+        env(safe-area-inset-top)
+        +
+        84px
+      )
+    );
+
   width:42px;
   height:42px;
-  border:1px solid rgba(255,255,255,.3);
+
+  border:
+    1px solid
+    rgba(255,255,255,.3);
+
   border-radius:11px;
-  background:rgba(3,7,14,.83);
+
+  background:
+    rgba(3,7,14,.83);
+
   color:#fff;
   font-size:19px;
   font-weight:1000;
+
   touch-action:manipulation;
   visibility:hidden;
 }
 
 #pauseButton{
-  right:max(8px,env(safe-area-inset-right));
+  right:
+    max(
+      8px,
+      env(safe-area-inset-right)
+    );
 }
 
 #quickMuteButton{
-  right:max(58px,calc(env(safe-area-inset-right) + 50px));
+  right:
+    max(
+      58px,
+      calc(
+        env(safe-area-inset-right)
+        +
+        50px
+      )
+    );
+
   font-size:17px;
 }
 
 #quickMuteButton.muted{
-  background:rgba(55,8,12,.9);
-  border-color:rgba(255,80,80,.5);
+  background:
+    rgba(55,8,12,.9);
+
+  border-color:
+    rgba(255,80,80,.5);
 }
 
 /* =========================================================
@@ -499,14 +717,38 @@ CONTROLS
 
 #joystick{
   position:absolute;
-  left:max(18px,env(safe-area-inset-left));
-  bottom:max(23px,env(safe-area-inset-bottom));
+
+  left:
+    max(
+      18px,
+      env(safe-area-inset-left)
+    );
+
+  bottom:
+    max(
+      23px,
+      env(safe-area-inset-bottom)
+    );
+
   width:140px;
   height:140px;
+
   border-radius:50%;
-  border:2px solid rgba(255,255,255,.25);
-  background:rgba(3,7,14,.58);
-  box-shadow:inset 0 0 25px rgba(0,0,0,.65);
+
+  border:
+    2px solid
+    rgba(255,255,255,.25);
+
+  background:
+    rgba(3,7,14,.58);
+
+  box-shadow:
+    inset
+    0
+    0
+    25px
+    rgba(0,0,0,.65);
+
   pointer-events:auto;
   touch-action:none;
 }
@@ -515,34 +757,69 @@ CONTROLS
   position:absolute;
   left:50%;
   top:50%;
+
   width:61px;
   height:61px;
-  transform:translate(-50%,-50%);
+
+  transform:
+    translate(-50%,-50%);
+
   border-radius:50%;
-  border:2px solid rgba(255,255,255,.55);
-  background:rgba(221,229,239,.78);
+
+  border:
+    2px solid
+    rgba(255,255,255,.55);
+
+  background:
+    rgba(221,229,239,.78);
 }
 
 #buttons{
   position:absolute;
-  right:max(15px,env(safe-area-inset-right));
-  bottom:max(22px,env(safe-area-inset-bottom));
+
+  right:
+    max(
+      15px,
+      env(safe-area-inset-right)
+    );
+
+  bottom:
+    max(
+      22px,
+      env(safe-area-inset-bottom)
+    );
+
   width:187px;
   height:187px;
+
   pointer-events:auto;
 }
 
 .gameButton{
   position:absolute;
+
   width:70px;
   height:70px;
+
   border-radius:50%;
-  border:2px solid rgba(255,255,255,.25);
-  background:rgba(5,10,17,.88);
+
+  border:
+    2px solid
+    rgba(255,255,255,.25);
+
+  background:
+    rgba(5,10,17,.88);
+
   color:#fff;
   font-size:21px;
   font-weight:1000;
+
   touch-action:manipulation;
+}
+
+.gameButton:active{
+  transform:scale(.94);
+  filter:brightness(1.28);
 }
 
 .gameButton small{
@@ -581,18 +858,36 @@ PC HELP
 
 #pcControlTip{
   position:fixed;
+
   z-index:16;
+
   left:50%;
+
   bottom:18px;
-  transform:translateX(-50%);
-  padding:8px 13px;
-  border:1px solid rgba(100,190,255,.22);
+
+  transform:
+    translateX(-50%);
+
+  padding:
+    8px
+    13px;
+
+  border:
+    1px solid
+    rgba(100,190,255,.22);
+
   border-radius:10px;
-  background:rgba(3,8,15,.72);
-  color:rgba(255,255,255,.74);
+
+  background:
+    rgba(3,8,15,.72);
+
+  color:
+    rgba(255,255,255,.74);
+
   font-size:10px;
   font-weight:800;
   letter-spacing:.4px;
+
   pointer-events:none;
   display:none;
   visibility:hidden;
@@ -606,22 +901,43 @@ OVERLAYS
   position:fixed;
   inset:0;
   z-index:55;
+
   display:none;
   justify-content:center;
   align-items:center;
+
   padding:16px;
-  background:rgba(0,0,0,.8);
+
+  background:
+    rgba(0,0,0,.8);
+
   backdrop-filter:blur(8px);
 }
 
 .card{
-  width:min(95vw,720px);
+  width:
+    min(
+      95vw,
+      720px
+    );
+
   max-height:88dvh;
   overflow:auto;
+
   padding:17px;
-  border:2px solid rgba(73,194,255,.4);
+
+  border:
+    2px solid
+    rgba(73,194,255,.4);
+
   border-radius:18px;
-  background:linear-gradient(#111a25,#06090e);
+
+  background:
+    linear-gradient(
+      #111a25,
+      #06090e
+    );
+
   touch-action:pan-y;
 }
 
@@ -641,7 +957,13 @@ OVERLAYS
 
 .tabs{
   display:grid;
-  grid-template-columns:repeat(2,1fr);
+
+  grid-template-columns:
+    repeat(
+      2,
+      1fr
+    );
+
   gap:7px;
   margin-bottom:12px;
 }
@@ -659,7 +981,10 @@ OVERLAYS
 
 .tab.active{
   background:#174b70;
-  border:1px solid #59cdfd;
+
+  border:
+    1px solid
+    #59cdfd;
 }
 
 .page{
@@ -689,7 +1014,11 @@ OVERLAYS
 .audioRow{
   margin:8px 0;
   padding:11px;
-  border:1px solid rgba(255,255,255,.1);
+
+  border:
+    1px solid
+    rgba(255,255,255,.1);
+
   border-radius:11px;
   background:#0e151e;
 }
@@ -737,17 +1066,30 @@ SHOP
 
 .shopGrid{
   display:grid;
-  grid-template-columns:repeat(2,1fr);
+
+  grid-template-columns:
+    repeat(
+      2,
+      1fr
+    );
+
   gap:9px;
 }
 
 .upgrade{
   padding:11px;
   text-align:center;
-  border:1px solid rgba(255,255,255,.12);
+
+  border:
+    1px solid
+    rgba(255,255,255,.12);
+
   border-radius:11px;
   background:#101722;
-  transition:opacity .2s,filter .2s;
+
+  transition:
+    opacity .2s,
+    filter .2s;
 }
 
 .upgrade p{
@@ -805,7 +1147,11 @@ LEADERBOARD / GAME OVER
 #leaderboardTable th,
 #leaderboardTable td{
   padding:8px 4px;
-  border-bottom:1px solid rgba(255,255,255,.08);
+
+  border-bottom:
+    1px solid
+    rgba(255,255,255,.08);
+
   text-align:right;
 }
 
@@ -835,7 +1181,11 @@ LEADERBOARD / GAME OVER
 
 .result{
   padding:11px;
-  border:1px solid rgba(255,255,255,.09);
+
+  border:
+    1px solid
+    rgba(255,255,255,.09);
+
   border-radius:10px;
   background:#0c121a;
   text-align:center;
@@ -856,7 +1206,10 @@ LEADERBOARD / GAME OVER
   margin:12px 0;
   padding:10px;
   border-radius:10px;
-  background:rgba(35,90,160,.13);
+
+  background:
+    rgba(35,90,160,.13);
+
   color:#7ee6ff;
   font-weight:900;
   line-height:1.7;
@@ -879,8 +1232,15 @@ BOSS CINEMA
   position:absolute;
   left:0;
   right:0;
-  height:min(7vh,52px);
-  background:rgba(0,0,0,.93);
+
+  height:
+    min(
+      7vh,
+      52px
+    );
+
+  background:
+    rgba(0,0,0,.93);
 }
 
 #bossCinemaTop{
@@ -893,31 +1253,72 @@ BOSS CINEMA
 
 #bossCinemaName{
   position:absolute;
+
   left:50%;
   top:30%;
-  transform:translateX(-50%);
+
+  transform:
+    translateX(-50%);
+
   width:92%;
   text-align:center;
   color:#fff;
-  font-size:clamp(25px,7vw,52px);
+
+  font-size:
+    clamp(
+      25px,
+      7vw,
+      52px
+    );
+
   font-weight:1000;
   letter-spacing:2px;
-  text-shadow:0 4px 5px #000,0 0 18px #ff3131;
+
+  text-shadow:
+    0
+    4px
+    5px
+    #000,
+
+    0
+    0
+    18px
+    #ff3131;
+
   opacity:0;
 }
 
 #bossCinemaSub{
   position:absolute;
+
   left:50%;
-  top:calc(30% + 58px);
-  transform:translateX(-50%);
+
+  top:
+    calc(
+      30%
+      +
+      58px
+    );
+
+  transform:
+    translateX(-50%);
+
   width:92%;
   text-align:center;
+
   font-size:13px;
   font-weight:900;
   letter-spacing:4px;
-  color:rgba(255,255,255,.78);
-  text-shadow:0 2px 5px #000;
+
+  color:
+    rgba(255,255,255,.78);
+
+  text-shadow:
+    0
+    2px
+    5px
+    #000;
+
   opacity:0;
 }
 
@@ -925,7 +1326,9 @@ BOSS CINEMA
 RESPONSIVE
 ========================================================= */
 
-@media(max-width:620px){
+@media(
+  max-width:620px
+){
 
   .shopGrid{
     grid-template-columns:1fr;
@@ -938,7 +1341,9 @@ RESPONSIVE
 
 }
 
-@media(max-width:390px){
+@media(
+  max-width:390px
+){
 
   #topHud{
     left:4px;
@@ -980,8 +1385,18 @@ RESPONSIVE
   #joystick{
     width:118px;
     height:118px;
-    left:max(10px,env(safe-area-inset-left));
-    bottom:max(15px,env(safe-area-inset-bottom));
+
+    left:
+      max(
+        10px,
+        env(safe-area-inset-left)
+      );
+
+    bottom:
+      max(
+        15px,
+        env(safe-area-inset-bottom)
+      );
   }
 
   #stick{
@@ -990,8 +1405,18 @@ RESPONSIVE
   }
 
   #buttons{
-    right:max(7px,env(safe-area-inset-right));
-    bottom:max(13px,env(safe-area-inset-bottom));
+    right:
+      max(
+        7px,
+        env(safe-area-inset-right)
+      );
+
+    bottom:
+      max(
+        13px,
+        env(safe-area-inset-bottom)
+      );
+
     transform:scale(.76);
     transform-origin:bottom right;
   }
@@ -1004,11 +1429,25 @@ RESPONSIVE
   }
 
   #quickMuteButton{
-    right:max(53px,calc(env(safe-area-inset-right) + 45px));
+    right:
+      max(
+        53px,
+        calc(
+          env(safe-area-inset-right)
+          +
+          45px
+        )
+      );
   }
 
   #message{
-    font-size:clamp(17px,5vw,30px);
+    font-size:
+      clamp(
+        17px,
+        5vw,
+        30px
+      );
+
     top:18%;
   }
 
@@ -1018,7 +1457,13 @@ RESPONSIVE
 
 }
 
-@media(max-height:700px) and (max-width:430px){
+@media(
+  max-height:700px
+)
+and
+(
+  max-width:430px
+){
 
   #joystick{
     transform:scale(.82);
@@ -1032,7 +1477,13 @@ RESPONSIVE
 
 }
 
-@media(hover:hover) and (pointer:fine){
+@media(
+  hover:hover
+)
+and
+(
+  pointer:fine
+){
 
   #pcControlTip{
     display:block;
@@ -1053,6 +1504,10 @@ RESPONSIVE
 </head>
 
 <body>
+
+<!-- =======================================================
+TITLE SCREEN
+======================================================= -->
 
 <div id="titleScreen">
 
@@ -1075,6 +1530,10 @@ RESPONSIVE
 
 </div>
 
+<!-- =======================================================
+GAME
+======================================================= -->
+
 <canvas id="game"></canvas>
 
 <audio
@@ -1084,27 +1543,43 @@ RESPONSIVE
   loop
 ></audio>
 
+<!-- =======================================================
+HUD
+======================================================= -->
+
 <div id="hud">
 
   <div id="topHud">
 
-    <div class="panel" id="playerPanel">
+    <div
+      class="panel"
+      id="playerPanel"
+    >
 
-      <div class="playerName" id="playerNameDisplay">
+      <div
+        class="playerName"
+        id="playerNameDisplay"
+      >
         ⚡ CHOSEN
       </div>
 
-      <div class="lives" id="livesDisplay">
+      <div
+        class="lives"
+        id="livesDisplay"
+      >
         ♥ ♥ ♥
       </div>
 
       <div class="statRow">
 
         <span>
+
           HP
+
           <span id="dangerText">
             ⚠ DANGER!
           </span>
+
         </span>
 
         <span id="hpText">
@@ -1113,8 +1588,16 @@ RESPONSIVE
 
       </div>
 
-      <div class="bar" id="hpBarOuter">
-        <div class="fill" id="hpFill"></div>
+      <div
+        class="bar"
+        id="hpBarOuter"
+      >
+
+        <div
+          class="fill"
+          id="hpFill"
+        ></div>
+
       </div>
 
       <div class="statRow">
@@ -1130,23 +1613,37 @@ RESPONSIVE
       </div>
 
       <div class="bar">
-        <div class="fill" id="energyFill"></div>
+
+        <div
+          class="fill"
+          id="energyFill"
+        ></div>
+
       </div>
 
     </div>
 
-    <div class="panel" id="centerPanel">
+    <div
+      class="panel"
+      id="centerPanel"
+    >
 
       <b>
+
         WAVE
+
         <span id="waveText">
           1
         </span>
+
       </b>
 
       <br>
 
-      <span id="enemyText" style="font-size:9px">
+      <span
+        id="enemyText"
+        style="font-size:9px"
+      >
         VOODOO CLAN
       </span>
 
@@ -1160,7 +1657,10 @@ RESPONSIVE
 
     </div>
 
-    <div class="panel" id="scorePanel">
+    <div
+      class="panel"
+      id="scorePanel"
+    >
 
       SCORE
 
@@ -1182,34 +1682,71 @@ RESPONSIVE
 
   </div>
 
+  <div id="overloadIndicator">
+    ⚠ OVERLOAD MODE ⚠
+  </div>
+
   <div id="bossHud">
 
-    <div class="bossRow" id="bossRow1">
+    <div
+      class="bossRow"
+      id="bossRow1"
+    >
 
-      <div class="bossName" id="bossName1"></div>
+      <div
+        class="bossName"
+        id="bossName1"
+      ></div>
 
       <div class="bossBarOuter">
-        <div class="bossBar" id="bossBar1"></div>
+
+        <div
+          class="bossBar"
+          id="bossBar1"
+        ></div>
+
       </div>
 
     </div>
 
-    <div class="bossRow" id="bossRow2">
+    <div
+      class="bossRow"
+      id="bossRow2"
+    >
 
-      <div class="bossName" id="bossName2"></div>
+      <div
+        class="bossName"
+        id="bossName2"
+      ></div>
 
       <div class="bossBarOuter">
-        <div class="bossBar" id="bossBar2"></div>
+
+        <div
+          class="bossBar"
+          id="bossBar2"
+        ></div>
+
       </div>
 
     </div>
 
-    <div class="bossRow" id="bossRow3">
+    <div
+      class="bossRow"
+      id="bossRow3"
+    >
 
-      <div class="bossName" id="bossName3"></div>
+      <div
+        class="bossName"
+        id="bossName3"
+      ></div>
 
       <div class="bossBarOuter">
-        <div class="bossBar" id="bossBar3"></div>
+
+        <div
+          class="bossBar"
+          id="bossBar3"
+        ></div>
+
       </div>
 
     </div>
@@ -1222,68 +1759,126 @@ RESPONSIVE
 
 </div>
 
-<button id="quickMuteButton" aria-label="Mute all sound">
+<!-- =======================================================
+TOP BUTTONS
+======================================================= -->
+
+<button
+  id="quickMuteButton"
+  aria-label="Mute all sound"
+>
   🔊
 </button>
 
-<button id="pauseButton" aria-label="Pause">
+<button
+  id="pauseButton"
+  aria-label="Pause"
+>
   Ⅱ
 </button>
+
+<!-- =======================================================
+PC HELP
+======================================================= -->
 
 <div id="pcControlTip">
   MOVE: WASD / ARROWS • LIGHT: J/Z • HEAVY: K/X • POWER: L/C • DASH: SHIFT/SPACE • CONTROLLER SUPPORTED
 </div>
 
+<!-- =======================================================
+CONTROLS
+======================================================= -->
+
 <div id="controls">
 
   <div id="joystick">
+
     <div id="stick"></div>
+
   </div>
 
   <div id="buttons">
 
-    <button class="gameButton" id="lightBtn">
+    <button
+      class="gameButton"
+      id="lightBtn"
+    >
+
       A
+
       <small>
         SLASH
       </small>
+
     </button>
 
-    <button class="gameButton" id="heavyBtn">
+    <button
+      class="gameButton"
+      id="heavyBtn"
+    >
+
       H
+
       <small>
         HEAVY
       </small>
+
     </button>
 
-    <button class="gameButton" id="specialBtn">
+    <button
+      class="gameButton"
+      id="specialBtn"
+    >
+
       S
+
       <small>
         POWER
       </small>
+
     </button>
 
-    <button class="gameButton" id="dashBtn">
+    <button
+      class="gameButton"
+      id="dashBtn"
+    >
+
       ⚡
+
       <small>
         DODGE
       </small>
+
     </button>
 
   </div>
 
 </div>
 
+<!-- =======================================================
+BOSS CINEMA
+======================================================= -->
+
 <div id="bossCinema">
 
   <div id="bossCinemaTop"></div>
+
   <div id="bossCinemaBottom"></div>
+
   <div id="bossCinemaName"></div>
+
   <div id="bossCinemaSub"></div>
 
 </div>
 
-<div class="overlay" id="shop">
+<!-- =======================================================
+SHOP
+======================================================= -->
+
+<div
+  class="overlay"
+  id="shop"
+>
 
   <div class="card">
 
@@ -1315,13 +1910,18 @@ RESPONSIVE
         </p>
 
         <div>
+
           LV
+
           <span id="powerLevel">
             1
           </span>
+
         </div>
 
-        <button id="powerButton"></button>
+        <button
+          id="powerButton"
+        ></button>
 
       </div>
 
@@ -1337,13 +1937,18 @@ RESPONSIVE
         </p>
 
         <div>
+
           LV
+
           <span id="speedLevel">
             1
           </span>
+
         </div>
 
-        <button id="speedButton"></button>
+        <button
+          id="speedButton"
+        ></button>
 
       </div>
 
@@ -1376,7 +1981,9 @@ RESPONSIVE
 
         </div>
 
-        <button id="vitalityButton"></button>
+        <button
+          id="vitalityButton"
+        ></button>
 
       </div>
 
@@ -1392,9 +1999,14 @@ RESPONSIVE
           Levels 5 and 10.
         </p>
 
-        <div class="levelDots" id="thunderDots"></div>
+        <div
+          class="levelDots"
+          id="thunderDots"
+        ></div>
 
-        <button id="thunderButton"></button>
+        <button
+          id="thunderButton"
+        ></button>
 
       </div>
 
@@ -1410,9 +2022,14 @@ RESPONSIVE
           Evolution powers.
         </p>
 
-        <div class="levelDots" id="dashDots"></div>
+        <div
+          class="levelDots"
+          id="dashDots"
+        ></div>
 
-        <button id="dashUpgradeButton"></button>
+        <button
+          id="dashUpgradeButton"
+        ></button>
 
       </div>
 
@@ -1423,13 +2040,20 @@ RESPONSIVE
         </b>
 
         <p>
-          A → A → H
-          electric sword rush.
+          A → A → H.
+          Green launches a real
+          voltage blade. Royal Blue
+          unleashes three waves.
         </p>
 
-        <div class="levelDots" id="voltDots"></div>
+        <div
+          class="levelDots"
+          id="voltDots"
+        ></div>
 
-        <button id="voltButton"></button>
+        <button
+          id="voltButton"
+        ></button>
 
       </div>
 
@@ -1440,14 +2064,20 @@ RESPONSIVE
         </b>
 
         <p>
-          A → H → A
-          crossing blade
-          finisher.
+          A → H → A.
+          Green detonates the cross.
+          Royal Blue pulls enemies
+          into a massive blast.
         </p>
 
-        <div class="levelDots" id="crossDots"></div>
+        <div
+          class="levelDots"
+          id="crossDots"
+        ></div>
 
-        <button id="crossButton"></button>
+        <button
+          id="crossButton"
+        ></button>
 
       </div>
 
@@ -1458,14 +2088,20 @@ RESPONSIVE
         </b>
 
         <p>
-          H → A → H
-          heavy electric
-          finisher.
+          H → A → H.
+          Green creates Thunderquake.
+          Royal Blue unleashes
+          Twin Tempest.
         </p>
 
-        <div class="levelDots" id="twinDots"></div>
+        <div
+          class="levelDots"
+          id="twinDots"
+        ></div>
 
-        <button id="twinButton"></button>
+        <button
+          id="twinButton"
+        ></button>
 
       </div>
 
@@ -1479,7 +2115,14 @@ RESPONSIVE
 
 </div>
 
-<div class="overlay" id="pauseMenu">
+<!-- =======================================================
+PAUSE
+======================================================= -->
+
+<div
+  class="overlay"
+  id="pauseMenu"
+>
 
   <div class="card">
 
@@ -1493,52 +2136,87 @@ RESPONSIVE
 
     <div class="tabs">
 
-      <button class="tab active" data-page="pauseHome">
+      <button
+        class="tab active"
+        data-page="pauseHome"
+      >
         MENU
       </button>
 
-      <button class="tab" data-page="movesPage">
+      <button
+        class="tab"
+        data-page="movesPage"
+      >
         MOVES
       </button>
 
-      <button class="tab" data-page="audioPage">
+      <button
+        class="tab"
+        data-page="audioPage"
+      >
         AUDIO
       </button>
 
-      <button class="tab" data-page="evolutionPage">
+      <button
+        class="tab"
+        data-page="evolutionPage"
+      >
         EVOLUTION
       </button>
 
     </div>
 
-    <div class="page active" id="pauseHome">
+    <div
+      class="page active"
+      id="pauseHome"
+    >
 
-      <button class="mainBtn primary" id="resumeButton">
+      <button
+        class="mainBtn primary"
+        id="resumeButton"
+      >
         ▶ RESUME
       </button>
 
-      <button class="mainBtn" id="leaderboardButton">
+      <button
+        class="mainBtn"
+        id="leaderboardButton"
+      >
         🏆 LOCAL LEADERBOARD
       </button>
 
-      <button class="mainBtn dangerBtn" id="restartButton">
+      <button
+        class="mainBtn dangerBtn"
+        id="restartButton"
+      >
         ↻ RESTART RUN
       </button>
 
     </div>
 
-    <div class="page" id="movesPage">
+    <div
+      class="page"
+      id="movesPage"
+    >
 
       <div class="moveCard">
 
         <div class="moveTitle">
-          <span>SWORD SLASH</span>
-          <span>A / J / Z</span>
+
+          <span>
+            SWORD SLASH
+          </span>
+
+          <span>
+            A / J / Z
+          </span>
+
         </div>
 
         <p>
-          Fast sword strike used
-          to begin and extend combos.
+          Fast sword strike with a
+          short combat step and
+          target assistance.
         </p>
 
       </div>
@@ -1546,8 +2224,15 @@ RESPONSIVE
       <div class="moveCard">
 
         <div class="moveTitle">
-          <span>HEAVY SLASH</span>
-          <span>H / K / X</span>
+
+          <span>
+            HEAVY SLASH
+          </span>
+
+          <span>
+            H / K / X
+          </span>
+
         </div>
 
         <p>
@@ -1561,8 +2246,15 @@ RESPONSIVE
       <div class="moveCard">
 
         <div class="moveTitle">
-          <span>THUNDER BURST</span>
-          <span>S / L / C</span>
+
+          <span>
+            THUNDER BURST
+          </span>
+
+          <span>
+            S / L / C
+          </span>
+
         </div>
 
         <p>
@@ -1575,8 +2267,15 @@ RESPONSIVE
       <div class="moveCard">
 
         <div class="moveTitle">
-          <span>LIGHTNING DODGE</span>
-          <span>⚡ / SHIFT / SPACE</span>
+
+          <span>
+            LIGHTNING DODGE
+          </span>
+
+          <span>
+            ⚡ / SHIFT / SPACE
+          </span>
+
         </div>
 
         <p>
@@ -1591,39 +2290,91 @@ RESPONSIVE
       <div class="moveCard">
 
         <div class="moveTitle">
-          <span>VOLT RUSH</span>
-          <span>A → A → H</span>
+
+          <span>
+            VOLT RUSH
+          </span>
+
+          <span>
+            A → A → H
+          </span>
+
         </div>
+
+        <p>
+          Green launches a damaging
+          voltage blade. Royal Blue
+          releases three successive
+          electric sword waves.
+        </p>
 
       </div>
 
       <div class="moveCard">
 
         <div class="moveTitle">
-          <span>ELECTRIC CROSS</span>
-          <span>A → H → A</span>
+
+          <span>
+            ELECTRIC CROSS
+          </span>
+
+          <span>
+            A → H → A
+          </span>
+
         </div>
+
+        <p>
+          Green detonates a secondary
+          electric ring. Royal Blue
+          pulls enemies inward before
+          the final blast.
+        </p>
 
       </div>
 
       <div class="moveCard">
 
         <div class="moveTitle">
-          <span>TWIN THUNDER</span>
-          <span>H → A → H</span>
+
+          <span>
+            TWIN THUNDER
+          </span>
+
+          <span>
+            H → A → H
+          </span>
+
         </div>
+
+        <p>
+          Green creates a damaging
+          Thunderquake. Royal Blue
+          summons Twin Tempest with
+          multiple lightning strikes.
+        </p>
 
       </div>
 
     </div>
 
-    <div class="page" id="audioPage">
+    <div
+      class="page"
+      id="audioPage"
+    >
 
       <div class="audioRow">
 
         <div class="audioTop">
-          <span>🎵 MUSIC</span>
-          <span id="musicValue">35%</span>
+
+          <span>
+            🎵 MUSIC
+          </span>
+
+          <span id="musicValue">
+            35%
+          </span>
+
         </div>
 
         <div class="audioControls">
@@ -1647,8 +2398,15 @@ RESPONSIVE
       <div class="audioRow">
 
         <div class="audioTop">
-          <span>⚔ SOUND EFFECTS</span>
-          <span id="sfxValue">35%</span>
+
+          <span>
+            ⚔ SOUND EFFECTS
+          </span>
+
+          <span id="sfxValue">
+            35%
+          </span>
+
         </div>
 
         <div class="audioControls">
@@ -1671,35 +2429,63 @@ RESPONSIVE
 
     </div>
 
-    <div class="page" id="evolutionPage">
+    <div
+      class="page"
+      id="evolutionPage"
+    >
 
       <div class="moveCard">
 
         <div class="moveTitle">
-          <span>⚡ ELECTRIC EVOLUTION</span>
-          <span>LV.1–10</span>
+
+          <span>
+            ⚡ ELECTRIC EVOLUTION
+          </span>
+
+          <span>
+            LV.1–10
+          </span>
+
         </div>
 
         <p>
 
           LV.1 — ELECTRIC BLUE
+
           <br>
+
           LV.2 — YELLOW
+
           <br>
+
           LV.3 — PINK
+
           <br>
+
           LV.4 — ORANGE
+
           <br>
+
           LV.5 — GREEN — EVOLUTION I
+
           <br>
+
           LV.6 — CYAN
+
           <br>
+
           LV.7 — RED
+
           <br>
+
           LV.8 — PURPLE
+
           <br>
+
           LV.9 — WHITE
+
           <br>
+
           LV.10 — ROYAL BLUE — EVOLUTION II
 
         </p>
@@ -1716,16 +2502,24 @@ RESPONSIVE
       <div class="moveCard">
 
         <div class="moveTitle">
-          <span>EXTRA LIVES</span>
-          <span>50K–200K • THEN +150K</span>
+
+          <span>
+            EXTRA LIVES
+          </span>
+
+          <span>
+            SCALING MILESTONES
+          </span>
+
         </div>
 
         <p>
-          Chosen earns extra lives at
-          50,000, 100,000, 150,000 and
-          200,000 points. After that,
-          another life is earned every
-          additional 150,000 points.
+          Extra lives are earned at
+          50,000, 100,000, 150,000
+          and 200,000 points.
+          After 200,000, the next
+          life requires another
+          150,000 points.
         </p>
 
       </div>
@@ -1733,44 +2527,15 @@ RESPONSIVE
       <div class="moveCard">
 
         <div class="moveTitle">
-          <span>SURVIVAL CURVE</span>
-          <span>WAVE 25+</span>
-        </div>
 
-        <p>
-          Wave 25 marks a strong run.
-          From Wave 26 onward, the
-          Voodoo Clan gradually becomes
-          tougher, faster and more
-          aggressive. Elite enemies and
-          larger groups become more
-          common as the run continues.
-        </p>
+          <span>
+            BOSS VOLTAGE
+          </span>
 
-      </div>
+          <span>
+            LIGHTNING DROPS
+          </span>
 
-      <div class="moveCard">
-
-        <div class="moveTitle">
-          <span>POWER SURGE WAVES</span>
-          <span>WAVE 100+</span>
-        </div>
-
-        <p>
-          Deep into a run, occasional
-          Voodoo Clan waves become
-          empowered. These survival
-          encounters contain more enemies,
-          more elites and stronger fighters.
-        </p>
-
-      </div>
-
-      <div class="moveCard">
-
-        <div class="moveTitle">
-          <span>BOSS VOLTAGE</span>
-          <span>LIGHTNING DROPS</span>
         </div>
 
         <p>
@@ -1784,15 +2549,48 @@ RESPONSIVE
       <div class="moveCard">
 
         <div class="moveTitle">
-          <span>LATE GAME</span>
-          <span>BOSS ESCALATION</span>
+
+          <span>
+            RUN MILESTONES
+          </span>
+
+          <span>
+            25 / 50 / 75 / 100
+          </span>
+
         </div>
 
         <p>
+          Wave 25 marks a good run.
           Double boss battles begin
-          at Wave 50.
-          Triple boss battles begin
-          at Wave 75.
+          at Wave 50. Triple boss
+          battles begin at Wave 75.
+          Wave 100 activates
+          OVERLOAD MODE.
+        </p>
+
+      </div>
+
+      <div class="moveCard">
+
+        <div class="moveTitle">
+
+          <span>
+            OVERLOAD MODE
+          </span>
+
+          <span>
+            WAVE 100+
+          </span>
+
+        </div>
+
+        <p>
+          Enemies become faster,
+          tougher and more aggressive.
+          Bosses gain stronger Royal
+          Blue resistance and healing
+          items become less common.
         </p>
 
       </div>
@@ -1803,7 +2601,14 @@ RESPONSIVE
 
 </div>
 
-<div class="overlay" id="leaderboard">
+<!-- =======================================================
+LEADERBOARD
+======================================================= -->
+
+<div
+  class="overlay"
+  id="leaderboard"
+>
 
   <div class="card">
 
@@ -1820,19 +2625,36 @@ RESPONSIVE
       <thead>
 
         <tr>
-          <th>#</th>
-          <th>SCORE</th>
-          <th>WAVE</th>
-          <th>KILLS</th>
+
+          <th>
+            #
+          </th>
+
+          <th>
+            SCORE
+          </th>
+
+          <th>
+            WAVE
+          </th>
+
+          <th>
+            KILLS
+          </th>
+
         </tr>
 
       </thead>
 
-      <tbody id="leaderboardBody"></tbody>
+      <tbody id="leaderboardBody">
+      </tbody>
 
     </table>
 
-    <button class="mainBtn primary" id="closeLeaderboard">
+    <button
+      class="mainBtn primary"
+      id="closeLeaderboard"
+    >
       CLOSE
     </button>
 
@@ -1840,7 +2662,14 @@ RESPONSIVE
 
 </div>
 
-<div class="overlay" id="gameOver">
+<!-- =======================================================
+GAME OVER
+======================================================= -->
+
+<div
+  class="overlay"
+  id="gameOver"
+>
 
   <div class="card">
 
@@ -1851,23 +2680,51 @@ RESPONSIVE
     <div class="results">
 
       <div class="result">
-        <small>WAVE REACHED</small>
-        <strong id="overWave">1</strong>
+
+        <small>
+          WAVE REACHED
+        </small>
+
+        <strong id="overWave">
+          1
+        </strong>
+
       </div>
 
       <div class="result">
-        <small>FINAL SCORE</small>
-        <strong id="overScore">0</strong>
+
+        <small>
+          FINAL SCORE
+        </small>
+
+        <strong id="overScore">
+          0
+        </strong>
+
       </div>
 
       <div class="result">
-        <small>ENEMIES DEFEATED</small>
-        <strong id="overKills">0</strong>
+
+        <small>
+          ENEMIES DEFEATED
+        </small>
+
+        <strong id="overKills">
+          0
+        </strong>
+
       </div>
 
       <div class="result">
-        <small>VOLTAGE EARNED</small>
-        <strong id="overVoltage">0</strong>
+
+        <small>
+          VOLTAGE EARNED
+        </small>
+
+        <strong id="overVoltage">
+          0
+        </strong>
+
       </div>
 
     </div>
@@ -1875,20 +2732,32 @@ RESPONSIVE
     <div class="records">
 
       👑 BEST WAVE:
-      <span id="bestWave">1</span>
+
+      <span id="bestWave">
+        1
+      </span>
 
       <br>
 
       🏆 HIGH SCORE:
-      <span id="highScore">0</span>
+
+      <span id="highScore">
+        0
+      </span>
 
     </div>
 
-    <button class="mainBtn" id="gameOverLeaderboard">
+    <button
+      class="mainBtn"
+      id="gameOverLeaderboard"
+    >
       🏆 VIEW LEADERBOARD
     </button>
 
-    <button class="mainBtn primary" id="playAgainButton">
+    <button
+      class="mainBtn primary"
+      id="playAgainButton"
+    >
       ⚡ PLAY AGAIN
     </button>
 
@@ -1967,6 +2836,10 @@ document.addEventListener(
   }
 );
 
+/* =========================================================
+GAME
+========================================================= */
+
 (()=>{
 
 const $=
@@ -2014,6 +2887,7 @@ const dist=
 Math.hypot(
   a.x-
   b.x,
+
   a.y-
   b.y
 );
@@ -2152,10 +3026,17 @@ const TITLE_REFERENCE_HEIGHT=
 
 const TITLE_BUTTON_BOX={
 
-  x:96,
-  y:1168,
-  width:520,
-  height:142
+  x:
+    96,
+
+  y:
+    1168,
+
+  width:
+    520,
+
+  height:
+    142
 
 };
 
@@ -2196,6 +3077,7 @@ function positionTitleButton(){
     Math.max(
       viewportWidth/
       sourceWidth,
+
       viewportHeight/
       sourceHeight
     );
@@ -2357,39 +3239,93 @@ const characterDefinitions={
 
   chosen:{
 
-    id:"chosen",
-    name:"CHOSEN",
-    element:"electric",
-    role:"ALL-AROUND",
-    weapon:"dualSwords",
-    power:4,
-    speed:4,
-    range:3,
-    crowdControl:3,
-    defense:4,
-    evasion:4,
-    baseHp:100,
-    baseEnergy:100,
-    moveSpeed:4.3
+    id:
+      "chosen",
+
+    name:
+      "CHOSEN",
+
+    element:
+      "electric",
+
+    role:
+      "ALL-AROUND",
+
+    weapon:
+      "dualSwords",
+
+    power:
+      4,
+
+    speed:
+      4,
+
+    range:
+      3,
+
+    crowdControl:
+      3,
+
+    defense:
+      4,
+
+    evasion:
+      4,
+
+    baseHp:
+      100,
+
+    baseEnergy:
+      100,
+
+    moveSpeed:
+      4.3
 
   },
 
   ember:{
 
-    id:"ember",
-    name:"EMBER",
-    element:"fire",
-    role:"GLASS CANNON",
-    weapon:"flamingChain",
-    power:5,
-    speed:2,
-    range:4,
-    crowdControl:5,
-    defense:2,
-    evasion:2,
-    baseHp:82,
-    baseEnergy:100,
-    moveSpeed:3.7,
+    id:
+      "ember",
+
+    name:
+      "EMBER",
+
+    element:
+      "fire",
+
+    role:
+      "GLASS CANNON",
+
+    weapon:
+      "flamingChain",
+
+    power:
+      5,
+
+    speed:
+      2,
+
+    range:
+      4,
+
+    crowdControl:
+      5,
+
+    defense:
+      2,
+
+    evasion:
+      2,
+
+    baseHp:
+      82,
+
+    baseEnergy:
+      100,
+
+    moveSpeed:
+      3.7,
 
     transformation:{
 
@@ -2408,20 +3344,47 @@ const characterDefinitions={
 
   levi:{
 
-    id:"levi",
-    name:"LEVI",
-    element:"wind",
-    role:"SPEED / EVASION",
-    weapon:"windStaff",
-    power:3,
-    speed:5,
-    range:5,
-    crowdControl:4,
-    defense:3,
-    evasion:5,
-    baseHp:92,
-    baseEnergy:110,
-    moveSpeed:5.05
+    id:
+      "levi",
+
+    name:
+      "LEVI",
+
+    element:
+      "wind",
+
+    role:
+      "SPEED / EVASION",
+
+    weapon:
+      "windStaff",
+
+    power:
+      3,
+
+    speed:
+      5,
+
+    range:
+      5,
+
+    crowdControl:
+      4,
+
+    defense:
+      3,
+
+    evasion:
+      5,
+
+    baseHp:
+      92,
+
+    baseEnergy:
+      110,
+
+    moveSpeed:
+      5.05
 
   }
 
@@ -2546,44 +3509,144 @@ const BOSS_INTRO_LENGTH=
   145;
 
 /* =========================================================
-SCORE / EXTRA LIVES
-
-50K
-100K
-150K
-200K
-
-THEN EVERY +150K
-
-350K
-500K
-650K
-800K
-950K
-1.1M
-ETC.
+RUN DIFFICULTY
 ========================================================= */
 
-function advanceExtraLifeMilestone(){
+function overloadActive(){
 
-  if(
-    nextExtraLifeScore<
-    200000
-  ){
-
-    nextExtraLifeScore+=
-      50000;
-
-  }
-
-  else{
-
-    nextExtraLifeScore+=
-      150000;
-
-  }
+  return wave>=
+  100;
 
 }
+
+function difficultyProfile(){
+
+  const progress=
+    Math.max(
+      0,
+      wave-
+      24
+    );
+
+  let hp=
+    1+
+    progress*
+    .011;
+
+  let damage=
+    1+
+    progress*
+    .006;
+
+  let speed=
+    1+
+    Math.min(
+      .30,
+      progress*
+      .003
+    );
+
+  let cooldown=
+    Math.max(
+      .70,
+      1-
+      progress*
+      .0038
+    );
+
+  if(
+    wave>=
+    50
+  ){
+
+    hp*=
+      1.06;
+
+    damage*=
+      1.05;
+
+  }
+
+  if(
+    wave>=
+    75
+  ){
+
+    hp*=
+      1.07;
+
+    damage*=
+      1.06;
+
+    speed*=
+      1.03;
+
+    cooldown*=
+      .95;
+
+  }
+
+  if(
+    overloadActive()
+  ){
+
+    const overloadProgress=
+      wave-
+      100;
+
+    hp*=
+      1.15+
+      Math.min(
+        .60,
+        overloadProgress*
+        .004
+      );
+
+    damage*=
+      1.15+
+      Math.min(
+        .40,
+        overloadProgress*
+        .0025
+      );
+
+    speed*=
+      1.05;
+
+    cooldown*=
+      .90;
+
+  }
+
+  return{
+
+    hp,
+
+    damage,
+
+    speed,
+
+    cooldown
+
+  };
+
+}
+
+/* =========================================================
+SCORE / EXTRA LIVES
+
+50k
+100k
+150k
+200k
+
+After 200k:
+350k
+500k
+650k
+800k
+etc.
+========================================================= */
 
 function addScore(
 amount
@@ -2634,7 +3697,20 @@ amount
       42
     );
 
-    advanceExtraLifeMilestone();
+    if(
+      milestone<
+      200000
+    ){
+
+      nextExtraLifeScore+=
+        50000;
+
+    }else{
+
+      nextExtraLifeScore+=
+        150000;
+
+    }
 
   }
 
@@ -2723,6 +3799,7 @@ function refreshAudio(){
           0
           :
           sfxVol,
+
         audioCtx.currentTime
       );
 
@@ -2797,10 +3874,13 @@ function ensureAudio(){
 function tone(
 frequency=
   440,
+
 duration=
   .10,
+
 volume=
   .05,
+
 type=
   "sine"
 ){
@@ -3364,6 +4444,14 @@ const BOSS_ROWS=
 
 /* =========================================================
 ANIMATION DATA
+
+Current Chosen sprite sheet still
+contains the original rows.
+
+Separate combat states are created
+now so a future expanded atlas can
+be dropped in without rebuilding
+combat.
 ========================================================= */
 
 const animBase={
@@ -3397,6 +4485,34 @@ const animBase={
   },
 
   special:{
+    row:0,
+    frames:8,
+    speed:3,
+    loop:false
+  },
+
+  dash:{
+    row:1,
+    frames:8,
+    speed:2,
+    loop:false
+  },
+
+  voltRush:{
+    row:2,
+    frames:8,
+    speed:2,
+    loop:false
+  },
+
+  electricCross:{
+    row:2,
+    frames:8,
+    speed:3,
+    loop:false
+  },
+
+  twinThunder:{
     row:3,
     frames:8,
     speed:3,
@@ -3639,12 +4755,19 @@ UPGRADES
 const upgrades={
 
   power:1,
+
   speed:1,
+
   vitality:0,
+
   thunderBurst:1,
+
   lightningDash:1,
+
   voltRush:1,
+
   electricCross:1,
+
   twinThunder:1
 
 };
@@ -3702,6 +4825,7 @@ const player={
   inv:0,
 
   electric:0,
+
   electricLevel:1,
 
   previousStepX:0,
@@ -3709,11 +4833,14 @@ const player={
 
   stepTravel:0,
 
-  nextFootSide:-1,
+  nextFootSide:
+    -1,
 
-  walkDistanceDriven:true,
+  walkDistanceDriven:
+    true,
 
-  hitFlash:0
+  hitFlash:
+    0
 
 };
 
@@ -3722,39 +4849,88 @@ INPUT
 ========================================================= */
 
 const input={
+
   x:0,
   y:0,
+
   light:false,
   heavy:false,
   special:false,
   dash:false
+
 };
 
 const touchInput={
+
   x:0,
   y:0,
+
   light:false,
   heavy:false,
   special:false,
   dash:false
+
 };
 
 const keyboardInput={
+
   x:0,
   y:0,
+
   light:false,
   heavy:false,
   special:false,
   dash:false
+
 };
 
 const gamepadInput={
+
   x:0,
   y:0,
+
   light:false,
   heavy:false,
   special:false,
   dash:false
+
+};
+
+/*
+  Input buffering.
+
+  If a player taps a move slightly
+  before recovery ends, the command
+  stays alive long enough to execute
+  instead of disappearing.
+*/
+
+const actionBuffer={
+
+  light:0,
+
+  heavy:0,
+
+  special:0,
+
+  dash:0
+
+};
+
+const BUFFER_FRAMES={
+
+  light:
+    9,
+
+  heavy:
+    10,
+
+  special:
+    11,
+
+  dash:
+    12
+
 };
 
 let lightHeld=
@@ -4253,6 +5429,88 @@ function resolveInput(){
 
 }
 
+function captureActionBuffers(){
+
+  if(
+    input.light &&
+    !lightHeld
+  ){
+
+    actionBuffer.light=
+      BUFFER_FRAMES.light;
+
+  }
+
+  if(
+    input.heavy &&
+    !heavyHeld
+  ){
+
+    actionBuffer.heavy=
+      BUFFER_FRAMES.heavy;
+
+  }
+
+  if(
+    input.special &&
+    !specialHeld
+  ){
+
+    actionBuffer.special=
+      BUFFER_FRAMES.special;
+
+  }
+
+  if(
+    input.dash &&
+    !dashHeld
+  ){
+
+    actionBuffer.dash=
+      BUFFER_FRAMES.dash;
+
+  }
+
+  lightHeld=
+    input.light;
+
+  heavyHeld=
+    input.heavy;
+
+  specialHeld=
+    input.special;
+
+  dashHeld=
+    input.dash;
+
+}
+
+function tickActionBuffers(){
+
+  Object.keys(
+    actionBuffer
+  )
+    .forEach(
+      key=>{
+
+        if(
+          actionBuffer[
+            key
+          ]>
+          0
+        ){
+
+          actionBuffer[
+            key
+          ]--;
+
+        }
+
+      }
+    );
+
+}
+
 /* =========================================================
 MESSAGES / SHAKE
 ========================================================= */
@@ -4290,6 +5548,7 @@ text
 function camera(
 strength=
   3,
+
 frames=
   6
 ){
@@ -4602,8 +5861,11 @@ function saveRun(){
   board.push({
 
     score,
+
     wave,
+
     kills,
+
     timestamp:
       Date.now()
 
@@ -4678,10 +5940,24 @@ function renderLeaderboard(){
 
       row.innerHTML=
         `
-        <td>${index+1}</td>
-        <td>${Number(entry.score||0).toLocaleString()}</td>
-        <td>${entry.wave||1}</td>
-        <td>${entry.kills||0}</td>
+        <td>
+          ${index+1}
+        </td>
+
+        <td>
+          ${Number(
+            entry.score||
+            0
+          ).toLocaleString()}
+        </td>
+
+        <td>
+          ${entry.wave||1}
+        </td>
+
+        <td>
+          ${entry.kills||0}
+        </td>
         `;
 
       body.appendChild(
@@ -4780,6 +6056,20 @@ function clearInput(){
       dash:false
     }
   );
+
+  Object.keys(
+    actionBuffer
+  )
+    .forEach(
+      key=>{
+
+        actionBuffer[
+          key
+        ]=
+          0;
+
+      }
+    );
 
   lightHeld=
     false;
@@ -5182,13 +6472,115 @@ cellHeight=
     )*
     scale;
 
-  const drawWidth=
+  let drawWidth=
     cellWidth*
     s;
 
-  const drawHeight=
+  let drawHeight=
     cellHeight*
     s;
+
+  let moveOffsetX=
+    0;
+
+  let moveOffsetY=
+    0;
+
+  /*
+    These subtle code-level pose
+    differences make the existing
+    atlas states read differently.
+
+    The future sprite sheet will
+    replace these with true unique
+    body animations.
+  */
+
+  if(
+    entity===
+    player
+  ){
+
+    if(
+      entity.state===
+      "special"
+    ){
+
+      const pulse=
+        1+
+        Math.sin(
+          entity.frame*
+          .9
+        )*
+        .018;
+
+      drawWidth*=
+        pulse;
+
+      drawHeight*=
+        pulse;
+
+      moveOffsetY=
+        -3*
+        s;
+
+    }
+
+    else if(
+      entity.state===
+      "dash"
+    ){
+
+      drawWidth*=
+        1.06;
+
+      drawHeight*=
+        .97;
+
+      moveOffsetX=
+        entity.facing*
+        4*
+        s;
+
+    }
+
+    else if(
+      entity.state===
+      "voltRush"
+    ){
+
+      moveOffsetX=
+        entity.facing*
+        6*
+        s;
+
+    }
+
+    else if(
+      entity.state===
+      "electricCross"
+    ){
+
+      drawWidth*=
+        1.04;
+
+    }
+
+    else if(
+      entity.state===
+      "twinThunder"
+    ){
+
+      drawHeight*=
+        1.035;
+
+      moveOffsetY=
+        -2*
+        s;
+
+    }
+
+  }
 
   const walkBob=
     entity.state===
@@ -5211,11 +6603,14 @@ cellHeight=
   ctx.save();
 
   ctx.translate(
-    entity.x,
+    entity.x+
+    moveOffsetX,
+
     entity.y+
     6*
     s+
-    walkBob
+    walkBob+
+    moveOffsetY
   );
 
   if(
@@ -5232,15 +6627,21 @@ cellHeight=
 
   ctx.drawImage(
     image,
+
     frame*
     cellWidth,
+
     animation.row*
     cellHeight,
+
     cellWidth,
     cellHeight,
+
     -drawWidth/
     2,
+
     -drawHeight,
+
     drawWidth,
     drawHeight
   );
@@ -5324,18 +6725,23 @@ heavy=
 
   effect(
     "footstep",
+
     entity.x+
     side*
     8*
     s,
+
     entity.y+
     1,
+
     1,
+
     heavy
       ?
       22
       :
       16,
+
     {
       size:
         (
@@ -5346,6 +6752,7 @@ heavy=
             11
         )*
         s,
+
       heavy
     }
   );
@@ -5386,6 +6793,7 @@ heavy=
     Math.hypot(
       entity.x-
       entity.previousStepX,
+
       entity.y-
       entity.previousStepY
     );
@@ -5481,13 +6889,16 @@ function speedMult(){
 
 }
 
-function nearestEnemy(){
+function nearestEnemy(
+maxDistance=
+  Infinity
+){
 
   let target=
     null;
 
   let closest=
-    Infinity;
+    maxDistance;
 
   enemies.forEach(
     enemy=>{
@@ -5529,15 +6940,12 @@ function nearestEnemy(){
 function faceCombatTarget(){
 
   const enemy=
-    nearestEnemy();
+    nearestEnemy(
+      220
+    );
 
   if(
-    enemy &&
-    Math.abs(
-      enemy.x-
-      player.x
-    )<
-    220
+    enemy
   ){
 
     player.facing=
@@ -5548,6 +6956,209 @@ function faceCombatTarget(){
       player.facing;
 
   }
+
+}
+
+/* =========================================================
+SLASH ASSIST
+
+Makes Slash feel like a beat-em-up
+attack instead of Chosen standing
+still while the visual plays.
+========================================================= */
+
+function slashCombatStep(){
+
+  const enemy=
+    nearestEnemy(
+      155
+    );
+
+  if(
+    enemy &&
+    Math.abs(
+      enemy.y-
+      player.y
+    )<
+    58
+  ){
+
+    const dx=
+      enemy.x-
+      player.x;
+
+    const dy=
+      enemy.y-
+      player.y;
+
+    player.facing=
+      Math.sign(
+        dx
+      ) ||
+      player.facing;
+
+    const horizontalGap=
+      Math.abs(
+        dx
+      );
+
+    if(
+      horizontalGap>
+      48
+    ){
+
+      const step=
+        clamp(
+          horizontalGap-
+          48,
+          8,
+          17
+        );
+
+      player.x+=
+        Math.sign(
+          dx
+        )*
+        step;
+
+    }else{
+
+      player.x+=
+        player.facing*
+        6;
+
+    }
+
+    if(
+      Math.abs(
+        dy
+      )>
+      8
+    ){
+
+      player.y+=
+        Math.sign(
+          dy
+        )*
+        Math.min(
+          6,
+          Math.abs(
+            dy
+          )*
+          .18
+        );
+
+    }
+
+  }else{
+
+    player.x+=
+      player.facing*
+      8;
+
+  }
+
+  constrain(
+    player
+  );
+
+  initSteps(
+    player
+  );
+
+}
+
+/* =========================================================
+BOSS ABILITY RESISTANCE
+
+Primary abilities remain powerful.
+
+Resistance is primarily applied
+to evolved SECONDARY effects so
+Royal Blue still feels amazing
+without deleting bosses.
+========================================================= */
+
+function evolvedBossMultiplier(
+enemy,
+ability,
+secondary=
+  false
+){
+
+  if(
+    !enemy.boss ||
+    !ability
+  ){
+
+    return 1;
+
+  }
+
+  const level=
+    upgrades[
+      ability
+    ] ||
+    1;
+
+  if(
+    !secondary
+  ){
+
+    return 1;
+
+  }
+
+  if(
+    level>=
+    10
+  ){
+
+    return overloadActive()
+      ?
+      .55
+      :
+      .64;
+
+  }
+
+  if(
+    level>=
+    5
+  ){
+
+    return overloadActive()
+      ?
+      .70
+      :
+      .80;
+
+  }
+
+  return 1;
+
+}
+
+function applyAbilityDamage(
+enemy,
+damage,
+ability=
+  null,
+secondary=
+  false
+){
+
+  const multiplier=
+    evolvedBossMultiplier(
+      enemy,
+      ability,
+      secondary
+    );
+
+  enemy.hp-=
+    damage*
+    atkMult()*
+    multiplier;
 
 }
 
@@ -5566,9 +7177,12 @@ extra=
   effects.push({
 
     type,
+
     x,
     y,
+
     level,
+
     life,
 
     maxLife:
@@ -5587,7 +7201,9 @@ knockback,
 ability=
   null,
 vertical=
-  .45
+  .45,
+secondary=
+  false
 ){
 
   let hits=
@@ -5624,9 +7240,12 @@ vertical=
         vertical
       ){
 
-        enemy.hp-=
-          damage*
-          atkMult();
+        applyAbilityDamage(
+          enemy,
+          damage,
+          ability,
+          secondary
+        );
 
         enemy.hit=
           9;
@@ -5676,9 +7295,11 @@ vertical=
             "electricHit"
             :
             "hit",
+
           enemy.x,
           enemy.y-
           40,
+
           ability
             ?
             upgrades[
@@ -5686,6 +7307,7 @@ vertical=
             ]
             :
             1,
+
           14
         );
 
@@ -5730,6 +7352,75 @@ vertical=
 
 }
 
+function pullEnemiesTowardPlayer(
+range,
+strength
+){
+
+  enemies.forEach(
+    enemy=>{
+
+      if(
+        enemy.dead ||
+        enemy.dying ||
+        enemy.entering
+      ){
+        return;
+      }
+
+      const dx=
+        player.x-
+        enemy.x;
+
+      const dy=
+        player.y-
+        enemy.y;
+
+      const distance=
+        Math.hypot(
+          dx,
+          dy
+        );
+
+      if(
+        distance>
+        range ||
+        distance<
+        1
+      ){
+        return;
+      }
+
+      const amount=
+        strength*
+        (
+          enemy.boss
+            ?
+            .32
+            :
+            1
+        );
+
+      enemy.x+=
+        dx/
+        distance*
+        amount;
+
+      enemy.y+=
+        dy/
+        distance*
+        amount*
+        .45;
+
+      constrain(
+        enemy
+      );
+
+    }
+  );
+
+}
+
 /* =========================================================
 EVOLUTIONS
 ========================================================= */
@@ -5760,6 +7451,10 @@ abilityKey
 
 }
 
+/* =========================================================
+THUNDER BURST EVOLUTION
+========================================================= */
+
 function triggerThunderEvolution(){
 
   const evolution=
@@ -5780,7 +7475,13 @@ function triggerThunderEvolution(){
       180,
       {
         radius:
-          125
+          125,
+
+        ability:
+          "thunderBurst",
+
+        secondary:
+          true
       }
     );
 
@@ -5803,7 +7504,19 @@ function triggerThunderEvolution(){
       210,
       {
         radius:
-          175
+          175,
+
+        ability:
+          "thunderBurst",
+
+        secondary:
+          true,
+
+        strikesPerPulse:
+          1,
+
+        strikeDamage:
+          16
       }
     );
 
@@ -5814,6 +7527,10 @@ function triggerThunderEvolution(){
   }
 
 }
+
+/* =========================================================
+DASH EVOLUTION
+========================================================= */
 
 function triggerDashEvolution(){
 
@@ -5844,7 +7561,9 @@ function triggerDashEvolution(){
       105,
       18,
       13,
-      "lightningDash"
+      "lightningDash",
+      .45,
+      true
     );
 
   }
@@ -5926,9 +7645,12 @@ function triggerDashEvolution(){
               18
             );
 
-            enemy.hp-=
-              38*
-              atkMult();
+            applyAbilityDamage(
+              enemy,
+              38,
+              "lightningDash",
+              true
+            );
 
             enemy.stun=
               enemy.boss
@@ -5961,6 +7683,10 @@ function triggerDashEvolution(){
 
 }
 
+/* =========================================================
+VOLT RUSH EVOLUTION
+========================================================= */
+
 function triggerVoltEvolution(){
 
   const evolution=
@@ -5975,19 +7701,57 @@ function triggerVoltEvolution(){
 
     effect(
       "swordWave",
+
       player.x+
       player.facing*
       45,
+
       player.y-
       40,
+
       5,
-      20,
+
+      22,
+
       {
         radius:
-          115,
+          125,
+
         facing:
           player.facing
       }
+    );
+
+    /*
+      Green Voltage Blade
+      now deals real secondary
+      damage.
+    */
+
+    setTimeout(
+      ()=>{
+
+        if(
+          gameOver
+        ){
+          return;
+        }
+
+        hitEnemies(
+          175,
+          24,
+          16,
+          "voltRush",
+          .38,
+          true
+        );
+
+      },
+      45
+    );
+
+    msg(
+      "🟢 VOLTAGE BLADE!"
     );
 
   }
@@ -5997,46 +7761,112 @@ function triggerVoltEvolution(){
     10
   ){
 
-    for(
-      let i=
-        0;
-      i<
-      3;
-      i++
-    ){
+    /*
+      Royal Voltage Rush.
 
-      effect(
-        "swordWave",
-        player.x+
-        player.facing*
-        (
-          35+
-          i*
-          32
-        ),
-        player.y-
-        42+
-        i*
-        3,
-        10,
-        24+
-        i*
-        2,
-        {
-          radius:
-            150+
-            i*
-            20,
-          facing:
-            player.facing
-        }
-      );
+      Three real damage waves.
 
-    }
+      Later waves do slightly less
+      damage so bosses are not
+      instantly erased.
+    */
+
+    const waves=[
+
+      {
+        delay:25,
+        damage:27,
+        range:195
+      },
+
+      {
+        delay:95,
+        damage:22,
+        range:220
+      },
+
+      {
+        delay:165,
+        damage:18,
+        range:245
+      }
+
+    ];
+
+    waves.forEach(
+      (waveData,index)=>{
+
+        effect(
+          "swordWave",
+
+          player.x+
+          player.facing*
+          (
+            35+
+            index*
+            32
+          ),
+
+          player.y-
+          42+
+          index*
+          3,
+
+          10,
+
+          26+
+          index*
+          2,
+
+          {
+            radius:
+              150+
+              index*
+              20,
+
+            facing:
+              player.facing
+          }
+        );
+
+        setTimeout(
+          ()=>{
+
+            if(
+              gameOver
+            ){
+              return;
+            }
+
+            hitEnemies(
+              waveData.range,
+              waveData.damage,
+              17+
+              index*
+              2,
+              "voltRush",
+              .40,
+              true
+            );
+
+          },
+          waveData.delay
+        );
+
+      }
+    );
+
+    msg(
+      "👑 ROYAL VOLTAGE RUSH!"
+    );
 
   }
 
 }
+
+/* =========================================================
+ELECTRIC CROSS EVOLUTION
+========================================================= */
 
 function triggerCrossEvolution(){
 
@@ -6052,17 +7882,48 @@ function triggerCrossEvolution(){
 
     effect(
       "crossRing",
+
       player.x+
       player.facing*
       40,
+
       player.y-
       43,
+
       5,
+
       28,
+
       {
         radius:
-          110
+          118
       }
+    );
+
+    setTimeout(
+      ()=>{
+
+        if(
+          gameOver
+        ){
+          return;
+        }
+
+        hitEnemies(
+          150,
+          25,
+          18,
+          "electricCross",
+          .58,
+          true
+        );
+
+      },
+      65
+    );
+
+    msg(
+      "🟢 CROSS DETONATION!"
     );
 
   }
@@ -6081,21 +7942,78 @@ function triggerCrossEvolution(){
       35,
       {
         radius:
-          185
+          190
       }
     );
 
-    hitEnemies(
-      190,
-      40,
-      30,
-      "electricCross",
-      .65
+    /*
+      Royal Cross crowd control.
+
+      Pull first.
+      Blast second.
+    */
+
+    pullEnemiesTowardPlayer(
+      230,
+      18
+    );
+
+    setTimeout(
+      ()=>{
+
+        if(
+          gameOver
+        ){
+          return;
+        }
+
+        pullEnemiesTowardPlayer(
+          230,
+          14
+        );
+
+      },
+      45
+    );
+
+    setTimeout(
+      ()=>{
+
+        if(
+          gameOver
+        ){
+          return;
+        }
+
+        hitEnemies(
+          200,
+          42,
+          30,
+          "electricCross",
+          .68,
+          true
+        );
+
+        camera(
+          5,
+          8
+        );
+
+      },
+      90
+    );
+
+    msg(
+      "👑 ROYAL CROSS!"
     );
 
   }
 
 }
+
+/* =========================================================
+TWIN THUNDER EVOLUTION
+========================================================= */
 
 function triggerTwinEvolution(){
 
@@ -6114,11 +8032,49 @@ function triggerTwinEvolution(){
       player.x,
       player.y,
       5,
-      28,
+      32,
       {
         radius:
-          135
+          145
       }
+    );
+
+    setTimeout(
+      ()=>{
+
+        if(
+          gameOver
+        ){
+          return;
+        }
+
+        const hits=
+          hitEnemies(
+            160,
+            30,
+            24,
+            "twinThunder",
+            .58,
+            true
+          );
+
+        if(
+          hits
+        ){
+
+          camera(
+            4,
+            7
+          );
+
+        }
+
+      },
+      70
+    );
+
+    msg(
+      "🟢 THUNDERQUAKE!"
     );
 
   }
@@ -6133,11 +8089,44 @@ function triggerTwinEvolution(){
       player.x,
       player.y,
       10,
-      150,
+      165,
       {
         radius:
-          165
+          172,
+
+        ability:
+          "twinThunder",
+
+        secondary:
+          true,
+
+        strikesPerPulse:
+          2,
+
+        strikeDamage:
+          14
       }
+    );
+
+    effect(
+      "shockFloor",
+      player.x,
+      player.y,
+      10,
+      36,
+      {
+        radius:
+          175
+      }
+    );
+
+    hitEnemies(
+      175,
+      28,
+      24,
+      "twinThunder",
+      .60,
+      true
     );
 
     msg(
@@ -6198,6 +8187,17 @@ letter
     player.electricLevel=
       level;
 
+    player.locked=
+      Math.max(
+        player.locked,
+        20
+      );
+
+    state(
+      player,
+      "voltRush"
+    );
+
     effect(
       "swordWave",
       player.x,
@@ -6210,6 +8210,7 @@ letter
           90+
           level*
           10,
+
         facing:
           player.facing
       }
@@ -6219,12 +8220,15 @@ letter
       115+
       level*
       10,
+
       34+
       level*
       8,
+
       16+
       level*
       2,
+
       "voltRush"
     );
 
@@ -6263,15 +8267,31 @@ letter
     player.electricLevel=
       level;
 
+    player.locked=
+      Math.max(
+        player.locked,
+        22
+      );
+
+    state(
+      player,
+      "electricCross"
+    );
+
     effect(
       "cross",
+
       player.x+
       player.facing*
       35,
+
       player.y-
       45,
+
       level,
+
       23,
+
       {
         radius:
           60+
@@ -6284,12 +8304,15 @@ letter
       125+
       level*
       11,
+
       42+
       level*
       8,
+
       20+
       level*
       2.4,
+
       "electricCross"
     );
 
@@ -6328,6 +8351,17 @@ letter
     player.electricLevel=
       level;
 
+    player.locked=
+      Math.max(
+        player.locked,
+        24
+      );
+
+    state(
+      player,
+      "twinThunder"
+    );
+
     effect(
       "twin",
       player.x,
@@ -6347,12 +8381,15 @@ letter
       140+
       level*
       12,
+
       52+
       level*
       9,
+
       24+
       level*
       2.8,
+
       "twinThunder",
       .55
     );
@@ -6387,6 +8424,8 @@ PLAYER UPDATE
 function updatePlayer(){
 
   resolveInput();
+
+  captureActionBuffers();
 
   let ix=
     input.x;
@@ -6544,6 +8583,7 @@ function updatePlayer(){
 
     state(
       player,
+
       Math.hypot(
         player.vx,
         player.vy
@@ -6563,349 +8603,42 @@ function updatePlayer(){
     false
   );
 
-  /* -------------------------
-  LIGHT
-  ------------------------- */
-
-  if(
-    input.light &&
-    !lightHeld &&
-    player.lightCd<=
-    0
-  ){
-
-    lightHeld=
-      true;
-
-    faceCombatTarget();
-
-    player.locked=
-      18;
-
-    player.lightCd=
-      Math.max(
-        8,
-        Math.floor(
-          19*
-          speedMult()
-        )
-      );
-
-    state(
-      player,
-      "light"
-    );
-
-    effect(
-      "slash",
-      player.x+
-      player.facing*
-      30,
-      player.y-
-      42,
-      1,
-      10,
-      {
-        facing:
-          player.facing
-      }
-    );
-
-    sfx(
-      "slash"
-    );
-
-    setTimeout(
-      ()=>{
-
-        if(
-          !gameOver &&
-          gameStarted
-        ){
-
-          hitEnemies(
-            86,
-            15,
-            9
-          );
-
-        }
-
-      },
-      55
-    );
-
-    registerCombo(
-      "A"
-    );
-
-  }
-
-  if(
-    !input.light
-  ){
-
-    lightHeld=
-      false;
-
-  }
-
-  /* -------------------------
-  HEAVY
-  ------------------------- */
-
-  if(
-    input.heavy &&
-    !heavyHeld &&
-    player.heavyCd<=
-    0
-  ){
-
-    heavyHeld=
-      true;
-
-    faceCombatTarget();
-
-    player.locked=
-      26;
-
-    player.heavyCd=
-      Math.max(
-        14,
-        Math.floor(
-          38*
-          speedMult()
-        )
-      );
-
-    player.electric=
-      24;
-
-    player.electricLevel=
-      1;
-
-    state(
-      player,
-      "heavy"
-    );
-
-    effect(
-      "heavy",
-      player.x+
-      player.facing*
-      34,
-      player.y-
-      45,
-      1,
-      14,
-      {
-        facing:
-          player.facing
-      }
-    );
-
-    sfx(
-      "heavy"
-    );
-
-    setTimeout(
-      ()=>{
-
-        if(
-          !gameOver &&
-          gameStarted
-        ){
-
-          const hits=
-            hitEnemies(
-              106,
-              29,
-              18
-            );
-
-          if(
-            hits
-          ){
-
-            camera(
-              3,
-              5
-            );
-
-          }
-
-        }
-
-      },
-      75
-    );
-
-    registerCombo(
-      "H"
-    );
-
-  }
-
-  if(
-    !input.heavy
-  ){
-
-    heavyHeld=
-      false;
-
-  }
-
-  /* -------------------------
-  THUNDER BURST
-  ------------------------- */
-
-  if(
-    input.special &&
-    !specialHeld &&
-    player.specialCd<=
-    0 &&
-    player.energy>=
-    35
-  ){
-
-    specialHeld=
-      true;
-
-    faceCombatTarget();
-
-    const level=
-      upgrades.thunderBurst;
-
-    const cost=
-      Math.max(
-        20,
-        35-
-        (
-          level-
-          1
-        )*
-        1.5
-      );
-
-    player.energy-=
-      cost;
-
-    player.specialCd=
-      Math.max(
-        35,
-        88-
-        level*
-        4
-      );
-
-    player.locked=
-      26;
-
-    player.electric=
-      45+
-      level*
-      10;
-
-    player.electricLevel=
-      level;
-
-    state(
-      player,
-      "special"
-    );
-
-    effect(
-      "burst",
-      player.x,
-      player.y-
-      35,
-      level,
-      30,
-      {
-        radius:
-          135+
-          level*
-          16
-      }
-    );
-
-    sfx(
-      "zap",
-      level
-    );
-
-    setTimeout(
-      ()=>{
-
-        if(
-          !gameOver &&
-          gameStarted
-        ){
-
-          const hits=
-            hitEnemies(
-              145+
-              level*
-              15,
-              31+
-              level*
-              7,
-              17+
-              level*
-              2.5,
-              "thunderBurst"
-            );
-
-          if(
-            hits
-          ){
-
-            camera(
-              2+
-              level*
-              .4,
-              6
-            );
-
-          }
-
-          triggerThunderEvolution();
-
-        }
-
-      },
-      85
-    );
-
-    msg(
-      "🌩 THUNDER BURST LV."+
-      level
-    );
-
-  }
-
-  if(
-    !input.special
-  ){
-
-    specialHeld=
-      false;
-
-  }
+  /*
+    Only one buffered action starts
+    per frame.
+
+    Priority:
+    Dodge
+    Power
+    Heavy
+    Slash
+
+    Dodge gets priority because it
+    is the defensive escape tool.
+  */
+
+  let actionStarted=
+    false;
 
   /* -------------------------
   LIGHTNING DODGE
   ------------------------- */
 
   if(
-    input.dash &&
-    !dashHeld &&
+    !actionStarted &&
+    actionBuffer.dash>
+    0 &&
     player.dashCd<=
-    0
+    0 &&
+    player.locked<=
+    6
   ){
 
-    dashHeld=
+    actionStarted=
       true;
+
+    actionBuffer.dash=
+      0;
 
     const level=
       upgrades.lightningDash;
@@ -6926,11 +8659,14 @@ function updatePlayer(){
         2
       );
 
+    /*
+      Dodge can cancel the final
+      few recovery frames of another
+      move.
+    */
+
     player.locked=
-      Math.max(
-        player.locked,
-        7
-      );
+      7;
 
     player.electric=
       34+
@@ -6939,6 +8675,11 @@ function updatePlayer(){
 
     player.electricLevel=
       level;
+
+    state(
+      player,
+      "dash"
+    );
 
     let dx=
       ix;
@@ -7037,12 +8778,15 @@ function updatePlayer(){
       84+
       level*
       6,
+
       14+
       level*
       6,
+
       12+
       level*
       2,
+
       "lightningDash"
     );
 
@@ -7055,14 +8799,369 @@ function updatePlayer(){
 
   }
 
+  /* -------------------------
+  THUNDER BURST
+  ------------------------- */
+
   if(
-    !input.dash
+    !actionStarted &&
+    actionBuffer.special>
+    0 &&
+    player.specialCd<=
+    0 &&
+    player.energy>=
+    35 &&
+    player.locked<=
+    0
   ){
 
-    dashHeld=
-      false;
+    actionStarted=
+      true;
+
+    actionBuffer.special=
+      0;
+
+    faceCombatTarget();
+
+    const level=
+      upgrades.thunderBurst;
+
+    const cost=
+      Math.max(
+        20,
+        35-
+        (
+          level-
+          1
+        )*
+        1.5
+      );
+
+    player.energy-=
+      cost;
+
+    player.specialCd=
+      Math.max(
+        35,
+        88-
+        level*
+        4
+      );
+
+    player.locked=
+      26;
+
+    player.electric=
+      45+
+      level*
+      10;
+
+    player.electricLevel=
+      level;
+
+    state(
+      player,
+      "special"
+    );
+
+    /*
+      Visual begins immediately on
+      the same frame as input.
+    */
+
+    effect(
+      "burst",
+      player.x,
+      player.y-
+      35,
+      level,
+      30,
+      {
+        radius:
+          135+
+          level*
+          16
+      }
+    );
+
+    sfx(
+      "zap",
+      level
+    );
+
+    /*
+      Damage timing still lines up
+      with the visual expansion,
+      but the move itself never
+      feels delayed.
+    */
+
+    setTimeout(
+      ()=>{
+
+        if(
+          !gameOver &&
+          gameStarted
+        ){
+
+          const hits=
+            hitEnemies(
+              145+
+              level*
+              15,
+
+              31+
+              level*
+              7,
+
+              17+
+              level*
+              2.5,
+
+              "thunderBurst"
+            );
+
+          if(
+            hits
+          ){
+
+            camera(
+              2+
+              level*
+              .4,
+              6
+            );
+
+          }
+
+          triggerThunderEvolution();
+
+        }
+
+      },
+      70
+    );
+
+    msg(
+      "🌩 THUNDER BURST LV."+
+      level
+    );
 
   }
+
+  /* -------------------------
+  HEAVY
+  ------------------------- */
+
+  if(
+    !actionStarted &&
+    actionBuffer.heavy>
+    0 &&
+    player.heavyCd<=
+    0 &&
+    player.locked<=
+    0
+  ){
+
+    actionStarted=
+      true;
+
+    actionBuffer.heavy=
+      0;
+
+    faceCombatTarget();
+
+    player.locked=
+      26;
+
+    player.heavyCd=
+      Math.max(
+        14,
+        Math.floor(
+          38*
+          speedMult()
+        )
+      );
+
+    player.electric=
+      24;
+
+    player.electricLevel=
+      1;
+
+    state(
+      player,
+      "heavy"
+    );
+
+    effect(
+      "heavy",
+
+      player.x+
+      player.facing*
+      34,
+
+      player.y-
+      45,
+
+      1,
+
+      14,
+
+      {
+        facing:
+          player.facing
+      }
+    );
+
+    sfx(
+      "heavy"
+    );
+
+    setTimeout(
+      ()=>{
+
+        if(
+          !gameOver &&
+          gameStarted
+        ){
+
+          const hits=
+            hitEnemies(
+              106,
+              29,
+              18
+            );
+
+          if(
+            hits
+          ){
+
+            camera(
+              3,
+              5
+            );
+
+          }
+
+        }
+
+      },
+      58
+    );
+
+    registerCombo(
+      "H"
+    );
+
+  }
+
+  /* -------------------------
+  LIGHT / RESPONSIVE SLASH
+  ------------------------- */
+
+  if(
+    !actionStarted &&
+    actionBuffer.light>
+    0 &&
+    player.lightCd<=
+    0 &&
+    player.locked<=
+    0
+  ){
+
+    actionStarted=
+      true;
+
+    actionBuffer.light=
+      0;
+
+    faceCombatTarget();
+
+    /*
+      Physical forward movement
+      happens immediately.
+    */
+
+    slashCombatStep();
+
+    player.locked=
+      16;
+
+    player.lightCd=
+      Math.max(
+        7,
+        Math.floor(
+          18*
+          speedMult()
+        )
+      );
+
+    state(
+      player,
+      "light"
+    );
+
+    effect(
+      "slash",
+
+      player.x+
+      player.facing*
+      30,
+
+      player.y-
+      42,
+
+      1,
+
+      10,
+
+      {
+        facing:
+          player.facing
+      }
+    );
+
+    sfx(
+      "slash"
+    );
+
+    /*
+      Shortened impact timing.
+
+      Chosen moves instantly.
+      Sword visual starts instantly.
+      Hit registers almost
+      immediately afterward.
+    */
+
+    setTimeout(
+      ()=>{
+
+        if(
+          !gameOver &&
+          gameStarted
+        ){
+
+          hitEnemies(
+            90,
+            15,
+            9
+          );
+
+        }
+
+      },
+      32
+    );
+
+    registerCombo(
+      "A"
+    );
+
+  }
+
+  tickActionBuffers();
 
   anim(
     player,
@@ -7074,176 +9173,54 @@ function updatePlayer(){
 /* =========================================================
 VOODOO CLAN
 
-NO WEAPONS.
+No weapons.
 
-WAVES 1–25:
-Original balance.
-
-WAVE 26+:
-Gradual survival scaling.
+Behavior and stats begin scaling
+after Wave 25.
 ========================================================= */
 
 const classData={
 
   standard:{
-    hp:1,
-    damage:1,
-    speed:1
+
+    hp:
+      1,
+
+    damage:
+      1,
+
+    speed:
+      1
+
   },
 
   runner:{
-    hp:.92,
-    damage:.90,
-    speed:1.10
+
+    hp:
+      .92,
+
+    damage:
+      .90,
+
+    speed:
+      1.10
+
   },
 
   guard:{
-    hp:1.14,
-    damage:1.08,
-    speed:.92
+
+    hp:
+      1.14,
+
+    damage:
+      1.08,
+
+    speed:
+      .92
+
   }
 
 };
-
-/* =========================================================
-DIFFICULTY CURVE
-========================================================= */
-
-function lateWaveAmount(){
-
-  return Math.max(
-    0,
-    wave-
-    25
-  );
-
-}
-
-function survivalWaveAmount(){
-
-  return Math.max(
-    0,
-    wave-
-    100
-  );
-
-}
-
-function gruntHpMultiplier(){
-
-  const late=
-    lateWaveAmount();
-
-  const survival=
-    survivalWaveAmount();
-
-  return(
-    1+
-    late*
-    .009+
-    survival*
-    .001
-  );
-
-}
-
-function gruntDamageMultiplier(){
-
-  const late=
-    lateWaveAmount();
-
-  const survival=
-    survivalWaveAmount();
-
-  return(
-    1+
-    late*
-    .004+
-    survival*
-    .001
-  );
-
-}
-
-function gruntSpeedMultiplier(){
-
-  return(
-    1+
-    Math.min(
-      .32,
-      lateWaveAmount()*
-      .0022
-    )
-  );
-
-}
-
-function gruntAggressionMultiplier(){
-
-  return Math.max(
-    .68,
-    1-
-    lateWaveAmount()*
-    .0022
-  );
-
-}
-
-function gruntWindupMultiplier(){
-
-  return Math.max(
-    .78,
-    1-
-    lateWaveAmount()*
-    .0012
-  );
-
-}
-
-function eliteChance(){
-
-  if(
-    wave<
-    10
-  ){
-
-    return .10;
-
-  }
-
-  if(
-    wave<=
-    25
-  ){
-
-    return .18;
-
-  }
-
-  return Math.min(
-    .55,
-    .18+
-    (
-      wave-
-      25
-    )*
-    .0027
-  );
-
-}
-
-function isSurgeWave(){
-
-  return(
-    wave>=
-    100 &&
-    !isBossWave() &&
-    wave%
-    10===
-    7
-  );
-
-}
 
 function makeVoodoo(
 elite=
@@ -7262,6 +9239,7 @@ elite=
     rnd(
       roadTop()+
       20,
+
       roadBottom()-
       15
     );
@@ -7296,6 +9274,9 @@ elite=
       classType
     ];
 
+  const difficulty=
+    difficultyProfile();
+
   const baseHp=
     elite
       ?
@@ -7320,54 +9301,22 @@ elite=
         1.43
       );
 
-  const surgeHpMultiplier=
-    isSurgeWave()
-      ?
-      1.10
-      :
-      1;
-
-  const surgeDamageMultiplier=
-    isSurgeWave()
-      ?
-      1.06
-      :
-      1;
-
-  const surgeSpeedMultiplier=
-    isSurgeWave()
-      ?
-      1.04
-      :
-      1;
-
-  const hp=
+  const scaledHp=
     Math.round(
       baseHp*
       data.hp*
-      gruntHpMultiplier()*
-      surgeHpMultiplier
+      difficulty.hp
     );
 
-  const damage=
+  const scaledDamage=
     Math.max(
       1,
       Math.round(
         baseDamage*
         data.damage*
-        gruntDamageMultiplier()*
-        surgeDamageMultiplier
+        difficulty.damage
       )
     );
-
-  const speed=
-    baseSpeed*
-    data.speed*
-    gruntSpeedMultiplier()*
-    surgeSpeedMultiplier;
-
-  const aggression=
-    gruntAggressionMultiplier();
 
   return{
 
@@ -7385,21 +9334,29 @@ elite=
     vx:0,
     vy:0,
 
-    hp,
+    hp:
+      scaledHp,
 
     maxHp:
-      hp,
+      scaledHp,
 
-    damage,
+    damage:
+      scaledDamage,
 
-    speed,
+    speed:
+      baseSpeed*
+      data.speed*
+      difficulty.speed,
 
     attackCd:
       rnd(
         58,
         88
       )*
-      aggression,
+      difficulty.cooldown,
+
+    attackCdScale:
+      difficulty.cooldown,
 
     specialCd:0,
 
@@ -7423,7 +9380,8 @@ elite=
         :
         -1,
 
-    state:"walk",
+    state:
+      "walk",
 
     frame:0,
 
@@ -7437,17 +9395,21 @@ elite=
 
     stepTravel:0,
 
-    nextFootSide:-1,
+    nextFootSide:
+      -1,
 
-    walkDistanceDriven:true,
+    walkDistanceDriven:
+      true,
 
     attackWindup:0,
 
-    attackCommitted:false,
+    attackCommitted:
+      false,
 
     specialWindup:0,
 
-    specialQueued:false,
+    specialQueued:
+      false,
 
     landingX:0,
 
@@ -7545,11 +9507,12 @@ side=
   }
 
   /*
-    FIRST APPEARANCE BALANCE
+    Early balance remains friendly.
 
-    Keep the first boss rotation
-    accessible while Chosen's
-    upgrades are still limited.
+    Tier 1:
+    Mardi -24% HP / -20% damage
+    Roux -18% HP / -15% damage
+    Kooshma -10% HP / -10% damage
   */
 
   if(
@@ -7614,82 +9577,125 @@ side=
   }
 
   /*
-    ORIGINAL TIER SCALING
+    Existing HP tier scaling.
   */
 
-  hp*=
-    (
-      1+
+  hp=
+    Math.floor(
+      hp*
       (
-        tier-
-        1
-      )*
-      .42
+        1+
+        (
+          tier-
+          1
+        )*
+        .42
+      )
     );
 
   /*
-    LATE GAME BOSS PRESSURE
+    NEW:
+    Boss damage now grows by tier.
+
+    Previously late bosses gained
+    huge HP while their damage barely
+    evolved.
   */
 
-  const late=
-    Math.max(
-      0,
-      wave-
-      25
-    );
-
-  const survival=
-    Math.max(
-      0,
-      wave-
-      100
-    );
-
-  const bossLateHp=
-    1+
-    late*
-    .0035+
-    survival*
-    .0015;
-
-  const bossLateDamage=
-    1+
-    late*
-    .002+
-    survival*
-    .001;
-
-  hp*=
-    bossLateHp;
-
   damage*=
-    bossLateDamage;
-
-  speed*=
     1+
-    Math.min(
-      .22,
-      late*
-      .0016
-    );
-
-  const bossAggression=
     Math.max(
-      .70,
+      0,
+      tier-
+      1
+    )*
+    .12;
+
+  /*
+    Bosses gradually become more
+    aggressive with each tier.
+  */
+
+  const tierAggression=
+    Math.max(
+      .66,
       1-
-      late*
-      .002
+      Math.max(
+        0,
+        tier-
+        1
+      )*
+      .05
     );
 
   attackCd*=
-    bossAggression;
+    tierAggression;
 
   specialCd*=
     Math.max(
-      .74,
-      bossAggression+
-      .04
+      .62,
+      1-
+      Math.max(
+        0,
+        tier-
+        1
+      )*
+      .06
     );
+
+  if(
+    wave>=
+    25
+  ){
+
+    hp*=
+      1.05;
+
+  }
+
+  if(
+    wave>=
+    50
+  ){
+
+    damage*=
+      1.06;
+
+  }
+
+  if(
+    wave>=
+    75
+  ){
+
+    damage*=
+      1.08;
+
+    speed*=
+      1.04;
+
+  }
+
+  if(
+    overloadActive()
+  ){
+
+    hp*=
+      1.12;
+
+    damage*=
+      1.14;
+
+    speed*=
+      1.06;
+
+    attackCd*=
+      .90;
+
+    specialCd*=
+      .88;
+
+  }
 
   hp=
     Math.floor(
@@ -7704,13 +9710,6 @@ side=
       )
     );
 
-  /*
-    Multi-boss battles remain
-    individually reduced because
-    fighting several bosses creates
-    significant pressure on its own.
-  */
-
   if(
     multi
   ){
@@ -7722,12 +9721,9 @@ side=
       );
 
     damage=
-      Math.max(
-        1,
-        Math.floor(
-          damage*
-          .92
-        )
+      Math.floor(
+        damage*
+        .92
       );
 
     attackCd*=
@@ -7751,6 +9747,7 @@ side=
     rnd(
       roadTop()+
       40,
+
       roadBottom()-
       35
     );
@@ -7822,7 +9819,8 @@ side=
         :
         -1,
 
-    state:"walk",
+    state:
+      "walk",
 
     frame:0,
 
@@ -7836,17 +9834,21 @@ side=
 
     stepTravel:0,
 
-    nextFootSide:-1,
+    nextFootSide:
+      -1,
 
-    walkDistanceDriven:true,
+    walkDistanceDriven:
+      true,
 
     attackWindup:0,
 
-    attackCommitted:false,
+    attackCommitted:
+      false,
 
     specialWindup:0,
 
-    specialQueued:false,
+    specialQueued:
+      false,
 
     landingX:0,
 
@@ -8148,6 +10150,7 @@ function updateBossIntro(){
 
   anim(
     boss,
+
     boss.name===
     "KOOSHMA"
       ?
@@ -8274,6 +10277,7 @@ function spawnBossWave(){
         true,
         -1
       ),
+
       makeBoss(
         names[
           1
@@ -8281,6 +10285,7 @@ function spawnBossWave(){
         true,
         1
       ),
+
       makeBoss(
         names[
           2
@@ -8291,10 +10296,18 @@ function spawnBossWave(){
     );
 
     $("enemyText").textContent=
-      "TRIPLE BOSS";
+      overloadActive()
+        ?
+        "OVERLOAD BOSSES"
+        :
+        "TRIPLE BOSS";
 
     msg(
-      "☠ TRIPLE BOSS WAVE ☠"
+      overloadActive()
+        ?
+        "☠ OVERLOAD TRIPLE BOSS ☠"
+        :
+        "☠ TRIPLE BOSS WAVE ☠"
     );
 
     sfx(
@@ -8341,6 +10354,7 @@ function spawnBossWave(){
         true,
         -1
       ),
+
       makeBoss(
         bossNames[
           secondIndex
@@ -8407,6 +10421,59 @@ function spawnWave(){
     "none";
 
   if(
+    wave===
+    25
+  ){
+
+    msg(
+      "⚔ GOOD RUN — DANGER RISING ⚔"
+    );
+
+  }
+
+  if(
+    wave===
+    50
+  ){
+
+    msg(
+      "☠ ENDGAME BEGINS ☠"
+    );
+
+  }
+
+  if(
+    wave===
+    75
+  ){
+
+    msg(
+      "⚠ ELITE SURVIVAL ⚠"
+    );
+
+  }
+
+  if(
+    wave===
+    100
+  ){
+
+    msg(
+      "⚠ POWER SURGE — OVERLOAD ⚠"
+    );
+
+    camera(
+      7,
+      18
+    );
+
+    sfx(
+      "boss"
+    );
+
+  }
+
+  if(
     isBossWave()
   ){
 
@@ -8417,99 +10484,78 @@ function spawnWave(){
   }
 
   $("enemyText").textContent=
-    isSurgeWave()
+    overloadActive()
       ?
-      "SURGE WAVE"
+      "OVERLOAD CLAN"
       :
       "VOODOO CLAN";
 
   /*
-    Original enemy cap = 12.
-
-    Wave 26+ gradually increases:
-
-    26      13
-    50      14
-    75      15
-    100     16
-    125     17
-    150     18
-    175     19
-    200+    20
+    More simultaneous enemies
+    after key milestones.
   */
 
-  const lateGroupBonus=
-    wave<=
+  let cap=
+    12;
+
+  if(
+    wave>=
     25
-      ?
-      0
-      :
-      Math.min(
-        8,
-        1+
-        Math.floor(
-          (
-            wave-
-            25
-          )/
-          25
-        )
-      );
+  ){
 
-  const enemyCap=
-    12+
-    lateGroupBonus;
+    cap=
+      13;
 
-  let count=
+  }
+
+  if(
+    wave>=
+    50
+  ){
+
+    cap=
+      14;
+
+  }
+
+  if(
+    overloadActive()
+  ){
+
+    cap=
+      16;
+
+  }
+
+  const count=
     Math.min(
       3+
       Math.floor(
         wave*
         .95
       ),
-      enemyCap
+      cap
     );
-
-  if(
-    isSurgeWave()
-  ){
-
-    count=
-      Math.min(
-        22,
-        count+
-        2
-      );
-
-  }
 
   pending=
     count;
 
-  const currentEliteChance=
-    Math.min(
-      .70,
-      eliteChance()+
-      (
-        isSurgeWave()
-          ?
-          .12
-          :
-          0
-      )
-    );
+  /*
+    Spawns tighten slightly in
+    late game.
+  */
 
   const spawnDelay=
-    Math.max(
-      125,
-      210-
-      Math.max(
-        0,
-        wave-
-        25
-      )*
-      .55
-    );
+    overloadActive()
+      ?
+      145
+      :
+      wave>=
+      50
+        ?
+        175
+        :
+        210;
 
   for(
     let i=
@@ -8529,13 +10575,13 @@ function spawnWave(){
           return;
         }
 
-        const elite=
-          Math.random()<
-          currentEliteChance;
-
         enemies.push(
           makeVoodoo(
-            elite
+            wave>=
+            4 &&
+            i%
+            5===
+            0
           )
         );
 
@@ -8548,26 +10594,18 @@ function spawnWave(){
 
   }
 
-  if(
-    isSurgeWave()
-  ){
-
-    msg(
-      "⚠ POWER SURGE — VOODOO CLAN EMPOWERED ⚠"
-    );
-
-  }else{
-
-    msg(
+  msg(
+    overloadActive()
+      ?
+      "⚠ OVERLOAD CLAN APPROACHING"
+      :
       "VOODOO CLAN APPROACHING"
-    );
-
-  }
+  );
 
 }
 
 /* =========================================================
-PLAYER DAMAGE
+PLAYER DAMAGE / HIT FEEDBACK
 ========================================================= */
 
 function damagePlayer(
@@ -8630,6 +10668,7 @@ source=
       4.5
       :
       2.8,
+
     source?.boss
       ?
       8
@@ -8809,7 +10848,7 @@ enemy
   enemy.attackCommitted=
     true;
 
-  const baseWindup=
+  let windup=
     enemy.boss
       ?
       20
@@ -8820,39 +10859,39 @@ enemy
     enemy.boss
   ){
 
-    const late=
-      Math.max(
-        0,
-        wave-
-        25
-      );
-
-    enemy.attackWindup=
-      Math.max(
-        15,
-        Math.round(
-          baseWindup*
-          Math.max(
-            .78,
-            1-
-            late*
-            .0015
-          )
-        )
-      );
-
-  }else{
-
-    enemy.attackWindup=
-      Math.max(
-        11,
-        Math.round(
-          baseWindup*
-          gruntWindupMultiplier()
-        )
+    windup-=
+      Math.min(
+        8,
+        Math.max(
+          0,
+          enemy.tier-
+          1
+        )*
+        1.15
       );
 
   }
+
+  if(
+    overloadActive()
+  ){
+
+    windup*=
+      .88;
+
+  }
+
+  enemy.attackWindup=
+    Math.max(
+      enemy.boss
+        ?
+        10
+        :
+        9,
+      Math.round(
+        windup
+      )
+    );
 
   enemy.vx*=
     .35;
@@ -8914,23 +10953,19 @@ enemy
 
   }
 
-  if(
+  enemy.attackCd=
     enemy.boss
-  ){
-
-    enemy.attackCd=
-      enemy.attackCdBase;
-
-  }else{
-
-    enemy.attackCd=
+      ?
+      enemy.attackCdBase
+      :
       rnd(
         62,
         92
       )*
-      gruntAggressionMultiplier();
-
-  }
+      (
+        enemy.attackCdScale ||
+        1
+      );
 
   enemy.attackCommitted=
     false;
@@ -8947,7 +10982,7 @@ enemy
   enemy.specialQueued=
     true;
 
-  const originalWindup=
+  let windup=
     enemy.name===
     "ROUXGAROUX"
       ?
@@ -8960,21 +10995,37 @@ enemy
         :
         30;
 
+  /*
+    Higher-tier bosses telegraph
+    slightly less time, but never
+    become instant/unfair.
+  */
+
+  windup-=
+    Math.min(
+      11,
+      Math.max(
+        0,
+        enemy.tier-
+        1
+      )*
+      1.2
+    );
+
+  if(
+    overloadActive()
+  ){
+
+    windup*=
+      .88;
+
+  }
+
   enemy.specialWindup=
     Math.max(
-      22,
+      17,
       Math.round(
-        originalWindup*
-        Math.max(
-          .78,
-          1-
-          Math.max(
-            0,
-            wave-
-            25
-          )*
-          .0014
-        )
+        windup
       )
     );
 
@@ -9083,7 +11134,12 @@ enemy
 
       damagePlayer(
         enemy.damage+
-        2,
+        2+
+        Math.max(
+          0,
+          enemy.tier-
+          1
+        ),
         enemy
       );
 
@@ -9152,7 +11208,12 @@ enemy
 
       damagePlayer(
         enemy.damage+
-        5,
+        5+
+        Math.max(
+          0,
+          enemy.tier-
+          1
+        ),
         enemy
       );
 
@@ -9210,7 +11271,12 @@ enemy
 
       damagePlayer(
         enemy.damage+
-        3,
+        3+
+        Math.max(
+          0,
+          enemy.tier-
+          1
+        ),
         enemy
       );
 
@@ -9262,6 +11328,7 @@ function updateEnemies(){
 
         anim(
           enemy,
+
           enemy.boss &&
           enemy.name!==
           "KOOSHMA"
@@ -9393,6 +11460,7 @@ function updateEnemies(){
 
         anim(
           enemy,
+
           enemy.boss &&
           enemy.name!==
           "KOOSHMA"
@@ -9423,6 +11491,7 @@ function updateEnemies(){
 
         anim(
           enemy,
+
           enemy.boss &&
           enemy.name!==
           "KOOSHMA"
@@ -9459,6 +11528,7 @@ function updateEnemies(){
 
         state(
           enemy,
+
           enemy.boss &&
           enemy.name!==
           "KOOSHMA" &&
@@ -9472,6 +11542,7 @@ function updateEnemies(){
 
         anim(
           enemy,
+
           enemy.boss &&
           enemy.name!==
           "KOOSHMA"
@@ -9484,6 +11555,10 @@ function updateEnemies(){
         return;
 
       }
+
+      /* -------------------------
+      ATTACK WINDUP
+      ------------------------- */
 
       if(
         enemy.attackCommitted
@@ -9520,6 +11595,7 @@ function updateEnemies(){
 
         anim(
           enemy,
+
           enemy.boss &&
           enemy.name!==
           "KOOSHMA"
@@ -9532,6 +11608,10 @@ function updateEnemies(){
         return;
 
       }
+
+      /* -------------------------
+      SPECIAL WINDUP
+      ------------------------- */
 
       if(
         enemy.specialQueued
@@ -9568,6 +11648,7 @@ function updateEnemies(){
 
         anim(
           enemy,
+
           enemy.boss &&
           enemy.name!==
           "KOOSHMA"
@@ -9594,6 +11675,7 @@ function updateEnemies(){
 
         anim(
           enemy,
+
           enemy.boss &&
           enemy.name!==
           "KOOSHMA"
@@ -9633,11 +11715,38 @@ function updateEnemies(){
       let targetVy=
         0;
 
+      /*
+        Late-game enemies chase
+        more aggressively.
+
+        They stop less frequently
+        before reaching attack range.
+      */
+
+      const horizontalStop=
+        overloadActive()
+          ?
+          48
+          :
+          wave>=
+          50
+            ?
+            53
+            :
+            58;
+
+      const verticalStop=
+        overloadActive()
+          ?
+          12
+          :
+          16;
+
       if(
         Math.abs(
           dx
         )>
-        58
+        horizontalStop
       ){
 
         targetVx=
@@ -9652,7 +11761,7 @@ function updateEnemies(){
         Math.abs(
           dy
         )>
-        16
+        verticalStop
       ){
 
         targetVy=
@@ -9668,14 +11777,22 @@ function updateEnemies(){
         lerp(
           enemy.vx,
           targetVx,
-          .10
+          overloadActive()
+            ?
+            .13
+            :
+            .10
         );
 
       enemy.vy=
         lerp(
           enemy.vy,
           targetVy,
-          .10
+          overloadActive()
+            ?
+            .13
+            :
+            .10
         );
 
       if(
@@ -9683,7 +11800,13 @@ function updateEnemies(){
         enemy.specialCd<=
         0 &&
         distanceToPlayer>
-        100
+        (
+          overloadActive()
+            ?
+            82
+            :
+            100
+        )
       ){
 
         beginSpecial(
@@ -9715,6 +11838,7 @@ function updateEnemies(){
 
         state(
           enemy,
+
           Math.hypot(
             enemy.vx,
             enemy.vy
@@ -9740,6 +11864,7 @@ function updateEnemies(){
 
       updateMovementAnimation(
         enemy,
+
         enemy.boss
           ?
           9.5
@@ -9750,11 +11875,13 @@ function updateEnemies(){
             8.8
             :
             8.0,
+
         enemy.boss
       );
 
       anim(
         enemy,
+
         enemy.boss &&
         enemy.name!==
         "KOOSHMA"
@@ -9808,7 +11935,9 @@ function updateEnemies(){
         600
       );
 
-    }else{
+    }
+
+    else{
 
       setTimeout(
         ()=>{
@@ -9844,61 +11973,137 @@ PICKUPS
 const pickupTypes={
 
   handGrenade:{
-    name:"HAND GRENADE",
-    heal:100,
-    emoji:"🧪",
-    color:"#71ff4d"
+
+    name:
+      "HAND GRENADE",
+
+    heal:
+      100,
+
+    emoji:
+      "🧪",
+
+    color:
+      "#71ff4d"
+
   },
 
   kingCake:{
-    name:"KING CAKE",
-    heal:60,
-    emoji:"🍰",
-    color:"#b95cff"
+
+    name:
+      "KING CAKE",
+
+    heal:
+      60,
+
+    emoji:
+      "🍰",
+
+    color:
+      "#b95cff"
+
   },
 
   crawfish:{
-    name:"CRAWFISH",
-    heal:45,
-    emoji:"🦞",
-    color:"#ff5749"
+
+    name:
+      "CRAWFISH",
+
+    heal:
+      45,
+
+    emoji:
+      "🦞",
+
+    color:
+      "#ff5749"
+
   },
 
   boudin:{
-    name:"BOUDIN",
-    heal:40,
-    emoji:"🌭",
-    color:"#ffb14b"
+
+    name:
+      "BOUDIN",
+
+    heal:
+      40,
+
+    emoji:
+      "🌭",
+
+    color:
+      "#ffb14b"
+
   },
 
   daiquiri:{
-    name:"DAIQUIRI",
-    heal:30,
-    emoji:"🥤",
-    color:"#ff4ca0"
+
+    name:
+      "DAIQUIRI",
+
+    heal:
+      30,
+
+    emoji:
+      "🥤",
+
+    color:
+      "#ff4ca0"
+
   },
 
   beignets:{
-    name:"BEIGNETS",
-    heal:25,
-    emoji:"🍩",
-    color:"#fff0b0"
+
+    name:
+      "BEIGNETS",
+
+    heal:
+      25,
+
+    emoji:
+      "🍩",
+
+    color:
+      "#fff0b0"
+
   },
 
   beads:{
-    name:"MARDI GRAS BEADS",
-    score:250,
-    voltage:1,
-    emoji:"📿",
-    color:"#b858ff"
+
+    name:
+      "MARDI GRAS BEADS",
+
+    score:
+      250,
+
+    voltage:
+      1,
+
+    emoji:
+      "📿",
+
+    color:
+      "#b858ff"
+
   },
 
   bossBolt:{
-    name:"VOLTAGE BOLT",
-    score:100,
-    voltage:100,
-    emoji:"⚡",
-    color:"#4fcfff"
+
+    name:
+      "VOLTAGE BOLT",
+
+    score:
+      100,
+
+    voltage:
+      100,
+
+    emoji:
+      "⚡",
+
+    color:
+      "#4fcfff"
+
   }
 
 };
@@ -9933,7 +12138,20 @@ function dropMultiplier(){
     return .38;
   }
 
-  return .27;
+  if(
+    wave<
+    100
+  ){
+    return .27;
+  }
+
+  /*
+    OVERLOAD:
+    Healing becomes significantly
+    less common.
+  */
+
+  return .18;
 
 }
 
@@ -9987,7 +12205,8 @@ enemy
 
     pickups.push({
 
-      type:"bossBolt",
+      type:
+        "bossBolt",
 
       x:
         clamp(
@@ -10020,7 +12239,8 @@ enemy
           2
         ),
 
-      life:1100,
+      life:
+        1100,
 
       customVoltage:
         value,
@@ -10057,7 +12277,8 @@ enemy
 
     pickups.push({
 
-      type:"beads",
+      type:
+        "beads",
 
       x:
         clamp(
@@ -10129,7 +12350,9 @@ enemy
 
     }
 
-  }else{
+  }
+
+  else{
 
     if(
       roll<
@@ -10410,7 +12633,9 @@ ability=
       "defeat"
     );
 
-  }else{
+  }
+
+  else{
 
     enemy.dead=
       true;
@@ -10478,6 +12703,7 @@ ability=
       enemy.x,
       enemy.y-
       45,
+
       ability
         ?
         upgrades[
@@ -10486,6 +12712,7 @@ ability=
         1
         :
         1,
+
       30
     );
 
@@ -10494,7 +12721,9 @@ ability=
       12
     );
 
-  }else{
+  }
+
+  else{
 
     const reward=
       enemy.elite
@@ -10532,6 +12761,10 @@ function updateEffects(){
     .forEach(
       effectItem=>{
 
+        /* -------------------------
+        STATIC FIELD
+        ------------------------- */
+
         if(
           effectItem.type===
           "field" &&
@@ -10555,6 +12788,7 @@ function updateEffects(){
                 Math.hypot(
                   enemy.x-
                   effectItem.x,
+
                   enemy.y-
                   effectItem.y
                 )<
@@ -10564,13 +12798,18 @@ function updateEffects(){
                 )
               ){
 
-                enemy.hp-=
-                  7*
-                  atkMult();
+                applyAbilityDamage(
+                  enemy,
+                  7,
+                  effectItem.ability ||
+                  "thunderBurst",
+                  true
+                );
 
                 enemy.stun=
                   Math.max(
                     enemy.stun,
+
                     enemy.boss
                       ?
                       6
@@ -10594,6 +12833,7 @@ function updateEffects(){
 
                   kill(
                     enemy,
+                    effectItem.ability ||
                     "thunderBurst"
                   );
 
@@ -10605,6 +12845,10 @@ function updateEffects(){
           );
 
         }
+
+        /* -------------------------
+        STORMS
+        ------------------------- */
 
         if(
           effectItem.type===
@@ -10626,42 +12870,72 @@ function updateEffects(){
             living.length
           ){
 
-            const target=
-              living[
-                Math.floor(
-                  Math.random()*
-                  living.length
-                )
-              ];
+            const strikeCount=
+              Math.max(
+                1,
+                effectItem.strikesPerPulse ||
+                1
+              );
 
-            effect(
-              "lightningStrike",
-              target.x,
-              target.y,
-              10,
-              16
-            );
-
-            target.hp-=
-              16*
-              atkMult();
-
-            target.stun=
-              target.boss
-                ?
-                8
-                :
-                18;
-
-            if(
-              target.hp<=
-              0
+            for(
+              let i=
+                0;
+              i<
+              strikeCount;
+              i++
             ){
 
-              kill(
-                target,
-                "thunderBurst"
+              const target=
+                living[
+                  Math.floor(
+                    Math.random()*
+                    living.length
+                  )
+                ];
+
+              if(
+                !target
+              ){
+                continue;
+              }
+
+              effect(
+                "lightningStrike",
+                target.x,
+                target.y,
+                effectItem.level ||
+                10,
+                16
               );
+
+              applyAbilityDamage(
+                target,
+                effectItem.strikeDamage ||
+                16,
+                effectItem.ability ||
+                "thunderBurst",
+                true
+              );
+
+              target.stun=
+                target.boss
+                  ?
+                  8
+                  :
+                  18;
+
+              if(
+                target.hp<=
+                0
+              ){
+
+                kill(
+                  target,
+                  effectItem.ability ||
+                  "thunderBurst"
+                );
+
+              }
 
             }
 
@@ -10948,6 +13222,7 @@ function updateShop(){
       "power",
       "powerButton"
     ],
+
     [
       "speed",
       "speedButton"
@@ -10968,8 +13243,8 @@ function updateShop(){
 
         const price=
           coreCost(
-            type
-          );
+          type
+        );
 
         const button=
           $(id);
@@ -11112,6 +13387,7 @@ function buyVitality(){
   player.hp=
     Math.min(
       player.maxHp,
+
       player.hp+
       (
         nextHp-
@@ -11267,12 +13543,25 @@ $("continueButton").onclick=
   wavePending=
     false;
 
+  /*
+    Shop healing remains useful,
+    but Overload gives less free
+    recovery.
+  */
+
+  const healPercent=
+    overloadActive()
+      ?
+      .15
+      :
+      .25;
+
   player.hp=
     Math.min(
       player.maxHp,
       player.hp+
       player.maxHp*
-      .25
+      healPercent
     );
 
   player.energy=
@@ -11298,7 +13587,7 @@ $("continueButton").onclick=
 };
 
 /* =========================================================
-GAME OVER
+GAME OVER / RESET
 ========================================================= */
 
 function endGame(){
@@ -11606,6 +13895,9 @@ function resetRun(){
   $("bossCinema").style.display=
     "none";
 
+  $("overloadIndicator").style.display=
+    "none";
+
   try{
 
     music.currentTime=
@@ -11638,6 +13930,9 @@ function resetRun(){
 
 /* =========================================================
 STAGE
+
+INTENTIONALLY PRESERVED FROM
+THE GOOD WORKING BUILD.
 ========================================================= */
 
 function drawReflection(
@@ -11791,13 +14086,17 @@ function drawStage(){
 
     ctx.drawImage(
       img.stage,
+
       0,
       0,
+
       imageWidth,
       imageHeight*
       .69,
+
       0,
       0,
+
       W,
       H*
       .50
@@ -12144,11 +14443,14 @@ size=
     entity.x,
     entity.y+
     2,
+
     27*
     scale*
     size,
+
     8*
     scale,
+
     0,
     0,
     Math.PI*
@@ -12197,6 +14499,7 @@ jitter
         -jitter,
         jitter
       ),
+
       lerp(
         startY,
         endY,
@@ -12520,6 +14823,11 @@ enemy
     "ROUXGAROUX"
   ){
 
+    /*
+      ROUX ATLAS HANDLING
+      INTENTIONALLY UNCHANGED.
+    */
+
     if(
       !drawBossAtlas(
         img.roux,
@@ -12606,13 +14914,16 @@ enemy
       enemy.x-
       width/
       2,
+
       y,
+
       width*
       Math.max(
         0,
         enemy.hp/
         enemy.maxHp
       ),
+
       5
     );
 
@@ -12714,6 +15025,9 @@ function drawPickups(){
 
 /* =========================================================
 DRAW EFFECTS
+
+Thunder Burst and Dash visuals
+are intentionally preserved.
 ========================================================= */
 
 function drawEffects(){
@@ -12748,6 +15062,10 @@ function drawEffects(){
           0,
           ratio
         );
+
+      /* -------------------------
+      FOOTSTEP
+      ------------------------- */
 
       if(
         effectItem.type===
@@ -12797,6 +15115,10 @@ function drawEffects(){
 
       }
 
+      /* -------------------------
+      PLAYER HIT
+      ------------------------- */
+
       else if(
         effectItem.type===
         "playerHit"
@@ -12830,6 +15152,10 @@ function drawEffects(){
         ctx.stroke();
 
       }
+
+      /* -------------------------
+      HIT
+      ------------------------- */
 
       else if(
         effectItem.type===
@@ -12867,6 +15193,10 @@ function drawEffects(){
         );
 
       }
+
+      /* -------------------------
+      SLASH / HEAVY
+      ------------------------- */
 
       else if(
         effectItem.type===
@@ -12912,6 +15242,7 @@ function drawEffects(){
         ctx.arc(
           effectItem.x,
           effectItem.y,
+
           (
             effectItem.type===
             "slash"
@@ -12929,6 +15260,7 @@ function drawEffects(){
               :
               14
           ),
+
           -1,
           .9
         );
@@ -12936,6 +15268,10 @@ function drawEffects(){
         ctx.stroke();
 
       }
+
+      /* -------------------------
+      THUNDER BURST
+      ------------------------- */
 
       else if(
         effectItem.type===
@@ -12982,8 +15318,8 @@ function drawEffects(){
         ctx.stroke();
 
         /*
-          Restore crackling radial
-          lightning around the burst.
+          Restored / preserved
+          radial crackling bolts.
         */
 
         const boltCount=
@@ -13028,10 +15364,13 @@ function drawEffects(){
           drawJaggedBolt(
             effectItem.x,
             effectItem.y,
+
             effectItem.x+
             rx,
+
             effectItem.y+
             ry,
+
             5,
             6
           );
@@ -13039,6 +15378,10 @@ function drawEffects(){
         }
 
       }
+
+      /* -------------------------
+      DASH
+      ------------------------- */
 
       else if(
         effectItem.type===
@@ -13068,18 +15411,27 @@ function drawEffects(){
             level*
             8
           ),
+
           effectItem.y,
+
           effectItem.x+
           effectItem.facing*
           18,
+
           effectItem.y,
+
           7,
+
           5+
           level*
           .25
         );
 
       }
+
+      /* -------------------------
+      DODGE FLASH / TELEPORT
+      ------------------------- */
 
       else if(
         effectItem.type===
@@ -13110,19 +15462,24 @@ function drawEffects(){
           ctx.ellipse(
             effectItem.x,
             effectItem.y,
+
             12+
             progress*
             42,
+
             30+
             progress*
             15,
+
             0,
             0,
             Math.PI*
             2
           );
 
-        }else{
+        }
+
+        else{
 
           ctx.arc(
             effectItem.x,
@@ -13140,6 +15497,10 @@ function drawEffects(){
         ctx.stroke();
 
       }
+
+      /* -------------------------
+      RINGS / FIELDS
+      ------------------------- */
 
       else if(
         effectItem.type===
@@ -13185,10 +15546,20 @@ function drawEffects(){
               color.glow;
 
         ctx.shadowBlur=
-          18;
+          effectItem.type===
+          "storm"
+            ?
+            22
+            :
+            18;
 
         ctx.lineWidth=
-          3;
+          effectItem.type===
+          "shockFloor"
+            ?
+            4
+            :
+            3;
 
         const radius=
           (
@@ -13211,7 +15582,9 @@ function drawEffects(){
         ctx.ellipse(
           effectItem.x,
           effectItem.y,
+
           radius,
+
           radius*
           (
             effectItem.type===
@@ -13219,8 +15592,14 @@ function drawEffects(){
               ?
               .42
               :
-              .32
+              effectItem.type===
+              "dashWave"
+                ?
+                .35
+                :
+                .32
           ),
+
           0,
           0,
           Math.PI*
@@ -13229,7 +15608,94 @@ function drawEffects(){
 
         ctx.stroke();
 
+        /*
+          Royal storms get a few
+          ambient arcs so Twin
+          Tempest and Royal
+          Thunderstorm feel alive.
+        */
+
+        if(
+          effectItem.type===
+          "storm" &&
+          level>=
+          10
+        ){
+
+          ctx.globalAlpha=
+            Math.max(
+              0,
+              ratio*
+              .55
+            );
+
+          for(
+            let i=
+              0;
+            i<
+            (
+              effectItem.strikesPerPulse>
+              1
+                ?
+                4
+                :
+                3
+            );
+            i++
+          ){
+
+            const angle=
+              rnd(
+                0,
+                Math.PI*
+                2
+              );
+
+            const sx=
+              effectItem.x+
+              Math.cos(
+                angle
+              )*
+              radius*
+              rnd(
+                .25,
+                .80
+              );
+
+            const sy=
+              effectItem.y+
+              Math.sin(
+                angle
+              )*
+              radius*
+              .25;
+
+            drawJaggedBolt(
+              sx,
+              sy-
+              rnd(
+                18,
+                40
+              ),
+              sx+
+              rnd(
+                -14,
+                14
+              ),
+              sy,
+              4,
+              5
+            );
+
+          }
+
+        }
+
       }
+
+      /* -------------------------
+      SWORD WAVE
+      ------------------------- */
 
       else if(
         effectItem.type===
@@ -13271,8 +15737,11 @@ function drawEffects(){
             1
           )*
           20,
+
           effectItem.y,
+
           radius,
+
           -.95,
           .78
         );
@@ -13280,6 +15749,10 @@ function drawEffects(){
         ctx.stroke();
 
       }
+
+      /* -------------------------
+      CROSS
+      ------------------------- */
 
       else if(
         effectItem.type===
@@ -13346,6 +15819,10 @@ function drawEffects(){
 
       }
 
+      /* -------------------------
+      TWIN
+      ------------------------- */
+
       else if(
         effectItem.type===
         "twin"
@@ -13408,6 +15885,10 @@ function drawEffects(){
 
       }
 
+      /* -------------------------
+      LIGHTNING STRIKE
+      ------------------------- */
+
       else if(
         effectItem.type===
         "lightningStrike"
@@ -13431,14 +15912,21 @@ function drawEffects(){
             -8,
             8
           ),
+
           0,
+
           effectItem.x,
           effectItem.y,
+
           8,
           12
         );
 
       }
+
+      /* -------------------------
+      ROUX ROAR
+      ------------------------- */
 
       else if(
         effectItem.type===
@@ -13485,6 +15973,10 @@ function drawEffects(){
 
       }
 
+      /* -------------------------
+      TERROR
+      ------------------------- */
+
       else if(
         effectItem.type===
         "terror"
@@ -13507,11 +15999,13 @@ function drawEffects(){
         ctx.arc(
           effectItem.x,
           effectItem.y,
+
           (
             effectItem.radius||
             105
           )*
           progress,
+
           0,
           Math.PI*
           2
@@ -13520,6 +16014,10 @@ function drawEffects(){
         ctx.stroke();
 
       }
+
+      /* -------------------------
+      BOSS DEATH / LIFE
+      ------------------------- */
 
       else if(
         effectItem.type===
@@ -13555,6 +16053,7 @@ function drawEffects(){
         ctx.arc(
           effectItem.x,
           effectItem.y,
+
           (
             effectItem.type===
             "bossDeath"
@@ -13572,6 +16071,7 @@ function drawEffects(){
               :
               70
           ),
+
           0,
           Math.PI*
           2
@@ -13734,18 +16234,21 @@ function drawTelegraphs(){
           enemy.landingX,
           enemy.landingY-
           3,
+
           enemy.name===
           "ROUXGAROUX"
             ?
             48
             :
             42,
+
           enemy.name===
           "ROUXGAROUX"
             ?
             18
             :
             15,
+
           0,
           0,
           Math.PI*
@@ -13843,7 +16346,14 @@ function updateBossHud(){
     ).textContent=
       boss.name+
       " — TIER "+
-      boss.tier;
+      boss.tier+
+      (
+        overloadActive()
+          ?
+          " — OVERLOAD"
+          :
+          ""
+      );
 
     $(
       "bossBar"+
@@ -13945,6 +16455,13 @@ function updateHud(){
       "danger",
       danger
     );
+
+  $("overloadIndicator").style.display=
+    overloadActive()
+      ?
+      "block"
+      :
+      "none";
 
   updateBossHud();
 
@@ -14099,6 +16616,7 @@ function draw(){
         -cameraStrength,
         cameraStrength
       ),
+
       rnd(
         -cameraStrength*
         .55,
@@ -14160,6 +16678,10 @@ function draw(){
     drawPickups();
 
     drawEffects();
+
+    /*
+      Warnings remain above effects.
+    */
 
     drawTelegraphs();
 
@@ -14271,8 +16793,8 @@ positionBossHud();
 positionTitleButton();
 
 /*
-  First wave begins only after
-  START GAME is pressed.
+  The first wave does NOT spawn
+  until START GAME is pressed.
 */
 
 requestAnimationFrame(
