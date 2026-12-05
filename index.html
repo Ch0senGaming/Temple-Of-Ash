@@ -1500,6 +1500,13 @@ and
  
 }
  
+#controls, #controls *, #pauseButton, #quickMuteButton {
+  touch-action: none;
+}
+#topHud .panel {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
 </style>
 </head>
  
@@ -16880,7 +16887,7 @@ now
  
  }
  
- draw();
+ if (gameStarted && (updates > 0 || delta >= 14)) draw();
  
  requestAnimationFrame(
    gameLoop
@@ -16927,4 +16934,3 @@ requestAnimationFrame(
  
 </body>
 </html>
- 
