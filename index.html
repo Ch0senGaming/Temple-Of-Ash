@@ -6984,7 +6984,7 @@ heavy=
 // Enemy stride in local sprite pixels. The same cached pieces serve every grunt.
 const foeStyles={
  standard:[0,70,5,0],runner:[0,63,9,.14],guard:[0,77,4,-.09],
- "MARDI GRAS":[1,90,11,-.06],"ROUXGAROUX":[2,94,7,.03],"KOOSHMA":[0,82,4,.05]
+ "MARDI GRAS":[1,77,6,-.07],"ROUXGAROUX":[2,86,5,.035],"KOOSHMA":[0,82,4,.05]
 };
 const foeStyle=e=>foeStyles[e.name||e.classType]||foeStyles.standard;
 const foeSize=e=>e.name==="MARDI GRAS"?1.42:e.name==="ROUXGAROUX"?1.45:e.boss?1.30:e.elite?1.08:1;
@@ -6999,7 +6999,7 @@ function tickFoeStride(e,dx,dy){
  const next=t+Math.min(d,4)/(s*cycle);
  e.stride=next%1;
  if(e.name!=="KOOSHMA" && Math.floor(2*t)!==Math.floor(2*next)){
-   const reach=.225*cycle*s;
+   const reach=(foeStyle(e)[0] ? .275 : .225)*cycle*s;
    effect("footstep",e.x+e.facing*reach*(1-.67*e.lane**2),
      e.y+2+reach*.25*e.lane,1,e.boss?22:16,{heavy:e.boss,size:(e.boss?16:11)*depth(e.y)});
  }
@@ -7022,13 +7022,22 @@ function cutFoe(image,id){
   [[[34,14],[126,14],[126,84],[99,84],[86,76],[82,85],[73,86],[69,91],[62,87],[38,104],[34,95]],
    [[77,81],[85,76],[100,87],[99,96],[89,97],[80,88]],
    [[85,90],[99,89],[94,113],[86,113]],[[86,108],[94,108],[104,112],[102,118],[84,118]],
-   [80,82,83,82,92,92,90,111,7,36,19]],
+   [80,82,83,82,92,92,90,111,7,39,18]],
   [[[20,13],[136,13],[136,85],[111,81],[109,89],[96,94],[82,88],[69,84],[57,80],[43,84],[25,96],[20,92]],
    [[53,72],[72,82],[60,98],[47,100],[44,91]],
    [[46,88],[60,95],[48,109],[32,110],[35,100]],[[31,105],[48,104],[51,115],[28,117],[28,110]],
    [67,79,62,80,52,94,40,108,8,36,19]]
  ][id];
- return {body:cut(torso),upper:cut(upper),lower:cut(lower),foot:cut(foot),joints};
+ let arm=null;
+ if(id===1){
+   torso.splice(2,2,[126,50],[98,56],[88,62],[89,66],[85,75]);
+   arm=cut([[81,54],[88,51],[98,61],[125,51],[126,86],[103,85],[84,65]]);
+ }
+ if(id===2){
+   torso.splice(4,3,[108,68],[89,63],[77,65],[70,77]);
+   arm=cut([[60,58],[71,55],[80,64],[94,61],[110,73],[109,89],[97,92],[78,83],[64,73]]);
+ }
+ return {arm,body:cut(torso),upper:cut(upper),lower:cut(lower),foot:cut(foot),joints};
 }
 function drawFoeStride(e){
  if(e.state!=="walk")return false;
@@ -7039,7 +7048,7 @@ function drawFoeStride(e){
  const [bx,by,hx,hy,kx,ky,ax,ay,sole,height,len]=p.joints;
  const t=e.stride||0, lane=e.lane||0, s=depth(e.y)*foeSize(e);
  const ghost=e.name==="KOOSHMA", beat=Math.cos(4*Math.PI*(t-.06));
- const hip=-height+beat*(id===1?2:id===2?1.7:1)+(e.classType==="runner"?2:0);
+ const hip=-height+beat*(id===1?1.25:id===2?1.1:1)+(e.classType==="runner"?2:0);
  ctx.save();ctx.translate(e.x,e.y+2);ctx.scale(s*e.facing,s);
  if(ghost)ctx.translate(0,-7-3*Math.sin(2*Math.PI*t));
  function place(tile,x,y,px,py,angle){
@@ -7051,20 +7060,28 @@ function drawFoeStride(e){
    ctx.rotate(-Math.atan2(dy,dx));ctx.drawImage(tile,-px,-py);ctx.restore();
  }
  function leg(q,side){
-   const u=Math.max(0,(q-.45)/.55), swing=Math.sin(Math.PI*u)**2;
-   const travel=ghost?-8+side*7:cycle*(.225-q+u*u*(3-2*u));
+   // A short overlap keeps one foot planted as the other takes weight.
+   const stance=id ? .55 : .45;
+   const u=Math.max(0,(q-stance)/(1-stance)), swing=Math.sin(Math.PI*u)**2;
+   const travel=ghost?-8+side*7:cycle*(stance/2-q+u*u*(3-2*u));
    const root=side*(id===2?7:3);
    const x=root+travel*(1-.67*lane**2)+side*4*Math.abs(lane);
    const y=-sole-side+travel*.25*lane-(ghost?3-side*2:lift*swing);
    const dx=x-root,dy=y-hip,d=Math.max(.01,Math.hypot(dx,dy));
-   const bend=Math.sqrt(Math.max(4,len*len-d*d/4));
+   const bend=id ? (id===1?5:9)+7*swing+3*Math.sin(Math.PI*q/stance)**2*(q<stance?1:0) : Math.sqrt(Math.max(4,len*len-d*d/4));
    const X=root+dx/2+bend*dy/d,Y=hip+dy/2-bend*dx/d;
    bone(p.upper,root,hip,X,Y,hx,hy,kx-hx,ky-hy);
    bone(p.lower,X,Y,x,y,kx,ky,ax-kx,ay-ky);
-   place(p.foot,x,y,ax,ay,ghost ? .35:.32*swing);
+   place(p.foot,x,y,ax,ay,ghost ? .35 : id ? (.36-.56*u)*swing : .32*swing);
  }
  leg((t+.5)%1,1);leg(t,-1);
- place(p.body,0,hip,bx,by,lean+.035*Math.sin(2*Math.PI*t));
+ if(id){
+   const counter=Math.cos(2*Math.PI*(t-.025));
+   ctx.translate(0,hip);ctx.rotate(lean+.015*counter);
+   place(p.body,0,0,bx,by,0);
+   const px=id===1?86:68, py=id===1?57:63;
+   place(p.arm,px-bx,py-by,px,py,(id===1 ? .24:.17)*counter);
+ } else place(p.body,0,hip,bx,by,lean+.035*Math.sin(2*Math.PI*t));
  ctx.restore();
  return true;
 }
