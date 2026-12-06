@@ -2317,7 +2317,7 @@ PAUSE
          invulnerable while surging
          through danger. Parade Crash, Swamp Leap and Night Terror track you.
           Tap Dodge when the gold DODGE NOW cue appears, even during recovery.
-          If caught by Night Terror, tap eight times to escape.
+          Step out of the Bead Toss circle or dodge. Every second encounter gives each boss +15% HP and +10% damage, even at the Crossroads. If caught by Night Terror, tap eight times to escape.
        </p>
  
      </div>
@@ -2886,7 +2886,7 @@ document.getElementById(
 const canvas=
  $("game");
  
-const ctx=
+let ctx=
  canvas.getContext(
    "2d"
  );
@@ -4765,19 +4765,51 @@ y
 const blockLength=720;
 let crossing=false,scrollX=0;
 let blockIndex=0,nextCross=3,streetSeed=0;
-function planCrossing(after){
- // Avoid leaving a swamp or graveyard on foot through a Bourbon backdrop.
- const choices=[2,3,4,5].filter(n=>![25,30].includes(after+n));
- nextCross=after+choices[Math.floor(Math.random()*choices.length)];
+const visits=new Map(), battles=new Map();
+const turf={"MARDI GRAS":"Bourbon","ROUXGAROUX":"Swamp","KOOSHMA":"Graveyard"};
+function battlePlan(w){
+ const n=Math.ceil(w/5)*5;
+ if(!battles.has(n)){
+   const k=(n/5-1)%3, names=[bossNames[k]];
+   if(n>=75)names.push(bossNames[(k+1)%3],bossNames[(k+2)%3]);
+   else if(n>=50)names.push(bossNames[(k+1+Math.floor(Math.random()*2))%3]);
+   const home=names.filter(name=>(visits.get(name)||0)%2===1);
+   const areas=Object.values(turf).filter(place=>home.some(name=>turf[name]===place));
+   battles.set(n,{names,home,areas,started:false});
+ }
+ return battles.get(n);
 }
+function district(w){
+ const step=(w-1)%5;
+ if(step<2)return "Bourbon";
+ const zones=battlePlan(w).areas;
+ if(!zones.length||zones.join()==="Bourbon")return "Bourbon";
+ return (step===4?"":"Trail:")+zones.join("+");
+}
+function districtName(zone){
+ if(zone==="Bourbon")return "Bourbon St.";
+ if(zone.includes("+"))return zone.startsWith("Trail:")?"Crossroads Trail":"Crossroads";
+ return ({"Trail:Swamp":"Cypress Trail","Trail:Graveyard":"Cemetery Gates"})[zone]||zone;
+}
+function routeDue(){
+ const here=district(wave);
+ if(here!==district(wave+1))return true;
+ // A required journey replaces a nearby random street crossing.
+ return here==="Bourbon" && wave>=nextCross && district(wave+2)===here;
+}
+function planCrossing(after){nextCross=after+2+Math.floor(Math.random()*4)}
+function homeBoss(name){return battlePlan(wave).home.includes(name)}
+
 function advanceRoute(){
  wavePending=false;
- if(wave===nextCross){startCrossing();return;}
+ if(routeDue()){startCrossing();return;}
  wave++;spawnWave();
 }
+let travelLength=blockLength;
 function startCrossing(){
+ travelLength=district(wave)===district(wave+1)?blockLength:W;
  $("routeFill").style.width="0%";
- $("routeName").textContent=venue(blockIndex+1)[0]+" • GO →";
+ $("routeName").textContent=(district(wave+1)==="Bourbon" && district(wave)==="Bourbon" ? venue(blockIndex+1)[0] : districtName(district(wave+1)))+" • GO →";
  clearInput();
  player.vx=player.vy=0;
  crossing=true;
@@ -4785,33 +4817,27 @@ function startCrossing(){
  $("enemyText").textContent="BLOCK CLEAR";
 }
 function crossBlock(){
- const wanted=clamp(player.x-W*.46,0,blockLength);
+ const wanted=clamp(player.x-W*.46,0,travelLength);
  scrollX+=clamp(wanted-scrollX,-8,8);
- scrollX=clamp(scrollX,Math.max(0,player.x-W*.975),Math.min(blockLength,player.x-W*.025));
- $("routeFill").style.width=(100*scrollX/blockLength)+"%";
- if(scrollX<blockLength || input.x<=.05)return;
+ scrollX=clamp(scrollX,Math.max(0,player.x-W*.975),Math.min(travelLength,player.x-W*.025));
+ $("routeFill").style.width=(100*scrollX/travelLength)+"%";
+ if(scrollX<travelLength || input.x<=.05)return;
  crossing=false;
  $("routeCue").hidden=true;
  // Leave uncollected items behind when the new arena locks.
- pickups=pickups.filter(p=>p.x>=blockLength);
- for(const item of [...pickups,...effects])item.x-=blockLength;
- player.x-=blockLength;
+ pickups=pickups.filter(p=>p.x>=travelLength);
+ for(const item of [...pickups,...effects])item.x-=travelLength;
+ player.x-=travelLength;
  initSteps(player);
  blockIndex++;scrollX=0;planCrossing(wave);
  wave++;wavePending=false;spawnWave();
- if(!isBossWave())msg("BOURBON ST. • "+venue(blockIndex)[0].toUpperCase());
+ if(!isBossWave())msg(district(wave)==="Bourbon"?"BOURBON ST. • "+venue(blockIndex)[0].toUpperCase():districtName(district(wave)).toUpperCase());
 }
-function arena(){
- return wave===25?"Swamp":wave===30?"Graveyard":"Bourbon";
-}
-function homeBoss(name){
- return arena()==="Swamp"&&name==="ROUXGAROUX" ||
-        arena()==="Graveyard"&&name==="KOOSHMA";
-}
+
 function homeAura(e){
  if(!e.home||e.dying||e.dead)return;
  const swamp=e.name==="ROUXGAROUX";
- const rgb=swamp?"111,255,125":"201,127,255";
+ const rgb=e.name==="MARDI GRAS"?"255,187,50":swamp?"111,255,125":"201,127,255";
  const s=depth(e.y), t=fxTick*.035;
  ctx.save();ctx.translate(e.x,e.y);ctx.scale(s,s);
  const g=ctx.createRadialGradient(0,-62,16,0,-62,116);
@@ -4830,13 +4856,13 @@ function homeAura(e){
 
 // Cache a single moody pixel backdrop; rebuild only on resize or arena change.
 let landscape=null;
-function drawHome(){
- const place=arena(),swamp=place==="Swamp";
+function drawHome(zone,trail=false){
+ const place=zone+(trail?"Trail":""),swamp=zone==="Swamp";
  const w=Math.min(960,Math.ceil(W)),h=Math.round(w*H/W);
  if(!landscape||landscape.width!==w||landscape.height!==h||landscape.place!==place){
    landscape=document.createElement("canvas");landscape.width=w;landscape.height=h;landscape.place=place;
    const c=landscape.getContext("2d");
-   let seed=711;
+   let seed=trail?317:711;
    const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
    function box(x,y,a,b,color){c.fillStyle=color;c.fillRect(x,y,a,b)}
    function shape(color,...points){
@@ -4848,7 +4874,7 @@ function drawHome(){
    sky.addColorStop(.56,swamp?"#213936":"#353049");sky.addColorStop(1,"#090d18");
    box(0,0,w,h,sky);
    for(let i=0;i<150;i++)box(rand()*w,rand()*h*.44,1.6,1.6,"#fff9");
-   const mx=w*.56,my=h*.29,moon=Math.min(w*.09,h*.065);
+   const mx=w*(trail ? .32:.56),my=h*.29,moon=Math.min(w*.09,h*.065);
    c.shadowBlur=44;c.shadowColor="#b5dfff";c.fillStyle=swamp?"#ccf4db":"#ffedce";
    c.beginPath();c.arc(mx,my,moon,0,7);c.fill();c.shadowBlur=0;
    for(let i=0;i<32;i++)box(rand()*w,h*(.22+.2*rand()),rand()*120,rand()*6,"#342e5b33");
@@ -4876,6 +4902,7 @@ function drawHome(){
      for(let x=0;x<w;x+=9)box(x,h*.455,2,h*.06,"#242036");
      box(0,h*.467,w,3,"#201f36");
      for(let i=-2;i<=2;i++){
+       if(trail && Math.abs(i)<2)continue;
        const x=w*.54+i*w*.235,y=h*.52,z=Math.min(w*.10,h*.09)*(i? .82:1.1);
        c.save();c.translate(x,y);c.scale(z/40,z/40);
        box(-32,-72,64,72,"#48425c");box(-19,-62,38,62,"#201f34");
@@ -4904,10 +4931,10 @@ window.addEventListener("resize",()=>{
  if(!crossing)return;
  constrain(player);
  for(const p of pickups){
-   p.x=clamp(p.x,W*.025,W*.975+blockLength);
+   p.x=clamp(p.x,W*.025,W*.975+travelLength);
    p.y=clamp(p.y,roadTop(),roadBottom());
  }
- scrollX=clamp(player.x-W*.46,0,blockLength);
+ scrollX=clamp(player.x-W*.46,0,travelLength);
 });
 function constrain(
 entity
@@ -4919,7 +4946,7 @@ entity
      W*
      .025,
      W*
-     .975+(crossing && entity===player?blockLength:0)
+     .975+(crossing && entity===player?travelLength:0)
    );
  
  entity.y=
@@ -7317,6 +7344,7 @@ function drawFoeStride(e){
    place(p.body,0,0,bx,by,0);
    const px=id===1?86:68, py=id===1?57:63;
    if(pose)drawCaneArm(p,pose,angle);
+   else if(e.bead)place(p.hand,px-bx,py-by,px,py,-.95*Math.min(1,e.bead.age/22)+1.18*clamp((e.bead.age-22)/12,0,1));
    else place(p.arm,px-bx,py-by,px,py,(id===1 ? .24:.17)*counter);
  } else place(p.body,0,hip,bx,by,lean+.035*Math.sin(2*Math.PI*t));
  ctx.restore();
@@ -10205,7 +10233,7 @@ side=
  const home=homeBoss(name);
  if(home){hp=Math.round(hp*1.15);damage=Math.round(damage*1.10);}
  return{
-   home,
+   home,beadCd:46,bead:null,
    boss:true,
  
    elite:true,
@@ -10456,7 +10484,7 @@ boss
    boss.name;
  
  $("bossCinemaSub").textContent=
-   boss.home ? arena().toUpperCase()+" • +15% HP • +10% DAMAGE" : bossSubtitle(boss.name);
+   boss.home ? districtName(turf[boss.name]).toUpperCase()+" • +15% HP • +10% DAMAGE" : bossSubtitle(boss.name);
  
  $("bossCinemaName").style.opacity=
    0;
@@ -10678,6 +10706,13 @@ function isBossWave(){
 }
  
 function spawnBossWave(){
+ const plan=battlePlan(wave);
+ if(!plan.started){
+   plan.started=true;
+   for(const name of plan.names)visits.set(name,1+(visits.get(name)||0));
+   battles.delete(wave-5);
+ }
+
  
  const primaryIndex=
    (
@@ -10775,31 +10810,7 @@ function spawnBossWave(){
    50
  ){
  
-   let secondIndex=
-     (
-       primaryIndex+
-       1+
-       Math.floor(
-         Math.random()*
-         2
-       )
-     )%
-     3;
- 
-   if(
-     secondIndex===
-     primaryIndex
-   ){
- 
-     secondIndex=
-       (
-         primaryIndex+
-         1
-       )%
-       3;
- 
-   }
- 
+   const secondIndex=bossNames.indexOf(plan.names[1]);
    enemies.push(
      makeBoss(
        first,
@@ -11612,7 +11623,7 @@ function dodgeTarget(){
 function specialReady(e){
  return e.boss && !e.attackCommitted && !e.specialQueued && !e.locked &&
    e.specialCd<=0 && !nightmare && !bossRest && player.inv<=45 &&
-   !enemies.some(x=>x.specialQueued&&!x.dead&&!x.dying);
+   !enemies.some(x=>(x.specialQueued||x.bead)&&!x.dead&&!x.dying);
 }
 function drawDodgeCue(){
  const e=enemies.find(tracking),cue=$("dodgeCue");
@@ -12038,11 +12049,68 @@ function steerBoss(e,dx,dy,stopX,stopY){
  e.vy=lerp(e.vy,y*mult,ease);
 }
 
+// Bead Toss is a fixed-area throw. Parade Crash remains the tracking special.
+function tossBeads(e){
+ e.bead={x:player.x,y:player.y,age:0};
+ e.beadCd=Math.round(rnd(235,325));
+ e.facing=Math.sign(player.x-e.x)||e.facing;
+ e.vx=e.vy=0;e.stride=.06;e.lane=0;
+ state(e,"walk");
+}
+function tickBeads(e){
+ const b=e.bead;
+ if(e.stun>0 && b.age<22){e.bead=null;return false}
+ b.age++;
+ if(b.age===54){
+   if(((player.x-b.x)/76)**2+((player.y-b.y)/44)**2<=1)
+     damagePlayer(e.damage,e);
+   effect("mardiRing",b.x,b.y,8,18,{radius:76});
+ }
+ if(b.age>=68){
+   e.bead=null;e.locked=14;e.attackCd=Math.max(25,e.attackCd);
+   e.specialCd=Math.max(32,e.specialCd);
+ }
+ return true;
+}
+function drawBeads(e){
+ const b=e.bead;if(!b||e.dead||e.dying)return;
+ const s=depth(e.y)*foeSize(e),u=clamp((b.age-22)/32,0,1);
+ ctx.save();
+ if(b.age<54){
+   ctx.beginPath();ctx.ellipse(b.x,b.y,76,44,0,0,Math.PI*2);
+   ctx.fillStyle="#bb26cd35";ctx.fill();ctx.strokeStyle="#ef98ff";ctx.lineWidth=2.5;ctx.stroke();
+   ctx.font="bold 13px Arial";ctx.textAlign="center";ctx.lineWidth=4;
+   ctx.strokeStyle="#25112d";ctx.fillStyle="white";
+   const x=clamp(b.x,78,W-78);
+   ctx.strokeText("BEAD TOSS • MOVE",x,b.y-50);ctx.fillText("BEAD TOSS • MOVE",x,b.y-50);
+ }
+ const lift=Math.min(1,b.age/22);
+ const a=-.95*lift;
+ const x=lerp(e.x+e.facing*s*(6+24*Math.cos(a)-18*Math.sin(a)),b.x,u);
+ const y=lerp(e.y+s*(-64+24*Math.sin(a)+18*Math.cos(a)),b.y,u)-96*4*u*(1-u);
+ const burst=Math.max(0,(b.age-54)/14);
+ ctx.globalAlpha=1-burst;
+ for(let j=0;j<3;j++){
+   ctx.save();ctx.translate(x+(j-1)*22*u,y);ctx.rotate(u*Math.PI*2+(j-1)*.36);
+   for(let i=0;i<16;i++){
+     const t=i*Math.PI/8;
+     const px=(9+u*6+32*burst)*Math.cos(t),py=(16-u*6+18*burst)*Math.sin(t);
+     ctx.beginPath();ctx.arc(px,py,3.6,0,7);ctx.fillStyle=["#bb57ff","#41ec90","#ffca43"][j];
+     ctx.fill();ctx.strokeStyle="#382144";ctx.lineWidth=.7;ctx.stroke();
+     ctx.fillStyle="#fff";ctx.fillRect(px-1.4,py-2,1.7,1.7);
+   }
+   ctx.restore();
+ }
+ ctx.restore();
+}
+
 function updateEnemies(){
  
  enemies.forEach(
    enemy=>{
      if(nightmare?.boss===enemy)return;
+     if(enemy.bead && (respawning||enemy.dead||enemy.dying||nightmare))enemy.bead=null;
+     if(enemy.beadCd>0&&!enemy.entering)enemy.beadCd--;
      if(enemy.specialQueued && respawning){
        enemy.sleepCast=enemy.specialQueued=false;
        enemy.specialCd=enemy.specialCdBase;
@@ -12252,6 +12320,12 @@ function updateEnemies(){
  
      }
  
+     if(enemy.bead && tickBeads(enemy))return;
+     if(enemy.name==="MARDI GRAS" && enemy.beadCd<=0 && !enemy.stun &&
+        !enemy.locked&&!enemy.attackCommitted&&!enemy.specialQueued&&!nightmare &&
+        !bossRest&&enemy.specialCd>0&&!enemies.some(e=>e.specialQueued)){
+       tossBeads(enemy);return;
+     }
      if(enemy.boss && enemy.stun>0 && !tracking(enemy)){
        if(enemy.attackCommitted){
          enemy.attackCommitted=false;enemy.attackWindup=0;
@@ -12667,7 +12741,7 @@ function finishClearedWave(){
    return;
  }
  const shopping = shouldShop(wave);
- if (shopping || wave===nextCross) {
+ if (shopping || routeDue()) {
    const left = pickups.filter(p => p.type === "bossBolt").length;
    if (left) {
      const hint = ("Collect ⚡ to "+(shopping?"upgrade":"move")+" • ") + left + " left";
@@ -13179,14 +13253,15 @@ enemy
 }
  
 function updatePickups(){
+ const movingSoon=pickups.length>0&&routeDue();
  
  pickups.forEach(
    pickup=>{
  
      if (pickup.type === "bossBolt") {
        constrain(pickup); // Keep bolts reachable after rotating the phone.
-       if (!shouldShop(wave) && wave!==nextCross) pickup.life--;
-     } else if(!crossing && !(wave===nextCross && !enemies.length && !pending))pickup.life--;
+       if (!shouldShop(wave) && !movingSoon) pickup.life--;
+     } else if(!crossing && !(movingSoon && !enemies.length && !pending))pickup.life--;
  
      pickup.bob+=
        .055;
@@ -14421,6 +14496,7 @@ $("playAgainButton").onclick=
 };
  
 function resetRun(){
+ visits.clear();battles.clear();regionScreens.clear();
  blockIndex=0;streetSeed=Math.floor(Math.random()*8);facadeCache.clear();planCrossing(0);
  crossing=false;scrollX=0;$("routeCue").hidden=true;
  bossRest=0;
@@ -14888,9 +14964,73 @@ function drawBoulevard(world){
    ctx.drawImage(facade(i),x,H*.5-h,width,h);
  }
 }
+// Keep only the two screens currently being traversed.
+const regionScreens=new Map();
+function trailGate(swamp,parts=1){
+ const y=H*.53;
+ ctx.save();ctx.translate(W*.5,y);
+ const z=Math.min(W/(parts===1?400:300*parts),H/610);ctx.scale(z,z);
+ function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
+ const dark=swamp?"#251e24":"#19182a",light=swamp?"#9d7544":"#746885";
+ for(const side of [-1,1]){
+   const x=side*119;
+   rect(x-11,-142,22,145,dark);rect(x-10,-142,5,144,light);
+   if(!swamp){rect(x-17,-146,34,9,light);rect(x-17,-9,34,13,light)}
+   ctx.shadowBlur=17;ctx.shadowColor="#ffac42";
+   rect(x-6,-104,12,20,"#ffb84e");ctx.shadowBlur=0;
+   rect(x-2,-102,4,16,"#ffefbd");rect(x-9,-108,18,4,dark);
+   for(let j=0;j<15;j++)rect(x+j*side*11,-67,4,67,dark);
+   rect(side<0?-280:119,-57,161,5,dark);
+ }
+ rect(-117,-143,234,33,dark);rect(-117,-144,234,3,light);
+ ctx.textAlign="center";ctx.font="bold 17px Georgia";ctx.fillStyle="#f6daa2";
+ ctx.fillText(swamp?"CYPRESS TRAIL":"CEMETERY GATES",0,-120);
+ ctx.restore();
+}
+function regionScreen(zone,index){
+ const key=[zone,index,W,H,img.stage.naturalWidth].join("/");
+ if(regionScreens.has(key))return regionScreens.get(key);
+ const screen=document.createElement("canvas");
+ screen.width=W;screen.height=H;
+ const previous=ctx,areas=zone.replace("Trail:","").split("+"),trail=zone.startsWith("Trail:");
+ try{
+   ctx=screen.getContext("2d");ctx.imageSmoothingEnabled=false;
+   areas.forEach((place,j)=>{
+     ctx.save();ctx.beginPath();ctx.rect(j*W/areas.length,0,W/areas.length+1,H);ctx.clip();
+     ctx.translate((j+.5)*W/areas.length-W*.5,0);
+     if(place==="Bourbon") drawStreet(index*blockLength);
+     else{
+       drawHome(place,trail);
+       if(trail)trailGate(place==="Swamp",areas.length);
+     }
+     ctx.restore();
+   });
+   for(let j=1;j<areas.length;j++)drawMist(j*W/areas.length);
+ }finally{ctx=previous}
+ if(regionScreens.size>=2)regionScreens.delete(regionScreens.keys().next().value);
+ regionScreens.set(key,screen);return screen;
+}
+function drawMist(x){
+ const fog=ctx.createLinearGradient(x-45,0,x+45,0);
+ fog.addColorStop(0,"#1e263b00");fog.addColorStop(.5,"#1e263b");fog.addColorStop(1,"#1e263b00");
+ ctx.fillStyle=fog;ctx.fillRect(x-45,0,90,H);
+}
 function drawStage(){
- if(arena()!=="Bourbon"){drawHome();return;}
- const world=blockIndex*blockLength+scrollX;
+ const here=district(wave),there=crossing?district(wave+1):here;
+ if(here==="Bourbon"&&there===here){drawStreet(blockIndex*blockLength+scrollX);return}
+ if(!crossing&&!here.includes("+")){
+   const place=here.replace("Trail:",""),trail=place!==here;
+   drawHome(place,trail);if(trail)trailGate(place==="Swamp");return;
+ }
+ const shift=Math.round(scrollX*W/travelLength);
+ ctx.drawImage(regionScreen(here,blockIndex),-shift,0);
+ if(crossing){
+   ctx.drawImage(regionScreen(there,blockIndex+1),W-shift,0);
+   drawMist(W-shift);
+ }
+}
+
+function drawStreet(world){
  ctx.fillStyle="#050912";ctx.fillRect(0,0,W,H);
  drawBoulevard(world);
  const sidewalkTop=
@@ -17224,7 +17364,7 @@ function updateBossHud(){
      "bossName"+
      i
    ).textContent=
-     (boss.home?arena().toUpperCase()+" • HOME BOOST • ":"")+boss.name+
+     (boss.home?districtName(turf[boss.name]).toUpperCase()+" • HOME BOOST • ":"")+boss.name+
      " — TIER "+
      boss.tier+
      (
@@ -17569,7 +17709,7 @@ function draw(){
    */
  
    drawAnkleGrip();
-   drawTelegraphs();drawDodgeCue();
+   drawTelegraphs();enemies.forEach(drawBeads);drawDodgeCue();
  
  }
  
