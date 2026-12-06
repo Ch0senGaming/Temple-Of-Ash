@@ -1562,7 +1562,7 @@ GAME
 ======================================================= -->
  
 <div id="dodgeCue" hidden></div>
-<div id="routeCue" hidden>BOURBON ST. &nbsp; GO →<div><span id="routeFill"></span></div></div>
+<div id="routeCue" hidden><b id="routeName">GO →</b><div><span id="routeFill"></span></div></div>
 <canvas id="game"></canvas>
 <button id="wakePanel" hidden>
  <span id="wakeLabel"></span><span id="wakeCount"></span>
@@ -4761,10 +4761,25 @@ y
  
 }
  
-// During the first crossing, actors, drops and effects use street coordinates.
+// During each crossing, actors, drops and effects use street coordinates.
 const blockLength=720;
 let crossing=false,scrollX=0;
+let blockIndex=0,nextCross=3,streetSeed=0;
+function planCrossing(after){
+ // Avoid leaving a swamp or graveyard on foot through a Bourbon backdrop.
+ const choices=[2,3,4,5].filter(n=>![25,30].includes(after+n));
+ nextCross=after+choices[Math.floor(Math.random()*choices.length)];
+}
+function advanceRoute(){
+ wavePending=false;
+ if(wave===nextCross){startCrossing();return;}
+ wave++;spawnWave();
+}
 function startCrossing(){
+ $("routeFill").style.width="0%";
+ $("routeName").textContent=venue(blockIndex+1)[0]+" • GO →";
+ clearInput();
+ player.vx=player.vy=0;
  crossing=true;
  $("routeCue").hidden=false;
  $("enemyText").textContent="BLOCK CLEAR";
@@ -4782,8 +4797,9 @@ function crossBlock(){
  for(const item of [...pickups,...effects])item.x-=blockLength;
  player.x-=blockLength;
  initSteps(player);
- wave=2;wavePending=false;spawnWave();
- msg("BOURBON ST. • BLOCK 2");
+ blockIndex++;scrollX=0;planCrossing(wave);
+ wave++;wavePending=false;spawnWave();
+ if(!isBossWave())msg("BOURBON ST. • "+venue(blockIndex)[0].toUpperCase());
 }
 function arena(){
  return wave===25?"Swamp":wave===30?"Graveyard":"Bourbon";
@@ -12646,16 +12662,15 @@ function updateEnemies(){
 let clearFrames = 0;
 function finishClearedWave(){
  if (enemies.length || pending || gameOver || respawning || bossIntroActive || paused) return;
- if(wave===1){
-   if(!crossing)startCrossing();
+ if(crossing){
    crossBlock();
    return;
  }
  const shopping = shouldShop(wave);
- if (shopping) {
+ if (shopping || wave===nextCross) {
    const left = pickups.filter(p => p.type === "bossBolt").length;
    if (left) {
-     const hint = "Collect ⚡ to upgrade • " + left + " left";
+     const hint = ("Collect ⚡ to "+(shopping?"upgrade":"move")+" • ") + left + " left";
      if ($("message").textContent !== hint) msg(hint);
      messageTimer = 90;
      return;
@@ -12669,11 +12684,7 @@ function finishClearedWave(){
  }
  if (--clearFrames > 0) return;
  if (shopping) openShop();
- else {
-   wave++;
-   wavePending = false;
-   spawnWave();
- }
+ else advanceRoute();
 }
 
 /* =========================================================
@@ -13174,8 +13185,8 @@ function updatePickups(){
  
      if (pickup.type === "bossBolt") {
        constrain(pickup); // Keep bolts reachable after rotating the phone.
-       if (!shouldShop(wave)) pickup.life--;
-     } else if(!crossing)pickup.life--;
+       if (!shouldShop(wave) && wave!==nextCross) pickup.life--;
+     } else if(!crossing && !(wave===nextCross && !enemies.length && !pending))pickup.life--;
  
      pickup.bob+=
        .055;
@@ -14245,6 +14256,7 @@ $("twinButton").onclick=
  
 $("continueButton").onclick=
 ()=>{
+ if($("shop").style.display!=="flex")return;
  
  $("shop").style.display=
    "none";
@@ -14252,7 +14264,7 @@ $("continueButton").onclick=
  paused=
    false;
  
- wave++;
+
  
  wavePending=
    false;
@@ -14264,7 +14276,7 @@ $("continueButton").onclick=
  */
  
  const healPercent=
-   overloadActive()
+   wave+1>=100
      ?
      .15
      :
@@ -14296,7 +14308,7 @@ $("continueButton").onclick=
  
  }
  
- spawnWave();
+ advanceRoute();
  
 };
  
@@ -14409,6 +14421,7 @@ $("playAgainButton").onclick=
 };
  
 function resetRun(){
+ blockIndex=0;streetSeed=Math.floor(Math.random()*8);facadeCache.clear();planCrossing(0);
  crossing=false;scrollX=0;$("routeCue").hidden=true;
  bossRest=0;
  finishNight();
@@ -14780,50 +14793,106 @@ height
  
 }
  
+// Each crossing reveals a new venue in a continuous street panorama.
+const venues=[
+ ["Blue Note","LIVE JAZZ","♫","#60ddff"],["Café Lune","COFFEE & BEIGNETS","☕","#ffc16b"],
+ ["Crown Room","BRASS BAND","♛","#db80ff"],["Bayou Boil","CRAWFISH • BOUDIN","⚜","#ff7053"],
+ ["Starlight","LATE SHOW","★","#ff70bd"],["Vieux Carré","HOTEL","⚜","#79ffbc"],
+ ["The Parade","MASKS & BEADS","♢","#ffc75d"],["Midnight","PIANO BAR","♬","#a591ff"]
+];
+function venue(i){return venues[(i-1+streetSeed)%venues.length]}
+let facadeCache=new Map();
+function facade(i){
+ if(facadeCache.has(i))return facadeCache.get(i);
+ const [name,tag,symbol,neon]=venue(i),v=(i-1+streetSeed)%8;
+ const tile=document.createElement("canvas");tile.width=340;tile.height=290;
+ const g=tile.getContext("2d");
+ let seed=i*927+streetSeed;
+ const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+ function box(x,y,w,h,color){g.fillStyle=color;g.fillRect(x,y,w,h)}
+ function lettering(x,y,str,size,font,max){
+   g.font=font.replace("@",size+"px");g.textAlign="center";g.fillStyle=neon;
+   g.shadowBlur=11;g.shadowColor=neon;g.fillText(str,x,y,max);
+   g.shadowBlur=3;g.fillStyle="#fff6df";g.fillText(str,x,y,max);g.shadowBlur=0;
+ }
+ box(8,0,324,290,["#211a2e","#342026","#202036","#321929"][v%4]);
+ for(let y=0;y<290;y+=6)for(let x=10+(y%12);x<320;x+=15)
+   box(x,y,14,5,rand()>.55?"#ffc8920a":"#0003");
+ // Shuttered windows above wrought iron galleries.
+ const n=3+v%2;
+ for(let j=0;j<n;j++){
+   const x=34+j*276/n,a=276/n-20;
+   box(x-8,6,a+16,96,"#090c18");
+   for(let k=0;k<4;k++)for(let r=0;r<5;r++)
+     box(x+k*a/4,10+r*18,a/4-2,16,rand()<.24?"#241d26":["#934b29","#bc7032","#714038"][j%3]);
+   for(let k=0;k<19;k++)for(const side of [-12,a])box(x+side,12+4*k,10,3,"#27383a");
+ }
+ box(0,68,340,4,"#070c16");box(0,108,340,12,"#0b0b18");
+ g.strokeStyle="#0a0c19";g.lineWidth=2;
+ for(let x=6;x<340;x+=11){
+   box(x,68,2,40,"#090e19");g.beginPath();g.ellipse(x+6,87,5,10,0,0,7);g.stroke();
+ }
+ for(let x=8;x<338;x+=7){
+   const y=73+15*Math.abs(Math.sin(x*.029));
+   box(x,y,2,3,[neon,"#ffcf6d","#b083ff"][Math.floor(x/7)%3]);
+ }
+ for(let j=0;j<3;j++){
+   const x=32+j*96;
+   box(x-4,184,92,103,"#090b16");box(x,191,84,91,neon+"30");
+   for(let k=0;k<30;k++)box(x+rand()*76,193+rand()*70,rand()*8,rand()*17,rand()<.5?"#ffd58b46":"#130e1d88");
+   box(x+40,189,4,99,"#11111a");box(x,211,84,4,"#10111c");box(x,269,84,18,"#13111c");
+ }
+ for(const x of [6,321]){box(x,116,13,174,"#090d1a");box(x+3,118,2,170,neon+"60")}
+ if(v%2)for(let x=18;x<318;x+=15)box(x,174,15,24,x%30<15?neon+"97":"#382137");
+ const band=v%3===0?15:31;
+ box(band,118,340-2*band,65,"#0c1020");
+ for(const y of [120,179])box(band+4,y,332-2*band,2,neon);
+ lettering(170,151,v%2?name:name.toUpperCase(),29,v%2?"italic bold @ Georgia":"bold @ Arial",244);
+ lettering(170,172,tag,13,"bold @ Arial",244);
+ const sign=v%2?265:73;
+ box(sign-25,212,50,45,"#0c1020d9");lettering(sign,246,symbol,32,"bold @ Georgia",45);
+ for(const x of [24,312]){
+   g.shadowBlur=13;g.shadowColor="#ffae43";box(x-4,198,8,14,"#ffd88e");g.shadowBlur=0;
+   box(x-6,196,12,3,"#120e19");box(x,198,1,15,"#532824");
+ }
+ box(0,0,340,6,"#0b0c14");box(5,5,330,1,neon);
+ if([0,4,5].includes(v)){
+   const x=v===5?300:38, letters=v===5?"HOTEL":v===4?"SHOW":"JAZZ";
+   box(x-18,20,36,148,"#090d20");box(x-17,20,2,148,neon);box(x+15,20,2,148,neon);
+   [...letters].forEach((c,j)=>lettering(x,46+j*25,c,20,"bold @ Arial",26));
+ }
+ if(v===2||v===6){
+   for(let j=0;j<20;j++){
+     const x=18+j*15;
+     g.fillStyle=["#ac6cdb","#47bc8f","#ffc955"][j%3];g.beginPath();
+     g.moveTo(x,182);g.lineTo(x+12,182);g.lineTo(x+6,199);g.fill();
+   }
+ }
+ if(facadeCache.size>=5)facadeCache.delete(facadeCache.keys().next().value);
+ facadeCache.set(i,tile);return tile;
+}
+function drawBoulevard(world){
+ const pan=world*.78, step=blockLength*.78;
+ // Tile without mirroring the lettering. Venue fronts cover joins.
+ const span=step*2, start=W*.5-step;
+ if(img.stage.complete&&img.stage.naturalWidth){
+   for(let x=start+Math.floor((pan-start)/span)*span-pan;x<W;x+=span)
+     ctx.drawImage(img.stage,0,0,img.stage.naturalWidth,img.stage.naturalHeight*.69,
+        Math.floor(x),0,Math.ceil(span)+1,H*.5);
+ }
+ for(let i=Math.max(1,Math.floor((pan-W/2)/step)-1);i*step-pan<W*.5+step;i++){
+   const width=305+((i+streetSeed)%3)*38;
+   const x=W*.5+i*step-pan-width/2+(i%2?0:((i%4?1:-1)*Math.min(132,W*.24)));
+   if(x+width<0||x>W)continue;
+   const h=H*[.45,.31,.49,.36,.42,.50,.33,.40][(i-1+streetSeed)%8];
+   ctx.drawImage(facade(i),x,H*.5-h,width,h);
+ }
+}
 function drawStage(){
  if(arena()!=="Bourbon"){drawHome();return;}
- 
- ctx.fillStyle=
-   "#050912";
- 
- ctx.fillRect(
-   0,
-   0,
-   W,
-   H
- );
- 
- if(
-   img.stage.complete &&
-   img.stage.naturalWidth
- ){
- 
-   const imageWidth=
-     img.stage.naturalWidth;
- 
-   const imageHeight=
-     img.stage.naturalHeight;
- 
-   ctx.drawImage(
-     img.stage,
- 
-     0,
-     0,
- 
-     imageWidth,
-     imageHeight*
-     .69,
- 
-     -scrollX*.78,
-     0,
- 
-     W+blockLength*.78,
-     H*
-     .50
-   );
- 
- }
- 
+ const world=blockIndex*blockLength+scrollX;
+ ctx.fillStyle="#050912";ctx.fillRect(0,0,W,H);
+ drawBoulevard(world);
  const sidewalkTop=
    H*
    .50;
@@ -14865,7 +14934,7 @@ function drawStage(){
  
  for(
    let x=
-     -(scrollX%48);
+     -(world%48);
    x<
    W;
    x+=
@@ -14989,7 +15058,7 @@ function drawStage(){
  
    for(
      let x=
-       -spacing+offset-(scrollX%spacing);
+       -spacing+offset-(world%spacing);
      x<
      W+
      spacing;
@@ -15020,7 +15089,7 @@ function drawStage(){
  }
  
  for(let j=-1;j<=1;j++){
- ctx.save();ctx.translate(j*W-(scrollX%W),0);
+ ctx.save();ctx.translate(j*W-(world%W),0);
  drawPuddle(
    W*
    .21,
