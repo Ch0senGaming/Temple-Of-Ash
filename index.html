@@ -6441,6 +6441,124 @@ map
  
 }
  
+// Chosen only. One cycle spans two steps, measured in sprite pixels.
+const gait = {run:0, phase:0, lane:0, parts:null};
+function stepChosen(dx,dy){
+ if(player.state !== "walk") return;
+ const d = Math.hypot(dx,dy/.67);
+ if(!d) return;
+ gait.run += (Math.min(1,d/getActiveCharacter().moveSpeed)-gait.run)*.24;
+ gait.lane += (dy/.67/d - gait.lane)*.16;
+ const next=gait.phase+Math.min(5,d)/(100*depth(player.y)*1.18);
+ if(Math.floor(next*2)!==Math.floor(gait.phase*2)){
+   const reach=(19-4*gait.run)*(1-.63*gait.lane*gait.lane)*depth(player.y)*1.18;
+   effect("footstep",player.x+player.facing*reach,player.y+2+6*gait.lane,1,16,{size:11*depth(player.y)});
+   sfx("foot");
+ }
+ gait.phase=next%1;
+}
+
+// Cache small transparent pieces of the existing walking pose once.
+function chosenParts(image){
+ function cut(points){
+   const tile=document.createElement("canvas");
+   tile.width=70;tile.height=90;
+   const g=tile.getContext("2d");
+   g.beginPath();
+   for(const [x,y] of points)g.lineTo(x,y);
+   g.closePath();g.clip();
+   g.drawImage(image,45,158,70,90,0,0,70,90);
+   return tile;
+ }
+ return {
+  body:cut([[27,29],[41,27],[48,37],[44,52],[44,59],[37,63],[29,63],[24,55],[23,39]]),
+  head:cut([[12,5],[62,5],[62,37],[46,40],[36,32],[18,32]]),
+  upper:cut([[12,38],[29,28],[34,32],[27,42],[22,49],[14,50]]),
+  lower:cut([[13,43],[21,43],[27,56],[25,62],[19,61],[14,50]]),
+  grip:cut([[19,55],[27,56],[28,60],[24,64],[19,62]]),
+  thigh:cut([[33,59],[44,56],[52,66],[50,71],[42,72],[35,65]]),
+  shin:cut([[40,66],[51,65],[52,80],[43,82]]),
+  shoe:cut([[43,77],[50,77],[60,82],[60,86],[53,88],[42,87]])
+ };
+}
+
+function drawChosenWalk(image,s){
+ const p=gait.parts || (gait.parts=chosenParts(image));
+ const t=gait.phase, lane=gait.lane;
+ const sway=Math.cos((t-.04)*Math.PI*2);
+ const run=gait.run;
+ const hip=-31+4*run+.75*Math.sin(t*Math.PI*4);
+ ctx.save();
+ ctx.translate(player.x,player.y+1);
+ ctx.scale(player.facing*s,s);
+ function piece(tile,x,y,ox,oy,angle=0){
+   ctx.save();ctx.translate(x,y);ctx.rotate(angle);
+   ctx.drawImage(tile,-ox,-oy);ctx.restore();
+ }
+ function bone(tile,x,y,X,Y,ox,oy,dx,dy){
+   ctx.save();ctx.translate(x,y);
+   ctx.rotate(Math.atan2(Y-y,X-x));
+   ctx.scale(Math.hypot(X-x,Y-y)/Math.hypot(dx,dy),1);
+   ctx.rotate(-Math.atan2(dy,dx));
+   ctx.drawImage(tile,-ox,-oy);ctx.restore();
+ }
+ function leg(q,side){
+   // Stance tracks the ground. Swing eases into the next contact.
+   const u=Math.max(0,(q-.38)/.62);
+   const travel=19-4*run-100*q+100*u*u*(3-2*u);
+   const lift=Math.sin(Math.PI*u)**2;
+   const x=travel*(1-.63*lane*lane)+side*(2+4*Math.abs(lane));
+   const y=-8-(7+5*run)*lift+travel*.22*lane-side;
+   const root=side*3, dx=x-root,dy=y-hip;
+   const length=Math.hypot(dx,dy);
+   // Two equal leg segments with the knee bending forward.
+   const bend=Math.sqrt(Math.max(0,15.5**2-length**2/4));
+   const kx=root+dx/2+dy/length*bend;
+   const ky=hip+dy/2-dx/length*bend;
+   bone(p.thigh,root,hip,kx,ky,39,59,7,9);
+   bone(p.shin,kx,ky,x,y,46,68,1,12);
+   piece(p.shoe,x,y,47,80,.48*lift);
+ }
+ const lean=.12+.63*run;
+ const cs=Math.cos(lean), sn=Math.sin(lean);
+ function joint(x,y){return [x*cs-y*sn,hip+x*sn+y*cs]}
+ function armed(side){
+   const far=side===1;
+   const [sx,sy]=joint(far?2:-6,-25);
+   // Shoulder, elbow, wrist. At speed both arms stream back.
+   const pitch=.48+run*.82+(far ? .49:0)+side*.09*sway;
+   const ex=sx-15*Math.sin(pitch+.18), ey=sy+15*Math.cos(pitch+.18);
+   const wx=ex-15*Math.sin(pitch-.14), wy=ey+15*Math.cos(pitch-.14);
+   bone(p.upper,sx,sy,ex,ey,28,34,-10,12);
+   bone(p.lower,ex,ey,wx,wy,18,46,5,12);
+   ctx.save();ctx.translate(wx,wy);
+   ctx.rotate((far ? .38:-.09)+.09*(1-run)+.025*side*sway);
+   // Wrapped hilt, brass guard and curved blue steel with a bright cutting edge.
+   ctx.fillStyle="#11192e";ctx.fillRect(-7,-2,14,4);
+   ctx.fillStyle="#4879af";
+   for(let x=-5;x<7;x+=3)ctx.fillRect(x,-1.5,1,3);
+   ctx.fillStyle="#ffbe55";ctx.fillRect(6,-2,2,4);
+   ctx.beginPath();ctx.moveTo(-7,-1.6);ctx.lineTo(-43,-1.6);
+   ctx.lineTo(-53,-3);ctx.lineTo(-47,0);ctx.lineTo(-7,1.6);ctx.closePath();
+   ctx.strokeStyle="#112d58";ctx.lineWidth=2;ctx.stroke();
+   ctx.fillStyle=far?"#5796c9":"#5dbbfa";ctx.fill();
+   ctx.beginPath();ctx.moveTo(-8,1);ctx.lineTo(-46,-.4);ctx.lineTo(-51,-2);
+   ctx.strokeStyle=far?"#bbecff":"#ecffff";ctx.lineWidth=1.3;ctx.stroke();
+   ctx.fillStyle="#734324";ctx.fillRect(-8,-5,3,10);
+   ctx.fillStyle="#ffd67c";ctx.fillRect(-8,-4,1.6,8);
+   piece(p.grip,0,0,24,59,.2);
+   ctx.restore();
+ }
+ armed(1);
+ leg((t+.5)%1,1);
+ leg(t,-1);
+ piece(p.body,0,hip,36,59,lean);
+ const [nx,ny]=joint(5,-26);
+ piece(p.head,nx,ny,41,33,lean*.18);
+ armed(-1);
+ ctx.restore();
+}
+
 function drawAtlas(
 image,
 entity,
@@ -6460,6 +6578,10 @@ cellHeight=
    return false;
  }
  
+ if(entity===player && entity.state==="walk"){
+   drawChosenWalk(image,depth(entity.y)*scale);
+   return true;
+ }
  const animation=
    map[
      entity.state
@@ -8619,6 +8741,7 @@ function updatePlayer(){
  
  }
  
+ const startX=player.x, startY=player.y;
  player.x+=
    player.vx;
  
@@ -8670,27 +8793,11 @@ function updatePlayer(){
    0
  ){
  
-   state(
-     player,
- 
-     Math.hypot(
-       player.vx,
-       player.vy
-     )>
-     .30
-       ?
-       "walk"
-       :
-       "idle"
-   );
- 
+   const dx=player.x-startX,dy=player.y-startY;
+   const moving=Math.hypot(dx,dy)>(player.state==="walk" ? .10 : .30);
+   state(player,moving?"walk":"idle");
+   if(moving) stepChosen(dx,dy); else gait.run=0;
  }
- 
- updateMovementAnimation(
-   player,
-   7.4,
-   false
- );
  
  /*
    Only one buffered action starts
@@ -13753,6 +13860,7 @@ $("playAgainButton").onclick=
 };
  
 function resetRun(){
+ gait.run=0; gait.phase=0; gait.lane=0;
  
  gameOver=
    false;
