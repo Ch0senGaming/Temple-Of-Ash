@@ -6981,96 +6981,94 @@ heavy=
  
 }
  
-function updateMovementAnimation(
-entity,
-stepDistance=
- 8,
-heavy=
- false
-){
- 
- if(
-   entity.previousStepX===
-   undefined
- ){
- 
-   initSteps(
-     entity
-   );
- 
+// Enemy stride in local sprite pixels. The same cached pieces serve every grunt.
+const foeStyles={
+ standard:[0,70,5,0],runner:[0,63,9,.14],guard:[0,77,4,-.09],
+ "MARDI GRAS":[1,90,11,-.06],"ROUXGAROUX":[2,94,7,.03],"KOOSHMA":[0,82,4,.05]
+};
+const foeStyle=e=>foeStyles[e.name||e.classType]||foeStyles.standard;
+const foeSize=e=>e.name==="MARDI GRAS"?1.42:e.name==="ROUXGAROUX"?1.45:e.boss?1.30:e.elite?1.08:1;
+const foeTiles=[];
+function tickFoeStride(e,dx,dy){
+ if(e.state!=="walk" || e.dying || e.dead || e.specialQueued || e.attackCommitted)return;
+ const d=Math.hypot(dx,dy/.54);
+ if(d<.035){ if(!e.entering)state(e,"idle"); return; }
+ const s=depth(e.y)*foeSize(e), cycle=foeStyle(e)[1];
+ const t=e.stride??(e.y*.037%1);
+ e.lane=(e.lane||0)*.86+.14*dy/(.54*d);
+ const next=t+Math.min(d,4)/(s*cycle);
+ e.stride=next%1;
+ if(e.name!=="KOOSHMA" && Math.floor(2*t)!==Math.floor(2*next)){
+   const reach=.225*cycle*s;
+   effect("footstep",e.x+e.facing*reach*(1-.67*e.lane**2),
+     e.y+2+reach*.25*e.lane,1,e.boss?22:16,{heavy:e.boss,size:(e.boss?16:11)*depth(e.y)});
  }
- 
- const moved=
-   Math.hypot(
-     entity.x-
-     entity.previousStepX,
- 
-     entity.y-
-     entity.previousStepY
-   );
- 
- entity.previousStepX=
-   entity.x;
- 
- entity.previousStepY=
-   entity.y;
- 
- if(
-   entity.state!==
-   "walk"
- ){
- 
-   entity.stepTravel=
-     Math.min(
-       entity.stepTravel,
-       stepDistance*
-       .5
-     );
- 
-   return;
- 
- }
- 
- entity.stepTravel+=
-   moved;
- 
- const frameDistance=
-   stepDistance/
-   2;
- 
- while(
-   entity.stepTravel>=
-   frameDistance
- ){
- 
-   entity.stepTravel-=
-     frameDistance;
- 
-   entity.frame=
-     (
-       entity.frame+
-       1
-     )%
-     8;
- 
-   if(
-     entity.frame===
-     1 ||
-     entity.frame===
-     5
-   ){
- 
-     createFootstep(
-       entity,
-       heavy
-     );
- 
-   }
- 
- }
- 
 }
- 
+function cutFoe(image,id){
+ const [ox,oy,w]=[[0,128,160],[480,128,160],[0,135,150]][id];
+ function cut(points){
+   const c=document.createElement("canvas");c.width=w;c.height=128;
+   const g=c.getContext("2d");g.beginPath();
+   for(const [x,y] of points)g.lineTo(x,y);
+   g.closePath();g.clip();g.drawImage(image,ox,oy,w,128,0,0,w,128);
+   return c;
+ }
+ // Torso, thigh, shin, foot and joint centers in the selected pose.
+ const [torso,upper,lower,foot,joints]=[
+  [[[60,48],[106,48],[106,95],[96,94],[91,88],[85,94],[76,94],[73,90],[69,97],[61,94]],
+   [[78,91],[88,87],[99,96],[99,103],[90,105],[80,96]],
+   [[87,98],[99,97],[99,113],[89,115]],[[89,110],[98,109],[106,116],[104,119],[88,119]],
+   [82,92,85,92,93,101,94,113,6,27,15]],
+  [[[34,14],[126,14],[126,84],[99,84],[86,76],[82,85],[73,86],[69,91],[62,87],[38,104],[34,95]],
+   [[77,81],[85,76],[100,87],[99,96],[89,97],[80,88]],
+   [[85,90],[99,89],[94,113],[86,113]],[[86,108],[94,108],[104,112],[102,118],[84,118]],
+   [80,82,83,82,92,92,90,111,7,36,19]],
+  [[[20,13],[136,13],[136,85],[111,81],[109,89],[96,94],[82,88],[69,84],[57,80],[43,84],[25,96],[20,92]],
+   [[53,72],[72,82],[60,98],[47,100],[44,91]],
+   [[46,88],[60,95],[48,109],[32,110],[35,100]],[[31,105],[48,104],[51,115],[28,117],[28,110]],
+   [67,79,62,80,52,94,40,108,8,36,19]]
+ ][id];
+ return {body:cut(torso),upper:cut(upper),lower:cut(lower),foot:cut(foot),joints};
+}
+function drawFoeStride(e){
+ if(e.state!=="walk")return false;
+ const [id,cycle,lift,lean]=foeStyle(e);
+ const image=[img.voodoo,img.mardi,img.roux][id];
+ if(!image.complete || !image.naturalWidth)return false;
+ const p=foeTiles[id]||(foeTiles[id]=cutFoe(image,id));
+ const [bx,by,hx,hy,kx,ky,ax,ay,sole,height,len]=p.joints;
+ const t=e.stride||0, lane=e.lane||0, s=depth(e.y)*foeSize(e);
+ const ghost=e.name==="KOOSHMA", beat=Math.cos(4*Math.PI*(t-.06));
+ const hip=-height+beat*(id===1?2:id===2?1.7:1)+(e.classType==="runner"?2:0);
+ ctx.save();ctx.translate(e.x,e.y+2);ctx.scale(s*e.facing,s);
+ if(ghost)ctx.translate(0,-7-3*Math.sin(2*Math.PI*t));
+ function place(tile,x,y,px,py,angle){
+   ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.drawImage(tile,-px,-py);ctx.restore();
+ }
+ function bone(tile,x,y,X,Y,px,py,dx,dy){
+   ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(Y-y,X-x));
+   ctx.scale(Math.hypot(X-x,Y-y)/Math.hypot(dx,dy),1);
+   ctx.rotate(-Math.atan2(dy,dx));ctx.drawImage(tile,-px,-py);ctx.restore();
+ }
+ function leg(q,side){
+   const u=Math.max(0,(q-.45)/.55), swing=Math.sin(Math.PI*u)**2;
+   const travel=ghost?-8+side*7:cycle*(.225-q+u*u*(3-2*u));
+   const root=side*(id===2?7:3);
+   const x=root+travel*(1-.67*lane**2)+side*4*Math.abs(lane);
+   const y=-sole-side+travel*.25*lane-(ghost?3-side*2:lift*swing);
+   const dx=x-root,dy=y-hip,d=Math.max(.01,Math.hypot(dx,dy));
+   const bend=Math.sqrt(Math.max(4,len*len-d*d/4));
+   const X=root+dx/2+bend*dy/d,Y=hip+dy/2-bend*dx/d;
+   bone(p.upper,root,hip,X,Y,hx,hy,kx-hx,ky-hy);
+   bone(p.lower,X,Y,x,y,kx,ky,ax-kx,ay-ky);
+   place(p.foot,x,y,ax,ay,ghost ? .35:.32*swing);
+ }
+ leg((t+.5)%1,1);leg(t,-1);
+ place(p.body,0,hip,bx,by,lean+.035*Math.sin(2*Math.PI*t));
+ ctx.restore();
+ return true;
+}
+
 /* =========================================================
 COMBAT HELPERS
 ========================================================= */
@@ -10228,6 +10226,7 @@ function updateBossIntro(){
  const boss=
    bossIntroBoss;
  
+ const introX=boss.x;
  bossIntroTimer--;
  
  const elapsed=
@@ -10249,6 +10248,7 @@ function updateBossIntro(){
  
  }
  
+ if(boss.name==="KOOSHMA") tickFoeStride(boss,boss.x-introX,0);
  if(
    elapsed===
    35
@@ -11179,6 +11179,7 @@ enemy
  
  enemy.specialQueued=
    true;
+ state(enemy,"idle");
  
  let windup=
    enemy.name===
@@ -11505,6 +11506,7 @@ function updateEnemies(){
  
  enemies.forEach(
    enemy=>{
+     const fromX=enemy.x, fromY=enemy.y;
  
      if(
        enemy.dead
@@ -11646,15 +11648,7 @@ function updateEnemies(){
          "walk"
        );
  
-       updateMovementAnimation(
-         enemy,
-         enemy.boss
-           ?
-           9.5
-           :
-           8.1,
-         enemy.boss
-       );
+       tickFoeStride(enemy,enemy.x-fromX,enemy.y-fromY);
  
        anim(
          enemy,
@@ -12060,22 +12054,7 @@ function updateEnemies(){
        enemy
      );
  
-     updateMovementAnimation(
-       enemy,
- 
-       enemy.boss
-         ?
-         9.5
-         :
-         enemy.classType===
-         "guard"
-           ?
-           8.8
-           :
-           8.0,
- 
-       enemy.boss
-     );
+     tickFoeStride(enemy,enemy.x-fromX,enemy.y-fromY);
  
      anim(
        enemy,
@@ -14913,37 +14892,7 @@ function drawEnemy(
 enemy
 ){
  
- let size=
-   enemy.boss
-     ?
-     1.30
-     :
-     enemy.elite
-       ?
-       1.08
-       :
-       1;
- 
- if(
-   enemy.name===
-   "MARDI GRAS"
- ){
- 
-   size=
-     1.42;
- 
- }
- 
- if(
-   enemy.name===
-   "ROUXGAROUX"
- ){
- 
-   size=
-     1.45;
- 
- }
- 
+ const size=foeSize(enemy);
  shadow(
    enemy,
    size
@@ -14959,7 +14908,9 @@ enemy
  
  }
  
- if(
+ if(drawFoeStride(enemy)){
+   // Continue below to draw the standard health bar.
+ }else if(
    enemy.boss &&
    enemy.name===
    "MARDI GRAS"
