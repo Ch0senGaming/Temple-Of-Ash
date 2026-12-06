@@ -6981,6 +6981,55 @@ heavy=
  
 }
  
+// Fixed-step animation: the wrist rotation and damage use the same clock.
+function canePose(e){
+ const c=e.cane, tau=2*Math.PI;
+ const ease=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)};
+ const left=e.attackWindup;
+ if(!e.attackCommitted){
+   const k=ease(1-e.locked/(c.double?24:8));
+   return {arm:(c.double?-.88:-.22)*(1-k),
+           angle:lerp(c.double?-.6:.56,-1,k),flash:1-k,marks:0};
+ }
+ if(c.back){
+   const k=ease((6-left)/6),pull=ease((24-left)/13);
+   return {arm:-.22+.45*pull-1.11*k,angle:.56+.59*pull-1.75*k,
+           flash:Math.max(1-pull,k),marks:1};
+ }
+ const turn=ease((c.start-left)/(c.start-6)),hit=ease((6-left)/6);
+ return {arm:-.95*turn+.73*hit,angle:-1+((c.double?tau:0)-.68)*turn+2.24*hit,
+         flash:hit,marks:c.double?2:0,spin:c.double&&left>6};
+}
+
+function drawCaneArm(p,pose,bodyAngle){
+ ctx.save();
+ ctx.translate(6,-25);ctx.rotate(pose.arm);
+ ctx.save();
+ ctx.translate(24,18);
+ ctx.rotate(pose.angle-bodyAngle-pose.arm);
+ ctx.lineCap="round";
+ function arc(rad,start,end,color,width){
+   ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();
+   ctx.arc(0,0,rad,start,end);ctx.stroke();
+ }
+ if(pose.spin){
+   arc(35,-2.4,0,"#ffc54b",2.8);
+   arc(31,-1.55,0,"#cb78ff",2);
+ }else if(pose.flash>.06){
+   const up=pose.angle<0;
+   arc(34,up?0:-1.25,up?1.25:0,"#ffe583",3);
+ }
+ ctx.fillStyle="#381850";ctx.fillRect(-8,-2.7,40,5.4);
+ ctx.fillStyle="#bd5af2";ctx.fillRect(-8,-1.4,40,2.8);
+ ctx.fillStyle="#ffd15b";
+ for(const x of [-8,7,26])ctx.fillRect(x,-2,3,4);
+ // Curled gold head.
+ ctx.translate(31,4);
+ arc(4,-Math.PI/2,Math.PI*.72,"#ffce56",3.4);
+ ctx.restore();
+ ctx.drawImage(p.hand,-86,-57);
+ ctx.restore();
+}
 // Enemy stride in local sprite pixels. The same cached pieces serve every grunt.
 const foeStyles={
  standard:[0,70,5,0],runner:[0,63,9,.14],guard:[0,77,4,-.09],
@@ -7037,16 +7086,18 @@ function cutFoe(image,id){
    torso.splice(4,3,[108,68],[89,63],[77,65],[70,77]);
    arm=cut([[60,58],[71,55],[80,64],[94,61],[110,73],[109,89],[97,92],[78,83],[64,73]]);
  }
- return {arm,body:cut(torso),upper:cut(upper),lower:cut(lower),foot:cut(foot),joints};
+ const hand=id===1?cut([[81,54],[88,51],[104,66],[114,71],[116,76],[111,81],[101,78],[84,65]]):null;
+ return {arm,hand,body:cut(torso),upper:cut(upper),lower:cut(lower),foot:cut(foot),joints};
 }
 function drawFoeStride(e){
- if(e.state!=="walk")return false;
+ const pose=e.cane && e.state==="attack" ? canePose(e) : null;
+ if(!pose && e.state!=="walk")return false;
  const [id,cycle,lift,lean]=foeStyle(e);
  const image=[img.voodoo,img.mardi,img.roux][id];
  if(!image.complete || !image.naturalWidth)return false;
  const p=foeTiles[id]||(foeTiles[id]=cutFoe(image,id));
  const [bx,by,hx,hy,kx,ky,ax,ay,sole,height,len]=p.joints;
- const t=e.stride||0, lane=e.lane||0, s=depth(e.y)*foeSize(e);
+ const t=pose ? .04 : e.stride||0, lane=pose?0:e.lane||0, s=depth(e.y)*foeSize(e);
  const ghost=e.name==="KOOSHMA", beat=Math.cos(4*Math.PI*(t-.06));
  const hip=-height+beat*(id===1?1.25:id===2?1.1:1)+(e.classType==="runner"?2:0);
  ctx.save();ctx.translate(e.x,e.y+2);ctx.scale(s*e.facing,s);
@@ -7077,10 +7128,19 @@ function drawFoeStride(e){
  leg((t+.5)%1,1);leg(t,-1);
  if(id){
    const counter=Math.cos(2*Math.PI*(t-.025));
-   ctx.translate(0,hip);ctx.rotate(lean+.015*counter);
+   const angle=pose ? lean+.12*pose.flash : lean+.015*counter;
+   if(pose && pose.marks){
+     for(let i=0;i<pose.marks;i++){
+       ctx.save();ctx.translate(4+i*13,-111);ctx.rotate(Math.PI/4);
+       ctx.fillStyle="#4d175d";ctx.fillRect(-5,-5,10,10);
+       ctx.fillStyle="#ffda63";ctx.fillRect(-3.6,-3.6,7.2,7.2);ctx.restore();
+     }
+   }
+   ctx.translate(0,hip);ctx.rotate(angle);
    place(p.body,0,0,bx,by,0);
    const px=id===1?86:68, py=id===1?57:63;
-   place(p.arm,px-bx,py-by,px,py,(id===1 ? .24:.17)*counter);
+   if(pose)drawCaneArm(p,pose,angle);
+   else place(p.arm,px-bx,py-by,px,py,(id===1 ? .24:.17)*counter);
  } else place(p.body,0,hip,bx,by,lean+.035*Math.sin(2*Math.PI*t));
  ctx.restore();
  return true;
@@ -11108,6 +11168,19 @@ enemy
      )
    );
  
+ // No consecutive doubles. Show the twirl at least once in three attempts.
+ if(enemy.name==="MARDI GRAS"){
+   const singles=enemy.caneSingles;
+   const double=singles!==0 && (singles>=2 || Math.random()<.38);
+   enemy.caneSingles=double?0:(singles||0)+1;
+   if(double)enemy.attackWindup=36;
+   enemy.cane={double,back:false,start:enemy.attackWindup};
+   if(double && !enemy.sawTwirlingCane){
+     enemy.sawTwirlingCane=true;
+     pickmsg("CANE TWIRL • TWO SWINGS");
+   }
+ }
+
  enemy.vx*=
    .35;
  
@@ -11151,6 +11224,7 @@ enemy
      32;
  
  if(
+   (!enemy.cane || dx*enemy.facing >= -10) &&
    Math.abs(
      dx
    )<
@@ -11168,6 +11242,11 @@ enemy
  
  }
  
+ if(enemy.cane?.double && !enemy.cane.back && !gameOver && !respawning){
+   enemy.cane.back=true;
+   enemy.attackWindup=24;
+   return;
+ }
  enemy.attackCd=
    enemy.boss
      ?
@@ -11185,8 +11264,7 @@ enemy
  enemy.attackCommitted=
    false;
  
- enemy.locked=
-   8;
+ enemy.locked=enemy.cane?.double?24:8;
  
 }
  
@@ -11567,6 +11645,16 @@ function updateEnemies(){
  
  enemies.forEach(
    enemy=>{
+     // A stun, defeat or lost life cancels the remaining cane hits.
+     if(enemy.cane && (enemy.stun>0 || enemy.dying || respawning)){
+       if(enemy.attackCommitted){
+         enemy.attackCommitted=false;
+         enemy.attackWindup=0;
+         enemy.attackCd=enemy.attackCdBase;
+       }
+       enemy.cane=null;
+     }
+     if(enemy.cane && !enemy.attackCommitted && enemy.locked<=1)enemy.cane=null;
      const fromX=enemy.x, fromY=enemy.y;
      if(enemy.boss && (enemy.stun>0 || enemy.attackCommitted ||
          enemy.specialQueued || respawning)) enemy.route=null;
