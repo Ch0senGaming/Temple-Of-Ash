@@ -1527,6 +1527,37 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
  border-radius:8px;font-weight:bold;font-size:14px;box-shadow:0 0 14px #36affc66}
 #routeCue div{margin-top:5px;background:#243449;height:4px}
 #routeFill{display:block;background:#61eaff;height:100%;width:0}
+#shop{padding:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));background:#040916ef}
+#station{--gap:clamp(5px,1vh,10px);width:min(100%,510px);height:min(100%,750px);display:grid;gap:var(--gap);grid-template-rows:auto minmax(0,1fr) min(40%,300px) clamp(44px,7vh,56px);color:white}
+#station header{display:flex;align-items:center;justify-content:space-between;font-size:18px;font-weight:900;font-style:italic;letter-spacing:1px}
+#station header span{font-size:13px;letter-spacing:0;color:#ffdb80;font-style:normal}
+#showcase{min-width:0;display:grid;grid-template-rows:minmax(0,1fr) auto;border:1px solid #365177;border-radius:15px;overflow:hidden;background:radial-gradient(ellipse at 50% 55%,#183652,#090e20 80%)}
+#demo{position:static;width:100%;height:100%;object-fit:contain;image-rendering:auto}
+#details{padding:9px 12px;background:#111e33;border-top:1px solid #33516b;font-size:14px}
+#demoInfo{margin-top:3px;font-size:13px;color:#ccdbef;line-height:1.25}
+#choices,#station footer{display:grid;gap:var(--gap);grid-template-columns:repeat(2,minmax(0,1fr))}
+#choices{grid-template-rows:repeat(4,minmax(0,1fr))}
+#station button{border-radius:11px;margin:0;padding:0 9px;color:white;font-weight:bold;cursor:pointer}
+#choices button{text-align:left;border:1px solid #324660;background:linear-gradient(130deg,#1b2940,#10192c);font-size:clamp(12px,3.6vw,16px)}
+#choices button[aria-pressed=true]{border-color:#73edff;background:#124261;box-shadow:inset 3px 0 #78edff}
+#choices small{display:flex;justify-content:space-between;color:#aec7de;margin-top:3px}
+#choices b{color:#ffdc87}
+#station footer button{font-size:14px;border:0}
+#purchase{background:#ffcf69;color:#1e1725!important}
+#purchase:disabled{background:#263348;color:#cfdaeb!important}
+#station #continueButton{background:#65e6f7;color:#061928;font-size:16px}
+@media(orientation:landscape){
+ #station{width:min(100%,960px);height:min(100%,500px);grid-template-columns:44% 1fr;grid-template-rows:auto minmax(0,1fr) 44px}
+ #station header,#station footer{grid-column:1/-1}
+ #choices button{font-size:clamp(11px,2vw,16px)}
+}
+@media(max-height:580px){
+ #details{padding:5px 8px;font-size:12px}
+ #demoInfo{font-size:11px}
+ #station header{font-size:15px}
+ #choices small{margin-top:1px}
+}
+#showcase{grid-template-columns:minmax(0,1fr);min-height:0} #demo{min-width:0;min-height:0} #choices{min-height:0} @media(orientation:portrait){#station{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
  
@@ -1908,246 +1939,17 @@ BOSS CINEMA
 SHOP
 ======================================================= -->
  
-<div
- class="overlay"
- id="shop"
->
- 
- <div class="card">
- 
-   <div class="title">
-     ⚡ POWER SURGE UPGRADES
-   </div>
- 
-   <div class="currency">
- 
-     VOLTAGE:
- 
-     <span id="shopVoltage">
-       0
-     </span>
- 
-   </div>
- 
-   <div class="shopGrid">
- 
-     <div class="upgrade">
- 
-       <b>
-         ⚔ ATTACK POWER
-       </b>
- 
-       <p>
-         Increase sword and
-         combo damage.
-       </p>
- 
-       <div>
- 
-         LV
- 
-         <span id="powerLevel">
-           1
-         </span>
- 
-       </div>
- 
-       <button
-         id="powerButton"
-       ></button>
- 
-     </div>
- 
-     <div class="upgrade">
- 
-       <b>
-         ⚡ ATTACK SPEED
-       </b>
- 
-       <p>
-         Faster attacks and
-         shorter recovery.
-       </p>
- 
-       <div>
- 
-         LV
- 
-         <span id="speedLevel">
-           1
-         </span>
- 
-       </div>
- 
-       <button
-         id="speedButton"
-       ></button>
- 
-     </div>
- 
-     <div class="upgrade">
- 
-       <b>
-         ♥ VITALITY
-       </b>
- 
-       <p>
-         Permanent maximum
-         HP increase.
-       </p>
- 
-       <div>
- 
-         HP
- 
-         <span id="vitalityHp">
-           100
-         </span>
- 
-         • LV
- 
-         <span id="vitalityLevel">
-           0
-         </span>
- 
-         /5
- 
-       </div>
- 
-       <button
-         id="vitalityButton"
-       ></button>
- 
-     </div>
- 
-     <div class="upgrade">
- 
-       <b>
-         🌩 THUNDER BURST
-       </b>
- 
-       <p>
-         Area attack with
-         Evolution powers at
-         Levels 5 and 10.
-       </p>
- 
-       <div
-         class="levelDots"
-         id="thunderDots"
-       ></div>
- 
-       <button
-         id="thunderButton"
-       ></button>
- 
-     </div>
- 
-     <div class="upgrade">
- 
-       <b>
-         ⚡ LIGHTNING DASH
-       </b>
- 
-       <p>
-         Offensive dodge with
-         invulnerability and
-         Evolution powers.
-       </p>
- 
-       <div
-         class="levelDots"
-         id="dashDots"
-       ></div>
- 
-       <button
-         id="dashUpgradeButton"
-       ></button>
- 
-     </div>
- 
-     <div class="upgrade">
- 
-       <b>
-         ⚔ VOLT RUSH
-       </b>
- 
-       <p>
-         A → A → H.
-         Green launches a real
-         voltage blade. Royal Blue
-         unleashes three waves.
-       </p>
- 
-       <div
-         class="levelDots"
-         id="voltDots"
-       ></div>
- 
-       <button
-         id="voltButton"
-       ></button>
- 
-     </div>
- 
-     <div class="upgrade">
- 
-       <b>
-         ✕ ELECTRIC CROSS
-       </b>
- 
-       <p>
-         A → H → A.
-         Green detonates the cross.
-         Royal Blue pulls enemies
-         into a massive blast.
-       </p>
- 
-       <div
-         class="levelDots"
-         id="crossDots"
-       ></div>
- 
-       <button
-         id="crossButton"
-       ></button>
- 
-     </div>
- 
-     <div class="upgrade">
- 
-       <b>
-         ⚡⚔ TWIN THUNDER
-       </b>
- 
-       <p>
-         H → A → H.
-         Green creates Thunderquake.
-         Royal Blue unleashes
-         Twin Tempest.
-       </p>
- 
-       <div
-         class="levelDots"
-         id="twinDots"
-       ></div>
- 
-       <button
-         id="twinButton"
-       ></button>
- 
-     </div>
- 
-   </div>
- 
-   <button id="continueButton">
-     CONTINUE
-   </button>
- 
- </div>
- 
+<div class="overlay" id="shop" role="dialog" aria-label="Upgrade shop" aria-modal="true">
+ <section id="station">
+  <header>UPGRADES <span>⚡ <b id="shopVoltage"></b> Voltage</span></header>
+  <div id="showcase">
+   <canvas id="demo" width="600" height="300" aria-hidden="true"></canvas>
+   <div id="details" aria-live="polite"><strong id="demoName"></strong><div id="demoInfo"></div></div>
+  </div>
+  <div id="choices" aria-label="Select an upgrade to preview"></div>
+  <footer><button id="purchase"></button><button id="continueButton">Continue →</button></footer>
+ </section>
 </div>
- 
 <!-- =======================================================
 PAUSE
 ======================================================= -->
@@ -2317,7 +2119,7 @@ PAUSE
          invulnerable while surging
          through danger. Parade Crash, Swamp Leap and Night Terror track you.
           Tap Dodge when the gold DODGE NOW cue appears, even during recovery.
-          Step out of the Bead Toss circle or dodge. Every second encounter gives each boss +15% HP and +10% damage, even at the Crossroads. If caught by Night Terror, tap eight times to escape.
+          Step out of the Bead Toss circle or dodge. Every second encounter gives each boss +15% HP and +10% damage, including visiting bosses with home portals. If caught by Night Terror, tap eight times to escape.
        </p>
  
      </div>
@@ -2596,7 +2398,7 @@ PAUSE
        </div>
  
        <p>
-         Wave 25 marks a good run.
+         Waves 21–30 lead through the swamp. Waves 31–40 continue into the cemetery. Elite Clan patrols guard Waves 25 and 35. Afterward each district lasts ten waves.
          Double boss battles begin
          at Wave 50. Triple boss
          battles begin at Wave 75.
@@ -4767,30 +4569,33 @@ let crossing=false,scrollX=0;
 let blockIndex=0,nextCross=3,streetSeed=0;
 const visits=new Map(), battles=new Map();
 const turf={"MARDI GRAS":"Bourbon","ROUXGAROUX":"Swamp","KOOSHMA":"Graveyard"};
-function battlePlan(w){
- const n=Math.ceil(w/5)*5;
- if(!battles.has(n)){
-   const k=(n/5-1)%3, names=[bossNames[k]];
-   if(n>=75)names.push(bossNames[(k+1)%3],bossNames[(k+2)%3]);
-   else if(n>=50)names.push(bossNames[(k+1+Math.floor(Math.random()*2))%3]);
-   const home=names.filter(name=>(visits.get(name)||0)%2===1);
-   const areas=Object.values(turf).filter(place=>home.some(name=>turf[name]===place));
-   battles.set(n,{names,home,areas,started:false});
- }
- return battles.get(n);
-}
+// The opening rotation introduces all three bosses. From wave 21 onward,
+// ten-wave districts cycle independently of each boss's appearance counter.
 function district(w){
- const step=(w-1)%5;
- if(step<2)return "Bourbon";
- const zones=battlePlan(w).areas;
- if(!zones.length||zones.join()==="Bourbon")return "Bourbon";
- return (step===4?"":"Trail:")+zones.join("+");
+ if(w<=20)return "Bourbon";
+ const chapter=Math.floor((w-21)/10)%3, step=(w-21)%10;
+ if(chapter===2)return "Bourbon";
+ return (chapter?"Graveyard":"Swamp")+Math.floor(step/3);
 }
 function districtName(zone){
- if(zone==="Bourbon")return "Bourbon St.";
- if(zone.includes("+"))return zone.startsWith("Trail:")?"Crossroads Trail":"Crossroads";
- return ({"Trail:Swamp":"Cypress Trail","Trail:Graveyard":"Cemetery Gates"})[zone]||zone;
+ return ({Bourbon:"Bourbon St.",Swamp0:"Cypress Trail",Swamp1:"Lantern Pier",
+ Swamp2:"Flooded Camp",Swamp3:"Rougaroux’s Den",Graveyard0:"Cemetery Gates",
+ Graveyard1:"Angel Walk",Graveyard2:"Sunken Chapel",Graveyard3:"Kooshma’s Crypt"})[zone]||zone;
 }
+function battlePlan(w){
+ if(!battles.has(w)){
+   // Guest order below gives each local boss an even appearance at 50/60/70.
+   const pairs={50:[0,1],55:[0,2],60:[1,0],65:[0,1],70:[2,Math.random()<.5?0:1]};
+   const local=district(w).replace(/[0-3]$/,"");
+   const k=w<=20?(w/5-1)%3:bossNames.findIndex(name=>turf[name]===local);
+   const ids=w>=75?[k,(k+1)%3,(k+2)%3]:pairs[w]||[k];
+   const names=ids.map(i=>bossNames[i]);
+   const home=names.filter(name=>(visits.get(name)||0)%2===1);
+   battles.set(w,{names,home,started:false});
+ }
+ return battles.get(w);
+}
+
 function routeDue(){
  const here=district(wave);
  if(here!==district(wave+1))return true;
@@ -4856,13 +4661,14 @@ function homeAura(e){
 
 // Cache a single moody pixel backdrop; rebuild only on resize or arena change.
 let landscape=null;
-function drawHome(zone,trail=false){
- const place=zone+(trail?"Trail":""),swamp=zone==="Swamp";
+function drawHome(zone,part){
+ const trail=part===0;
+ const place=zone+part,swamp=zone==="Swamp";
  const w=Math.min(960,Math.ceil(W)),h=Math.round(w*H/W);
  if(!landscape||landscape.width!==w||landscape.height!==h||landscape.place!==place){
    landscape=document.createElement("canvas");landscape.width=w;landscape.height=h;landscape.place=place;
    const c=landscape.getContext("2d");
-   let seed=trail?317:711;
+   let seed=[317,126,970,711][part];
    const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
    function box(x,y,a,b,color){c.fillStyle=color;c.fillRect(x,y,a,b)}
    function shape(color,...points){
@@ -4874,7 +4680,7 @@ function drawHome(zone,trail=false){
    sky.addColorStop(.56,swamp?"#213936":"#353049");sky.addColorStop(1,"#090d18");
    box(0,0,w,h,sky);
    for(let i=0;i<150;i++)box(rand()*w,rand()*h*.44,1.6,1.6,"#fff9");
-   const mx=w*(trail ? .32:.56),my=h*.29,moon=Math.min(w*.09,h*.065);
+   const mx=w*[.32,.73,.24,.56][part],my=h*.29,moon=Math.min(w*.09,h*.065);
    c.shadowBlur=44;c.shadowColor="#b5dfff";c.fillStyle=swamp?"#ccf4db":"#ffedce";
    c.beginPath();c.arc(mx,my,moon,0,7);c.fill();c.shadowBlur=0;
    for(let i=0;i<32;i++)box(rand()*w,h*(.22+.2*rand()),rand()*120,rand()*6,"#342e5b33");
@@ -4902,7 +4708,7 @@ function drawHome(zone,trail=false){
      for(let x=0;x<w;x+=9)box(x,h*.455,2,h*.06,"#242036");
      box(0,h*.467,w,3,"#201f36");
      for(let i=-2;i<=2;i++){
-       if(trail && Math.abs(i)<2)continue;
+       if((part!==1 && Math.abs(i)<2) || (part===1 && Math.abs(i)===1))continue;
        const x=w*.54+i*w*.235,y=h*.52,z=Math.min(w*.10,h*.09)*(i? .82:1.1);
        c.save();c.translate(x,y);c.scale(z/40,z/40);
        box(-32,-72,64,72,"#48425c");box(-19,-62,38,62,"#201f34");
@@ -4920,6 +4726,7 @@ function drawHome(zone,trail=false){
      tree(8,h*.54,h/510,"#1a1930");tree(w-9,h*.53,h/620,"#1a1930");
    }
    for(let i=0;i<650;i++)box(rand()*w,h*(.56+.44*rand()),rand()*15,rand()*2,"#abaed41c");
+   landmarks(c,w,h,swamp,part,rand);
    for(let i=0;i<22;i++)box(rand()*w,h*(.49+.07*rand()),rand()*180,rand()*7,"#adcde318");
  }
  ctx.drawImage(landscape,0,0,W,H);
@@ -6830,9 +6637,7 @@ cellHeight=
  */
  
  if(
-   entity===
-   player
- ){
+   entity===player||entity.shopPose){
  
    if(
      entity.state===
@@ -9915,7 +9720,7 @@ side=
  1
 ){
  
- const tier=
+ const tier=wave===40?2:
    Math.floor(
      (
        wave-
@@ -10697,33 +10502,17 @@ function updateBossIntro(){
 BOSS SPAWNING
 ========================================================= */
  
-function isBossWave(){
- 
- return wave%
- 5===
- 0;
- 
-}
- 
+function isBossWave(){return wave%5===0 && wave!==25 && wave!==35}
 function spawnBossWave(){
  const plan=battlePlan(wave);
  if(!plan.started){
    plan.started=true;
    for(const name of plan.names)visits.set(name,1+(visits.get(name)||0));
-   battles.delete(wave-5);
+   for(const key of battles.keys())if(key<wave)battles.delete(key);
  }
 
  
- const primaryIndex=
-   (
-     Math.floor(
-       wave/
-       5
-     )-
-     1
-   )%
-   3;
- 
+ const primaryIndex=bossNames.indexOf(plan.names[0]);
  const first=
    bossNames[
      primaryIndex
@@ -11045,7 +10834,7 @@ function spawnWave(){
            wave>=
            4 &&
            i%
-           5===
+           ((wave===25||wave===35)?2:5)===
            0
          )
        );
@@ -11064,7 +10853,7 @@ function spawnWave(){
      ?
      "⚠ OVERLOAD CLAN APPROACHING"
      :
-     "VOODOO CLAN APPROACHING"
+     (wave===25||wave===35?"ELITE CLAN PATROL":district(wave)==="Bourbon"?"VOODOO CLAN APPROACHING":districtName(district(wave)).toUpperCase()+" • VOODOO CLAN")
  );
  
 }
@@ -13820,283 +13609,116 @@ type
  
 }
  
-function dots(
-level
-){
- 
- let text=
-   "";
- 
- for(
-   let i=
-     1;
-   i<=
-   10;
-   i++
- ){
- 
-   text+=
-     i<=
-     level
-       ?
-       "●"
-       :
-       "○";
- 
- }
- 
- return text;
- 
+const entries={
+ power:["Attack Power","Slash","light","slash"],
+ speed:["Attack Speed","Heavy","heavy","heavy"],
+ vitality:["Vitality","Passive","idle","lifeBurst"],
+ thunderBurst:["Thunder Burst","Power","special","burst","Wider, stronger shockwave.","Static Field","Royal Thunderstorm"],
+ lightningDash:["Lightning Dash","Dodge","dash","dash","Faster, harder-hitting dodge.","Dash wave","Chain teleport"],
+ voltRush:["Volt Rush","A → A → H","voltRush","swordWave","More range and damage.","Voltage Blade","Triple blade"],
+ electricCross:["Electric Cross","A → H → A","electricCross","cross","Wider, stronger cross strike.","Cross detonation","Pull and blast"],
+ twinThunder:["Twin Thunder","H → A → H","twinThunder","twin","More damage and knockback.","Thunderquake","Twin Tempest"]
+};
+let selected="thunderBurst", demoStart=0, lastDemo=-Infinity;
+const fmt=n=>n.toLocaleString();
+function quote(k){
+ const l=upgrades[k],cap=k==="power"?Infinity:k==="speed"?9:k==="vitality"?5:10;
+ const max=l>=cap,n=max?l:l+1;
+ const price=max?0:k==="vitality"?vitCost[n]:entries[k][4]?abilityCost(k):coreCost(k);
+ return {l,n,max,price};
 }
- 
-function setUpgradeDisabled(
-button,
-disabled
-){
- 
- button.disabled=
-   disabled;
- 
- const parent=
-   button.closest(
-     ".upgrade"
-   );
- 
- if(
-   parent
- ){
- 
-   parent
-     .classList
-     .toggle(
-       "unavailable",
-       disabled
-     );
- 
- }
- 
+for(const k in entries){
+ const b=document.createElement("button");
+ b.id="select-"+k;
+ b.onclick=()=>{selected=k;updateShop()};
+ $("choices").appendChild(b);
 }
- 
-function updateAbilityCard(
-type,
-dotsId,
-buttonId
-){
- 
- const level=
-   upgrades[
-     type
-   ];
- 
- const dotElement=
-   $(dotsId);
- 
- const button=
-   $(buttonId);
- 
- const color=
-   col(
-     level
-   );
- 
- dotElement.textContent=
-   dots(
-     level
-   );
- 
- dotElement.style.color=
-   color.main;
- 
- dotElement.style.textShadow=
-   `0 0 9px ${color.glow}`;
- 
- if(
-   level>=
-   10
- ){
- 
-   button.textContent=
-     "👑 ROYAL BLUE — MAX";
- 
-   setUpgradeDisabled(
-     button,
-     true
-   );
- 
-   return;
- 
- }
- 
- const price=
-   abilityCost(
-     type
-   );
- 
- const next=
-   col(
-     level+
-     1
-   );
- 
- button.textContent=
-   "⚡ "+
-   price.toLocaleString()+
-   " → "+
-   next.name;
- 
- setUpgradeDisabled(
-   button,
-   voltage<
-   price
- );
- 
-}
- 
-function updateVitality(){
- 
- $("vitalityLevel").textContent=
-   upgrades.vitality;
- 
- $("vitalityHp").textContent=
-   player.maxHp;
- 
- const button=
-   $("vitalityButton");
- 
- if(
-   upgrades.vitality>=
-   5
- ){
- 
-   button.textContent=
-     "♥ MAX HP — 200";
- 
-   setUpgradeDisabled(
-     button,
-     true
-   );
- 
-   return;
- 
- }
- 
- const next=
-   upgrades.vitality+
-   1;
- 
- const price=
-   vitCost[
-     next
-   ];
- 
- button.textContent=
-   "♥ "+
-   price.toLocaleString()+
-   " → "+
-   vitHp[
-     next
-   ]+
-   " HP";
- 
- setUpgradeDisabled(
-   button,
-   voltage<
-   price
- );
- 
-}
- 
 function updateShop(){
- 
- $("shopVoltage").textContent=
-   voltage.toLocaleString();
- 
- $("powerLevel").textContent=
-   upgrades.power;
- 
- $("speedLevel").textContent=
-   upgrades.speed;
- 
- [
-   [
-     "power",
-     "powerButton"
-   ],
- 
-   [
-     "speed",
-     "speedButton"
-   ]
- ]
-   .forEach(
-     pair=>{
- 
-       const type=
-         pair[
-           0
-         ];
- 
-       const id=
-         pair[
-           1
-         ];
- 
-       const price=
-         coreCost(
-         type
-       );
- 
-       const button=
-         $(id);
- 
-       button.textContent=
-         "⚡ "+
-         price.toLocaleString()+
-         " VOLTAGE";
- 
-       setUpgradeDisabled(
-         button,
-         voltage<
-         price
-       );
- 
-     }
-   );
- 
- updateVitality();
- 
- updateAbilityCard(
-   "thunderBurst",
-   "thunderDots",
-   "thunderButton"
- );
- 
- updateAbilityCard(
-   "lightningDash",
-   "dashDots",
-   "dashUpgradeButton"
- );
- 
- updateAbilityCard(
-   "voltRush",
-   "voltDots",
-   "voltButton"
- );
- 
- updateAbilityCard(
-   "electricCross",
-   "crossDots",
-   "crossButton"
- );
- 
- updateAbilityCard(
-   "twinThunder",
-   "twinDots",
-   "twinButton"
- );
- 
+ $("shopVoltage").textContent=fmt(voltage);
+ for(const k in entries){
+  const {l,price,max}=quote(k),b=$("select-"+k);
+  b.setAttribute("aria-pressed",String(k===selected));
+  b.innerHTML=entries[k][0]+'<small>Lv '+l+'<b>'+(max?'MAX':'⚡ '+fmt(price))+'</b></small>';
+ }
+ const k=selected,[name,keys,,,desc,e1,e2]=entries[k],{l,n,price,max}=quote(k);
+ const stat=f=>max?f(l):f(l)+" → "+f(n);
+ let info;
+ if(k==="power")info="Damage multiplier "+stat(i=>(1+(i-1)*.14).toFixed(2)+"×");
+ else if(k==="speed")info="Heavy cooldown "+stat(i=>Math.floor(38*Math.max(.45,1-(i-1)*.075)))+" frames. Recovery still applies.";
+ else if(k==="vitality")info="Max HP "+stat(i=>vitHp[i])+(max?"":" · Heal "+(vitHp[n]-vitHp[l])+" HP.");
+ else info=(max?"":desc+" ")+col(n).name+" · "+(n<5?"Lv 5 adds "+e1:n<10?e1+" · Lv 10 adds "+e2:e2);
+ $("demoName").textContent=name+" · "+keys+" · "+(max?"Max":"Lv "+l+" → "+n);
+ $("demoInfo").textContent=info;
+ const buy=$("purchase");
+ buy.disabled=max||price>voltage;
+ buy.textContent=max?"Max level":buy.disabled?"Need ⚡ "+fmt(price-voltage)+" more":"Upgrade ⚡ "+fmt(price);
+ demoStart=performance.now();lastDemo=-Infinity;
 }
- 
+$("purchase").onclick=()=>{
+ const k=selected,{price,max}=quote(k);
+ if($("shop").style.display!=="flex"||max||price>voltage)return;
+ if(k==="vitality")buyVitality();
+ else if(entries[k][4])buyAbility(k);
+ else buyCore(k);
+};
+
+// Render sample poses and effects on a separate canvas without running combat.
+function previewShop(now){
+ if(now-lastDemo<32)return;
+ lastDemo=now;
+ const previous=ctx;
+ ctx=$("demo").getContext("2d");
+ ctx.save();
+ try{
+ const k=selected,[,keys,pose,fx,ability]=entries[k],{n}=quote(k);
+ const level=ability?n:1,c=col(level),chain=keys.includes("→");
+ const t=Math.max(0,(now-demoStart)/1000)%(chain?2.55:1.85);
+ const start=chain?.88:.24,a=t-start;
+ const dash=k==="lightningDash",center=["vitality","thunderBurst","twinThunder"].includes(k);
+ let x=center?205:134,y=160;
+ if(dash)x=90+165*clamp(a/.25,0,1);
+ let move=a>=0&&a<.56?pose:"idle",clock=a;
+ const samples=[];
+ function spark(type,age,px=x,py=y-48,radius=100,duration=.61,lv=level){
+  if(age<0||age>=duration)return;
+  samples.push({type,x:px,y:py,radius,facing:1,level:lv,maxLife:1,life:1-age/duration});
+ }
+ if(chain&&t>=.16&&a<0){
+  const second=t>=.52;
+  clock=t-(second?.52:.16);
+  move=keys.split(" → ")[+second]==="A"?"light":"heavy";
+  spark(move==="light"?"slash":"heavy",clock,x+30,y-52,60,.35,1);
+ }
+ if(k!=="vitality")spark(fx,a,x+(center||dash?0:32),y-50,fx==="burst"?165:fx==="cross"?62:97);
+ if(dash)spark("dodgeFlash",a,90);
+ if(ability&&n>=5){
+  const royal=n===10;
+  if(k==="voltRush")for(let i=0;i<(royal?3:1);i++)spark("swordWave",a-.18-i*.14,x+52+i*24,y-48,117);
+  if(k==="electricCross")spark("crossRing",a-.22,x+45,y-48,royal?155:115);
+  if(k==="twinThunder")spark("shockFloor",a-.2,x,y,142);
+  if(k==="thunderBurst"||royal&&k==="twinThunder"){
+   spark(royal?"storm":"field",a-.23,x,y-5,132,1.13);
+   if(royal)for(let i=0;i<3;i++)spark("lightningStrike",a-.34-i*.24,x+(i%2?88:-75),y,100,.32);
+  }
+  if(dash){
+   if(!royal)spark("dashWave",a-.2);
+   else [145,300,195].forEach((p,i)=>{let age=a-.32-i*.2;if(age>=0)x=p;spark("teleport",age,p,y-50,80,.4)});
+  }
+ }
+ ctx.scale(1.5,1.5);ctx.clearRect(0,0,400,200);
+ ctx.strokeStyle="#366081";ctx.beginPath();ctx.ellipse(200,159,162,19,0,0,Math.PI*2);ctx.stroke();
+ ctx.font="bold 12px Arial";ctx.fillStyle="#a8cee7";ctx.fillText("PREVIEW   /   LV "+n,14,20);
+ const actor={x,y,state:move,frame:move==="idle"?Math.floor(t*7)%8:Math.min(7,Math.floor(clock*20)),facing:1,shopPose:true};
+ ctx.imageSmoothingEnabled=false;
+ shadow(actor,1.4);
+ drawAtlas(img.chosen,actor,animBase,1.08/depth(y));
+ drawEffects(samples);
+ if(!ability&&a>=0){
+  ctx.fillStyle=k==="vitality"?"#93f8bf":"#ffe28a";ctx.font="bold 21px Arial";
+  ctx.fillText(k==="vitality"?"♥ "+vitHp[n]:k==="power"?(1+(n-1)*.14).toFixed(2)+"×":Math.floor(38*Math.max(.45,1-(n-1)*.075))+" frames",266,102-15*Math.min(a,1));
+ }
+ }finally{ctx.restore();ctx=previous}
+}
 function openShop(){
  
  paused=
@@ -14290,44 +13912,6 @@ type
  updateShop();
  
 }
- 
-$("powerButton").onclick=
-()=>buyCore(
- "power"
-);
- 
-$("speedButton").onclick=
-()=>buyCore(
- "speed"
-);
- 
-$("vitalityButton").onclick=
- buyVitality;
- 
-$("thunderButton").onclick=
-()=>buyAbility(
- "thunderBurst"
-);
- 
-$("dashUpgradeButton").onclick=
-()=>buyAbility(
- "lightningDash"
-);
- 
-$("voltButton").onclick=
-()=>buyAbility(
- "voltRush"
-);
- 
-$("crossButton").onclick=
-()=>buyAbility(
- "electricCross"
-);
- 
-$("twinButton").onclick=
-()=>buyAbility(
- "twinThunder"
-);
  
 $("continueButton").onclick=
 ()=>{
@@ -14987,29 +14571,108 @@ function trailGate(swamp,parts=1){
  ctx.fillText(swamp?"CYPRESS TRAIL":"CEMETERY GATES",0,-120);
  ctx.restore();
 }
+// Distinct silhouettes and ground details are baked into the landscape cache.
+function landmarks(c,w,h,swamp,part,rand){
+ const ink=swamp?"#0b1c25":"#19172c", trim=swamp?"#875e43":"#79728e";
+ function box(x,y,a,b,color){c.fillStyle=color;c.fillRect(x,y,a,b)}
+ function poly(color,...p){c.beginPath();for(let i=0;i<p.length;i+=2)c.lineTo(p[i],p[i+1]);c.closePath();c.fillStyle=color;c.fill()}
+ function disk(x,y,r,color){c.beginPath();c.arc(x,y,r,0,7);c.fillStyle=color;c.fill()}
+ function light(x,y,color="#ffbd64",r=4){
+   c.shadowColor=color;c.shadowBlur=18;disk(x,y,r,color);disk(x,y,r*.45,"#fff8d9");c.shadowBlur=0;
+ }
+ if(swamp&&part===1){
+   // Weathered boardwalk and lanterns above the channel.
+   for(let y=h*.54;y<h;y+=13){
+     box(0,y,w,12,rand()<.5?"#32282a":"#382d2b");
+     box(0,y,w,1,"#7f66534a");
+     for(let i=0;i<14;i++)box(rand()*w,y+rand()*11,rand()*42,1,"#c5884830");
+   }
+ }else if(!swamp){
+   for(let y=.55*h,row=0;y<h;y+=22,row++)
+     for(let x=row%2?-26:0;x<w;x+=53)
+       box(x,y,51,20,rand()<.5?"#aba5cb0e":"#08091528");
+ }
+ c.save();c.translate(w*.5,h*.54);
+ const z=Math.min(w/400,h/640);c.scale(z,z);
+ if(swamp&&part===1){
+   box(-w/z,-24,2*w/z,6,ink);
+   for(let i=-2;i<=2;i++){
+     const x=i*88;box(x-5,-48,10,51,ink);box(x-4,-47,2,49,trim);
+     box(x-7,-61,14,15,ink);light(x,-53);
+   }
+ }else if(swamp&&part===2){
+   for(let x=-100;x<=100;x+=50)box(x,-51,9,47,ink);
+   box(-113,-124,226,84,"#462f2a");
+   for(let x=-112;x<112;x+=9)box(x,-121,2,83,ink);
+   poly(ink,-134,-111,-3,-168,135,-111);
+   poly("#615044",-127,-116,-3,-168,123,-116,0,-151);
+   box(-19,-98,36,57,ink);
+   for(const x of [-74,68]){
+     box(x-16,-100,32,34,"#271e20");light(x,-84,"#ff9849",12);
+     box(x-1,-100,3,34,ink);box(x-16,-85,32,3,ink);
+   }
+   for(let i=0;i<6;i++)box(-25-i*3,-43+i*7,51+i*6,6,trim);
+ }else if(swamp&&part===3){
+   for(const x of [-108,-63,74,122])for(const d of [-4,4])light(x+d,-22-Math.abs(x)%17,"#c4ff6a",1.6);
+ }else if(!swamp&&part===1){
+   for(const x of [-105,105]){
+     box(x-18,-45,36,45,trim);box(x-23,-48,46,6,ink);
+     for(const d of [-1,1])poly("#b5a9bb",x,-94,x+d*41,-129,x+d*34,-97,x+d*9,-72);
+     poly("#877f9b",x-6,-99,x+6,-99,x+14,-49,x-14,-49);
+     disk(x,-106,8,"#b5a9bb");light(x,-81,"#ffd18b");
+   }
+ }else if(!swamp&&part>=2){
+   const chapel=part===2;
+   box(-93,-108,186,106,"#38354b");
+   for(let y=-105;y<0;y+=8)box(-93,y,186,1,"#201e32");
+   poly(ink,-109,-106,0,chapel?-196:-151,109,-106);
+   poly(trim,-109,-106,0,chapel?-196:-151,109,-106,0,chapel?-184:-140);
+   if(chapel){
+     box(-2,-214,4,22,ink);box(-8,-209,16,4,ink);
+     disk(0,-132,22,trim);disk(0,-132,19,ink);
+     for(let i=0;i<8;i++)light(11*Math.cos(i*Math.PI/4),-132+11*Math.sin(i*Math.PI/4),i%2?"#69aaf9":"#ff87bc",4);
+   }
+   disk(0,-57,31,trim);box(-31,-57,62,57,trim);
+   disk(0,-57,25,ink);box(-25,-57,50,57,ink);
+   for(const x of [-77,-44,44,77]){box(x-5,-103,10,100,trim);light(x,-40,chapel?"#ffc679":"#b381ff")}
+   if(!chapel){light(-6,-50,"#dbadff",3);light(6,-50,"#dbadff",3)}
+   box(-97,-5,194,6,trim);
+ }
+ c.restore();
+}
+function drawRegion(zone,index){
+ if(zone==="Bourbon")return drawStreet(index*blockLength);
+ const part=Number(zone.slice(-1)),swamp=zone.startsWith("Swamp");
+ drawHome(swamp?"Swamp":"Graveyard",part);
+ if(!part)trailGate(swamp);
+}
 function regionScreen(zone,index){
  const key=[zone,index,W,H,img.stage.naturalWidth].join("/");
  if(regionScreens.has(key))return regionScreens.get(key);
- const screen=document.createElement("canvas");
- screen.width=W;screen.height=H;
- const previous=ctx,areas=zone.replace("Trail:","").split("+"),trail=zone.startsWith("Trail:");
+ const screen=document.createElement("canvas");screen.width=W;screen.height=H;
+ const previous=ctx;
  try{
    ctx=screen.getContext("2d");ctx.imageSmoothingEnabled=false;
-   areas.forEach((place,j)=>{
-     ctx.save();ctx.beginPath();ctx.rect(j*W/areas.length,0,W/areas.length+1,H);ctx.clip();
-     ctx.translate((j+.5)*W/areas.length-W*.5,0);
-     if(place==="Bourbon") drawStreet(index*blockLength);
-     else{
-       drawHome(place,trail);
-       if(trail)trailGate(place==="Swamp",areas.length);
-     }
-     ctx.restore();
-   });
-   for(let j=1;j<areas.length;j++)drawMist(j*W/areas.length);
+   drawRegion(zone,index);
  }finally{ctx=previous}
- if(regionScreens.size>=2)regionScreens.delete(regionScreens.keys().next().value);
+ if(regionScreens.size>=4)regionScreens.delete(regionScreens.keys().next().value);
  regionScreens.set(key,screen);return screen;
 }
+// Late co-bosses bring their turf through portals; the route stays in place.
+function guestPortals(here){
+ if(wave<50||!isBossWave())return;
+ const guests=enemies.filter(e=>e.home&&!e.dead&&!here.startsWith(turf[e.name]));
+ guests.forEach((e,i)=>{
+   const place=turf[e.name],image=regionScreen(place==="Bourbon"?place:place+"3",blockIndex);
+   const x=W*(i ? .83:.17),y=H*.42,r=Math.min(W*.135,H*.08);
+   ctx.save();ctx.beginPath();ctx.ellipse(x,y,r,r*1.32,0,0,7);
+   ctx.strokeStyle=place==="Bourbon"?"#ffc452":place==="Swamp"?"#72f78f":"#ca88ff";
+   ctx.lineWidth=5;ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=12;ctx.stroke();
+   ctx.shadowBlur=0;ctx.clip();ctx.drawImage(image,W*.2,H*.21,W*.6,H*.34,x-r,y-r*1.32,r*2,r*2.64);
+   ctx.restore();
+ });
+}
+
 function drawMist(x){
  const fog=ctx.createLinearGradient(x-45,0,x+45,0);
  fog.addColorStop(0,"#1e263b00");fog.addColorStop(.5,"#1e263b");fog.addColorStop(1,"#1e263b00");
@@ -15017,11 +14680,12 @@ function drawMist(x){
 }
 function drawStage(){
  const here=district(wave),there=crossing?district(wave+1):here;
- if(here==="Bourbon"&&there===here){drawStreet(blockIndex*blockLength+scrollX);return}
- if(!crossing&&!here.includes("+")){
-   const place=here.replace("Trail:",""),trail=place!==here;
-   drawHome(place,trail);if(trail)trailGate(place==="Swamp");return;
+ if(!crossing){
+   drawRegion(here,blockIndex);
+   guestPortals(here);
+   return;
  }
+ if(here==="Bourbon"&&there===here){drawStreet(blockIndex*blockLength+scrollX);return}
  const shift=Math.round(scrollX*W/travelLength);
  ctx.drawImage(regionScreen(here,blockIndex),-shift,0);
  if(crossing){
@@ -16049,9 +15713,8 @@ Thunder Burst and Dash visuals
 are intentionally preserved.
 ========================================================= */
  
-function drawEffects(){
- 
- effects.forEach(
+function drawEffects(list=effects){
+ list.forEach(
    effectItem=>{
  
      const ratio=
@@ -17786,7 +17449,8 @@ now
  
  }
  
- if (gameStarted && (updates > 0 || delta >= 14)) draw();
+ if ($("shop").style.display==="flex") previewShop(now);
+ else if (gameStarted && (updates > 0 || delta >= 14)) draw();
  
  requestAnimationFrame(
    gameLoop
