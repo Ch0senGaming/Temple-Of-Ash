@@ -10492,7 +10492,9 @@ function spawnBossWave(){
 WAVES
 ========================================================= */
  
+let spawnId = 0;
 function spawnWave(){
+ const batch = ++spawnId;
  
  enemies=
    [];
@@ -10659,7 +10661,7 @@ function spawnWave(){
  
        if(
          gameOver ||
-         !gameStarted
+         batch !== spawnId || !gameStarted
        ){
          return;
        }
@@ -11989,72 +11991,37 @@ function updateEnemies(){
        !enemy.dead
    );
  
- if(
-   enemies.length===
-   0 &&
-   pending===
-   0 &&
-   !wavePending &&
-   !gameOver &&
-   !bossIntroActive
- ){
- 
-   wavePending=
-     true;
- 
-   if(
-     shouldShop(
-       wave
-     )
-   ){
- 
-     setTimeout(
-       ()=>{
- 
-         if(
-           !gameOver &&
-           gameStarted
-         ){
- 
-           openShop();
- 
-         }
- 
-       },
-       600
-     );
- 
-   }
- 
-   else{
- 
-     setTimeout(
-       ()=>{
- 
-         if(
-           gameOver ||
-           !gameStarted
-         ){
-           return;
-         }
- 
-         wave++;
- 
-         wavePending=
-           false;
- 
-         spawnWave();
- 
-       },
-       700
-     );
- 
-   }
- 
- }
- 
 }
- 
+
+// Count active game frames so a pause freezes the transition.
+let clearFrames = 0;
+function finishClearedWave(){
+ if (enemies.length || pending || gameOver || respawning || bossIntroActive || paused) return;
+ const shopping = shouldShop(wave);
+ if (shopping) {
+   const left = pickups.filter(p => p.type === "bossBolt").length;
+   if (left) {
+     const hint = "Collect ⚡ to upgrade • " + left + " left";
+     if ($("message").textContent !== hint) msg(hint);
+     messageTimer = 90;
+     return;
+   }
+ }
+ if (!wavePending) {
+   wavePending = true;
+   clearFrames = shopping ? 36 : 42;
+   if (shopping) msg("⚡ UPGRADES READY");
+   return;
+ }
+ if (--clearFrames > 0) return;
+ if (shopping) openShop();
+ else {
+   wave++;
+   wavePending = false;
+   spawnWave();
+ }
+}
+
 /* =========================================================
 PICKUPS
 ========================================================= */
@@ -12551,7 +12518,10 @@ function updatePickups(){
  pickups.forEach(
    pickup=>{
  
-     pickup.life--;
+     if (pickup.type === "bossBolt") {
+       constrain(pickup); // Keep bolts reachable after rotating the phone.
+       if (!shouldShop(wave)) pickup.life--;
+     } else pickup.life--;
  
      pickup.bob+=
        .055;
@@ -15027,7 +14997,7 @@ DRAW PICKUPS
 const foodPickupArt = new Map();
  
 function getFoodPickupArt(type){
- if(type !== "boudin" && type !== "beignets") return null;
+ if(type !== "boudin" && type !== "beignets" && type !== "kingCake") return null;
  if(foodPickupArt.has(type)) return foodPickupArt.get(type);
  
  const art = document.createElement("canvas");
@@ -15038,7 +15008,40 @@ function getFoodPickupArt(type){
  c.lineJoin = "round";
  c.lineCap = "round";
  
- if(type === "boudin"){
+ if(type === "kingCake"){
+   // Braided oval loaf, icing and alternating bands of Mardi Gras sugar.
+   const tau = 2*Math.PI;
+   function ring(y,width,color){
+     c.beginPath();
+     c.ellipse(24,y,16,10,0,0,tau);
+     c.lineWidth=width;
+     c.strokeStyle=color;
+     c.stroke();
+   }
+   ring(22,14,"#512839");
+   ring(22,11,"#c67229");
+   ring(19,12,"#f2b759");
+   ring(18,10,"#fff8e4");
+   const sugars=["#8534ca","#129951","#efab05"];
+   for(let i=0;i<18;i++){
+     const t=(i+.5)*tau/18;
+     c.save();
+     c.translate(24+16*Math.cos(t),18+10*Math.sin(t));
+     c.rotate(Math.atan2(16*Math.sin(t),10*Math.cos(t))+.36);
+     function stripe(w,h,fill){
+       c.beginPath();
+       c.ellipse(0,0,w,h,0,0,tau);
+       c.fillStyle=fill;
+       c.fill();
+     }
+     stripe(5.8,3.65,"#fff8e4");
+     stripe(4.5,3.05,sugars[Math.floor(i/3)%3]);
+     c.fillStyle="#ffffffad";
+     c.fillRect(-2,-1,1.4,1.2);
+     c.fillRect(1,.5,1,1);
+     c.restore();
+   }
+ }else if(type === "boudin"){
    // Curved casing, tied end, and exposed rice-and-meat filling. No bun.
    c.beginPath();
    c.moveTo(8, 11);
@@ -16773,6 +16776,7 @@ function update(){
  updateEnemies();
  
  updatePickups();
+ finishClearedWave();
  
  updateEffects();
  
