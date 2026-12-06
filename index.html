@@ -1507,6 +1507,17 @@ and
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
+#wakePanel{
+ position:fixed;z-index:29;top:32%;left:50%;transform:translateX(-50%);
+ width:min(89vw,370px);padding:12px;border-radius:12px;
+ background:#190f30f5;color:white;border:2px solid #cc8aff;
+ box-shadow:0 0 15px #6325ab;touch-action:none;font-weight:900;
+}
+#wakeLabel,#wakeCount{display:block}
+#wakeCount{font-size:12px;margin:5px;color:#f8dfab}
+#wakeBar{display:block;background:#523760;height:7px;border-radius:8px;overflow:hidden}
+#wakeFill{display:block;height:100%;background:#ffdb78}
+@media(max-height:530px){#wakePanel{top:auto;bottom:4px;width:min(40vw,320px);padding:5px}}
 </style>
 </head>
  
@@ -1542,6 +1553,10 @@ GAME
 ======================================================= -->
  
 <canvas id="game"></canvas>
+<button id="wakePanel" hidden>
+ <span id="wakeLabel"></span><span id="wakeCount"></span>
+ <span id="wakeBar"><span id="wakeFill"></span></span>
+</button>
  
 <audio
  id="musicTrack"
@@ -7890,7 +7905,7 @@ function triggerDashEvolution(){
          ()=>{
  
            if(
-             gameOver ||
+             nightmare || gameOver ||
              enemy.dead ||
              enemy.dying
            ){
@@ -10890,7 +10905,7 @@ source=
 ){
  
  if(
-   player.inv>
+   nightmare || player.inv>
    0 ||
    respawning ||
    gameOver ||
@@ -10963,6 +10978,7 @@ source=
 }
  
 function handlePlayerDown(){
+ finishNight();
  
  if(
    respawning ||
@@ -11268,10 +11284,170 @@ enemy
  
 }
  
+// Kooshma alternates a marked sleep curse with his teleport.
+// Fixed simulation ticks keep the escape window and damage paused with the run.
+const SLEEP_CAST=54, SLEEP_RADIUS=85, GRACE=90, DRAG=120, WAKE_GOAL=8;
+let nightmare=null;
+function finishNight(text){
+ if(!nightmare)return;
+ const boss=nightmare.boss;
+ nightmare=null;
+ $("wakePanel").hidden=true;
+ clearInput();
+ player.vx=player.vy=0;
+ player.inv=Math.max(player.inv,54);
+ initSteps(player);
+ if(!boss.dead && !boss.dying){
+   boss.vx=boss.vy=0;
+   boss.locked=30;
+   boss.specialCd=boss.specialCdBase;
+   boss.attackCd=Math.max(boss.attackCd,48);
+   if(!boss.stun)state(boss,"idle");
+   initSteps(boss);
+ }
+ if(text)pickmsg(text);
+}
+function wakeUI(){
+ const n=nightmare;
+ $("wakeLabel").textContent=n.time<GRACE?"WAKE UP!":"KOOSHMA HAS YOUR ANKLES!";
+ $("wakeCount").textContent="TAP TO BREAK FREE • "+n.taps+" / "+WAKE_GOAL;
+ $("wakeFill").style.width=(n.taps/WAKE_GOAL*100)+"%";
+}
+function wakeTap(){
+ if(!nightmare||paused||gameOver||document.hidden)return;
+ if(++nightmare.taps>=WAKE_GOAL){
+   finishNight("⚡ BROKE FREE!");
+   sfx("zap");
+ }else wakeUI();
+}
+function startNight(b){
+ const dir=player.x<W*.5?1:-1;
+ nightmare={boss:b,dir,time:0,taps:0,pad:null};
+ clearInput();
+ comboSequence=[];comboSequenceTimer=0;
+ player.locked=player.electric=player.hitFlash=0;
+ b.vx=b.vy=player.vx=player.vy=0;
+ state(player,"idle");player.frame=0;
+ state(b,"idle");
+ $("wakePanel").hidden=false;
+ $("message").style.opacity=0;messageTimer=0;
+ wakeUI();
+}
+function tickNight(){
+ const n=nightmare,b=n.boss;
+ if(b.dead||b.dying||b.stun>0||!enemies.includes(b)){
+   finishNight("NIGHT TERROR BROKEN");return;
+ }
+ updateGamepadInput();
+ const mask=(gamepadInput.light?1:0)|(gamepadInput.heavy?2:0)|
+            (gamepadInput.special?4:0)|(gamepadInput.dash?8:0);
+ if(n.pad!==null && (mask & ~n.pad))wakeTap();
+ n.pad=mask;
+ if(!nightmare)return;
+ n.time++;
+ for(const k of ["dashCd","lightCd","heavyCd","specialCd","hitFlash"])
+   if(player[k]>0)player[k]--;
+ constrain(player);
+ const s=depth(player.y);
+ // Keep the head, ankles and captor on screen even after rotation.
+ const margin=Math.min(W*.32,92*s);
+ const bound=x=>clamp(x,margin,W-margin);
+ if(n.time<=12)player.x+=n.dir*3*s;
+ player.x=lerp(player.x,bound(player.x),n.time<12 ? .20:1);
+ if(n.time===GRACE){
+   effect("teleport",b.x,b.y-40,8,18);
+   wakeUI();camera(2,6);
+ }
+ if(n.time<GRACE)return;
+ const elapsed=n.time-GRACE;
+ player.x=bound(player.x+n.dir*1.65*s);
+ b.x=player.x+n.dir*48*s;b.y=player.y;
+ constrain(b);b.facing=-n.dir;
+ state(b,"walk");
+ b.stride=(elapsed/60)%1;b.lane=0;
+ if(!elapsed)effect("teleport",b.x,b.y-42,8,18);
+ if(elapsed>0 && elapsed%30===0){
+   player.hp-=Math.max(1,Math.round(b.damage*.25));
+   player.hitFlash=9;camera(2,5);
+   if(player.hp<=0){handlePlayerDown();return;}
+ }
+ if(elapsed>=DRAG)finishNight("AWAKE!");
+}
+function drawNightZone(e){
+ const x=e.landingX,y=e.landingY;
+ ctx.save();ctx.translate(x,y);
+ ctx.strokeStyle="#ce8aff";ctx.fillStyle="rgba(112,36,205,.24)";
+ ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,SLEEP_RADIUS,0,Math.PI*2);
+ ctx.fill();ctx.stroke();
+ ctx.lineWidth=2;ctx.strokeStyle="#fbe8ff";
+ ctx.beginPath();ctx.arc(0,0,SLEEP_RADIUS*e.specialWindup/SLEEP_CAST,0,Math.PI*2);ctx.stroke();
+ ctx.font="bold 12px Arial";ctx.textAlign="center";ctx.fillStyle="#fff";
+ ctx.fillText("NIGHT TERROR",0,SLEEP_RADIUS-12);
+ ctx.restore();
+}
+function drawSleeper(){
+ const n=nightmare,s=depth(player.y);
+ ctx.save();ctx.translate(player.x,player.y);ctx.scale(n.dir*s,s);
+ const fall=Math.min(1,n.time/12);
+ ctx.fillStyle="#120c24aa";ctx.beginPath();
+ ctx.ellipse(-36*fall,2,25+22*fall,7,0,0,Math.PI*2);ctx.fill();
+ ctx.save();ctx.translate(0,-14*fall);
+ ctx.rotate(-Math.PI*.5*fall);ctx.scale(1-.32*fall,1);
+ if(player.hitFlash)ctx.globalAlpha=.55;
+ if(img.chosen.complete&&img.chosen.naturalWidth)
+   ctx.drawImage(img.chosen,0,0,160,128,-88,-129,176,141);
+ ctx.restore();
+ if(fall===1){
+   ctx.translate(-69,-43-4*Math.sin(n.time*.09));ctx.scale(n.dir,1);
+   ctx.font="bold 18px Arial";ctx.fillStyle="#edd1ff";ctx.textAlign="center";
+   ctx.fillText("z Z",0,0);
+ }
+ ctx.restore();
+}
+function drawAnkleGrip(){
+ const n=nightmare;
+ if(!n||n.time<GRACE)return;
+ const s=depth(player.y);
+ ctx.save();ctx.translate(player.x,player.y);ctx.scale(n.dir*s,s);
+ // Spectral fingers reach from Kooshma's glove to both ankles.
+ const handY=-43-4*Math.sin(n.boss.stride*Math.PI*2);
+ ctx.lineCap="round";ctx.shadowColor="#9f4bff";ctx.shadowBlur=9;
+ for(const y of [-27,-2]){
+   ctx.beginPath();ctx.moveTo(28,handY);
+   ctx.quadraticCurveTo(14,handY,-7,y);
+   ctx.strokeStyle="#411b72";ctx.lineWidth=6;ctx.stroke();
+   ctx.strokeStyle="#d890ff";ctx.lineWidth=2;ctx.stroke();
+   ctx.beginPath();ctx.ellipse(-7,y,3,5,-.3,0,Math.PI*2);ctx.stroke();
+ }
+ ctx.restore();
+}
+
+// Capture taps before the combat buttons receive them. Keep pause and mute usable.
+document.addEventListener("pointerdown",event=>{
+ if(!nightmare||paused||!event.target.closest("#game,#controls,#wakePanel"))return;
+ event.preventDefault();event.stopImmediatePropagation();wakeTap();
+},true);
+document.addEventListener("keydown",event=>{
+ if(!nightmare||paused||!["j","z","k","x","l","c","shift"," ","enter"].includes(event.key.toLowerCase()))return;
+ event.preventDefault();event.stopImmediatePropagation();
+ if(!event.repeat)wakeTap();
+},true);
+$("wakePanel").addEventListener("click",ev=>{
+ if(ev.detail===0&&!ev.pointerType)wakeTap();
+});
 function beginSpecial(
 enemy
 ){
  
+ if(enemy.name==="KOOSHMA" && !enemy.teleportNext){
+   enemy.sleepCast=enemy.specialQueued=true;
+   enemy.specialWindup=SLEEP_CAST;
+   enemy.landingX=player.x;enemy.landingY=player.y;
+   enemy.vx=enemy.vy=0;
+   state(enemy,"idle");
+   msg("NIGHT TERROR • DODGE!");
+   return;
+ }
  enemy.specialQueued=
    true;
  state(enemy,"idle");
@@ -11360,7 +11536,7 @@ enemy
  else{
  
    msg(
-     "☠ NIGHT TERROR — MOVE!"
+     "☠ SHADOW STEP — MOVE!"
    );
  
  }
@@ -11371,6 +11547,18 @@ function resolveSpecial(
 enemy
 ){
  
+ if(enemy.name==="KOOSHMA"){
+   enemy.teleportNext=!!enemy.sleepCast;
+   if(enemy.sleepCast){
+     enemy.sleepCast=enemy.specialQueued=false;
+     enemy.specialCd=enemy.specialCdBase;enemy.locked=20;
+     if(!nightmare && !gameOver && !respawning && player.inv<=0 &&
+        Math.hypot(player.x-enemy.landingX,player.y-enemy.landingY)<SLEEP_RADIUS)
+       startNight(enemy);
+     else if(!gameOver&&!respawning)pickmsg("NIGHT TERROR EVADED");
+     return;
+   }
+ }
  if(
    enemy.name===
    "MARDI GRAS"
@@ -11645,6 +11833,12 @@ function updateEnemies(){
  
  enemies.forEach(
    enemy=>{
+     if(nightmare?.boss===enemy)return;
+     if(enemy.sleepCast && (enemy.stun>0 || respawning)){
+       enemy.sleepCast=enemy.specialQueued=false;
+       enemy.specialCd=enemy.specialCdBase;
+       enemy.specialWindup=0;
+     }
      // A stun, defeat or lost life cancels the remaining cane hits.
      if(enemy.cane && (enemy.stun>0 || enemy.dying || respawning)){
        if(enemy.attackCommitted){
@@ -12148,14 +12342,14 @@ function updateEnemies(){
        enemy.boss &&
        enemy.specialCd<=
        0 &&
-       distanceToPlayer>
+       (enemy.name==="KOOSHMA" || distanceToPlayer>
        (
          overloadActive()
            ?
            82
            :
            100
-       )
+       ))
      ){
  
        beginSpecial(
@@ -12770,7 +12964,7 @@ function updatePickups(){
        .055;
  
      if(
-       !respawning &&
+       !nightmare && !respawning &&
        !bossIntroActive &&
        dist(
          player,
@@ -12944,6 +13138,7 @@ ability=
  
  }
  
+ if(nightmare?.boss===enemy)finishNight("NIGHT TERROR BROKEN");
  kills++;
  
  dropPickup(
@@ -13893,6 +14088,7 @@ GAME OVER / RESET
 ========================================================= */
  
 function endGame(){
+ finishNight();
  
  if(
    gameOver
@@ -13996,6 +14192,7 @@ $("playAgainButton").onclick=
 };
  
 function resetRun(){
+ finishNight();
  gait.run=0; gait.phase=0; gait.lane=0;
  
  gameOver=
@@ -14965,6 +15162,7 @@ DRAW PLAYER
 ========================================================= */
  
 function drawPlayer(){
+ if(nightmare){drawSleeper();return;}
  
  if(
    respawning &&
@@ -16558,6 +16756,7 @@ function drawTelegraphs(){
        return;
      }
  
+     if(enemy.sleepCast){drawNightZone(enemy);return;}
      const windup=
        enemy.attackCommitted
          ?
@@ -16985,7 +17184,9 @@ function update(){
    !respawning
  ){
  
-   updatePlayer();
+   if(nightmare)tickNight();
+   else updatePlayer();
+   if(gameOver)return;
  
  }
  
@@ -17111,6 +17312,7 @@ function draw(){
      Warnings remain above effects.
    */
  
+   drawAnkleGrip();
    drawTelegraphs();
  
  }
