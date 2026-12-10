@@ -1619,10 +1619,20 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
  .fighters b{font-size:19px;margin:1px}
 }
 #buttons .energyLow small{color:#ffab8a}
-#continueStory{background:#214957;border-color:#62cbcf}#continueStory[hidden]{display:none}</style>
+#continueStory{background:#214957;border-color:#62cbcf}#continueStory[hidden]{display:none}
+#shockHint:not([hidden]){position:fixed;z-index:32;top:34%;left:50%;transform:translateX(-50%);width:max-content;max-width:92vw;text-align:center;background:#091527eb;border:1px solid #58a3b8;border-radius:10px;padding:6px 11px;color:#c1f7ff;pointer-events:none}
+#shockHint small{display:block;font:bold 12px Arial}
+#shockBtn:not([hidden]){display:block;pointer-events:auto;border:0;border-radius:8px;color:#092030;background:#8af2ff;font:bold 17px Arial;min-width:145px;min-height:44px;margin:5px auto 0;touch-action:manipulation}
+#shockBtn span{font-size:10px}
+#shockScene:not([hidden]){position:fixed;inset:0;z-index:75;pointer-events:none;border-top:4vh solid #080e19;border-bottom:4vh solid #080e19}
+#shockSkip{position:absolute;pointer-events:auto;right:max(10px,env(safe-area-inset-right));top:max(2px,env(safe-area-inset-top));border:1px solid #65a0bc;background:#071423ee;color:white;min-height:44px;padding:0 15px;border-radius:8px;font-weight:bold;touch-action:manipulation}
+#shockCaption{position:absolute;bottom:1%;width:min(94%,550px);left:50%;transform:translateX(-50%);border-left:3px solid #b56bf4;background:#0a1325e8;padding:9px 12px;color:#eef9ff;text-align:center;font:bold 15px/1.35 Arial}
+</style>
 </head>
  
-<body><div id="roster" class="overlay" role="dialog" aria-modal="true" aria-labelledby="rosterTitle">
+<body>
+<div hidden id="shockHint"><small id="shockName"></small><button id="shockBtn" hidden>⚡ Shock <span>FREE · E / R3</span></button></div>
+<div hidden id="shockScene"><button id="shockSkip">Skip scene ›</button><p id="shockCaption" aria-live="polite"></p></div><div id="roster" class="overlay" role="dialog" aria-modal="true" aria-labelledby="rosterTitle">
  <section class="lineup">
  <header><small id="runType"></small><h2 id="rosterTitle">Select your fighter</h2></header>
  <div class="fighters">
@@ -4695,6 +4705,7 @@ function battlePlan(w){
 }
 
 function routeDue(){
+ if(story&&wave<=3)return wave===3;
  const here=district(wave);
  if(here!==district(wave+1))return true;
  // A required journey replaces a nearby random street crossing.
@@ -5086,6 +5097,15 @@ document.addEventListener(
      if(picking&&event.key==="Escape"){event.preventDefault();chooseMode();return}
      if(event.repeat&&(event.key==="Enter"||event.key===" "))event.preventDefault();
      return;
+   }
+   if(boxPhase==="film"){
+     if(["escape","enter"," ","e"].includes(event.key.toLowerCase())){
+       event.preventDefault();if(!event.repeat)finishShock();
+     }
+     return;
+   }
+   if(boxPhase==="approach" && !calling && !paused && event.key.toLowerCase()==="e"){
+     event.preventDefault();if(!event.repeat)startShock();return;
    }
    if(opening&&(!calling||event.key==="Escape"||event.target===$("callSkip"))){
      if(["Escape","Enter"," "].includes(event.key)){
@@ -5584,7 +5604,7 @@ function burstEnergy(){
 }
 function acceptsCombatInput(){
  return gameStarted && !paused && !gameOver && !respawning && !bossIntroActive &&
-        !opening && !calling && !nightmare && !(assistFrame>0 && assistFrame<assistEnd);
+        boxPhase!=="film" && !opening && !calling && !nightmare && !(assistFrame>0 && assistFrame<assistEnd);
 }
 function queueAction(action){
  actionBuffer[action]=BUFFER_FRAMES[action];
@@ -5856,7 +5876,7 @@ id
 }
  
 function openPause(){
- if(opening||calling||(assistFrame>0&&assistFrame<assistEnd))return;
+ if(boxPhase==="film"||opening||calling||(assistFrame>0&&assistFrame<assistEnd))return;
  
  if(
    !gameStarted ||
@@ -10871,6 +10891,7 @@ $("continueStory").onclick=()=>{
 };
 
 function chooseMode(){
+ $("shockHint").hidden=true;
  picking=false;$("roster").style.display="none";
  choosing=true;paused=true;gameStarted=false;++spawnId;
  hideGameUI();clearInput();music.pause();
@@ -11178,6 +11199,7 @@ function endCall(off=false){
    return;
  }
  clearInput();showGameUI();
+ if(radioAction==="objective"){showBoxAction();return}
  if(radioAction==="travel"){hideGameUI();return}
  if(radioAction==="win"){chapterResults();return}
  spawnWave();
@@ -13062,10 +13084,147 @@ function updateEnemies(){
 
 // Count active game frames so a pause freezes the transition.
 let clearFrames = 0;
+// The first marked cabinet belongs to Story's third block.
+let boxPhase="idle", boxFrame=0, boxPadHeld=false;
+const boxDuration=246;
+sparkLines.powerBox=["Bourbon Street","Chosen, that mark’s still drawing current. Give it a little of yours. I want to see where it goes."];
+function boxPosition(){
+ return {x:W*.67,y:roadTop()+9,scale:Math.min(W/365,H/400,1.18)};
+}
+function withinBoxReach(){
+ const b=boxPosition();
+ return Math.abs(player.x-b.x)<=62*b.scale && Math.abs(player.y-b.y)<=46*b.scale;
+}
+function boxPadDown(){
+ try{return !!Array.from(navigator.getGamepads?.()||[]).find(Boolean)?.buttons?.[11]?.pressed}
+ catch{return false}
+}
+function showBoxAction(){
+ const ready=withinBoxReach();
+ $("shockHint").hidden=false;
+ $("shockName").textContent=ready?"CORRUPTED POWER BOX":"Approach the marked power box";
+ $("shockBtn").hidden=!ready;
+}
+function beginBox(){
+ boxPhase="approach";wavePending=true;boxPadHeld=boxPadDown();
+ $("enemyText").textContent="RESTORE POWER";
+ if(!receiveSpark("powerBox","objective"))showBoxAction();
+}
+function startShock(){
+ if(boxPhase!=="approach" || !withinBoxReach() || paused || calling || !gameStarted || gameOver)return;
+ boxPhase="film";boxFrame=0;
+ $("shockHint").hidden=true;$("shockScene").hidden=false;
+ $("shockCaption").textContent="Bourbon Street · Corrupted circuit";
+ $("shockSkip").focus({preventScroll:true});
+ hideGameUI();clearInput();boxPadHeld=boxPadDown();
+ const b=boxPosition();
+ player.x=b.x-44*b.scale;player.y=b.y+23*b.scale;constrain(player);
+ player.vx=player.vy=0;player.facing=1;state(player,"light");
+ tone(185,.32,.04,"triangle");
+}
+function finishShock(){
+ if(boxPhase!=="film")return;
+ boxPhase="clear";$("shockScene").hidden=true;
+ state(player,"idle");initSteps(player);clearInput();showGameUI();
+ startCrossing();msg("POWER RESTORED");pickmsg("Signal traced to Lantern Pier · Follow GO →");
+}
+function tickShock(){
+ if(document.hidden)return;
+ const pressed=boxPadDown();
+ if(pressed&&!boxPadHeld){finishShock();return}
+ boxPadHeld=pressed;boxFrame++;
+ if(boxFrame===37)tone(740,.18,.05,"sawtooth");
+ if([113,132,151].includes(boxFrame))tone(260+boxFrame*2,.1,.035,"triangle");
+ if(boxFrame===113)$("shockCaption").textContent="Bourbon Street · Power restored";
+ if(boxFrame===160)$("shockCaption").textContent=radioOn?"Spark   /   “That purple pulse. I’ve got it heading toward Lantern Pier.”":"Outgoing signal → Lantern Pier";
+ if(boxFrame>=boxDuration)finishShock();
+}
+$("shockBtn").onclick=startShock;
+$("shockSkip").onclick=finishShock;
+
+function renderCabinet(){
+ const b=boxPosition(),t=boxFrame;
+ const film=boxPhase==="film",clean=boxPhase==="clear";
+ const charge=film?clamp((t-27)/64,0,1):0;
+ const mark=[[-27,-64],[-5,-26],[19,-64],null,[-25,-49],[-5,-59],[18,-49],[-5,-39],[-25,-49],null,[-5,-49],[-5,-46]];
+ ctx.save();ctx.translate(b.x,b.y);ctx.scale(b.scale,b.scale);
+ function rect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(x,y,w,h)}
+ rect(-42,-98,84,98,"#101a25");rect(-38,-95,76,92,"#607184");rect(-35,-91,67,84,"#233445");
+ rect(-44,-100,88,5,"#92a3b0");rect(-29,-84,42,11,"#efd071");
+ ctx.font="bold 8px monospace";ctx.fillStyle="#17212b";ctx.textAlign="center";ctx.fillText("POWER",-8,-76);
+ rect(19,-82,6,6,clean||charge===1?"#70ffb2":"#ff586b");
+ for(const x of [-33,28])for(const y of [-88,-11])rect(x,y,2,2,"#c1cbd3");
+ for(let i=0;i<3;i++)rect(-28,-20+4*i,30,2,"#0e1822");
+ if(!clean){
+   ctx.lineCap="round";ctx.lineJoin="round";
+   for(let i=1;i<mark.length;i++){
+     if(!mark[i]||!mark[i-1])continue;
+     const f=clamp(charge*mark.length-i+1,0,1);
+     const [x,y]=mark[i-1],[u,v]=mark[i];
+     const a=lerp(x,u,f),c=lerp(y,v,f);
+     ctx.strokeStyle=f===1?"#3a3742":"#ff68ed";ctx.shadowColor="#fa2ee5";ctx.shadowBlur=f===1?0:5+2*Math.sin(fxTick*.08);ctx.lineWidth=3;
+     ctx.beginPath();ctx.moveTo(a,c);ctx.lineTo(u,v);ctx.stroke();
+     if(film&&f>0&&f<1){
+       ctx.strokeStyle="#c6fcff";ctx.shadowColor="#33ceff";ctx.shadowBlur=9;
+       drawJaggedBolt(-42,-39,a,c,6,3);
+       for(let j=0;j<6;j++)rect(a+Math.sin(t+j*4)*8,c+Math.cos(t+j*3)*9,1.5,1.5,"#fff0ab");
+     }
+   }
+ }
+ if(boxPhase==="approach"){
+   ctx.fillStyle="#a2f6ff";ctx.shadowBlur=5;ctx.shadowColor="#2edaff";
+   const y=-106+Math.sin(fxTick*.08)*3;
+   ctx.beginPath();ctx.moveTo(-6,y-6);ctx.lineTo(6,y-6);ctx.lineTo(0,y);ctx.fill();
+ }
+ ctx.restore();
+}
+function renderBoxStreet(){
+ const clean=boxPhase==="clear",t=boxPhase==="film"?boxFrame:0;
+ const b=boxPosition(),s=b.scale,y=roadTop()-109*s;
+ ctx.save();
+ // Cable and lamp posts are in world coordinates while Chosen leaves this block.
+ ctx.strokeStyle="#182234";ctx.lineWidth=2;ctx.beginPath();
+ ctx.moveTo(b.x,b.y-89*s);ctx.lineTo(b.x,y-7);ctx.lineTo(W+8,y-7);ctx.stroke();
+ for(let j=0;j<3;j++){
+   const x=W*(.16+.33*j),lit=clean||t>=113+19*j;
+   ctx.fillStyle="#16222e";ctx.fillRect(x-2*s,y,4*s,roadTop()-y);ctx.fillRect(x-8*s,y-13*s,16*s,18*s);
+   ctx.shadowBlur=lit?18:0;ctx.shadowColor="#ffca7b";
+   ctx.fillStyle=lit?"#ffdc8e":"#41525d";ctx.fillRect(x-5*s,y-10*s,10*s,12*s);ctx.shadowBlur=0;
+ }
+ if(t>=158&&t<223){
+   const p=(t-158)/65, x=lerp(b.x,W+9,p),py=y-7+(1-clamp(p*5,0,1))*(b.y-89*s-y+7);
+   ctx.shadowColor="#9c37ff";ctx.shadowBlur=15;ctx.strokeStyle="#c279ff";ctx.lineWidth=3;
+   drawJaggedBolt(x-15,py,x+3,py,5,2);ctx.fillStyle="#f3daff";ctx.beginPath();ctx.arc(x,py,4,0,7);ctx.fill();
+ }
+ ctx.restore();renderCabinet();
+}
+function drawShock(){
+ const b=boxPosition(),t=boxFrame;
+ const smooth=n=>{n=clamp(n,0,1);return n*n*(3-2*n)};
+ const focus=smooth(t/24)*(1-smooth((t-92)/26));
+ const zoom=1+focus*(Math.min(W/(128*b.scale),H/(168*b.scale),3.1)-1);
+ // Clamp the camera to the painted street at every aspect ratio.
+ const ox=clamp(W/2-zoom*b.x,W*(1-zoom),0)*focus;
+ const oy=clamp(H*.49-zoom*(b.y-53*b.scale),H*(1-zoom),0)*focus;
+ ctx.save();ctx.translate(ox,oy);ctx.scale(zoom,zoom);drawStage();renderBoxStreet();
+ player.frame=Math.min(7,Math.floor(t/8));shadow(player);
+ drawAtlas(img.chosen,player,animBase,1.18);
+ ctx.restore();
+}
+
 function finishClearedWave(){
  if (enemies.length || pending || gameOver || respawning || bossIntroActive || paused) return;
  if(crossing){
    crossBlock();
+   return;
+ }
+ if(story && wave===3 && boxPhase!=="clear"){
+   if(boxPhase==="idle")beginBox();
+   else if(boxPhase==="approach"&&!calling){
+     showBoxAction();const down=boxPadDown();
+     if(down&&!boxPadHeld)startShock();
+     boxPadHeld=down;
+   }
    return;
  }
  const finale=story&&wave===40;
@@ -14627,6 +14786,7 @@ $("playAgainButton").onclick=
 };
  
 function resetRun(withOpening=false,checkpoint=null){
+ boxPhase="idle";boxFrame=0;$("shockHint").hidden=true;$("shockScene").hidden=true;
  assistFrame=0;
  chapterWon=false;radioAction="";bridgeHeard=false;
  $("sparkSetting").hidden=!story;
@@ -17885,6 +18045,7 @@ function update(){
    return;
  }
  if(assistFrame>0&&assistFrame<assistEnd&&!calling&&!paused&&gameStarted){assistTick();return}
+ if(boxPhase==="film"){tickShock();return}
  if(opening){tickOpening();return}
  if(calling){pollRadio();return}
  
@@ -18023,6 +18184,7 @@ DRAW
 ========================================================= */
  
 function draw(){
+ if(boxPhase==="film"){drawShock();return}
  if(opening){drawOpening();return}
  
  ctx.save();
@@ -18050,6 +18212,7 @@ function draw(){
  
  drawStage();
  if(crossing)ctx.translate(-scrollX,0);
+ if(story&&wave===3&&gameStarted)renderBoxStreet();
  
  if(
    gameStarted
