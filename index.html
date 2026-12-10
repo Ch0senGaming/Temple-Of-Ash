@@ -1627,10 +1627,23 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
 #shockScene:not([hidden]){position:fixed;inset:0;z-index:75;pointer-events:none;border-top:4vh solid #080e19;border-bottom:4vh solid #080e19}
 #shockSkip{position:absolute;pointer-events:auto;right:max(10px,env(safe-area-inset-right));top:max(2px,env(safe-area-inset-top));border:1px solid #65a0bc;background:#071423ee;color:white;min-height:44px;padding:0 15px;border-radius:8px;font-weight:bold;touch-action:manipulation}
 #shockCaption{position:absolute;bottom:1%;width:min(94%,550px);left:50%;transform:translateX(-50%);border-left:3px solid #b56bf4;background:#0a1325e8;padding:9px 12px;color:#eef9ff;text-align:center;font:bold 15px/1.35 Arial}
+
+#pierScene:not([hidden]){position:fixed;inset:0;z-index:76;box-shadow:inset 0 5vh #060d16,inset 0 -4vh #060d16;color:#f3f7fb}
+#pierScene button{min-height:44px;padding:0 16px;border:1px solid #88d8c7;border-radius:8px;background:#10292c;color:#edfffa;font-weight:bold;touch-action:manipulation}
+#pierSkip{position:absolute;top:max(8px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right))}
+#pierDialog{position:absolute;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(94%,550px);background:#091624f5;border:1px solid #50797b;border-left:3px solid #8bd4bd;border-radius:8px;padding:10px 14px}
+#pierDialog small{display:block;color:#a4b6c1;font-size:11px}
+#pierVoice{display:block;color:#b0ffe5;margin-top:3px}#pierLine{font-size:15px;line-height:1.3;margin:4px 0 8px}
+@media(max-height:490px){#pierDialog{top:max(8px,env(safe-area-inset-top));bottom:auto;left:12px;transform:none;width:min(68%,480px)}}
 </style>
 </head>
  
 <body>
+<section id="pierScene" hidden aria-label="Encounter at Lantern Pier">
+  <button id="pierSkip">Skip scene</button>
+  <div id="pierDialog"><small>Lantern Pier</small><div aria-live="polite"><strong id="pierVoice"></strong>
+  <p id="pierLine"></p></div><button id="pierNext">Next →</button></div>
+</section>
 <div hidden id="shockHint"><small id="shockName"></small><button id="shockBtn" hidden>⚡ Shock <span>FREE · E / R3</span></button></div>
 <div hidden id="shockScene"><button id="shockSkip">Skip scene ›</button><p id="shockCaption" aria-live="polite"></p></div><div id="roster" class="overlay" role="dialog" aria-modal="true" aria-labelledby="rosterTitle">
  <section class="lineup">
@@ -5098,6 +5111,16 @@ document.addEventListener(
      if(event.repeat&&(event.key==="Enter"||event.key===" "))event.preventDefault();
      return;
    }
+   if(pierState==="scene"){
+     if(["Escape","Enter"," "].includes(event.key)){
+       event.preventDefault();
+       if(!event.repeat){
+         if(event.key==="Escape" || event.target===$("pierSkip"))finishPier();
+         else advancePier();
+       }
+     }
+     return;
+   }
    if(boxPhase==="film"){
      if(["escape","enter"," ","e"].includes(event.key.toLowerCase())){
        event.preventDefault();if(!event.repeat)finishShock();
@@ -5604,7 +5627,7 @@ function burstEnergy(){
 }
 function acceptsCombatInput(){
  return gameStarted && !paused && !gameOver && !respawning && !bossIntroActive &&
-        boxPhase!=="film" && !opening && !calling && !nightmare && !(assistFrame>0 && assistFrame<assistEnd);
+        pierState!=="scene" && boxPhase!=="film" && !opening && !calling && !nightmare && !(assistFrame>0 && assistFrame<assistEnd);
 }
 function queueAction(action){
  actionBuffer[action]=BUFFER_FRAMES[action];
@@ -5876,7 +5899,7 @@ id
 }
  
 function openPause(){
- if(boxPhase==="film"||opening||calling||(assistFrame>0&&assistFrame<assistEnd))return;
+ if(pierState==="scene"||boxPhase==="film"||opening||calling||(assistFrame>0&&assistFrame<assistEnd))return;
  
  if(
    !gameStarted ||
@@ -10979,7 +11002,7 @@ Object.assign(sparkLines,{
 Object.assign(sparkLines,{
  19:["Bourbon Street","Two people got out of the camp. Levi and Ember. I patched them into our channel. They’re going back for the others.","Tell them I’m coming. First I’ve got a rematch."],
  21:["Lantern Bridge","Spark sent a pulse down that cable. See it under the rail? Keep your eyes on it. One spin of my staff and this fog rolls back.","Hold that wind, Levi. I can almost see the pier.","Levi"],
- 24:["Lantern Pier","I got three boats out before the fog closed in. Last one left empty. I still hear somebody knocking on the hull.","Keep one tied up for us. We’ll fill it.","Levi"],
+
  31:["The Causeway","I wrapped my chain around that gate once today. Had to let go when I heard the screaming. This time I’m burning through the lock.","I’ve got your back, Ember. Open it.","Ember"],
  34:["Angel Walk","Spark counts twelve heat signatures. Jules is there. They’re all asleep, and the cable’s warm all the way to the chapel.","We cut the power here, we might wake them all.","Ember"],
  39:["Sunken Chapel","Levi’s at the pier. I’ll carry the sleepers out to his boat. If you hear my chain dragging, call my name. Make sure I’m still awake.","Ember. I won’t let you fall asleep.","Ember"],
@@ -11216,7 +11239,128 @@ function pollRadio(){
  }
 }
 
+// Wave 24 is the first fight on the Lantern Pier boardwalk.
+const pierLines = [
+  ["Spark", "The pulse from Bourbon stops here. See that burn across the boards?"],
+  ["Chosen", "Levi. Your staff’s cracked. Who hit you?"],
+  ["Levi", "Ember. I had an opening, man. I just couldn’t take the shot."],
+  ["Chosen", "That’s the mark from the power box. She was trying to burn it off."],
+  ["Levi", "Then she’s still in there. Take the boards. I’ll clear you a lane."]
+];
+let pierState = "idle", pierBeat = 0, pierTime = 0, pierPadReady = false;
+let windSide = 1, windLane = 0;
+const windHits = new Set();
+function resetPier(){
+  pierState = "idle"; pierBeat = pierTime = 0; windHits.clear();
+  $("pierScene").hidden = true;
+}
+function pierCaption(){
+  const [speaker, line] = pierLines[pierBeat];
+  $("pierVoice").textContent = speaker;
+  $("pierLine").textContent = line;
+  $("pierNext").textContent = pierBeat === pierLines.length-1 ? "Fight →" : "Next →";
+}
+function startPier(){
+  pierState = "scene"; pierPadReady = false; pierTime = pierBeat = 0;
+  player.vx = player.vy = 0;
+  clearInput(); hideGameUI(); pierCaption();
+  $("pierScene").hidden = false; $("pierNext").focus({preventScroll:true});
+}
+function finishPier(){
+  if(pierState !== "scene")return;
+  pierState = "waiting"; pierTime = 0;
+  $("pierScene").hidden = true; clearInput(); showGameUI(); spawnWave();
+}
+function advancePier(){
+  if(pierState !== "scene")return;
+  if(pierBeat === pierLines.length-1){finishPier();return}
+  pierBeat++; pierCaption();
+}
+$("pierNext").onclick = advancePier;
+$("pierSkip").onclick = finishPier;
+function tickPierScene(){
+  if(document.hidden)return;
+  pierTime++;
+  updateGamepadInput();
+  if(!gamepadInput.light && !gamepadInput.heavy){pierPadReady=true;return}
+  if(!pierPadReady)return;
+  pierPadReady=false;
+  if(gamepadInput.heavy)finishPier();
+  else advancePier();
+}
+function drawScorch(pulse){
+  const s=Math.min(W/430,H/480,1.4);
+  ctx.save();ctx.translate(W*.53,H*.74);ctx.scale(s,s*.64);
+  ctx.lineCap="round";ctx.lineJoin="round";
+  for(let i=0;i<5;i++){
+    ctx.strokeStyle=i%2?"#624034":"#231a20";ctx.lineWidth=6-i;
+    ctx.beginPath();ctx.moveTo(-61+i*5,12+i*3);
+    ctx.quadraticCurveTo(-24,-15+i*4,51-i*2,-11+i*4);ctx.stroke();
+  }
+  ctx.strokeStyle="#bc50ea";ctx.globalAlpha=pulse;ctx.shadowColor="#c431ff";ctx.shadowBlur=10;
+  ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(-15,-16);ctx.lineTo(0,11);ctx.lineTo(16,-16);
+  ctx.moveTo(-16,-6);ctx.lineTo(0,-13);ctx.lineTo(16,-6);ctx.lineTo(0,0);ctx.closePath();ctx.stroke();
+  ctx.restore();
+}
+function drawPierScene(){
+  drawStage();
+  drawScorch(pierBeat>=3?.85+.15*Math.sin(pierTime*.09):.22);
+  const feet=H*.69, size=Math.min(W*.32,H*.32,147);
+  const chosen={x:W*.28,y:feet+H*.02,facing:1,state:"idle",frame:Math.floor(pierTime/12)%8};
+  shadow(chosen);drawAtlas(img.chosen,chosen,animBase,1.18);
+  // Face Chosen and rise from a low stance with the staff.
+  ctx.save();ctx.translate(W*.73,feet);ctx.scale(-1,1);
+  const rise=clamp(pierTime/65,0,1);
+  allyPose(ctx,0,rise<.65?1:0,0,0,size*(.86+.14*rise));ctx.restore();
+}
+const gustTravel = 52, windEnd = 95;
+function windFront(frame){
+  return lerp(windSide===1?-18:W+18,windSide===1?W+18:-18,clamp((frame-18)/gustTravel,0,1));
+}
+function tickPierFight(){
+  if(pierState==="waiting"){
+    const target=enemies.find(e=>!e.entering&&!e.dead&&!e.dying&&!e.boss);
+    if(!target)return;
+    windSide=target.x<W*.5?1:-1;
+    windLane=clamp((target.y-roadTop())/(roadBottom()-roadTop()),0,1);
+    pierState="gust";pierTime=0;pickmsg("LEVI · WIND ASSIST");
+  }
+  if(pierState!=="gust")return;
+  pierTime++;
+  if(pierTime===18)tone(510,.24,.045,"triangle");
+  if(pierTime>=18 && pierTime<=18+gustTravel){
+    const front=windFront(pierTime),last=windFront(pierTime-1);
+    const y=lerp(roadTop(),roadBottom(),windLane);
+    for(const e of enemies){
+      if(e.boss||e.dead||e.dying||e.entering||windHits.has(e))continue;
+      if(e.x<Math.min(last,front)-22||e.x>Math.max(last,front)+22||Math.abs(e.y-y)>43)continue;
+      windHits.add(e);e.hp-=28;e.hit=9;e.stun=Math.max(e.stun,15);e.vx+=windSide*8;
+      effect("hit",e.x,e.y-37,1,9);
+      if(e.hp<=0)kill(e);
+    }
+  }
+  if(pierTime>=windEnd){pierState="done";windHits.clear()}
+}
+function drawPierAssist(){
+  const t=pierTime,y=lerp(roadTop(),roadBottom(),windLane);
+  const size=Math.min(W*.30,H*.30,132);
+  const approach=clamp(t/14,0,1)*clamp((windEnd-t)/22,0,1);
+  const x=lerp(-size*.55,size*.42,approach);
+  ctx.save();ctx.translate(windSide===1?x:W-x,y);ctx.scale(windSide,1);
+  allyPose(ctx,0,t<18?1:t<72?2:0,0,0,size);ctx.restore();
+  if(t<18||t>72)return;
+  ctx.save();ctx.translate(windFront(t),y-32);ctx.scale(windSide,1);
+  ctx.strokeStyle="#abffe0";ctx.shadowColor="#53dab7";ctx.shadowBlur=6;ctx.lineWidth=2;
+  for(let i=-2;i<=2;i++){
+    const h=i*9+Math.sin(t*.22+i)*4;
+    ctx.beginPath();ctx.moveTo(-58,h+8);ctx.bezierCurveTo(-37,h-12,14,h+12,4,h-14);ctx.stroke();
+  }
+  ctx.restore();
+}
+
 function spawnWave(){
+ if(story && wave===24 && pierState==="idle"){startPier();return}
+ if(pierState==="scene")return;
  if(receiveSpark())return;
  const batch = ++spawnId;
  
@@ -14786,6 +14930,7 @@ $("playAgainButton").onclick=
 };
  
 function resetRun(withOpening=false,checkpoint=null){
+ resetPier();
  boxPhase="idle";boxFrame=0;$("shockHint").hidden=true;$("shockScene").hidden=true;
  assistFrame=0;
  chapterWon=false;radioAction="";bridgeHeard=false;
@@ -18045,6 +18190,7 @@ function update(){
    return;
  }
  if(assistFrame>0&&assistFrame<assistEnd&&!calling&&!paused&&gameStarted){assistTick();return}
+ if(pierState==="scene"){tickPierScene();return}
  if(boxPhase==="film"){tickShock();return}
  if(opening){tickOpening();return}
  if(calling){pollRadio();return}
@@ -18142,6 +18288,7 @@ function update(){
  }
  
  updateEnemies();
+ if(story && wave===24 && !crossing && !respawning && !gameOver)tickPierFight();
  
  updatePickups();
  finishClearedWave();
@@ -18184,6 +18331,7 @@ DRAW
 ========================================================= */
  
 function draw(){
+ if(pierState==="scene"){drawPierScene();return}
  if(boxPhase==="film"){drawShock();return}
  if(opening){drawOpening();return}
  
@@ -18213,6 +18361,7 @@ function draw(){
  drawStage();
  if(crossing)ctx.translate(-scrollX,0);
  if(story&&wave===3&&gameStarted)renderBoxStreet();
+ if(story&&wave===24&&gameStarted){drawScorch(.35);if(!crossing&&pierState==="gust")drawPierAssist()}
  
  if(
    gameStarted
