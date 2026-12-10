@@ -1619,7 +1619,7 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
  .fighters b{font-size:19px;margin:1px}
 }
 #buttons .energyLow small{color:#ffab8a}
-</style>
+#continueStory{background:#214957;border-color:#62cbcf}#continueStory[hidden]{display:none}</style>
 </head>
  
 <body><div id="roster" class="overlay" role="dialog" aria-modal="true" aria-labelledby="rosterTitle">
@@ -1638,7 +1638,8 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
  <div class="card chapter">
  <small>CHOSEN &nbsp; / &nbsp; POWER SURGE</small>
  <h2>Choose a mode</h2>
- <button id="storyStart"><strong>Story →</strong>Beyond Bourbon Street · 40 waves</button>
+ <button hidden id="continueStory"><strong>Continue Story →</strong><span id="checkpointLocation"></span></button>
+ <button id="storyStart"><strong id="storyStartLabel">Story →</strong>Beyond Bourbon Street · 40 waves</button>
  <button id="endlessStart"><strong>Survival →</strong>Endless waves · Local leaderboard</button>
  <button id="radioNote"></button>
  </div>
@@ -4746,7 +4747,7 @@ function crossBlock(){
  player.x-=travelLength;
  initSteps(player);
  blockIndex++;scrollX=0;planCrossing(wave);
- wave++;wavePending=false;spawnWave();
+ wave++;wavePending=false;writeCheckpoint();spawnWave();
  if(!isBossWave())msg(district(wave)==="Bourbon"?"BOURBON ST. • "+venue(blockIndex)[0].toUpperCase():districtName(district(wave)).toUpperCase());
 }
 
@@ -5944,6 +5945,7 @@ $("resumeButton").onclick=
  
 $("restartButton").onclick=
 ()=>{
+ if(story&&!approveNewStory())return;
  
  $("pauseMenu").style.display=
    "none";
@@ -10775,12 +10777,106 @@ const sparkLines={
 const heardSpark=new Set();
 let radioOn=!!readNum("chosenSparkRadio",1),calling=false,padReady=false;
 let story=false,choosing=false,chapterWon=false,radioAction="",bridgeHeard=false;
+// A checkpoint represents the first instant in a new district, before its enemies spawn.
+const checkpointKey = "chosenPowerSurge.story.checkpoint.v1";
+const checkpointPlaces = {21:"Cypress Trail", 31:"Cemetery Gates"};
+function validCheckpoint(data){
+ const whole = (value, low, high=Number.MAX_SAFE_INTEGER) =>
+   Number.isSafeInteger(value) && value>=low && value<=high;
+ const inRange = (v, low, high) => Number.isFinite(v) && v>=low && v<=high;
+ if(!data || data.version!==1 || data.fighter!=="chosen" ||
+    ![21,31].includes(data.wave) || !data.upgrades || !data.visits)return false;
+ for(const key of Object.keys(upgrades)){
+   const cap=key==="vitality"?5:key==="speed"?9:key==="power"?1000:10;
+   if(!whole(data.upgrades[key],key==="vitality"?0:1,cap))return false;
+ }
+ return inRange(data.hp,Number.MIN_VALUE,vitHp[data.upgrades.vitality]) &&
+   inRange(data.energy,0,characterDefinitions.chosen.baseEnergy) &&
+   whole(data.lives,1,999) && whole(data.score,0) && whole(data.kills,0) &&
+   whole(data.voltage,0) && whole(data.earned,data.voltage) &&
+   whole(data.nextLife,data.score+1) &&
+   whole(data.block,0,100) && whole(data.seed,0,7) && whole(data.nextCross,1,100) &&
+   Object.keys(turf).every(name=>whole(data.visits[name],0,20));
+}
+function readCheckpoint(){
+ try{
+   const raw=localStorage.getItem(checkpointKey);
+   if(raw===null)return null;
+   const data=JSON.parse(raw);
+   return validCheckpoint(data)?data:null;
+ }catch{return null}
+}
+function syncCheckpointMenu(){
+ const checkpoint=readCheckpoint();
+ const button=$("continueStory");
+ button.hidden=!checkpoint;
+ if(checkpoint){
+   $("checkpointLocation").textContent="Wave "+checkpoint.wave+" · "+checkpointPlaces[checkpoint.wave];
+ }
+ $("storyStartLabel").textContent=checkpoint?"New Story →":"Story →";
+ return checkpoint;
+}
+function writeCheckpoint(){
+ if(!story || !checkpointPlaces[wave])return;
+ const data={
+   version:1, wave, fighter:activeCharacterId, hp:player.hp, energy:player.energy,
+   lives, score, voltage, earned, kills, nextLife:nextExtraLifeScore,
+   upgrades:{...upgrades}, block:blockIndex, seed:streetSeed, nextCross,
+   visits:Object.fromEntries(Object.keys(turf).map(name=>[name,visits.get(name)||0]))
+ };
+ try{
+   if(!validCheckpoint(data))throw Error("Incomplete checkpoint");
+   localStorage.setItem(checkpointKey,JSON.stringify(data));
+   pickmsg("Checkpoint saved · Wave "+wave);
+ }catch{
+   pickmsg("Checkpoint could not be saved on this device");
+ }
+}
+function eraseCheckpoint(){
+ try{localStorage.removeItem(checkpointKey);return true}
+ catch{return false}
+}
+function approveNewStory(){
+ const old=readCheckpoint();
+ if(!old)return true;
+ if(!window.confirm("Start a new Story and replace your wave "+old.wave+" checkpoint?"))return false;
+ if(eraseCheckpoint())return true;
+ window.alert("Your saved Story could not be replaced. Try again when device storage is available.");
+ return false;
+}
+function restoreCheckpoint(data){
+ wave=data.wave;
+ activeCharacterId=data.fighter;
+ for(const key of Object.keys(upgrades))upgrades[key]=data.upgrades[key];
+ player.maxHp=vitHp[upgrades.vitality];
+ player.hp=data.hp;player.energy=data.energy;
+ score=data.score;lives=data.lives;kills=data.kills;voltage=data.voltage;earned=data.earned;
+ nextExtraLifeScore=data.nextLife;
+ blockIndex=data.block;streetSeed=data.seed;nextCross=data.nextCross;
+ for(const name of Object.keys(turf))visits.set(name,data.visits[name]);
+ for(const key of Object.keys(sparkLines)){
+   const w=Number(key);
+   if(Number.isInteger(w)&&w<=wave)heardSpark.add(w);
+ }
+ spawnWave();
+ msg(checkpointPlaces[wave].toUpperCase());
+ pickmsg("Story resumed · Wave "+wave);
+}
+$("continueStory").onclick=()=>{
+ if(!choosing||picking)return;
+ const checkpoint=syncCheckpointMenu();
+ if(!checkpoint)return;
+ choosing=false;story=true;gameStarted=true;$("mode").style.display="none";
+ ensureAudio();resetRun(false,checkpoint);
+};
+
 function chooseMode(){
  picking=false;$("roster").style.display="none";
  choosing=true;paused=true;gameStarted=false;++spawnId;
  hideGameUI();clearInput();music.pause();
  for(const id of ["gameOver","leaderboard","victory","pauseMenu"])$(id).style.display="none";
- $("mode").style.display="flex";$("storyStart").focus({preventScroll:true});
+ const checkpoint=syncCheckpointMenu();
+ $("mode").style.display="flex";$(checkpoint?"continueStory":"storyStart").focus({preventScroll:true});
 }
 function playMode(value){
  if(!choosing)return;
@@ -10813,6 +10909,7 @@ function showRoster(value){
 }
 function lockIn(){
  if(!picking)return;
+ if(story&&!approveNewStory())return;
  picking=false;$("roster").style.display="none";
  playMode(story);
 }
@@ -10838,9 +10935,12 @@ function assistTick(){
 
 $("returnModes").onclick=$("winModes").onclick=chooseMode;
 $("switchMode").onclick=()=>{
- if(window.confirm("End this run and choose a mode? Progress in this run will be lost."))chooseMode();
+ const old=story&&readCheckpoint();
+ const notice=old?"Return to modes? Your wave "+old.wave+" Story checkpoint is saved.":"End this run and choose a mode?";
+ if(window.confirm(notice))chooseMode();
 };
 function chapterResults(){
+ if(!eraseCheckpoint())window.alert("Chapter complete. The saved checkpoint could not be cleared.");
  chapterWon=true;gameOver=true;paused=true;
  hideGameUI();clearInput();music.pause();
  for(const [id,value] of Object.entries({winScore:score,winKills:kills,winEarned:earned}))$(id).textContent=value.toLocaleString();
@@ -14512,6 +14612,7 @@ function endGame(){
  
 $("playAgainButton").onclick=
 ()=>{
+ if(story&&!approveNewStory())return;
  
  ensureAudio();
  
@@ -14525,7 +14626,7 @@ $("playAgainButton").onclick=
  
 };
  
-function resetRun(withOpening=false){
+function resetRun(withOpening=false,checkpoint=null){
  assistFrame=0;
  chapterWon=false;radioAction="";bridgeHeard=false;
  $("sparkSetting").hidden=!story;
@@ -14764,6 +14865,7 @@ function resetRun(withOpening=false){
  
  }
  
+ if(checkpoint){restoreCheckpoint(checkpoint);return}
  if(withOpening){beginOpening();return;}
  heardSpark.add(1);
  spawnWave();
