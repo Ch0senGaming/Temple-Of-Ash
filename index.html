@@ -1618,6 +1618,7 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
  .fighters button{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;text-align:center;font-size:12px}
  .fighters b{font-size:19px;margin:1px}
 }
+#buttons .energyLow small{color:#ffab8a}
 </style>
 </head>
  
@@ -1995,9 +1996,7 @@ CONTROLS
  
      S
  
-     <small>
-       POWER
-     </small>
+     <small id="burstCostLabel">POWER · 35</small>
  
    </button>
  
@@ -2008,9 +2007,7 @@ CONTROLS
  
      ⚡
  
-     <small>
-       DODGE
-     </small>
+     <small id="dodgeCostLabel">DODGE · 18</small>
  
    </button>
  
@@ -2218,7 +2215,7 @@ PAUSE
          Chosen becomes briefly
          invulnerable while surging
          through danger. Parade Crash, Swamp Leap and Night Terror track you.
-          Tap Dodge when the gold DODGE NOW cue appears, even during recovery.
+          Keep 18 energy ready. Tap Dodge at the gold DODGE NOW cue, even during recovery.
           Step out of the Bead Toss circle or dodge. Every second encounter gives each boss +15% HP and +10% damage, including visiting bosses with home portals. If caught by Night Terror, tap eight times to escape.
        </p>
  
@@ -5176,10 +5173,11 @@ document.addEventListener(
  
    }
  
-   keyState[
-     key
-   ]=
-     true;
+   if(actionKeys[key]){
+     if(!acceptsCombatInput() || event.repeat)return;
+     queueAction(actionKeys[key]);
+   }
+   keyState[key]=true;
  
  }
 );
@@ -5578,6 +5576,24 @@ function resolveInput(){
  
 }
  
+const dodgeEnergy = 18;
+const actionKeys = {j:"light", z:"light", k:"heavy", x:"heavy", l:"special", c:"special", shift:"dash", " ":"dash"};
+function burstEnergy(){
+ return Math.max(20,35-(upgrades.thunderBurst-1)*1.5);
+}
+function acceptsCombatInput(){
+ return gameStarted && !paused && !gameOver && !respawning && !bossIntroActive &&
+        !opening && !calling && !nightmare && !(assistFrame>0 && assistFrame<assistEnd);
+}
+function queueAction(action){
+ actionBuffer[action]=BUFFER_FRAMES[action];
+}
+function checkEnergy(action,cost,label){
+ if(actionBuffer[action]>0 && player.energy<cost){
+   actionBuffer[action]=0;
+   pickmsg(label+" needs "+cost+" energy");
+ }
+}
 function captureActionBuffers(){
  
  if(
@@ -5649,9 +5665,11 @@ function tickActionBuffers(){
          0
        ){
  
-         actionBuffer[
-           key
-         ]--;
+         actionBuffer[key]--;
+         if(actionBuffer[key]===0){
+           const names={light:"Slash",heavy:"Heavy",special:"Thunder Burst",dash:"Dodge"};
+           pickmsg(names[key]+" recovering · tap again");
+         }
  
        }
  
@@ -6431,7 +6449,8 @@ property
        return;
      }
  
-      if(property==="dash" && dodgeTarget())actionBuffer.dash=BUFFER_FRAMES.dash;
+      if(!acceptsCombatInput())return;
+     queueAction(property);
      touchInput[
        property
      ]=
@@ -9015,8 +9034,9 @@ function updatePlayer(){
    is the defensive escape tool.
  */
  
- let actionStarted=
-   false;
+ let actionStarted=false;
+ checkEnergy("dash",dodgeEnergy,"Dodge");
+ checkEnergy("special",burstEnergy(),"Thunder Burst");
  
  /* -------------------------
  LIGHTNING DODGE
@@ -9037,26 +9057,14 @@ function updatePlayer(){
      threat.evaded=true;threat.landingX=player.x;threat.landingY=player.y;
    }
    actionBuffer.dash=0;
+   player.energy-=dodgeEnergy;
  
    const level=
      upgrades.lightningDash;
  
-   player.dashCd=
-     Math.max(
-       16,
-       46-
-       level*
-       3
-     );
- 
-   player.inv=
-     Math.max(
-       player.inv,
-       25+
-       level*
-       2
-     );
- 
+   player.dashCd=46-2*level;
+   player.inv=Math.max(player.inv,12+Math.floor(level/2));
+
    /*
      Dodge can cancel the final
      few recovery frames of another
@@ -9207,8 +9215,7 @@ function updatePlayer(){
    0 &&
    player.specialCd<=
    0 &&
-   player.energy>=
-   35 &&
+   player.energy>=burstEnergy() &&
    player.locked<=
    0
  ){
@@ -9224,20 +9231,8 @@ function updatePlayer(){
    const level=
      upgrades.thunderBurst;
  
-   const cost=
-     Math.max(
-       20,
-       35-
-       (
-         level-
-         1
-       )*
-       1.5
-     );
- 
-   player.energy-=
-     cost;
- 
+   player.energy-=burstEnergy();
+
    player.specialCd=
      Math.max(
        35,
@@ -17683,6 +17678,10 @@ HUD
 ========================================================= */
  
 function updateHud(){
+ const burstLabel="POWER · "+burstEnergy();
+ if($("burstCostLabel").textContent!==burstLabel)$("burstCostLabel").textContent=burstLabel;
+ $("dashBtn").classList.toggle("energyLow",player.energy<dodgeEnergy);
+ $("specialBtn").classList.toggle("energyLow",player.energy<burstEnergy());
  
  $("hpText").textContent=
    Math.max(
