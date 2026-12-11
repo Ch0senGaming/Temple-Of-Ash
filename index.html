@@ -1671,7 +1671,7 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
  <div class="card chapter">
  <small>BEYOND BOURBON STREET · WAVE 40</small>
  <h2>Chapter complete</h2>
- <p>All twelve sleepers are safe aboard Levi’s boat. Ember is still under Kooshma’s hold.</p>
+ <p>Jules and the other eleven captives are safe. Ember’s mark is gone. For the first time tonight, her shadow moves with her.</p>
  <div>Score <b id="winScore"></b> · Kills <b id="winKills"></b><br>Voltage earned <b id="winEarned"></b></div>
  <p><b>SPARK &nbsp; / &nbsp; CASINO CAM</b><br>“Chosen, they just painted that same mark on the casino. This time it’s on the inside.”</p>
  <button id="winModes">Choose a mode →</button>
@@ -4701,6 +4701,8 @@ function district(w){
  return (chapter?"Graveyard":"Swamp")+Math.floor(step/3);
 }
 function districtName(zone){
+ if(story&&zone==="Swamp3")return "Stillwater Bend";
+ if(story&&zone==="Graveyard3")return "Burial Vault";
  return ({Bourbon:"Bourbon St.",Swamp0:"Cypress Trail",Swamp1:"Lantern Pier",
  Swamp2:"Flooded Camp",Swamp3:"Rougaroux’s Den",Graveyard0:"Cemetery Gates",
  Graveyard1:"Angel Walk",Graveyard2:"Sunken Chapel",Graveyard3:"Kooshma’s Crypt"})[zone]||zone;
@@ -4772,7 +4774,7 @@ function crossBlock(){
  for(const item of [...pickups,...effects])item.x-=travelLength;
  player.x-=travelLength;
  initSteps(player);
- blockIndex++;scrollX=0;planCrossing(wave);
+ boxPhase="idle";boxFrame=0;blockIndex++;scrollX=0;planCrossing(wave);
  wave++;wavePending=false;writeCheckpoint();spawnWave();
  if(!isBossWave())msg(district(wave)==="Bourbon"?"BOURBON ST. • "+venue(blockIndex)[0].toUpperCase():districtName(district(wave)).toUpperCase());
 }
@@ -10456,7 +10458,11 @@ boss
    boss.name;
  
  $("bossCinemaSub").textContent=
-   boss.home ? districtName(turf[boss.name]).toUpperCase()+" • +15% HP • +10% DAMAGE" : bossSubtitle(boss.name);
+   story && visits.get(boss.name)===1 ? ({
+     "MARDI GRAS":"Spark: That mask just walked out of the paint.",
+     "ROUXGAROUX":"Chosen: I heard that howl as a kid. That was a story.",
+     "KOOSHMA":"Spark: The meter flatlined. Why is its shadow still moving?"
+   })[boss.name] : boss.home ? districtName(turf[boss.name]).toUpperCase()+" • +15% HP • +10% DAMAGE" : bossSubtitle(boss.name);
  
  $("bossCinemaName").style.opacity=
    0;
@@ -11006,22 +11012,21 @@ function chapterResults(){
  $("winModes").focus({preventScroll:true});
 }
 Object.assign(sparkLines,{
- 6:["Bourbon Street","My little brother Jules was closing up the club when the lights went out. His phone’s still there. He isn’t.","Hold on to his last signal. I’ll find him."],
- 16:["Bourbon Street","That was Kooshma? Look at the feed. He cast a shadow toward the lamps. Something out there is projecting him.","Mardi Gras is back at the last power box. Let’s see what he’s guarding."],
- 27:["Flooded Camp", "Found the boat log. Twelve names, all from Bourbon. Jules is number eight. The Clan used this camp to hold them until the cemetery boat came.", "And the relay here feeds the mark on Ember. Can you interrupt it long enough for her to get loose?"],
- 37:["Sunken Chapel", "I can run the current back to Bourbon through the crypt. That should wake the sleepers. Ember’s mark keeps drawing power even when I isolate the boat chain.", "Then we get the twelve out first. Keep Ember’s channel open."],
- finale:["Crypt uplink", "Jules is on Levi’s phone. Hang on. … Yeah, little man. I’m here. I’ll come get you. Chosen, he says Ember kept hold of his hand until he woke up. Her mic just clicked three times. That’s our knock.", "Tap back. Let her know we heard her."],
-});
-// Fire and wind signatures identify the allies until their sprites are ready.
-Object.assign(sparkLines,{
- 19:["Bourbon Street", "Levi just called from Lantern Pier. He and Ember followed a Clan boat from Bourbon. It stopped at the flooded fishing camp. Jules’s jacket was on board.", "Tell Levi to bring the boat around. I’ll meet them at the pier."],
- 21:["Lantern Bridge", "I got the skiff out. The bunks at the camp were still warm. Ember spotted a second boat headed for the cemetery. She went up the pier to see who was on it.", "Clear me a path through this fog. I’ll catch up.", "Levi"],
-
- 22:["Lantern Pier · open mic","Chosen? I can see Jules in the second boat. The Clan chained it to the pier. Give me a second. I can melt that link.","Ember, wait. Is there a purple mark on that chain?","Ember"],
- 29:["Flooded Camp · relay","I found the breaker. Levi can see Ember at the cemetery gate. When you get past Rougaroux and reach the causeway, I’ll cut the current. Listen for her.","Give her a count of three over the radio first. I want her to know it’s us."],
- 31:["The Causeway", "Chosen? I can open my hand again. Whatever Spark did to the relay, keep her on it. I’ve got one swing before he takes my arm back.", "Hit the lock, Ember. I’m right here.", "Ember"],
- 34:["Angel Walk", "I had to bring the relay back up. Twelve people in the crypt stopped breathing when I cut it. Ember got the gate open for us before her mark lit up again.", "Find me a way to wake those people. I promised Ember I’d come back for her."],
- 39:["Sunken Chapel", "The skiff’s tied up at the cemetery steps. I’ve got blankets and room for twelve. Ember’s chain just scraped across the roof of the crypt. I know that sound.", "Stay with the boat, Levi. They’ll need a familiar face when they wake up.", "Levi"],
+ 1:["Bourbon Street","Jules called me from the club. I heard the lights blow, then the line went dead. His keys are still in the door. Chosen, my little brother wouldn’t leave them there.","Send me his last location. I’ll strip those marks off the boxes. See if you can get the cameras back."],
+ 6:["Bourbon Street","When you cleared that first box, the club camera came back. There’s Jules holding the door for two strangers. The Clan took all three through the alley.","Keep bringing the cameras up. We’ll follow them."],
+ 11:["Bourbon Street","I know the Clan’s tags. These are different. On the footage a man chalks a circle, steps back, and something walks out of it. My grandma used to tell me stories about that thing.","She ever say how to send one back?"],
+ 16:["Bourbon Street","I heard my brother’s voice coming out of that last box. The voice kept talking after I pulled the audio cable.","Whatever came through that circle knows who we’re looking for."],
+ 19:["Bourbon Street","Levi and Ember cleared the Clan out of the loading dock together. They split up to cover more ground. Ember took the docks. Levi’s checking the bridge.","Tell him I’ve got Jules’s jacket on camera. Somebody carried it aboard a skiff."],
+ 21:["Lantern Bridge","Hold the rail. I can blow a gap in this fog. Once you’re across, I’m meeting Ember at the pier. She found the skiff.","Go. I’ve got the trail from here.","Levi"],
+ 22:["Pier radio","I found her. She’s standing barefoot in the water. I called her twice before she turned around. Ember hates putting her feet in this water.","Stay with her, Levi. I’m coming.","Levi"],
+ 27:["Flooded Camp","The camp ledger has twelve names. Jules signed beside each one so we’d know who to look for. There’s one destination stamped on every page. The crypt.","Levi, take the skiff around. We’ll need room for twelve."],
+ 29:["Camp relay","I can hear Ember breathing through the gate intercom. When the relay goes quiet, she taps three times. That’s our knock.","If she swings at me, keep the channel open. I want her to hear us."],
+ 31:["Cemetery gate","Chosen, duck! That first swing was meant for your head. I can hold my wrist steady for one more. Get clear of the lock.","Take the shot, Ember. I’ll go through.","Ember"],
+ 34:["Angel Walk","I saw her break the lock. Then that shadow closed around her wrist and she ran. The twelve people on the chapel camera are still asleep.","Leave the gate open for Levi. We’re bringing them out through there."],
+ 37:["Sunken Chapel","Every cleared box has a steady reading except the crypt. Twelve slow pulses on one wire. Something much stronger on the other.","Get Levi to the steps. When those twelve wake up, get them out."],
+ 39:["Crypt steps","Boat’s here. I brought twelve blankets. Spark made me count them twice.","Keep the engine running. I’ll give you the signal.","Levi"],
+ rescue:["Crypt steps","Jules just said my name. All twelve are awake. Wait. The crypt’s gone cold, but the mark on Ember is burning brighter. Kooshma kept most of his power in her. Chosen, behind you!","Ember, I see the mark. When I open your guard, let go of the chain."],
+ finale:["Crypt steps","That’s Ember calling on her own radio. I’ve got Jules beside me and eleven people wrapped in Levi’s blankets. Everybody’s here.","Tell Jules he can have his jacket back. And save Ember a seat."]
 });
 function drawMark(wind){
  const g=$("sigil").getContext("2d"),color=wind?"#86ffda":"#ff994f";
@@ -11102,8 +11107,9 @@ function drawOpening(){
  ctx.fillStyle="#050912";ctx.fillRect(0,0,W,H);
  const t=filmTick,step=(a,b)=>clamp((t-a)/(b-a),0,1);
  const close=t>=114&&t<315, live=t>radioCut;
- const S=Math.min(W/388,H/300,1.75), ground=roadTop()+2;
- const boxX=W*.5+38*S;
+ const cabinet=boxPosition();
+ const S=cabinet.scale, ground=cabinet.y;
+ const boxX=cabinet.x;
  const black=t<292?0:t<301?.38:t<308?.11:.57*(1-step(460,550));
  function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
  function stroke(pts,c,w){
@@ -11123,7 +11129,7 @@ function drawOpening(){
  drawStage();
  rect(0,0,W,H,live?"rgba(3,5,22,"+black+")":"rgba(4,18,35,"+(.16+black)+")");
  ctx.save();ctx.translate(boxX,ground);ctx.scale(S,S);
- ctx.globalAlpha=1-step(522,555);
+ ctx.globalAlpha=1;
  // Riveted utility cabinet. The paint path doubles as the nozzle trajectory.
  rect(-41,-97,82,97,"#101924");rect(-39,-94,73,90,"#425669");
  rect(-36,-91,67,84,"#233445");rect(-44,-99,88,5,"#7092a4");
@@ -11240,6 +11246,7 @@ function endCall(off=false){
  clearInput();showGameUI();
  if(radioAction==="objective"){showBoxAction();return}
  if(radioAction==="travel"){hideGameUI();return}
+ if(radioAction==="ember"){startEmberFight();return}
  if(radioAction==="win"){chapterResults();return}
  spawnWave();
  if(wave!==1)msg(sparkLines[wave][0].toUpperCase());
@@ -11257,14 +11264,14 @@ function pollRadio(){
 
 // Wave 24 is the first fight on the Lantern Pier boardwalk.
 const pierLines = [
-  ["Chosen", "Levi. Ember saw Jules on that boat. Did either of them make it off?"],
-  ["Levi", "She was trying to stop the Clan taking those people from the fishing camp to the cemetery. I got here just as she touched the mooring chain."],
-  ["Levi", "That purple mark jumped from the link to her wrist. Her hand closed around her own chain. She was pulling at her fingers, trying to get them open."],
-  ["Ember", "Levi, move! Kooshma’s pulling my arm!"],
-  ["Levi", "She swung. I had a clean shot at her ribs. I turned my staff sideways and took it on the wood. Look where she split it."],
-  ["Levi", "Jules reached for her from the boat. I heard him say, “I’ve got you.” Then his eyes shut, and the boat slipped out with both of them."],
-  ["Chosen", "Spark, your brother tried to pull her clear. We’re following both of them. That mark came off the power box once. Let’s find the camp relay."],
-  ["Levi", "Take the boards. I’ll clear you a lane."]
+ ["Chosen","Levi? That split in your staff is new. Where’s Ember?"],
+ ["Levi","We met up here like we planned. She kept rubbing her wrist. Said she could hear somebody knocking from under the boards."],
+ ["Levi","There was a mark on the mooring. I said, ‘Em, burn that off. We can get these people loose.’ She put her hand to it."],
+ ["Ember","Levi? I pulled the fire back. Why’s it still burning? Get away from me!"],
+ ["Levi","Her shadow crawled up her arm. Then Kooshma spoke with her mouth and her chain came straight for my neck."],
+ ["Levi","I could’ve broken her arm. I let her hit the staff instead. By the time I got up she’d gone after the boat."],
+ ["Chosen","You gave her a chance. Give those people one too. Can you get your skiff around to the cemetery?"],
+ ["Levi","Yeah. And Chosen? If she takes a swing at you, remember who warned me to duck."]
 ];
 let pierState = "idle", pierBeat = 0, pierTime = 0, pierPadReady = false;
 let windSide = 1, windLane = 0;
@@ -11322,9 +11329,10 @@ function drawScorch(pulse){
   ctx.moveTo(-16,-6);ctx.lineTo(0,-13);ctx.lineTo(16,-6);ctx.lineTo(0,0);ctx.closePath();ctx.stroke();
   ctx.restore();
 }
-function pierMemory(){return pierBeat>=2 && pierBeat<=4}
+function pierMemory(){return pierBeat>=2 && pierBeat<=5}
 function drawPierScene(){
   drawStage();
+  renderBoxStreet();
   drawScorch(pierBeat>=3?.85+.15*Math.sin(pierTime*.09):.22);
   const feet=H*.69, size=Math.min(fighterWorldHeight(feet)*1.85,W*.32,H*.32);
   if(pierMemory()){
@@ -11333,6 +11341,7 @@ function drawPierScene(){
     const x=W*.28;
     const pose=pierBeat===2?0:2;
     const wristX=x+size*(pose===0?.21:.38),wristY=feet-size*.50;
+    if(pierBeat>=3)shadowFlame(x,feet,size,pierTime);
     allyPose(ctx,1,pose,x,feet,size);
     const pulse=.5+.5*Math.sin(pierTime*.12);
     ctx.strokeStyle="#ee7aff";ctx.shadowColor="#a700ff";ctx.shadowBlur=9;ctx.lineWidth=2;
@@ -12167,7 +12176,7 @@ function drawDodgeCue(){
  $("dashBtn").classList.toggle("timed",!!now);
  if(cue.hidden)return;
  cue.classList.toggle("timed",!!now);
- const name=e.sleepCast?"Night Terror":e.name==="MARDI GRAS"?"Parade Crash":"Swamp Leap";
+ const name=e.name==="EMBER"?"Chain Lash":e.sleepCast?"Night Terror":e.name==="MARDI GRAS"?"Parade Crash":"Swamp Leap";
  const text=name+" • "+(e.evaded?"DODGED":now?"DODGE NOW":"GET READY");
  if(cue.textContent!==text)cue.textContent=text;
  ctx.save();
@@ -12302,6 +12311,12 @@ enemy
      // Ordinary hit immunity and early dashes cannot bypass the cue.
      player.inv=0;
    }else pickmsg("PERFECT DODGE");
+ }
+ if(enemy.name==="EMBER"){
+   effect("chainLash",enemy.x,enemy.y-44,4,14,{endX:enemy.landingX,endY:enemy.landingY-36});
+   if(!enemy.evaded)damagePlayer(enemy.damage+2,enemy);
+   enemy.specialQueued=false;enemy.specialCd=enemy.specialCdBase;enemy.locked=14;
+   return;
  }
  if(enemy.name==="KOOSHMA"){
    enemy.teleportNext=!!enemy.sleepCast;
@@ -13270,6 +13285,7 @@ function updateEnemies(){
 // Count active game frames so a pause freezes the transition.
 let clearFrames = 0;
 // The first marked cabinet belongs to Story's third block.
+let emberReleased=false;
 let boxPhase="idle", boxFrame=0, boxPadHeld=false;
 const boxDuration=246;
 sparkLines.powerBox=["Bourbon Street","Chosen, that mark’s still drawing current. Give it a little of yours. I want to see where it goes."];
@@ -13293,13 +13309,13 @@ function showBoxAction(){
 function beginBox(){
  boxPhase="approach";wavePending=true;boxPadHeld=boxPadDown();
  $("enemyText").textContent="RESTORE POWER";
- if(!receiveSpark("powerBox","objective"))showBoxAction();
+ if(wave!==3||!receiveSpark("powerBox","objective"))showBoxAction();
 }
 function startShock(){
  if(boxPhase!=="approach" || !withinBoxReach() || paused || calling || !gameStarted || gameOver)return;
  boxPhase="film";boxFrame=0;
  $("shockHint").hidden=true;$("shockScene").hidden=false;
- $("shockCaption").textContent="Bourbon Street · Corrupted circuit";
+ $("shockCaption").textContent="Corrupted circuit";
  $("shockSkip").focus({preventScroll:true});
  hideGameUI();clearInput();boxPadHeld=boxPadDown();
  const b=boxPosition();
@@ -13311,7 +13327,9 @@ function finishShock(){
  if(boxPhase!=="film")return;
  boxPhase="clear";$("shockScene").hidden=true;
  state(player,"idle");initSteps(player);clearInput();showGameUI();
- startCrossing();msg("POWER RESTORED");pickmsg("Signal traced to Lantern Pier · Follow GO →");
+ wavePending=false;
+ if(wave!==40&&!shouldShop(wave))startCrossing();
+ msg("POWER RESTORED");pickmsg(districtName(district(wave))+" · Circuit clear");
 }
 function tickShock(){
  if(document.hidden)return;
@@ -13320,16 +13338,16 @@ function tickShock(){
  boxPadHeld=pressed;boxFrame++;
  if(boxFrame===37)tone(740,.18,.05,"sawtooth");
  if([113,132,151].includes(boxFrame))tone(260+boxFrame*2,.1,.035,"triangle");
- if(boxFrame===113)$("shockCaption").textContent="Bourbon Street · Power restored";
- if(boxFrame===160)$("shockCaption").textContent=radioOn?"Spark   /   “That purple pulse. I’ve got it heading toward Lantern Pier.”":"Outgoing signal → Lantern Pier";
+ if(boxFrame===113)$("shockCaption").textContent=districtName(district(wave))+" · Power restored";
+ if(boxFrame===160)$("shockCaption").textContent=wave===3?"Outgoing signal → Lantern Pier":"Circuit isolated · Street power online";
  if(boxFrame>=boxDuration)finishShock();
 }
 $("shockBtn").onclick=startShock;
 $("shockSkip").onclick=finishShock;
 
-function renderCabinet(){
+function renderCabinet(incoming=false){
  const b=boxPosition(),t=boxFrame;
- const film=boxPhase==="film",clean=boxPhase==="clear";
+ const film=!incoming&&boxPhase==="film",clean=!incoming&&boxPhase==="clear";
  const charge=film?clamp((t-27)/64,0,1):0;
  const mark=[[-27,-64],[-5,-26],[19,-64],null,[-25,-49],[-5,-59],[18,-49],[-5,-39],[-25,-49],null,[-5,-49],[-5,-46]];
  ctx.save();ctx.translate(b.x,b.y);ctx.scale(b.scale,b.scale);
@@ -13363,8 +13381,8 @@ function renderCabinet(){
  }
  ctx.restore();
 }
-function renderBoxStreet(){
- const clean=boxPhase==="clear",t=boxPhase==="film"?boxFrame:0;
+function renderBoxStreet(incoming=false){
+ const clean=!incoming&&boxPhase==="clear",t=!incoming&&boxPhase==="film"?boxFrame:0;
  const b=boxPosition(),s=b.scale,y=roadTop()-109*s;
  ctx.save();
  // Cable and lamp posts are in world coordinates while Chosen leaves this block.
@@ -13381,7 +13399,7 @@ function renderBoxStreet(){
    ctx.shadowColor="#9c37ff";ctx.shadowBlur=15;ctx.strokeStyle="#c279ff";ctx.lineWidth=3;
    drawJaggedBolt(x-15,py,x+3,py,5,2);ctx.fillStyle="#f3daff";ctx.beginPath();ctx.arc(x,py,4,0,7);ctx.fill();
  }
- ctx.restore();renderCabinet();
+ ctx.restore();renderCabinet(incoming);
 }
 function drawShock(){
  const b=boxPosition(),t=boxFrame;
@@ -13403,7 +13421,7 @@ function finishClearedWave(){
    crossBlock();
    return;
  }
- if(story && wave===3 && boxPhase!=="clear"){
+ if(story && (routeDue()||wave===40) && boxPhase!=="clear" && !pickups.some(p=>p.type==="bossBolt")){
    if(boxPhase==="idle")beginBox();
    else if(boxPhase==="approach"&&!calling){
      showBoxAction();const down=boxPadDown();
@@ -13430,6 +13448,10 @@ function finishClearedWave(){
    return;
  }
  if (--clearFrames > 0) return;
+ if(finale&&!emberReleased){
+   if(!receiveSpark("rescue","ember"))startEmberFight();
+   return;
+ }
  if(finale){
    sfx("life");player.electric=70;
    if(!receiveSpark("finale","win"))chapterResults();
@@ -14119,6 +14141,9 @@ ability=
  
  }
  
+ if(enemy.name==="EMBER"){
+   effect("freedEmber",enemy.x,enemy.y,1,180);
+ }
  if(nightmare?.boss===enemy)finishNight("NIGHT TERROR BROKEN");
  kills++;
  
@@ -14172,8 +14197,7 @@ ability=
    );
  
    msg(
-     enemy.name+
-     " DEFEATED!"
+     enemy.name==="EMBER"?"EMBER IS FREE!":enemy.name+" DEFEATED!"
    );
  
    effect(
@@ -14974,7 +14998,7 @@ function resetRun(withOpening=false,checkpoint=null){
  activeFinish=null;
  player.backhand=false;player.nextBackhand=false;
  resetPier();
- boxPhase="idle";boxFrame=0;$("shockHint").hidden=true;$("shockScene").hidden=true;
+ emberReleased=false;boxPhase="idle";boxFrame=0;$("shockHint").hidden=true;$("shockScene").hidden=true;
  assistFrame=0;
  chapterWon=false;radioAction="";bridgeHeard=false;
  $("sparkSetting").hidden=!story;
@@ -15720,6 +15744,12 @@ function spanDeck(stone,offset,p){
        path([[bx-3,by-h],[bx+2,by-h-10],[bx+7,by-h]],iron);
      }
      for(let j of [14,h-16])path([[x,d-j],[x+55,edge-j]],iron,6);
+     const feint=assistFrame>3&&assistFrame<30;
+     if(feint){
+       const reach=Math.sin(Math.PI*(assistFrame-3)/27);
+       const targetX=player.x-offset,targetY=player.y-ah*.65;
+       path([[handX,handY],[lerp(handX,targetX,reach*.55),handY-18],[lerp(handX,targetX,reach),lerp(handY,targetY,reach)]],"#b448d9",3);
+     }
      const lockX=x+29,lockY=(edge+d)/2-50;
      if(u<.3)box(lockX-7,lockY-10,14,20,"#eac96a");
      if(u>0&&u<.75){
@@ -15741,7 +15771,8 @@ function spanDeck(stone,offset,p){
    if(ax>-ah&&ax<W+ah){
      ctx.fillStyle="#04091480";ctx.beginPath();ctx.ellipse(ax,ay,ah*.34,ah*.067,0,0,7);ctx.fill();
      ctx.shadowColor=glow;ctx.shadowBlur=pose?10:3;
-     allyPose(ctx,stone?1:0,pose,ax,ay,ah);
+     if(stone&&assistFrame<30)shadowFlame(ax,ay,ah,fxTick);
+     if(!stone||assistFrame<assistEnd)allyPose(ctx,stone?1:0,pose,ax,ay,ah);
      ctx.shadowBlur=0;
    }
    if(assistFrame>0&&assistFrame<assistEnd&&!calling){
@@ -16369,6 +16400,24 @@ function drawPlayer(){
 DRAW ENEMY
 ========================================================= */
  
+function shadowFlame(x,y,h,t){
+ ctx.save();ctx.translate(x,y);
+ for(let i=0;i<7;i++){
+   const side=i%2?1:-1, rise=((t*.013+i/7)%1);
+   ctx.strokeStyle="rgba(160,63,221,"+(.64*(1-rise))+")";ctx.lineWidth=2;
+   ctx.beginPath();ctx.moveTo(side*h*.22,-h*rise);
+   ctx.quadraticCurveTo(side*h*.42,-h*(rise+.15),side*h*.17,-h*(rise+.28));ctx.stroke();
+ }
+ ctx.restore();
+}
+function startEmberFight(){
+ if(emberReleased)return;
+ emberReleased=true;wavePending=false;clearFrames=0;
+ const ember=makeBoss("EMBER",false,1);
+ ember.hp=ember.maxHp=Math.round(ember.maxHp*.68);
+ enemies.push(ember);$("enemyText").textContent="BREAK THE HOLD";
+ player.inv=Math.max(player.inv,75);msg("EMBER · BREAK THE HOLD");
+}
 function drawEnemy(
 enemy
 ){
@@ -16390,7 +16439,13 @@ enemy
  
  }
  
- if(enemy.name==="KOOSHMA"){drawKooshma(enemy);}
+ if(enemy.name==="EMBER"){
+   const h=fighterWorldHeight(enemy.y);
+   shadowFlame(enemy.x,enemy.y,h,fxTick);
+   ctx.save();ctx.translate(enemy.x,enemy.y);ctx.scale(enemy.facing,1);
+   const pose=enemy.locked?2:enemy.attackCommitted||enemy.specialQueued?1:0;
+   allyPose(ctx,1,pose,0,0,h);ctx.restore();
+ }else if(enemy.name==="KOOSHMA"){drawKooshma(enemy);}
  else if(drawFoeStride(enemy)){
    // Continue below to draw the standard health bar.
  }else if(
@@ -16818,7 +16873,19 @@ function drawEffects(list=effects){
      FOOTSTEP
      ------------------------- */
  
-     if(
+     if(effectItem.type==="freedEmber"){
+         const age=effectItem.maxLife-effectItem.life,h=fighterWorldHeight(effectItem.y);
+         ctx.globalAlpha=1;
+         if(age<24){ctx.globalAlpha=1-age/24;shadowFlame(effectItem.x,effectItem.y,h,fxTick);ctx.globalAlpha=1;}
+         allyPose(ctx,1,age<16?1:0,effectItem.x,effectItem.y,h);
+       }else if(effectItem.type==="chainLash"){
+         ctx.strokeStyle="#ffc063";ctx.shadowColor="#ff502b";ctx.shadowBlur=7;ctx.lineWidth=2;
+         const steps=Math.max(2,Math.ceil(Math.hypot(effectItem.endX-effectItem.x,effectItem.endY-effectItem.y)/9));
+         const angle=Math.atan2(effectItem.endY-effectItem.y,effectItem.endX-effectItem.x);
+         for(let j=0;j<=steps;j++){
+           const u=j/steps;ctx.beginPath();ctx.ellipse(lerp(effectItem.x,effectItem.endX,u),lerp(effectItem.y,effectItem.endY,u)-10*Math.sin(Math.PI*u),5,j%2?2:3,angle,0,7);ctx.stroke();
+         }
+       }else if(
        effectItem.type===
        "footstep"
      ){
@@ -18382,7 +18449,12 @@ function draw(){
  
  drawStage();
  if(crossing)ctx.translate(-scrollX,0);
- if(story&&wave===3&&gameStarted)renderBoxStreet();
+ if(story&&gameStarted){
+   renderBoxStreet();
+   if(crossing&&scrollX>travelLength-W){
+     ctx.save();ctx.translate(travelLength,0);renderBoxStreet(true);ctx.restore();
+   }
+ }
  if(story&&wave===24&&gameStarted){drawScorch(.35);if(!crossing&&pierState==="gust")drawPierAssist()}
  
  if(
