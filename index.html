@@ -1635,6 +1635,10 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
 #pierDialog small{display:block;color:#a4b6c1;font-size:11px}
 #pierVoice{display:block;color:#b0ffe5;margin-top:3px}#pierLine{font-size:15px;line-height:1.3;margin:4px 0 8px}
 @media(max-height:490px){#pierDialog{top:max(8px,env(safe-area-inset-top));bottom:auto;left:12px;transform:none;width:min(68%,480px)}}
+#infernoBtn{position:absolute;right:1px;bottom:100%;margin-bottom:7px;background:#461b15;color:#ffdd98;font-size:12px;font-weight:bold;padding:10px;border:1px solid #ec8554;border-radius:12px}
+#movesPage.emberKit>.moveCard{display:none}
+#choices.emberShop{grid-template-rows:repeat(5,minmax(0,1fr))}
+@media(orientation:landscape){#infernoBtn{right:100%;bottom:12px}}
 </style>
 </head>
  
@@ -1651,9 +1655,9 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
  <div class="fighters">
  <button id="chosenCard" aria-label="Play as Chosen"><canvas id="chosenFace" width="260" height="240" aria-hidden="true"></canvas><span><small>SELECTED</small><b>CHOSEN</b>Electric · Dual swords</span></button>
  <button disabled><canvas id="leviFace" width="260" height="240" aria-hidden="true"></canvas><span><small>LOCKED</small><b>LEVI</b>Wind · Staff</span></button>
- <button disabled><canvas id="emberFace" width="260" height="240" aria-hidden="true"></canvas><span><small>LOCKED</small><b>EMBER</b>Fire · Chain</span></button>
+ <button id="emberCard" disabled><canvas id="emberFace" width="260" height="240" aria-hidden="true"></canvas><span><small id="emberStatus">LOCKED</small><b>EMBER</b>Fire · Chain</span></button>
  </div>
- <div class="allyNote">Levi and Ember join you as allies in Story.</div>
+ <div class="allyNote" id="allyNote">Levi and Ember join you as allies in Story.</div>
  <footer><button id="backMode">← Modes</button><button id="lockIn">Play as Chosen →</button></footer>
  </section>
 </div>
@@ -1986,6 +1990,7 @@ CONTROLS
  </div>
  
  <div id="buttons">
+   <button id="infernoBtn" hidden>🔥 INFERNO</button>
  
    <button
      class="gameButton"
@@ -1994,7 +1999,7 @@ CONTROLS
  
      A
  
-     <small>
+     <small id="lightLabel">
        SLASH
      </small>
  
@@ -2007,7 +2012,7 @@ CONTROLS
  
      H
  
-     <small>
+     <small id="heavyLabel">
        HEAVY
      </small>
  
@@ -2154,7 +2159,7 @@ PAUSE
      class="page"
      id="movesPage"
    >
-     <div class="moveCard"><div class="moveTitle"><span>SKY CIRCUIT</span><span>H → A → A</span></div>
+     <div id="emberMoves" hidden><h3>Ember · Flaming Chain</h3><p>Tap Inferno, press F, or press controller Start. Hold an attack in Inferno to repeat it.</p><div class="moveCard"><b>A</b><p>Chain Snap → Firebolt</p></div><div class="moveCard"><b>H</b><p>Anvil Drop → Magma Lance</p></div><div class="moveCard"><b>S</b><p>Cinder Ring → Firestorm</p></div><div class="moveCard"><b>Dodge</b><p>Hotstep → Comet Step</p></div><div class="moveCard"><b>A → A → H</b><p>Furnace Hook → Phoenix Fan</p></div><div class="moveCard"><b>A → H → A</b><p>Chainwheel → Solar Flare</p></div><div class="moveCard"><b>H → A → H</b><p>Foundry Break → Caldera</p></div><div class="moveCard"><b>H → A → A</b><p>Rising Coil → Fire Spiral</p></div></div><div class="moveCard"><div class="moveTitle"><span>SKY CIRCUIT</span><span>H → A → A</span></div>
      <p>Heavy, Slash, Slash. Chosen springs up, turns through a full circle and cuts nearby enemies on the way around.</p></div>
  
      <div class="moveCard">
@@ -5148,7 +5153,8 @@ document.addEventListener(
      return;
    }
  
-   const key=
+   if(event.code==="KeyF"&&!event.repeat)askInferno();
+    const key=
      event.key
        .toLowerCase();
  
@@ -8913,6 +8919,192 @@ case "twinThunder": {
 PLAYER UPDATE
 ========================================================= */
  
+// Each attack defines its impact shape, reach, damage, recovery, and energy cost.
+const emberMoves={
+ light:["Chain Snap","lash",115,15,12,0], heavy:["Anvil Drop","slam",122,30,22,0],
+ special:["Cinder Ring","ring",146,38,27,32],dash:["Hotstep","rush",82,18,9,18],
+ AAH:["Furnace Hook","pull",160,38,24,0], AHA:["Chainwheel","ring",138,35,23,0],
+ HAH:["Foundry Break","slam",178,49,28,0], HAA:["Rising Coil","lift",132,41,26,0]
+};
+const infernoMoves={
+ light:["Firebolt","bolt",240,17,8,2],heavy:["Magma Lance","pierce",310,34,15,5],
+ special:["Firestorm","pillars",185,44,19,9],dash:["Comet Step","comet",120,25,8,6],
+ AAH:["Phoenix Fan","fan",230,24,17,0],AHA:["Solar Flare","nova",186,42,17,0],
+ HAH:["Caldera","pillars",210,56,22,0],HAA:["Fire Spiral","spiral",157,47,21,0]
+};
+const fireRanks={special:"thunderBurst",dash:"lightningDash",AAH:"voltRush",AHA:"electricCross",HAH:"twinThunder"};
+let emberLevel=1,infernoTime=0,infernoRest=0,emberStrike=null,emberStride=0;
+let formRequested=false,formPadHeld=false,rosterChoice="chosen";
+const emberActive=()=>activeCharacterId==="ember";
+const formSeconds=level=>5+level-1;
+function endInferno(){
+ infernoTime=0;
+ if(emberActive()){
+   player.maxEnergy=getActiveCharacter().baseEnergy;
+   player.energy=Math.min(player.energy,player.maxEnergy);
+ }
+}
+function askInferno(){
+ if(emberActive()&&acceptsCombatInput())formRequested=true;
+}
+$("infernoBtn").addEventListener("pointerdown",e=>{e.preventDefault();askInferno()});
+
+function tickForm(){
+ let padDown=false;
+ try{padDown=!!Array.from(navigator.getGamepads?.()||[]).find(Boolean)?.buttons[9]?.pressed}catch{}
+ if(padDown&&!formPadHeld)askInferno();
+ formPadHeld=padDown;
+ if(infernoRest>0)infernoRest--;
+ if(infernoTime>0&&--infernoTime===0){endInferno();infernoRest=600;}
+ if(formRequested){
+   formRequested=false;
+   if(!infernoRest&&!infernoTime){
+     infernoTime=60*formSeconds(emberLevel);player.maxEnergy=160;player.energy=160;
+     comboSequence=[];comboSequenceTimer=0;pickmsg("INFERNO MODE");sfx("heavy");
+   }
+ }
+}
+let emberHudKey="";
+function emberControls(){
+ const ember=emberActive();
+ const hudKey=[ember,Math.ceil(infernoTime/60),Math.ceil(infernoRest/60)].join("/");
+ if(hudKey===emberHudKey)return;
+ emberHudKey=hudKey;
+ $("infernoBtn").hidden=!ember;
+ $("emberMoves").hidden=!ember;
+ $("movesPage").classList.toggle("emberKit",ember);
+ $("lightLabel").textContent=ember?"CHAIN":"SLASH";
+ $("dodgeCostLabel").textContent=ember&&infernoTime?"COMET · 6":"DODGE · 18";
+ if(ember){
+   $("lightLabel").textContent=infernoTime?"BOLT":"CHAIN";
+   $("heavyLabel").textContent=infernoTime?"LANCE":"SLAM";
+   $("infernoBtn").textContent=infernoTime?"🔥 "+Math.ceil(infernoTime/60)+"s":infernoRest?"🔥 "+Math.ceil(infernoRest/60)+"s":"🔥 INFERNO";
+   $("infernoBtn").disabled=!!(infernoTime||infernoRest);
+ }else $("heavyLabel").textContent="HEAVY";
+}
+function fireShot(move,rank,facing,dy=0){
+ const [,shape,range,damage]=move,speed=shape==="pierce"?16:12;
+ effect("emberShot",player.x,player.y,4,Math.ceil(range/speed),{
+   vx:facing*speed,vy:dy,shape,damage:damage+3*(rank-1),targets:new Set()
+ });
+}
+function tickFireShot(f){
+ const last=f.x;f.x+=f.vx;f.y+=f.vy;
+ for(const e of enemies){
+   if(e.dead||e.dying||e.entering||f.targets.has(e)||Math.abs(e.y-f.y)>29||
+     e.x<Math.min(last,f.x)-16||e.x>Math.max(last,f.x)+16)continue;
+   f.targets.add(e);applyAbilityDamage(e,f.damage);
+   if(!armored(e)){e.hit=8;e.stun=e.boss?5:11;}
+   combo++;comboTimer=110;addScore(5*combo);
+   if(e.hp<=0)kill(e);
+   if(f.shape!=="pierce"){f.life=0;break}
+ }
+}
+function emberImpact(strike){
+ const {move,key,rank,facing}=strike;
+ const [name,shape,reach,damage]=move;
+ if(["bolt","pierce","fan"].includes(shape)){
+   for(const dy of shape==="fan"?[-2.6,0,2.6]:[0])fireShot(move,rank,facing,dy);
+ }else{
+   if(shape==="pull")pullEnemiesTowardPlayer(reach,28);
+   const radius=reach+(rank-1)*3;
+   hitEnemies(radius,damage+3*(rank-1),shape==="pull"?0:shape==="slam"?17:9);
+   effect("emberArc",player.x,player.y-34,4,shape==="pillars"?22:14,{shape,radius,facing});
+ }
+ if(key.length===3&&key===key.toUpperCase())pickmsg(name.toUpperCase());
+}
+function emberCombat(dx,dy){
+ tickForm();
+ if(emberStrike){
+   emberStrike.age++;
+   if(emberStrike.age===emberStrike.impact)emberImpact(emberStrike);
+   if(emberStrike.age>=emberStrike.duration)emberStrike=null;
+ }
+ const moves=infernoTime?infernoMoves:emberMoves;
+ for(const key of ["dash","special","heavy","light"]){
+   const automatic=infernoTime&&key!=="dash"&&input[key];
+   if(!actionBuffer[key]&&!automatic)continue;
+   const threat=key==="dash"&&actionBuffer.dash===BUFFER_FRAMES.dash&&dodgeTarget();
+   if(!threat&&(player.locked>0||player[key+"Cd"]>0))continue;
+   if(player.energy<moves[key][5])continue;
+   let id=key;
+   if(key==="light"||key==="heavy"){
+     comboSequence.push(key==="light"?"A":"H");comboSequence=comboSequence.slice(-3);
+     comboSequenceTimer=48;
+     const code=comboSequence.join("");
+     if(moves[code]){id=code;comboSequence=[];comboSequenceTimer=0;}
+   }else comboSequence=[];
+   const move=moves[id],rank=upgrades[fireRanks[id]]||1;
+   const duration=Math.max(6,Math.round(move[4]*speedMult()));
+   if(key==="dash"){
+     if(threat){threat.evaded=true;threat.landingX=player.x;threat.landingY=player.y;}
+     if(Math.hypot(dx,dy)<.15){dx=player.facing;dy=0;}
+     if(Math.abs(dx)>.1)player.facing=Math.sign(dx);
+     player.vx=dx*(infernoTime?23:17);player.vy=dy*9;
+     player.inv=Math.max(player.inv,12);player.dashCd=infernoTime?15:38;
+   }else faceCombatTarget();
+   player.energy-=move[5];actionBuffer[key]=0;player.locked=duration;
+   player[key+"Cd"]=Math.max(player[key+"Cd"],duration);
+   state(player,key);player.frame=player.ft=0;
+   emberStrike={move,key:id,rank,facing:player.facing,age:0,duration,impact:Math.max(1,Math.floor(duration*.32))};
+   sfx(key==="heavy"?"heavy":"slash");break;
+ }
+ tickActionBuffers();
+}
+function paintEmber(g,x,y,h,facing,walk,phase,strike,burning){
+ g.save();g.translate(x,y);g.scale(facing*h/100,h/100);
+ if(burning){
+   for(let i=0;i<10;i++){
+     const t=(fxTick*.035+i*.271)%1, side=i%2?1:-1;
+     g.fillStyle=i%3?"rgba(255,74,14,.59)":"rgba(255,190,42,.77)";
+     const px=side*(12+10*Math.sin(i*8+t*3)),py=-7-t*90;
+     g.beginPath();g.moveTo(px-5,py);g.quadraticCurveTo(px-7,py-10,px+side*4,py-22);
+     g.quadraticCurveTo(px+7,py-4,px+4,py);g.fill();
+   }
+ }
+ if(walk&&!strike){
+   // Rotate each leg about its hip. Clip the three parts from the same authored idle pose.
+   const stride=Math.sin(phase),bob=1.6*Math.cos(phase*2);
+   for(const side of [-1,1]){
+     g.save();g.translate(side*8,-44+bob);g.rotate(side*stride*.34);
+     g.translate(-side*8,44);g.beginPath();g.rect(side<0?-65:-.5,-44,side<0?65.5:65,49);g.clip();
+     allyPose(g,1,0,0,0,100);g.restore();
+   }
+   g.translate(0,bob);g.beginPath();g.rect(-70,-117,140,74);g.clip();allyPose(g,1,0,0,0,100);
+ }else{
+   const t=strike?clamp(strike.age/strike.duration,0,1):0;
+   const swing=Math.sin(Math.PI*t);
+   if(strike){
+     if(["lift","spiral"].includes(strike.move[1]))g.translate(0,-17*swing);
+     g.translate(5*swing,0);g.rotate(.065*swing);
+   }
+   allyPose(g,1,strike?(t<.27?1:t<.76?2:1):0,0,0,100);
+ }
+ g.restore();
+}
+function drawFireFx(f){
+ const t=1-f.life/f.maxLife;
+ ctx.save();ctx.translate(f.x,f.y);ctx.strokeStyle="#ff9c36";ctx.fillStyle="#fff4a0";
+ ctx.shadowColor="#ff3e17";ctx.shadowBlur=9;ctx.lineWidth=3;
+ if(f.type==="emberShot"){
+   ctx.translate(0,-37);ctx.scale(Math.sign(f.vx),1);
+   ctx.beginPath();ctx.moveTo(-26,3);ctx.lineTo(2,-4);ctx.lineTo(f.shape==="pierce"?23:10,0);ctx.closePath();ctx.fill();ctx.stroke();
+ }else{
+   ctx.scale(f.facing,1);const r=f.radius*(.6+.4*t);
+   if(f.shape==="pillars"){
+     for(let i=-2;i<=2;i++){const x=i*r*.42;ctx.beginPath();ctx.moveTo(x-7,25);ctx.quadraticCurveTo(x-13,-8,x+3,-44-30*Math.sin(t*Math.PI));ctx.lineTo(x+6,25);ctx.stroke();}
+   }else if(["lash","pull","slam"].includes(f.shape)){
+     for(let i=0;i<15;i++){
+       const u=i/14,y=f.shape==="slam"?-32*Math.sin(Math.PI*u)*(1-t)+22*u:12*Math.sin(6*u+t*4);
+       ctx.beginPath();ctx.ellipse(u*r,y,r/22,i%2?2:3.3,0,0,Math.PI*2);ctx.stroke();
+     }
+   }else{
+     for(let i=0;i<(f.shape==="spiral"?3:2);i++){ctx.beginPath();ctx.ellipse(0,-i*8,r*(1-i*.14),r*.26,0,0,Math.PI*2);ctx.stroke();}
+   }
+ }
+ ctx.restore();
+}
+
 function updatePlayer(){
  tickFinisher();
  
@@ -9067,7 +9259,7 @@ function updatePlayer(){
    Math.min(
      player.maxEnergy,
      player.energy+
-     .15
+     (emberActive()&&infernoTime?1.4:.15)
    );
  
  if(
@@ -9078,7 +9270,8 @@ function updatePlayer(){
    const dx=player.x-startX,dy=player.y-startY;
    const moving=Math.hypot(dx,dy)>(player.state==="walk" ? .10 : .30);
    state(player,moving?"walk":"idle");
-   if(moving) stepChosen(dx,dy); else gait.run=0;
+   if(moving&&emberActive())emberStride+=Math.hypot(dx,dy)*.080;
+   else if(moving)stepChosen(dx,dy);else gait.run=0;
  }
  
  /*
@@ -9095,6 +9288,7 @@ function updatePlayer(){
    is the defensive escape tool.
  */
  
+ if(emberActive()){emberCombat(ix,iy);return}
  const swordLink=(player.state==="light" || player.state==="heavy") && comboSequence.length>0;
  const linkWindow=swordLink?3:0;
  let actionStarted=false;
@@ -10968,7 +11162,9 @@ function paintRoster(){
 }
 function showRoster(value){
  if(!choosing||picking)return;
- picking=true;story=value;
+ picking=true;story=value;rosterChoice="chosen";
+ $("emberCard").disabled=value;$("emberStatus").textContent=value?"STORY ALLY":"PLAY";
+ $("allyNote").textContent=value?"Levi and Ember join you as allies in Story.":"Choose Chosen or Ember to start Survival.";
  $("mode").style.display="none";
  $("runType").textContent=value?"STORY   /   CHAPTER 1":"SURVIVAL   /   ENDLESS";
  $("roster").style.display="flex";
@@ -10981,6 +11177,7 @@ function lockIn(){
  playMode(story);
 }
 $("lockIn").onclick=$("chosenCard").onclick=lockIn;
+$("emberCard").onclick=()=>{if(picking&&!story){rosterChoice="ember";lockIn()}};
 $("backMode").onclick=chooseMode;
 $("storyStart").onclick=()=>showRoster(true);
 $("endlessStart").onclick=()=>showRoster(false);
@@ -11708,6 +11905,7 @@ source=
 }
  
 function handlePlayerDown(){
+ if(emberActive()){endInferno();emberStrike=null;formRequested=false;}
  finishNight();
  
  if(
@@ -11762,7 +11960,7 @@ function handlePlayerDown(){
    95;
  
  msg(
-   "CHOSEN DOWN — "+
+   getActiveCharacter().name+" DOWN — "+
    lives+
    (
      lives===
@@ -11846,7 +12044,7 @@ function updateRespawn(){
    );
  
    msg(
-     "⚡ CHOSEN RISES ⚡"
+     getActiveCharacter().name+" RISES"
    );
  
    sfx(
@@ -12125,7 +12323,8 @@ function drawSleeper(){
  ctx.rotate(-Math.PI*.5*fall);ctx.scale(1-.32*fall,1);
  ctx.shadowColor="#bb8aff";ctx.shadowBlur=5;
  if(player.hitFlash)ctx.globalAlpha=.55;
- if(chosenArt.naturalWidth)paintChosenPose(ctx,0,0,0,fighterHeight);
+ if(emberActive())allyPose(ctx,1,0,0,0,fighterHeight);
+ else if(chosenArt.naturalWidth)paintChosenPose(ctx,0,0,0,fighterHeight);
  else if(img.chosen.complete&&img.chosen.naturalWidth)
    ctx.drawImage(img.chosen,0,0,160,128,-88,-129,176,141);
  ctx.restore();
@@ -14278,6 +14477,7 @@ function updateEffects(){
        /* -------------------------
        STATIC FIELD
        ------------------------- */
+       if(effectItem.type==="emberShot")tickFireShot(effectItem);
  
        if(
          effectItem.type===
@@ -14547,12 +14747,16 @@ const entries={
 let selected="thunderBurst", demoStart=0, lastDemo=-Infinity;
 const fmt=n=>n.toLocaleString();
 function quote(k){
+ if(k==="inferno"){
+   const l=emberLevel,n=Math.min(10,l+1);
+   return {l,n,max:l===10,price:l===10?0:300+l*150};
+ }
  const l=upgrades[k],cap=k==="power"?Infinity:k==="speed"?9:k==="vitality"?5:10;
  const max=l>=cap,n=max?l:l+1;
  const price=max?0:k==="vitality"?vitCost[n]:entries[k][4]?abilityCost(k):coreCost(k);
  return {l,n,max,price};
 }
-for(const k in entries){
+for(const k of [...Object.keys(entries),"inferno"]){
  const b=document.createElement("button");
  b.id="select-"+k;
  b.onclick=()=>{selected=k;updateShop()};
@@ -14560,19 +14764,26 @@ for(const k in entries){
 }
 function updateShop(){
  $("shopVoltage").textContent=fmt(voltage);
- for(const k in entries){
+ const ember=emberActive();
+ $("choices").classList.toggle("emberShop",ember);
+ $("select-inferno").hidden=!ember;
+ const emberNames={power:"Attack Power",speed:"Attack Speed",vitality:"Vitality",thunderBurst:"Cinder Ring",lightningDash:"Hotstep",voltRush:"Furnace Hook",electricCross:"Chainwheel",twinThunder:"Foundry Break",inferno:"Inferno Duration"};
+ for(const k of ember?Object.keys(emberNames):Object.keys(entries)){
   const {l,price,max}=quote(k),b=$("select-"+k);
   b.setAttribute("aria-pressed",String(k===selected));
-  b.innerHTML=entries[k][0]+'<small>Lv '+l+'<b>'+(max?'MAX':'⚡ '+fmt(price))+'</b></small>';
+  b.innerHTML=(ember?emberNames[k]:entries[k][0])+'<small>Lv '+l+'<b>'+(max?'MAX':'⚡ '+fmt(price))+'</b></small>';
  }
- const k=selected,[name,keys,,,desc,e1,e2]=entries[k],{l,n,price,max}=quote(k);
+ const k=selected,[name,keys,,,desc,e1,e2]=entries[k]||["Inferno Duration","Transform"],{l,n,price,max}=quote(k);
  const stat=f=>max?f(l):f(l)+" → "+f(n);
  let info;
- if(k==="power")info="Damage multiplier "+stat(i=>(1+(i-1)*.14).toFixed(2)+"×");
+ if(k==="inferno")info="Inferno duration "+stat(i=>formSeconds(i)+"s");
+ else if(ember&&Object.values(fireRanks).includes(k))info="Impact damage bonus "+stat(i=>"+"+3*(i-1))+" in both forms.";
+ else if(ember&&k==="speed")info="Shorter recovery for chain and fire attacks.";
+ else if(k==="power")info="Damage multiplier "+stat(i=>(1+(i-1)*.14).toFixed(2)+"×");
  else if(k==="speed")info="Heavy cooldown "+stat(i=>Math.floor(38*Math.max(.45,1-(i-1)*.075)))+" frames. Recovery still applies.";
- else if(k==="vitality")info="Max HP "+stat(i=>vitHp[i])+(max?"":" · Heal "+(vitHp[n]-vitHp[l])+" HP.");
+ else if(k==="vitality")info="Max HP "+stat(i=>vitHp[i]+(ember?getActiveCharacter().baseHp-100:0))+(max?"":" · Heal "+(vitHp[n]-vitHp[l])+" HP.");
  else info=(max?"":desc+" ")+col(n).name+" · "+(n<5?"Lv 5 adds "+e1:n<10?e1+" · Lv 10 adds "+e2:e2);
- $("demoName").textContent=name+" · "+keys+" · "+(max?"Max":"Lv "+l+" → "+n);
+ $("demoName").textContent=(ember?emberNames[k]:name)+" · "+keys+" · "+(max?"Max":"Lv "+l+" → "+n);
  $("demoInfo").textContent=info;
  const buy=$("purchase");
  buy.disabled=max||price>voltage;
@@ -14582,6 +14793,7 @@ function updateShop(){
 $("purchase").onclick=()=>{
  const k=selected,{price,max}=quote(k);
  if($("shop").style.display!=="flex"||max||price>voltage)return;
+ if(k==="inferno"&&emberActive()){voltage-=price;emberLevel++;updateShop();return}
  if(k==="vitality")buyVitality();
  else if(entries[k][4])buyAbility(k);
  else buyCore(k);
@@ -14595,6 +14807,15 @@ function previewShop(now){
  ctx=$("demo").getContext("2d");
  ctx.save();
  try{
+ if(emberActive()){
+   ctx.clearRect(0,0,600,300);
+   const phase=((now-demoStart)%1400)/1400;
+   const key=Object.keys(fireRanks).find(id=>fireRanks[id]===selected)||"light";
+   const burning=selected==="inferno",move=(burning?infernoMoves:emberMoves)[key];
+   paintEmber(ctx,240,262,183,1,false,0,{move,age:phase,duration:1},burning);
+   if(phase>.3&&phase<.8)drawFireFx({type:"emberArc",shape:move[1],facing:1,radius:155,x:240,y:180,life:1-phase,maxLife:1});
+   return;
+ }
  const k=selected,[,keys,pose,fx,ability]=entries[k],{n}=quote(k);
  const level=ability?n:1,c=col(level),chain=keys.includes("→");
  const t=Math.max(0,(now-demoStart)/1000)%(chain?2.55:1.85);
@@ -14717,10 +14938,7 @@ function buyVitality(){
  const oldMax=
    player.maxHp;
  
- const nextHp=
-   vitHp[
-     next
-   ];
+ const nextHp=vitHp[next]+(emberActive()?getActiveCharacter().baseHp-100:0);
  
  voltage-=
    price;
@@ -15007,6 +15225,8 @@ $("playAgainButton").onclick=
 };
  
 function resetRun(withOpening=false,checkpoint=null){
+ emberLevel=1;infernoTime=infernoRest=emberStride=0;emberStrike=null;formRequested=formPadHeld=false;
+ selected="thunderBurst";
  activeFinish=null;
  player.backhand=false;player.nextBackhand=false;
  resetPier();
@@ -15127,15 +15347,14 @@ function resetRun(withOpening=false,checkpoint=null){
      }
    );
  
- activeCharacterId=
-   "chosen";
+ activeCharacterId=story?"chosen":rosterChoice;
  
  const character=
    getActiveCharacter();
  
  $("playerNameDisplay").textContent=
-   "⚡ "+
-   character.name;
+   (emberActive()?"🔥 ":"⚡ ")+character.name;
+ emberControls();
  
  player.x=
    W*
@@ -16394,6 +16613,10 @@ function drawPlayer(){
  
  }
  
+ if(emberActive()){
+   paintEmber(ctx,player.x,player.y,fighterWorldHeight(player.y),player.facing,player.state==="walk",emberStride,emberStrike,infernoTime>0);
+   ctx.globalAlpha=1;return;
+ }
  drawAtlas(
    img.chosen,
    player,
@@ -16454,9 +16677,10 @@ enemy
  if(enemy.name==="EMBER"){
    const h=fighterWorldHeight(enemy.y);
    shadowFlame(enemy.x,enemy.y,h,fxTick);
-   ctx.save();ctx.translate(enemy.x,enemy.y);ctx.scale(enemy.facing,1);
-   const pose=enemy.locked?2:enemy.attackCommitted||enemy.specialQueued?1:0;
-   allyPose(ctx,1,pose,0,0,h);ctx.restore();
+   const striking=enemy.attackCommitted||enemy.specialQueued||enemy.locked>0;
+   const t=enemy.locked?.55+.4*(1-clamp(enemy.locked/14,0,1)):.22;
+   paintEmber(ctx,enemy.x,enemy.y,h,enemy.facing,enemy.state==="walk",2*Math.PI*(enemy.stride||0),
+     striking?{age:t,duration:1,move:emberMoves.light}:null,false);
  }else if(enemy.name==="KOOSHMA"){drawKooshma(enemy);}
  else if(drawFoeStride(enemy)){
    // Continue below to draw the standard health bar.
@@ -16885,7 +17109,7 @@ function drawEffects(list=effects){
      FOOTSTEP
      ------------------------- */
  
-     if(effectItem.type==="freedEmber"){
+     if(effectItem.type==="emberShot"||effectItem.type==="emberArc"){drawFireFx(effectItem)}else if(effectItem.type==="freedEmber"){
          const age=effectItem.maxLife-effectItem.life,h=fighterWorldHeight(effectItem.y);
          ctx.globalAlpha=1;
          if(age<24){ctx.globalAlpha=1-age/24;shadowFlame(effectItem.x,effectItem.y,h,fxTick);ctx.globalAlpha=1;}
@@ -18186,10 +18410,12 @@ HUD
 ========================================================= */
  
 function updateHud(){
- const burstLabel="POWER · "+burstEnergy();
+ emberControls();
+ const powerCost=emberActive()?(infernoTime?9:32):burstEnergy();
+ const burstLabel=(emberActive()?(infernoTime?"STORM":"RING"):"POWER")+" · "+powerCost;
  if($("burstCostLabel").textContent!==burstLabel)$("burstCostLabel").textContent=burstLabel;
- $("dashBtn").classList.toggle("energyLow",player.energy<dodgeEnergy);
- $("specialBtn").classList.toggle("energyLow",player.energy<burstEnergy());
+ $("dashBtn").classList.toggle("energyLow",player.energy<(emberActive()&&infernoTime?6:dodgeEnergy));
+ $("specialBtn").classList.toggle("energyLow",player.energy<powerCost);
  
  $("hpText").textContent=
    Math.max(
