@@ -9208,10 +9208,10 @@ function paintEmber(g,x,y,h,facing,walk,phase,strike,burning,clock=fxTick,igniti
  g.restore();
  if(!walk&&!strike&&!igniting){
    const sway=2*Math.sin(clock*.07);
-   flamingChain(g,[[-18,-42],[-20,-30],[-25,-13],[-30+sway,-7],[-35+sway,-10]],col(1),clock);
+   flamingChain(g,[[-18,-42],[-20,-30],[-25,-13],[-30+sway,-7],[-35+sway,-10]],emberFlame(),clock);
  }else if(walk&&!strike){
    const tail=4*Math.sin(phase);
-   flamingChain(g,[[-17,-50],[-26,-36],[-40,-28+tail],[-50,-31+tail],[-57,-37+tail]],col(1),clock);
+   flamingChain(g,[[-17,-50],[-26,-36],[-40,-28+tail],[-50,-31+tail],[-57,-37+tail]],emberFlame(),clock);
  }
  if(burning){
    for(let i=0;i<4;i++){const z=(clock*.036+i*.27)%1;
@@ -9228,7 +9228,7 @@ const forgeTraits={
 function forgeEcho(key,rank,x,y,facing,radius,hot){
  if(rank<5)return null;
  const royal=rank>=10;
- return {type:"forgeEcho",key,style:forgeTraits[key][2],rank:royal?10:5,x,y,facing,radius,hot,
+ return {type:"forgeEcho",key,style:forgeTraits[key][2],flameRank:rank,rank:royal?10:5,x,y,facing,radius,hot,
    life:royal?37:21,maxLife:royal?37:21};
 }
 function echoZone(e,i){
@@ -9261,6 +9261,22 @@ function tickForgeEcho(e){
    if(foe.hp<=0)kill(foe);
  }
 }
+// Weapon metal stays molten orange. The surrounding fire belongs to the move.
+const emberFlames = [
+ {name:"MOLTEN ORANGE", main:"#ff730c", core:"#ffd174", glow:"#ff5108"},
+ {name:"AMBER", main:"#ffad12", core:"#ffe6a0", glow:"#ff830f"},
+ {name:"GOLD", main:"#ffe03a", core:"#fff5a5", glow:"#edaf00"},
+ {name:"SCARLET", main:"#ff3432", core:"#ffaba1", glow:"#eb2024"},
+ {name:"EMERALD", main:"#36eb72", core:"#b3ffc9", glow:"#21bd69"},
+ {name:"MAGENTA", main:"#ff419a", core:"#ffb6de", glow:"#eb298b"},
+ {name:"VIOLET", main:"#aa53ff", core:"#e4baff", glow:"#9748ff"},
+ {name:"BLUE", main:"#297bff", core:"#a5ddff", glow:"#379bff"},
+ {name:"WHITE", main:"#fffdfa", core:"#ffffff", glow:"#dbe9f3"},
+ {name:"BLACK", main:"#100c15", core:"#382a42", glow:"#dbbce7"}
+];
+function emberFlame(rank=1){
+ return emberFlames[clamp(Math.floor(rank),1,10)-1];
+}
 function flamingChain(g,points,c,clock=fxTick){
  if(points.length<2)return;
  const lengths=[],total=points.reduce((n,p,i)=>{
@@ -9270,7 +9286,7 @@ function flamingChain(g,points,c,clock=fxTick){
  g.save();g.lineJoin="round";g.lineCap="round";g.shadowBlur=0;
  // Broad heat behind the steel, with distinct tongues rooted along the moving curve.
  g.beginPath();points.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));
- g.strokeStyle="rgba(255,63,7,.30)";g.lineWidth=11;g.stroke();
+ g.strokeStyle=c.glow;g.lineWidth=8;g.stroke();
  g.strokeStyle="#ff922a";g.lineWidth=5.8;g.stroke();
  const count=Math.min(58,Math.max(2,Math.ceil(total/7))),spacing=total/count;
  let distance=0,nextFlame=0,index=0;
@@ -9280,8 +9296,9 @@ function flamingChain(g,points,c,clock=fxTick){
      const u=(nextFlame-distance)/span,x=lerp(p[0],q[0],u),y=lerp(p[1],q[1],u);
      const beat=clock*.19+index*2.39,wave=.5+.5*Math.sin(beat);
      const height=7+9*wave,sway=-2+4*Math.sin(beat*.73);
-     flame(g,x,y,height,3.6,"#ff5916",sway);
-     flame(g,x,y,height*.72,2.2,"#ffcd5c",sway*.8);
+     if(c===emberFlames[9])flame(g,x,y,height+1.5,4.3,c.glow,sway);
+     flame(g,x,y,height,3.6,c.main,sway);
+     flame(g,x,y,height*.72,2.2,c.core,sway*.8);
      if(index%3===0){
        const rise=(clock*.035+index*.39)%1;
        g.fillStyle=c.core;g.fillRect(x+sway*rise,y-height-6*rise,1.5,1.5);
@@ -9298,18 +9315,18 @@ function flamingChain(g,points,c,clock=fxTick){
    g.save();g.translate(lerp(p[0],v[0],u),lerp(p[1],v[1],u));g.rotate(Math.atan2(v[1]-p[1],v[0]-p[0]));
    const w=spacing*.65,h=j%2?1.15:2.9;
    g.beginPath();g.moveTo(-w+1,-h);g.lineTo(w-1,-h);g.quadraticCurveTo(w+1,0,w-1,h);g.lineTo(-w+1,h);g.quadraticCurveTo(-w-1,0,-w+1,-h);
-   g.lineWidth=2.6;g.strokeStyle="#363b4a";g.stroke();g.lineWidth=1.15;g.strokeStyle=j%4?"#b4a898":c.main;g.stroke();
+   g.lineWidth=2.6;g.strokeStyle="#b63800";g.stroke();g.lineWidth=1.15;g.strokeStyle=j%2?"#ff8b13":"#ffae35";g.stroke();
    g.strokeStyle="#fff4d6";g.beginPath();g.moveTo(-w+1,-h);g.lineTo(.4*w,-h);g.stroke();g.restore();
  }
  {
-   const p=points.at(-1),v=points.at(-2);flame(g,p[0],p[1],16+4*Math.sin(clock*.2),5,"#ff9e30",-4);g.translate(...p);g.rotate(Math.atan2(p[1]-v[1],p[0]-v[0]));
-   g.fillStyle="#576071";g.strokeStyle="#efdfc5";g.lineWidth=1.2;g.beginPath();g.moveTo(-3,-3);g.lineTo(12,-4);g.lineTo(17,-11);g.quadraticCurveTo(19,5,2,4);g.closePath();g.fill();g.stroke();
-   g.fillStyle=c.main;g.fillRect(-2,-2,5,3);
+   const p=points.at(-1),v=points.at(-2);flame(g,p[0],p[1],16+4*Math.sin(clock*.2),5,c.main,-4);g.translate(...p);g.rotate(Math.atan2(p[1]-v[1],p[0]-v[0]));
+   g.fillStyle="#ff8210";g.strokeStyle="#ffdd7c";g.lineWidth=1.2;g.beginPath();g.moveTo(-3,-3);g.lineTo(12,-4);g.lineTo(17,-11);g.quadraticCurveTo(19,5,2,4);g.closePath();g.fill();g.stroke();
+   g.fillStyle="#ffc14d";g.fillRect(-2,-2,5,3);
  }
  g.restore();
 }
 function drawFireFx(f){
- const t=clamp(1-f.life/f.maxLife,0,1),c=col(clamp(f.rank||1,1,10));
+ const t=clamp(1-f.life/f.maxLife,0,1),c=emberFlame(f.flameRank??f.rank);
  ctx.save();ctx.translate(f.x,f.y);ctx.scale(f.facing||Math.sign(f.vx)||1,1);
  ctx.strokeStyle=c.main;ctx.fillStyle=c.core;ctx.lineWidth=2;ctx.shadowColor=c.glow;ctx.shadowBlur=4;
  const r=(f.radius||100),s=f.shape;
@@ -15113,7 +15130,7 @@ function updateShop(){
  $("demoName").textContent=(ember?emberNames[k]:name)+" · "+keys+" · "+(max?"Max":"Lv "+l+" → "+n);
  if(ember&&(Object.values(fireRanks).includes(k)||k==="power")){
    const key=Object.keys(fireRanks).find(id=>fireRanks[id]===k)||"light";
-   info+=" · "+col(Math.min(10,n)).name+" · Lv 5 "+forgeTraits[key][0]+" · Lv 10 "+forgeTraits[key][1];
+   info+=" · "+emberFlame(n).name+" · Lv 5 "+forgeTraits[key][0]+" · Lv 10 "+forgeTraits[key][1];
  }
  $("demoInfo").textContent=info;
  const buy=$("purchase");
@@ -15378,9 +15395,7 @@ type
    ];
  
  const color=
-   col(
-     level
-   );
+   emberActive()?emberFlame(level):col(level);
  
  sfx(
    "zap",
@@ -15404,7 +15419,7 @@ type
  ){
  
    msg(
-     "👑 ROYAL BLUE UNLEASHED!"
+     emberActive()?"BLACK FLAME UNLEASHED!":"👑 ROYAL BLUE UNLEASHED!"
    );
  
  }
@@ -15413,7 +15428,7 @@ type
  
    msg(
      color.name+
-     " LIGHTNING!"
+     (emberActive()?" FLAME!":" LIGHTNING!")
    );
  
  }
@@ -16364,7 +16379,7 @@ function spanDeck(stone,offset,p){
            const f=Math.min(reach,j/links);
            trail.push([lerp(handX,lockX,f),lerp(handY,lockY,f)-37*Math.sin(Math.PI*f)]);
          }
-         flamingChain(ctx,trail,col(4),assistFrame);
+         flamingChain(ctx,trail,emberFlame(),assistFrame);
        }
        if(u>=.25)for(let i=0;i<22;i++){
          const r=(u-.25)*133+Math.sin(i*17)*9;
@@ -17566,7 +17581,7 @@ function drawEffects(list=effects){
        }else if(effectItem.type==="chainLash"){
          const path=[];
          for(let j=0;j<=16;j++){const u=j/16;path.push([lerp(effectItem.x,effectItem.endX,u),lerp(effectItem.y,effectItem.endY,u)-10*Math.sin(Math.PI*u)]);}
-         flamingChain(ctx,path,col(4));
+         flamingChain(ctx,path,emberFlame());
        }else if(
        effectItem.type===
        "footstep"
