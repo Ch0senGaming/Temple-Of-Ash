@@ -7736,7 +7736,7 @@ secondary=
  false
 ){
  
- if(enemy.duel?.dodge>0)return;
+ if(enemy.duel?.dodge>0||chosenDodging(enemy))return;
  const multiplier=
    evolvedBossMultiplier(
      enemy,
@@ -7792,7 +7792,8 @@ ability=
 vertical=
  .45,
 secondary=
- false
+ false,
+lightStrike=false
 ){
  
  let hits=
@@ -7829,6 +7830,13 @@ secondary=
        vertical
      ){
  
+       if(chosenDodging(enemy))return;
+       if(enemy.clanAction?.kind==="guard"){
+         if(lightStrike && (player.x-enemy.x)*enemy.facing>=0){
+           effect("hit",enemy.x+enemy.facing*13,enemy.y-42,1,8);pickmsg("GUARD · BREAK WITH HEAVY");return;
+         }
+         enemy.clanAction=null;enemy.styleCd=125;
+       }
        applyAbilityDamage(
          enemy,
          damage,
@@ -9047,7 +9055,7 @@ function emberImpact(strike,owner=player){
        damagePlayer(Math.round((damage+3*(rank-1))*(strike.hot?.86:.48)),owner);
        if(shape==="pull"&&contact)player.vx-=Math.sign(dx)*11;
      }
-   }else hitEnemies(radius,(damage+3*(rank-1))*(strike.hot?1.85:1),shape==="pull"?0:shape==="slam"?17:9);
+   }else hitEnemies(radius,(damage+3*(rank-1))*(strike.hot?1.85:1),shape==="pull"?0:shape==="slam"?17:9,null,.45,false,key==="light");
    effect("emberArc",owner.x,owner.y-34,4,["pillars","eruption","crater"].includes(shape)?26:14,{shape,radius,facing,rank,formRank:strike.hot?(owner===player?emberLevel:1):0});
  }
  const echo=forgeEcho(key,rank,owner.x,owner.y,facing,chainRange(move,rank,upgrades.power),strike.hot);
@@ -10143,7 +10151,7 @@ function updatePlayer(){
          hitEnemies(
            90,
            15,
-           9
+           9,null,.45,false,true
          );
  
        }
@@ -11405,7 +11413,7 @@ $("recoverEmber").onclick=()=>{
  $("restoreNotice").textContent=saved?"Ember restored. Choose Story or Survival.":"Ember is playable now. Storage is unavailable. Keep your recovery code.";
  $("recoverEmber").hidden=saved;
 };
-const captiveName=()=>emberActive()?"CHOSEN":"EMBER";
+const captiveName=()=>activeCharacterId==="chosen"?"EMBER":"CHOSEN";
 const checkpointPlaces=Object.fromEntries(Array.from({length:39},(_,i)=>[i+2,districtName(district(i+2))]));
 function validCheckpoint(data){
  const whole = (value, low, high=Number.MAX_SAFE_INTEGER) =>
@@ -12634,7 +12642,7 @@ enemy
  
 // Kooshma alternates a marked sleep curse with his teleport.
 // Fixed simulation ticks keep the escape window and damage paused with the run.
-const SLEEP_CAST=54, SLEEP_RADIUS=85, GRACE=90, DRAG=120, WAKE_GOAL=8;
+const SLEEP_CAST=54, SLEEP_RADIUS=85, GRACE=24, DRAG=96, WAKE_GOAL=8;
 let nightmare=null;
 function finishNight(text){
  if(!nightmare)return;
@@ -12706,6 +12714,10 @@ function tickNight(){
    effect("teleport",b.x,b.y-40,8,18);
    wakeUI();camera(2,6);
  }
+ if(n.time===10){
+   player.hp-=Math.max(1,Math.round(b.damage*.55));player.hitFlash=9;camera(2,5);
+   if(player.hp<=0){handlePlayerDown();return}
+ }
  if(n.time<GRACE)return;
  const elapsed=n.time-GRACE;
  player.x=bound(player.x+n.dir*1.65*s);
@@ -12714,8 +12726,8 @@ function tickNight(){
  state(b,"walk");
  b.stride=(elapsed/60)%1;b.lane=0;
  if(!elapsed)effect("teleport",b.x,b.y-42,8,18);
- if(elapsed>0 && elapsed%30===0){
-   player.hp-=Math.max(1,Math.round(b.damage*.25));
+ if(elapsed>0 && elapsed%24===0){
+   player.hp-=Math.max(1,Math.round(b.damage*.36));
    player.hitFlash=9;camera(2,5);
    if(player.hp<=0){handlePlayerDown();return;}
  }
@@ -12791,14 +12803,14 @@ let bossRest=0;
 function tracking(e){
  return !e.dead && !e.dying && e.specialQueued && (e.name!=="KOOSHMA" || e.sleepCast);
 }
-function armored(e){return tracking(e)||nightmare?.boss===e||!!(e.duel&&(e.duel.dodge||e.duel.ignite||e.duel.attack))}
+function armored(e){return !!(e.art||e.chosenKit?.attack)||tracking(e)||nightmare?.boss===e||!!(e.duel&&(e.duel.dodge||e.duel.ignite||e.duel.attack))}
 function dodgeTarget(){
  return enemies.find(e=>tracking(e)&&!e.evaded&&e.specialWindup<=DODGE_WINDOW);
 }
 function specialReady(e){
  return e.boss && !e.attackCommitted && !e.specialQueued && !e.locked &&
    e.specialCd<=0 && !nightmare && !bossRest && player.inv<=45 &&
-   !enemies.some(x=>(x.specialQueued||x.bead)&&!x.dead&&!x.dying);
+   !enemies.some(x=>(x.specialQueued||x.bead||x.art)&&!x.dead&&!x.dying);
 }
 function drawDodgeCue(){
  const e=enemies.find(tracking),cue=$("dodgeCue");
@@ -12935,6 +12947,7 @@ function resolveSpecial(
 enemy
 ){
  
+ if(legendArts[enemy.name])enemy.earnedArt=true;
  if(tracking(enemy)){
    bossRest=60;
    if(!enemy.evaded){
@@ -13287,11 +13300,182 @@ function drawBeads(e){
  ctx.restore();
 }
 
+// Named follow-ups alternate with the legends' original signature attacks.
+const legendArts={
+ "MARDI GRAS":{name:"Second Line Stomp",radius:118,tell:36,color:"#ffd160",fx:"mardiRing"},
+ ROUXGAROUX:{name:"Bayou Rush",radius:25,tell:34,color:"#92e99b",fx:"swampImpact",rush:true},
+ KOOSHMA:{name:"Grave Sigil",radius:70,tell:42,color:"#cc91ff",fx:"terror"}
+};
+function startLegendArt(e){
+ const art=legendArts[e.name],targeted=e.name==="KOOSHMA";
+ e.route=null;e.vx=e.vy=0;e.facing=Math.sign(player.x-e.x)||e.facing;
+ const end=clamp(e.x+e.facing*220,W*.025,W*.975);
+ e.art={spec:art,time:0,x:targeted?player.x:e.x,y:targeted?player.y:e.y,end,hit:false};
+ // Kooshma marks the landing site while Rougaroux winds up a joint leap.
+ const partner=e.name==="ROUXGAROUX"&&enemies.find(b=>b.name==="KOOSHMA"&&!b.dead&&!b.dying&&!b.entering&&
+   !b.stun&&!b.locked&&!b.attackCommitted&&!b.specialQueued&&!b.art&&!b.linkedLeap);
+ if(partner&&!e.usedDuoLast){
+   e.art={spec:{name:"Terror Leap",radius:92,tell:55,color:"#df8aff",fx:"terror"},time:0,
+     x:player.x,y:player.y,fromX:e.x,fromY:e.y,partner};
+   partner.linkedLeap=e;partner.route=null;partner.vx=partner.vy=0;state(partner,"special");
+   e.usedDuoLast=true;
+ }else e.usedDuoLast=false;
+ e.earnedArt=false;state(e,"special");
+}
+function tickLegendArt(e){
+ const a=e.art,s=a.spec;
+ a.time++;anim(e,e.name==="KOOSHMA"?animBase:bossAnim);
+ if(a.partner){
+   const b=a.partner;
+   if(b.dead||b.dying||!enemies.includes(b)||b.stun>0){
+     b.linkedLeap=null;e.art=null;e.specialCd=e.specialCdBase;state(e,"idle");return;
+   }
+   if(a.time===18)effect("terror",a.x,a.y,8,18,{radius:s.radius});
+   if(a.time>s.tell-12){
+     const t=clamp((a.time-s.tell+12)/12,0,1);
+     e.x=lerp(a.fromX,a.x,t);e.y=lerp(a.fromY,a.y,t);constrain(e);
+   }
+   if(a.time===s.tell){
+     b.linkedLeap=null;b.locked=20;b.specialCd=Math.max(b.specialCd,55);
+     effect("swampImpact",a.x,a.y,1,25,{radius:s.radius});
+   }
+ }
+ if(a.time<s.tell)return;
+ if(s.rush){
+   const prev=e.x;
+   e.x=lerp(a.x,a.end,clamp((a.time-s.tell+1)/14,0,1));
+   if(!a.hit&&Math.abs(player.y-a.y)<=s.radius&&player.x>=Math.min(prev,e.x)-16&&player.x<=Math.max(prev,e.x)+16){
+     a.hit=true;damagePlayer(Math.round(e.damage*1.35),e);
+   }
+   if(a.time<s.tell+13)return;
+ }else if(Math.hypot((player.x-a.x)/s.radius,(player.y-a.y)/(s.radius*.50))<=1){
+   damagePlayer(Math.round(e.damage*(a.partner?1.72:1.35)),e);
+ }
+ effect(s.fx,s.rush?e.x:a.x,a.y,8,22,{radius:s.radius});
+ camera(2,5);e.art=null;e.locked=22;e.specialCd=e.specialCdBase;
+ e.attackCd=Math.max(e.attackCd,22);state(e,"idle");
+}
+function fightMarker(x,y,rx,ry,color,label,lane=false){
+ ctx.save();ctx.translate(x,y);ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=2;
+ ctx.beginPath();
+ if(lane)ctx.rect(-rx,-ry,rx*2,ry*2);
+ else ctx.ellipse(0,0,rx,ry,0,0,Math.PI*2);
+ ctx.globalAlpha=.17;ctx.fill();ctx.globalAlpha=.9;ctx.stroke();
+ ctx.font="bold 10px Arial";ctx.textAlign="center";ctx.fillText(label,0,-ry-5);
+ ctx.restore();
+}
+function drawFightMarker(e){
+ if(e.art){
+   const a=e.art,s=a.spec;
+   if(s.rush)fightMarker((a.x+a.end)/2,a.y,Math.abs(a.end-a.x)/2+16,s.radius,s.color,s.name,true);
+   else fightMarker(a.x,a.y,s.radius,s.radius*.5,s.color,s.name);
+ }else if(e.clanAction){
+   const a=e.clanAction;
+   if(a.kind==="guard")fightMarker(e.x,e.y,28,9,"#ffd160","GUARD");
+   else if(a.phase!=="flank")fightMarker((a.x+a.end)/2,a.y,Math.abs(a.end-a.x)/2+12,18,"#ff8c6a","RUNNER",true);
+ }
+}
+function tickClanStyle(e){
+ if(e.boss||district(wave)!=="Bourbon"||e.classType==="standard")return false;
+ if(e.styleCd>0)e.styleCd--;
+ if(e.stun>0){if(e.clanAction){e.clanAction=null;e.styleCd=100}return false}
+ if(e.attackCommitted||e.locked)return false;
+ const dx=player.x-e.x,dy=player.y-e.y;
+ if(!e.clanAction){
+   if(e.styleCd>0||Math.abs(dx)>155||Math.abs(dy)>52)return false;
+   if(e.classType==="guard"){
+     if(Math.abs(dx)>82||Math.abs(dy)>30)return false;
+     e.clanAction={kind:"guard",age:0};
+   }else e.clanAction={kind:"runner",phase:"flank",age:0,side:e.y>player.y?1:-1};
+   e.vx=e.vy=0;e.facing=Math.sign(dx)||e.facing;
+ }
+ const a=e.clanAction;a.age++;
+ if(a.kind==="guard"){
+   state(e,"idle");
+   if(a.age>=45){e.clanAction=null;e.styleCd=125;e.attackCd=0}
+ }else if(a.phase==="flank"){
+   const oldX=e.x,oldY=e.y;
+   e.y+=clamp(player.y+a.side*14-e.y,-2,2);
+   e.x+=clamp(player.x-e.facing*85-e.x,-2,2);constrain(e);
+   state(e,"walk");tickFoeStride(e,e.x-oldX,e.y-oldY);
+   if(a.age>=20){
+     a.x=e.x;a.y=e.y;a.end=clamp(player.x+e.facing*36,W*.025,W*.975);
+     a.phase="tell";a.age=0;
+   }
+ }else if(a.phase==="tell"){
+   state(e,"idle");if(a.age>=26){a.phase="rush";a.age=0}
+ }else{
+   const prev=e.x;e.x=lerp(a.x,a.end,clamp(a.age/14,0,1));state(e,"attack");anim(e,animBase);
+   if(!a.hit&&Math.abs(player.y-a.y)<=18&&player.x>=Math.min(prev,e.x)-12&&player.x<=Math.max(prev,e.x)+12){
+     a.hit=true;damagePlayer(e.damage,e);
+   }
+   if(a.age>=14){e.clanAction=null;e.styleCd=150;e.locked=16;e.attackCd=35}
+ }
+ return true;
+}
+
+// Enemy Chosen uses the playable combo inputs, poses and impact beats.
+function chosenDodging(e){
+ const a=e.chosenKit?.attack;
+ return a?.state==="dash"&&a.age>=5&&a.age<=12;
+}
+const chosenDuelPhrases=["AAH","special","AHA","dash","HAH","HAA"];
+const chosenAttacks={
+ light:["Slash","slash",82,.62],heavy:["Heavy Slash","heavy",98,.95],
+ special:["Thunder Burst","burst",145,1.2],dash:["Lightning Dash","dash",58,.85],
+ voltRush:["Volt Rush","swordWave",126,1.18],electricCross:["Electric Cross","cross",136,1.25],
+ twinThunder:["Twin Thunder","twin",150,1.4],skyCircuit:["Sky Circuit","shockFloor",122,1.35]
+};
+function tickChosenDuel(e){
+ const k=e.chosenKit,a=k.attack;
+ if(a){
+   const [label,fx,range,power]=chosenAttacks[a.state];
+   a.age++;e.frame=clamp(7*a.age/a.duration,0,7)|0;
+   const oldX=e.x;
+   if(a.state==="dash"&&a.age>=5&&a.age<=12){e.x+=e.facing*12;constrain(e)}
+   if(a.age===a.impact){
+     const ground=fx==="shockFloor"||fx==="burst";
+     effect(fx,e.x+(ground?0:e.facing*20),e.y-(ground?4:42),1,19,{radius:range,facing:e.facing});
+     if(a.state!=="dash"&&Math.abs(player.x-e.x)<range&&Math.abs(player.y-e.y)<range*.5)
+       damagePlayer(Math.max(1,Math.round(e.damage*power)),e);
+     sfx(a.state==="light"?"slash":a.state==="heavy"?"heavy":"zap");
+   }
+   if(a.state==="dash"&&a.age>=5&&a.age<=12&&!a.hit&&Math.abs(player.y-e.y)<27&&player.x>=Math.min(oldX,e.x)-18&&player.x<=Math.max(oldX,e.x)+18){
+     a.hit=true;damagePlayer(Math.round(e.damage*power),e);
+   }
+   if(a.age>=a.duration){k.attack=null;k.wait=k.queue.length?5:24;state(e,"idle")}
+   return;
+ }
+ if(e.locked||e.stun>0)return;
+ if(specialReady(e)&&!k.queue.length){beginSpecial(e);return}
+ if(!k.queue.length){
+   const phrase=chosenDuelPhrases[k.index++%chosenDuelPhrases.length];
+   k.queue=finishers[phrase]?[...phrase.slice(0,2)].map(c=>c==="A"?"light":"heavy").concat(phrase):[phrase];
+ }
+ const key=k.queue[0],combo=finishers[key],move=combo?.state||key;
+ const dx=player.x-e.x,dy=player.y-e.y,reach=move==="dash"?126:chosenAttacks[move][2];
+ e.facing=Math.sign(dx)||e.facing;
+ const oldX=e.x,oldY=e.y;
+ if(Math.abs(dx)>reach*.78)e.x+=e.facing*e.speed*1.35;
+ if(Math.abs(dy)>8)e.y+=Math.sign(dy)*e.speed*.8;
+ constrain(e);state(e,oldX!==e.x||oldY!==e.y?"walk":"idle");tickFoeStride(e,e.x-oldX,e.y-oldY);
+ if(k.wait>0){k.wait--;return}
+ if(Math.abs(dx)>reach||Math.abs(dy)>32)return;
+ const [duration,impact]=({light:[15,5],heavy:[26,11],special:[32,17],dash:[19,5]})[move]||[combo.duration,combo.impact];
+ k.queue.shift();k.attack={state:move,duration,impact,age:0};state(e,move);e.frame=e.ft=0;
+ if(move==="light")e.backhand=!e.backhand;
+ if(combo||move==="special"||move==="dash")pickmsg("CHOSEN · "+chosenAttacks[move][0].toUpperCase());
+}
+
 function updateEnemies(){
  
  enemies.forEach(
    enemy=>{
      if(nightmare?.boss===enemy)return;
+     if(respawning||enemy.dead||enemy.dying||gameOver){
+       enemy.art=null;enemy.linkedLeap=null;enemy.clanAction=null;
+       if(enemy.chosenKit){enemy.chosenKit.attack=null;enemy.chosenKit.queue=[];enemy.chosenKit.wait=24}
+     }
      if(enemy.bead && (respawning||enemy.dead||enemy.dying||nightmare))enemy.bead=null;
      if(enemy.beadCd>0&&!enemy.entering)enemy.beadCd--;
      if(enemy.duel&&respawning){enemy.duel.attack=null;enemy.duel.phrase=[];enemy.duel.wait=24;enemy.duel.dodge=0;}
@@ -13504,11 +13688,20 @@ function updateEnemies(){
  
      }
  
+     if(enemy.linkedLeap){
+       const leader=enemy.linkedLeap;
+       if(!leader.dead&&!leader.dying&&leader.art?.partner===enemy&&!enemy.stun)return;
+       enemy.linkedLeap=null;
+     }
+     if(enemy.art){tickLegendArt(enemy);return}
+     if(enemy.earnedArt&&specialReady(enemy)&&enemy.stun<=0){startLegendArt(enemy);return}
+     if(enemy.chosenKit&&!enemy.specialQueued){tickChosenDuel(enemy);return}
+     if(tickClanStyle(enemy))return;
      if(enemy.duel&&!enemy.specialQueued){tickDuelEmber(enemy);return}
      if(enemy.bead && tickBeads(enemy))return;
      if(enemy.name==="MARDI GRAS" && enemy.beadCd<=0 && !enemy.stun &&
         !enemy.locked&&!enemy.attackCommitted&&!enemy.specialQueued&&!nightmare &&
-        !bossRest&&enemy.specialCd>0&&!enemies.some(e=>e.specialQueued)){
+        !bossRest&&enemy.specialCd>0&&!enemies.some(e=>e.specialQueued||e.art)){
        tossBeads(enemy);return;
      }
      if(enemy.boss && enemy.stun>0 && !tracking(enemy)){
@@ -17192,6 +17385,7 @@ function startEmberFight(){
  if(emberReleased)return;
  emberReleased=true;wavePending=false;clearFrames=0;
  const ember=makeBoss(captiveName(),false,1);ember.rescueTarget=true;
+ if(ember.name==="CHOSEN")ember.chosenKit={attack:null,index:0,wait:24,queue:[]};
  if(ember.name==="EMBER")ember.duel={fire:0,rest:0,ignite:0,energy:100,dodge:0,wait:24,phrase:[],pattern:0,attack:null};
  ember.hp=ember.maxHp=Math.round(ember.maxHp*.68);
  enemies.push(ember);$("enemyText").textContent="BREAK THE HOLD";
@@ -18712,6 +18906,7 @@ function drawTelegraphs(){
      }
  
      if(tracking(enemy)||enemy.dying)return;
+     drawFightMarker(enemy);
      const windup=
        enemy.attackCommitted
          ?
