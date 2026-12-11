@@ -1669,6 +1669,8 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
  <button id="storyStart"><strong id="storyStartLabel">Story →</strong>Beyond Bourbon Street · 40 waves</button>
  <button id="endlessStart"><strong>Survival →</strong>Endless waves · Local leaderboard</button>
  <button id="radioNote"></button>
+ <button id="recoverEmber" type="button">Restore Ember unlock</button>
+ <small id="restoreNotice" role="status"></small>
  </div>
 </div>
 <div class="overlay" id="victory" role="dialog" aria-modal="true" aria-label="Chapter complete">
@@ -4739,7 +4741,7 @@ function homeBoss(name){return battlePlan(wave).home.includes(name)}
 function advanceRoute(){
  wavePending=false;
  if(routeDue()){startCrossing();return;}
- wave++;spawnWave();
+ wave++;writeCheckpoint();spawnWave();
 }
 let travelLength=blockLength;
 let peak=0;
@@ -7733,6 +7735,7 @@ secondary=
  false
 ){
  
+ if(enemy.duel?.dodge>0)return;
  const multiplier=
    evolvedBossMultiplier(
      enemy,
@@ -9002,14 +9005,21 @@ function emberControls(){
    $("infernoBtn").disabled=!!(infernoTime||infernoRest);
  }else $("heavyLabel").textContent="HEAVY";
 }
-function fireShot(move,rank,facing,dy=0){
+function fireShot(move,rank,facing,dy=0,owner=player){
  const [,shape,range,damage]=move,speed=shape==="pierce"?16:12;
- effect("emberShot",player.x,player.y,4,Math.ceil(range/speed),{
-   vx:facing*speed,vy:dy,shape,damage:(damage+3*(rank-1))*1.85,targets:new Set()
+ effect("emberShot",owner.x,owner.y,4,Math.ceil(range/speed),{
+   owner,rank,vx:facing*speed,vy:dy,shape,damage:(damage+3*(rank-1))*1.85,targets:new Set()
  });
 }
 function tickFireShot(f){
  const last=f.x;f.x+=f.vx;f.y+=f.vy;
+ if(f.owner&&f.owner!==player){
+   if(f.owner.dead||f.owner.dying||respawning||gameOver){f.life=0;return}
+   if(Math.abs(player.y-f.y)<=29&&player.x>=Math.min(last,f.x)-16&&player.x<=Math.max(last,f.x)+16){
+     damagePlayer(Math.round(f.damage*.48),f.owner);f.life=0;
+   }
+   return;
+ }
  for(const e of enemies){
    if(e.dead||e.dying||e.entering||f.targets.has(e)||Math.abs(e.y-f.y)>29||
      e.x<Math.min(last,f.x)-16||e.x>Math.max(last,f.x)+16)continue;
@@ -9020,18 +9030,28 @@ function tickFireShot(f){
    if(f.shape!=="pierce"){f.life=0;break}
  }
 }
-function emberImpact(strike){
+function emberImpact(strike,owner=player){
  const {move,key,rank,facing}=strike;
  const [name,shape,reach,damage]=move;
  if(["bolt","pierce","fan"].includes(shape)){
-   for(const dy of shape==="fan"?[-2.6,0,2.6]:[0])fireShot(move,rank,facing,dy);
+   for(const dy of shape==="fan"?[-2.6,0,2.6]:[0])fireShot(move,rank,facing,dy,owner);
  }else{
-   if(shape==="pull")pullEnemiesTowardPlayer(chainRange(move,rank,upgrades.power),28);
+   if(owner===player&&shape==="pull")pullEnemiesTowardPlayer(chainRange(move,rank,upgrades.power),28);
    const radius=chainRange(move,rank,upgrades.power);
-   hitEnemies(radius,(damage+3*(rank-1))*(strike.hot?1.85:1),shape==="pull"?0:shape==="slam"?17:9);
-   effect("emberArc",player.x,player.y-34,4,["pillars","eruption","crater"].includes(shape)?26:14,{shape,radius,facing});
+   if(owner!==player){
+     const dx=player.x-owner.x,dy=player.y-owner.y;
+     const radial=["ring","wheel","nova","spiral","crater","eruption","pillars"].includes(shape);
+     if(Math.abs(dx)<=radius&&Math.abs(dy)<=46&&(radial||dx*facing>=-12)){
+       const contact=player.inv<=0&&!respawning;
+       damagePlayer(Math.round((damage+3*(rank-1))*(strike.hot?.86:.48)),owner);
+       if(shape==="pull"&&contact)player.vx-=Math.sign(dx)*11;
+     }
+   }else hitEnemies(radius,(damage+3*(rank-1))*(strike.hot?1.85:1),shape==="pull"?0:shape==="slam"?17:9);
+   effect("emberArc",owner.x,owner.y-34,4,["pillars","eruption","crater"].includes(shape)?26:14,{shape,radius,facing,rank});
  }
- if(key.length===3&&key===key.toUpperCase())pickmsg(name.toUpperCase());
+ const echo=forgeEcho(key,rank,owner.x,owner.y,facing,chainRange(move,rank,upgrades.power),strike.hot);
+ if(echo){echo.owner=owner;effects.push(echo)}
+ if(owner===player&&key.length===3&&key===key.toUpperCase())pickmsg(name.toUpperCase());
 }
 function emberCombat(dx,dy){
  tickForm();
@@ -9054,7 +9074,7 @@ function emberCombat(dx,dy){
      const code=comboSequence.join("");
      if(moves[code]){id=code;comboSequence=[];comboSequenceTimer=0;}
    }else comboSequence=[];
-   const move=moves[id],rank=upgrades[fireRanks[id]]||1;
+   const move=moves[id],rank=clamp(upgrades[fireRanks[id]||"power"],1,10);
    const duration=Math.max(6,Math.round(move[4]*speedMult()));
    if(key==="dash"){
      if(threat){threat.evaded=true;threat.landingX=player.x;threat.landingY=player.y;}
@@ -9119,10 +9139,17 @@ function emberRun(g,tile,phase,hot){
  const hipY=131;
  // Bend the swing knee during recovery, then extend onto the next planted boot.
  function leg(back){
-   const a=phase+(back?Math.PI:0),x=back?156:130,kx=back?159:109;
-   g.save();g.translate(x,hipY);g.rotate(-.40*Math.sin(a));g.translate(-x,-hipY);
-   g.drawImage(p(back?"backThigh":"thigh"),0,0);
-   g.translate(kx,194);g.rotate(.60*Math.max(0,-Math.cos(a))+.09);g.translate(-kx,-194);
+   const a=phase+(back?Math.PI:0),hipX=back?156:130,kx=back?159:109,ky=194;
+   const ankleX=back?161:104,ankleY=239;
+   const upper=Math.hypot(kx-hipX,ky-hipY),lower=Math.hypot(ankleX-kx,ankleY-ky);
+   const tx=hipX+42*Math.sin(a),ty=238-24*Math.max(0,Math.cos(a));
+   const dx=tx-hipX,dy=ty-hipY-24;
+   const length=clamp(Math.hypot(dx,dy),Math.abs(upper-lower)+.01,upper+lower-.01);
+   const upperAngle=Math.atan2(dy,dx)-Math.acos(clamp((upper*upper+length*length-lower*lower)/(2*upper*length),-1,1));
+   const kneeX=hipX+upper*Math.cos(upperAngle),kneeY=hipY+24+upper*Math.sin(upperAngle);
+   g.save();g.translate(hipX,hipY+24);g.rotate(upperAngle-Math.atan2(ky-hipY,kx-hipX));g.translate(-hipX,-hipY);
+   g.drawImage(p(back?"backThigh":"thigh"),0,0);g.restore();
+   g.save();g.translate(kneeX,kneeY);g.rotate(Math.atan2(ty-kneeY,tx-kneeX)-Math.atan2(ankleY-ky,ankleX-kx));g.translate(-kx,-ky);
    g.drawImage(p(back?"backBoot":"boot"),0,0);g.restore();
  }
  function arm(back){
@@ -9131,7 +9158,7 @@ function emberRun(g,tile,phase,hot){
    g.drawImage(p(back?"rearArm":"frontArm"),0,0);g.restore();
  }
  leg(true);leg(false);
- g.translate(140,hipY);g.rotate(.095);g.translate(-140,-hipY);
+ g.translate(140,hipY+24);g.rotate(.57+.035*Math.cos(phase));g.translate(-140,-hipY);
  arm(true);g.drawImage(p("chest"),0,0);arm(false);
 }
 function flame(g,x,y,height,width,color,sway){
@@ -9156,6 +9183,14 @@ function paintEmber(g,x,y,h,facing,walk,phase,strike,burning,clock=fxTick,igniti
    else{pose=t<.14?0:t<.64?2:0;dx=5*beat;}
  }
  if(igniting&&!strike){pose=1;sy=1+.04*Math.sin(clock*.8);}
+ let twist=1;
+ if(shape==="wheel"||shape==="spiral"){
+   twist=Math.cos(2*Math.PI*t);pose=t<.16?1:2;dy=shape==="spiral"?-23*beat:-4*beat;
+ }else if(shape==="crater"){dy=-24*Math.sin(Math.PI*clamp(t/.53,0,1));sy=t>.5?1-.26*beat:1;}
+ else if(shape==="eruption"){pose=t<.32?0:t<.78?2:1;sy=1-.34*beat;dx=-4*beat;angle=.19*beat;}
+ else if(shape==="ring"||shape==="nova"){pose=1;angle=-.13*beat;sy=1-.14*beat;}
+ else if(shape==="pillars"){pose=t<.55?0:1;dy=-10*beat;angle=-.18*beat;}
+ else if(shape==="pierce"){pose=t<.32?1:2;angle=.17*beat;dx=12*beat;}
  const tile=emberCell(pose,burning);if(!tile)return;
  g.save();g.translate(x,y);g.scale(facing*h/100,h/100);
  if(burning){
@@ -9166,55 +9201,157 @@ function paintEmber(g,x,y,h,facing,walk,phase,strike,burning,clock=fxTick,igniti
        (29+19*z+(i%4)*6)*flare,4+3*(1-z),i%3?"rgba(255,85,12,.65)":"rgba(255,188,32,.78)",side*(7+4*Math.sin(clock*.14+i)));
    }
  }
- g.save();g.translate(dx,dy+(walk&&!strike?1.1*Math.cos(phase*2):0));g.rotate(angle);g.scale(1,sy);
+ g.save();g.translate(dx,dy+(walk&&!strike?1.1*Math.cos(phase*2):0));g.rotate(angle);g.scale(twist,sy);
  if(burning){g.shadowColor="#ff922c";g.shadowBlur=4;}
  g.scale(100/233,100/233);g.translate(-[138,115.5,102][pose],-246);
  if(walk&&!strike&&!igniting)emberRun(g,tile,phase,burning);else g.drawImage(tile,0,0);
  g.restore();
+ if(!walk&&!strike&&!igniting){
+   const sway=2*Math.sin(clock*.07);
+   flamingChain(g,[[-18,-42],[-20,-30],[-25,-13],[-30+sway,-7],[-35+sway,-10]],col(1),clock);
+ }else if(walk&&!strike){
+   const tail=4*Math.sin(phase);
+   flamingChain(g,[[-17,-50],[-26,-36],[-40,-28+tail],[-50,-31+tail],[-57,-37+tail]],col(1),clock);
+ }
  if(burning){
    for(let i=0;i<4;i++){const z=(clock*.036+i*.27)%1;
      flame(g,(i%2?1:-1)*(12+i*2),-3-z*76,12+8*z,2.5,"rgba(255,221,90,.82)",4*Math.sin(i+clock*.16));}
  }
  g.restore();
 }
-function drawFireFx(f){
- const t=1-f.life/f.maxLife;
- ctx.save();ctx.translate(f.x,f.y);ctx.strokeStyle="#ff9c36";ctx.fillStyle="#fff4a0";
- ctx.shadowColor="#ff3e17";ctx.shadowBlur=9;ctx.lineWidth=3;
- if(f.type==="emberShot"){
-   ctx.translate(0,-37);ctx.scale(Math.sign(f.vx),1);
-   ctx.beginPath();ctx.moveTo(-26,3);ctx.lineTo(2,-4);ctx.lineTo(f.shape==="pierce"?23:10,0);ctx.closePath();ctx.fill();ctx.stroke();
- }else{
-   ctx.scale(f.facing,1);const r=f.radius*(.6+.4*t);
-   if(["pillars","eruption","crater"].includes(f.shape)){
-     if(f.shape==="crater"){
-       const end=r*.94;
-       for(let i=0;i<=18;i++){
-         const u=i/18;ctx.beginPath();ctx.ellipse(r*u,-15+48*u-20*Math.sin(Math.PI*u)*(1-t),Math.max(3,r/30),i%2?2:3.2,0,0,7);ctx.stroke();
-       }
-       for(let j=0;j<9;j++){
-         const angle=j*Math.PI/8;ctx.beginPath();ctx.moveTo(end,32);ctx.lineTo(end+Math.cos(angle)*34*t,32-Math.sin(angle)*38*t);ctx.stroke();
-       }
-     }else{
-       for(let j=-2;j<=2;j++){
-         const z=clamp((t-.085*Math.abs(j))*2.4,0,1),height=14+82*Math.sin(Math.PI*z);
-         if(!z)continue;
-         flame(ctx,j*r*.43,33,height,9,"#ff5825",8*j);
-         flame(ctx,j*r*.43,33,height*.69,5,"#ffdf7f",5*j);
-       }
-     }
-   }else if(["lash","pull","slam"].includes(f.shape)){
-     for(let i=0;i<15;i++){
-       const u=i/14,y=f.shape==="slam"?-66*Math.sin(Math.PI*u)*(1-t)+32*u:f.shape==="pull"?-28*Math.sin(u*Math.PI*1.6):7*Math.sin(6*u+t*4);
-       ctx.beginPath();ctx.ellipse(u*r,y,r/22,i%2?2:3.3,0,0,Math.PI*2);ctx.stroke();
-     }
-   }else{
-     for(let i=0;i<(f.shape==="spiral"?3:2);i++){ctx.beginPath();ctx.ellipse(0,-i*8,r*(1-i*.14),r*.26,0,0,Math.PI*2);ctx.stroke();}
+const forgeTraits={
+ light:["Returning barb","Triple rake","rake"],heavy:["Ground fracture","Fault line","fracture"],
+ dash:["Scorch trail","Blazing runway","trail"],special:["Cinder aftershock","Rolling firefront","wave"],
+ AAH:["Reeling hook","Iron vortex","reel"],AHA:["Second orbit","Triple orbit","orbit"],
+ HAH:["Aftershock","Seismic cascade","quake"],HAA:["Vent burst","Geyser field","vent"]
+};
+function forgeEcho(key,rank,x,y,facing,radius,hot){
+ if(rank<5)return null;
+ const royal=rank>=10;
+ return {type:"forgeEcho",key,style:forgeTraits[key][2],rank:royal?10:5,x,y,facing,radius,hot,
+   life:royal?37:21,maxLife:royal?37:21};
+}
+function echoZone(e,i){
+ const q=e.rank===10?(i+1)/3:1,r=e.radius,f=e.facing;
+ switch(e.style){
+ case "rake":return [f*r*(1-.55*q),r*.40,32];
+ case "fracture":case "quake":return [f*r*(.26+.62*q),r*.47,42];
+ case "trail":return [-f*r*.44*q,r*.53,30];
+ case "reel":return [f*r*.27,r*.75,48];
+ case "vent":return [(e.rank===10?i-1:0)*r*.49,r*.45,48];
+ default:return [0,r*(.65+.35*q),r*.40];
+ }
+}
+function tickForgeEcho(e){
+ const age=e.maxLife-e.life;
+ if(age!==8&&!(e.rank===10&&(age===17||age===26)))return;
+ const i=(age-8)/9,[offset,rx,ry]=echoZone(e,i),x=e.x+offset;
+ if(e.owner&&e.owner!==player){
+   if(e.owner.dead||e.owner.dying||respawning||gameOver){e.life=0;return}
+   if(Math.abs(player.x-x)<=rx&&Math.abs(player.y-e.y)<=ry)damagePlayer(e.hot?9:6,e.owner);
+   return;
+ }
+ for(const foe of enemies){
+   if(foe.dead||foe.dying||foe.entering||Math.abs(foe.x-x)>rx||Math.abs(foe.y-e.y)>ry)continue;
+   applyAbilityDamage(foe,(e.hot?19:12)*(foe.boss?.65:1));
+   if(!armored(foe)){
+     foe.hit=7;foe.stun=Math.max(foe.stun,6);
+     if(e.style==="reel")foe.vx+=Math.sign(e.x-foe.x)*(foe.boss?3:8);
    }
+   if(foe.hp<=0)kill(foe);
+ }
+}
+function flamingChain(g,points,c,clock=fxTick){
+ if(points.length<2)return;
+ const lengths=[],total=points.reduce((n,p,i)=>{
+   if(!i)return 0;const d=Math.hypot(p[0]-points[i-1][0],p[1]-points[i-1][1]);lengths.push(d);return n+d;
+ },0);
+ if(total<2)return;
+ g.save();g.lineJoin="round";g.lineCap="round";g.shadowBlur=0;
+ // Broad heat behind the steel, with distinct tongues rooted along the moving curve.
+ g.beginPath();points.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));
+ g.strokeStyle="rgba(255,63,7,.30)";g.lineWidth=11;g.stroke();
+ g.strokeStyle="#ff922a";g.lineWidth=5.8;g.stroke();
+ const count=Math.min(58,Math.max(2,Math.ceil(total/7))),spacing=total/count;
+ let distance=0,nextFlame=0,index=0;
+ for(let i=0;i<lengths.length;i++){
+   const span=lengths[i],p=points[i],q=points[i+1];
+   while(span>0&&nextFlame<=distance+span){
+     const u=(nextFlame-distance)/span,x=lerp(p[0],q[0],u),y=lerp(p[1],q[1],u);
+     const beat=clock*.19+index*2.39,wave=.5+.5*Math.sin(beat);
+     const height=7+9*wave,sway=-2+4*Math.sin(beat*.73);
+     flame(g,x,y,height,3.6,"#ff5916",sway);
+     flame(g,x,y,height*.72,2.2,"#ffcd5c",sway*.8);
+     if(index%3===0){
+       const rise=(clock*.035+index*.39)%1;
+       g.fillStyle=c.core;g.fillRect(x+sway*rise,y-height-6*rise,1.5,1.5);
+     }
+     index++;nextFlame+=Math.max(8,total/46);
+   }
+   distance+=span;
+ }
+ let seg=0,start=0;
+ for(let j=0;j<count;j++){
+   const pos=(j+.5)*spacing;
+   while(seg<lengths.length-1&&pos>start+lengths[seg])start+=lengths[seg++];
+   const p=points[seg],v=points[seg+1],u=(pos-start)/(lengths[seg]||1);
+   g.save();g.translate(lerp(p[0],v[0],u),lerp(p[1],v[1],u));g.rotate(Math.atan2(v[1]-p[1],v[0]-p[0]));
+   const w=spacing*.65,h=j%2?1.15:2.9;
+   g.beginPath();g.moveTo(-w+1,-h);g.lineTo(w-1,-h);g.quadraticCurveTo(w+1,0,w-1,h);g.lineTo(-w+1,h);g.quadraticCurveTo(-w-1,0,-w+1,-h);
+   g.lineWidth=2.6;g.strokeStyle="#363b4a";g.stroke();g.lineWidth=1.15;g.strokeStyle=j%4?"#b4a898":c.main;g.stroke();
+   g.strokeStyle="#fff4d6";g.beginPath();g.moveTo(-w+1,-h);g.lineTo(.4*w,-h);g.stroke();g.restore();
+ }
+ {
+   const p=points.at(-1),v=points.at(-2);flame(g,p[0],p[1],16+4*Math.sin(clock*.2),5,"#ff9e30",-4);g.translate(...p);g.rotate(Math.atan2(p[1]-v[1],p[0]-v[0]));
+   g.fillStyle="#576071";g.strokeStyle="#efdfc5";g.lineWidth=1.2;g.beginPath();g.moveTo(-3,-3);g.lineTo(12,-4);g.lineTo(17,-11);g.quadraticCurveTo(19,5,2,4);g.closePath();g.fill();g.stroke();
+   g.fillStyle=c.main;g.fillRect(-2,-2,5,3);
+ }
+ g.restore();
+}
+function drawFireFx(f){
+ const t=clamp(1-f.life/f.maxLife,0,1),c=col(clamp(f.rank||1,1,10));
+ ctx.save();ctx.translate(f.x,f.y);ctx.scale(f.facing||Math.sign(f.vx)||1,1);
+ ctx.strokeStyle=c.main;ctx.fillStyle=c.core;ctx.lineWidth=2;ctx.shadowColor=c.glow;ctx.shadowBlur=4;
+ const r=(f.radius||100),s=f.shape;
+ function line(points,color,width){ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke()}
+ function oval(x,y,rx,ry,a,b){ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,a,b);ctx.stroke()}
+ if(f.type==="forgeEcho"){
+   const age=f.maxLife-f.life;
+   for(let i=0;i<(f.rank===10?3:1);i++){
+     const u=(age-3-i*9)/13;if(u<0||u>1)continue;
+     const [offset,rx]=echoZone(f,i),cx=offset*f.facing;ctx.globalAlpha=1-u*.75;
+     if(["vent","trail"].includes(f.style))flame(ctx,cx,0,32+52*Math.sin(u*Math.PI),rx*.23,c.main,6);
+     else if(["quake","fracture"].includes(f.style))line([[cx-rx,0],[cx-rx*.4,-7],[cx-rx*.14,1],[cx,-24*Math.sin(u*Math.PI)],[cx+rx*.4,-3],[cx+rx,1]],c.main,3);
+     else if(f.style==="rake")line([[cx-18,-55+18*u],[cx+14,-25+18*u]],c.core,3);
+     else oval(cx,-7,rx*(.3+.7*u),rx*.22,0,Math.PI*2);
+   }
+ }else if(f.type==="emberShot"){
+   ctx.translate(0,-38);line([[-26,2],[0,0],[s==="pierce"?28:6,0]],c.main,s==="pierce"?4:7);
+   line([[-12,0],[s==="pierce"?31:8,0]],c.core,2);
+ }else if(["lash","pull","slam","crater","wheel"].includes(s)){
+   const points=[];
+   for(let j=0;j<=22;j++){
+     const u=j/22;
+     if(s==="wheel"){const a=-2.8+u*5.6+t*3;points.push([Math.cos(a)*r*.84,Math.sin(a)*r*.22-10]);continue}
+     const reach=s==="pull"?1-.55*t:s==="lash"?1-.35*t:1;
+     points.push([16+(r-16)*reach*u,-14*(1-u)+(s==="lash"?Math.sin(u*9-t*9)*5:s==="pull"?-42*Math.sin(u*Math.PI*1.4):33*u-(s==="crater"?47:72)*Math.sin(Math.PI*u)*(1-t))]);
+   }
+   flamingChain(ctx,points,c,f.clock??fxTick);
+   if(s==="crater"){for(let j=0;j<7;j++){const a=j*Math.PI/6;line([[r,33],[r+Math.cos(a)*48*t,33-Math.sin(a)*56*t]],c.main,2)}}
+ }else if(["pillars","eruption"].includes(s)){
+   for(let j=-2;j<=2;j++){
+     const u=clamp((t-.06*Math.abs(j))*1.7,0,1);
+     const h=9+86*Math.sin(Math.PI*u);flame(ctx,j*r*.40,34,h,11,c.main,8*j);flame(ctx,j*r*.40,34,h*.67,5,c.core,4*j);
+   }
+ }else if(s==="rush"||s==="comet"){
+   for(let j=-1;j<=1;j++)line([[-r*(1-t),j*10+6],[-r*.3,j*7],[8,j*4]],j?c.main:c.core,j?2:5);
+ }else{
+   const rad=r*(.22+.78*t);
+   if(s==="spiral"){for(let i=0;i<3;i++)oval(0,-i*14,rad*(1-i*.15),rad*.24,t*5+i,t*5+i+5)}
+   else{oval(0,16,rad,rad*.31,0,Math.PI*2);if(s==="nova")for(let j=0;j<12;j++){const a=j*Math.PI/6;line([[Math.cos(a)*rad*.5,16+Math.sin(a)*rad*.16],[Math.cos(a)*rad,16+Math.sin(a)*rad*.31]],c.core,2)}}
  }
  ctx.restore();
 }
-
 function updatePlayer(){
  tickFinisher();
  
@@ -11150,14 +11287,30 @@ const checkpointKey = "chosenPowerSurge.story.checkpoint.v1";
 const emberUnlockKey="chosenPowerSurge.chapter1.emberFreed";
 let emberUnlocked=readNum(emberUnlockKey,0)===1;
 let rescuedFighter=false;
+function saveEmberUnlock(){
+ emberUnlocked=true;
+ writeNum(emberUnlockKey,1);
+ return readNum(emberUnlockKey,0)===1;
+}
+$("recoverEmber").onclick=()=>{
+ const code=window.prompt("Enter your Ember recovery code.");
+ if(code===null)return;
+ if(code.trim().toUpperCase()!=="JULES-EMBER-40"){
+   $("restoreNotice").textContent="Code didn’t match. Check the spelling and try again.";
+   return;
+ }
+ const saved=saveEmberUnlock();
+ $("restoreNotice").textContent=saved?"Ember restored. Choose Story or Survival.":"Ember is playable now. Storage is unavailable. Keep your recovery code.";
+ $("recoverEmber").hidden=saved;
+};
 const captiveName=()=>emberActive()?"CHOSEN":"EMBER";
-const checkpointPlaces = {21:"Cypress Trail", 31:"Cemetery Gates"};
+const checkpointPlaces=Object.fromEntries(Array.from({length:39},(_,i)=>[i+2,districtName(district(i+2))]));
 function validCheckpoint(data){
  const whole = (value, low, high=Number.MAX_SAFE_INTEGER) =>
    Number.isSafeInteger(value) && value>=low && value<=high;
  const inRange = (v, low, high) => Number.isFinite(v) && v>=low && v<=high;
- if(!data || data.version!==1 || !(data.fighter==="chosen" || (data.fighter==="ember" && emberUnlocked)) ||
-    ![21,31].includes(data.wave) || !data.upgrades || !data.visits)return false;
+ if(!data || data.version!==1 || !["chosen","ember"].includes(data.fighter) ||
+    !whole(data.wave,2,40) || !data.upgrades || !data.visits)return false;
  for(const key of Object.keys(upgrades)){
    const cap=key==="vitality"?5:key==="speed"?9:key==="power"?1000:10;
    if(!whole(data.upgrades[key],key==="vitality"?0:1,cap))return false;
@@ -11178,12 +11331,15 @@ function readCheckpoint(){
    const raw=localStorage.getItem(checkpointKey);
    if(raw===null)return null;
    const data=JSON.parse(raw);
-   return validCheckpoint(data)?data:null;
+   if(!validCheckpoint(data))return null;
+   if(data.fighter==="ember"&&!emberUnlocked)saveEmberUnlock();
+   return data;
  }catch{return null}
 }
 function syncCheckpointMenu(){
  const checkpoint=readCheckpoint();
  const button=$("continueStory");
+ $("recoverEmber").hidden=readNum(emberUnlockKey,0)===1;
  button.hidden=!checkpoint;
  if(checkpoint){
    $("checkpointLocation").textContent=characterDefinitions[checkpoint.fighter].name+" · Wave "+checkpoint.wave+" · "+checkpointPlaces[checkpoint.wave];
@@ -11197,7 +11353,7 @@ function writeCheckpoint(){
    version:1, wave, fighter:activeCharacterId, hp:player.hp, energy:player.energy,
    lives, score, voltage, earned, kills, nextLife:nextExtraLifeScore,
    ...(emberActive()?{formLevel:emberLevel,formTime:infernoTime,formRest:infernoRest}:{}),
-   upgrades:{...upgrades}, block:blockIndex, seed:streetSeed, nextCross,
+   heard:[...heardSpark], upgrades:{...upgrades}, block:blockIndex, seed:streetSeed, nextCross,
    visits:Object.fromEntries(Object.keys(turf).map(name=>[name,visits.get(name)||0]))
  };
  try{
@@ -11234,9 +11390,12 @@ function restoreCheckpoint(data){
  nextExtraLifeScore=data.nextLife;
  blockIndex=data.block;streetSeed=data.seed;nextCross=data.nextCross;
  for(const name of Object.keys(turf))visits.set(name,data.visits[name]);
- for(const key of Object.keys(sparkLines)){
-   const w=Number(key);
-   if(Number.isInteger(w)&&w<=wave)heardSpark.add(w);
+ if(Array.isArray(data.heard)){
+   for(const key of data.heard)if(Object.hasOwn(sparkLines,key))heardSpark.add(key);
+ }else{
+   for(const key of Object.keys(sparkLines)){
+     const w=Number(key);if(Number.isInteger(w)&&w<=wave)heardSpark.add(w);
+   }
  }
  spawnWave();
  msg(checkpointPlaces[wave].toUpperCase());
@@ -11328,10 +11487,8 @@ $("switchMode").onclick=()=>{
 function chapterResults(){
  if(!story||wave!==40||!rescuedFighter)return;
  let unlockNotice="";
- if(!emberActive()&&!emberUnlocked){
-   emberUnlocked=true;
-   writeNum(emberUnlockKey,1);
-   unlockNotice=readNum(emberUnlockKey,0)===1?" Ember unlocked for Story and Survival.":" Ember unlocked for this session. This device couldn’t save the unlock.";
+ if(!emberActive()){
+   unlockNotice=saveEmberUnlock()?" Ember unlocked for Story and Survival.":" Ember unlocked for this session. This device couldn’t save the unlock.";
  }
  $("rescueResult").textContent=(emberActive()?"Chosen lays both swords on the chapel steps. His hands are his own again. Jules counts twelve blankets on Levi’s boat.":"Jules and the other eleven captives are safe. Ember’s mark is gone. For the first time tonight, her shadow moves with her.")+unlockNotice;
  if(!eraseCheckpoint())window.alert("Chapter complete. The saved checkpoint could not be cleared.");
@@ -12532,7 +12689,7 @@ let bossRest=0;
 function tracking(e){
  return !e.dead && !e.dying && e.specialQueued && (e.name!=="KOOSHMA" || e.sleepCast);
 }
-function armored(e){return tracking(e)||nightmare?.boss===e}
+function armored(e){return tracking(e)||nightmare?.boss===e||!!(e.duel&&(e.duel.dodge||e.duel.ignite||e.duel.attack))}
 function dodgeTarget(){
  return enemies.find(e=>tracking(e)&&!e.evaded&&e.specialWindup<=DODGE_WINDOW);
 }
@@ -13035,6 +13192,7 @@ function updateEnemies(){
      if(nightmare?.boss===enemy)return;
      if(enemy.bead && (respawning||enemy.dead||enemy.dying||nightmare))enemy.bead=null;
      if(enemy.beadCd>0&&!enemy.entering)enemy.beadCd--;
+     if(enemy.duel&&respawning){enemy.duel.attack=null;enemy.duel.phrase=[];enemy.duel.wait=24;enemy.duel.dodge=0;}
      if(enemy.specialQueued && respawning){
        enemy.sleepCast=enemy.specialQueued=false;
        enemy.specialCd=enemy.specialCdBase;
@@ -13244,6 +13402,7 @@ function updateEnemies(){
  
      }
  
+     if(enemy.duel&&!enemy.specialQueued){tickDuelEmber(enemy);return}
      if(enemy.bead && tickBeads(enemy))return;
      if(enemy.name==="MARDI GRAS" && enemy.beadCd<=0 && !enemy.stun &&
         !enemy.locked&&!enemy.attackCommitted&&!enemy.specialQueued&&!nightmare &&
@@ -14518,6 +14677,7 @@ ability=
  
  if(enemy.rescueTarget){
    rescuedFighter=true;
+   if(story&&wave===40&&enemy.name==="EMBER"&&!emberActive())saveEmberUnlock();
    effect("freedEmber",enemy.x,enemy.y,1,180,{fighter:enemy.name});
  }
  if(nightmare?.boss===enemy)finishNight("NIGHT TERROR BROKEN");
@@ -14643,6 +14803,7 @@ function updateEffects(){
        STATIC FIELD
        ------------------------- */
        if(effectItem.type==="emberShot")tickFireShot(effectItem);
+       if(effectItem.type==="forgeEcho")tickForgeEcho(effectItem);
  
        if(
          effectItem.type===
@@ -14950,6 +15111,10 @@ function updateShop(){
  else if(k==="vitality")info="Max HP "+stat(i=>vitHp[i]+(ember?getActiveCharacter().baseHp-100:0))+(max?"":" · Heal "+(vitHp[n]-vitHp[l])+" HP.");
  else info=(max?"":desc+" ")+col(n).name+" · "+(n<5?"Lv 5 adds "+e1:n<10?e1+" · Lv 10 adds "+e2:e2);
  $("demoName").textContent=(ember?emberNames[k]:name)+" · "+keys+" · "+(max?"Max":"Lv "+l+" → "+n);
+ if(ember&&(Object.values(fireRanks).includes(k)||k==="power")){
+   const key=Object.keys(fireRanks).find(id=>fireRanks[id]===k)||"light";
+   info+=" · "+col(Math.min(10,n)).name+" · Lv 5 "+forgeTraits[key][0]+" · Lv 10 "+forgeTraits[key][1];
+ }
  $("demoInfo").textContent=info;
  const buy=$("purchase");
  buy.disabled=max||price>voltage;
@@ -14981,11 +15146,12 @@ function previewShop(now){
    ctx.clearRect(0,0,600,300);
    const elapsed=(now-demoStart)/1000,slot=Math.floor(elapsed/1.8);
    const {l,n,max}=quote(selected),rank=slot%2?n:l;
-   const keys=selected==="power"?["light","HAA"]:selected==="speed"?["heavy"]:selected==="inferno"?["special","light","heavy"]:selected==="vitality"?["idle"]:[Object.keys(fireRanks).find(id=>fireRanks[id]===selected)];
+   const keys=selected==="power"?["light","heavy","HAA"]:selected==="speed"?["heavy"]:selected==="inferno"?["special","light","heavy"]:selected==="vitality"?["idle"]:[Object.keys(fireRanks).find(id=>fireRanks[id]===selected)];
    const key=keys[Math.floor(slot/4)%keys.length];
    const hot=selected==="inferno"||Math.floor(slot/2)%2===1;
    const move=(hot?infernoMoves:emberMoves)[key]||emberMoves.light;
-   const moveRank=fireRanks[key]===selected?rank:(upgrades[fireRanks[key]]||1);
+   const track=fireRanks[key]||"power";
+   const moveRank=clamp(track===selected?rank:upgrades[track],1,10);
    const power=selected==="power"?rank:upgrades.power;
    const radius=chainRange(move,moveRank,power);
    const recovery=selected==="speed"?Math.max(.45,1-(rank-1)*.075):speedMult();
@@ -15006,8 +15172,12 @@ function previewShop(now){
    if(key!=="idle"&&flight>=0&&flight<.46){
      if(["bolt","pierce","fan"].includes(move[1])){
        for(const slope of move[1]==="fan"?[-.30,0,.30]:[0])
-         drawFireFx({type:"emberShot",shape:move[1],vx:1,x:flight*440,y:slope*flight*440,life:1,maxLife:1});
-     }else drawFireFx({type:"emberArc",shape:move[1],radius,facing:1,x:travel,y:-34,life:1-flight/.46,maxLife:1});
+         drawFireFx({type:"emberShot",shape:move[1],rank:moveRank,vx:1,x:flight*440,y:slope*flight*440,life:1,maxLife:1});
+     }else drawFireFx({type:"emberArc",clock:now*.06,shape:move[1],rank:moveRank,radius,facing:1,x:travel,y:-34,life:1-flight/.46,maxLife:1});
+   }
+   if(key!=="idle"&&flight>=0){
+     const echo=forgeEcho(key,moveRank,travel,0,1,radius,hot);
+     if(echo){echo.life-=Math.floor(flight*45);if(echo.life>0)drawFireFx(echo);}
    }
    ctx.restore();
    return;
@@ -16188,10 +16358,13 @@ function spanDeck(stone,offset,p){
        if(emberActive()){
          ctx.strokeStyle="#9fe8ff";ctx.shadowColor="#248bff";
          drawJaggedBolt(handX,handY,lerp(handX,lockX,reach),lerp(handY,lockY,reach),8,5);
-       }else for(let j=0;j<=links*reach;j++){
-         const f=j/links,bow=-37*Math.sin(Math.PI*f);
-         const angle=Math.atan2(lockY-handY-37*Math.PI*Math.cos(Math.PI*f),lockX-handX);
-         ctx.beginPath();ctx.ellipse(lerp(handX,lockX,f),lerp(handY,lockY,f)+bow,6,j%2?1.3:3,angle,0,7);ctx.stroke();
+       }else{
+         const trail=[];
+         for(let j=0;j<=Math.max(1,Math.ceil(links*reach));j++){
+           const f=Math.min(reach,j/links);
+           trail.push([lerp(handX,lockX,f),lerp(handY,lockY,f)-37*Math.sin(Math.PI*f)]);
+         }
+         flamingChain(ctx,trail,col(4),assistFrame);
        }
        if(u>=.25)for(let i=0;i<22;i++){
          const r=(u-.25)*133+Math.sin(i*17)*9;
@@ -16847,10 +17020,78 @@ function shadowFlame(x,y,h,t){
  }
  ctx.restore();
 }
+// Each three-letter phrase plays two setup strikes, then the corresponding finisher.
+const emberPhrases=["AAH","special","AHA","dash","HAH","HAA"];
+function startDuelMove(e,key){
+ const kit=e.duel,hot=kit.fire>0,move=(hot?infernoMoves:emberMoves)[key];
+ const rank=clamp(upgrades[fireRanks[key]||"power"],1,10);
+ const duration=Math.max(8,Math.round(move[4]*(hot?1:1.18)));
+ e.facing=Math.sign(player.x-e.x)||e.facing;
+ kit.attack={key,move,rank,hot,facing:e.facing,age:0,duration,impact:Math.max(2,Math.floor(duration*emberImpactBeat(move[1])))};
+ kit.energy-=move[5];
+ state(e,key==="dash"?"dash":key==="light"?"light":"heavy");
+ if(key==="dash"){
+   kit.dodge=12;e.vx=e.facing*(hot?13:10);e.vy=clamp((player.y-e.y)*.14,-4,4);
+ }
+ if(key.length===3||key==="special")pickmsg("EMBER · "+move[0].toUpperCase());
+}
+function tickDuelEmber(e){
+ const k=e.duel;
+ if(k.rest>0)k.rest--;
+ if(k.dodge>0)k.dodge--;
+ k.energy=Math.min(k.fire?160:100,k.energy+(k.fire?1.4:.15));
+ if(k.fire&&--k.fire===0){k.energy=Math.min(100,k.energy);k.rest=formCooldown(1)*60;}
+ if(!k.fire&&!k.rest&&!k.ignite&&!k.attack&&e.hp<=e.maxHp*.65){
+   k.ignite=26;k.phrase=[];k.pattern=0;k.energy=160;e.stun=0;k.wait=0;
+   emberBattleCry();camera(4,8);msg("EMBER · INFERNO");state(e,"idle");
+ }
+ if(k.ignite){
+   e.vx=e.vy=0;
+   if(--k.ignite===0)k.fire=formSeconds(1)*60;
+   return;
+ }
+ if(k.attack){
+   const a=k.attack;
+   if(a.key==="dash"){
+     e.x+=e.vx;e.y+=e.vy;constrain(e);e.vx*=.82;e.vy*=.82;
+   }
+   if(++a.age===a.impact)emberImpact(a,e);
+   if(a.age>=a.duration){k.attack=null;k.wait=k.phrase.length?(k.fire?2:5):(k.fire?8:22);state(e,"idle")}
+   return;
+ }
+ if(specialReady(e)&&!k.fire&&!k.phrase.length){
+   beginSpecial(e);return;
+ }
+ if(e.stun>0){
+   e.x+=e.vx;e.y+=e.vy;e.vx*=.82;e.vy*=.82;constrain(e);return;
+ }
+ if(e.locked)return;
+ const dx=player.x-e.x,dy=player.y-e.y;
+ e.facing=Math.sign(dx)||e.facing;
+ if(!k.phrase.length){
+   const phrase=emberPhrases[k.pattern++%emberPhrases.length];
+   k.phrase=phrase.length===3?[phrase[0]==="A"?"light":"heavy",phrase[1]==="A"?"light":"heavy",phrase]:[phrase];
+ }
+ const key=k.phrase[0],move=(k.fire?infernoMoves:emberMoves)[key];
+ const reach=key==="dash"?200:move[2]*.83;
+ const oldX=e.x,oldY=e.y;
+ if(Math.abs(dx)>reach*.78)e.x+=Math.sign(dx)*Math.min(Math.abs(dx),e.speed*(k.fire?1.5:1.18));
+ if(Math.abs(dy)>9)e.y+=Math.sign(dy)*Math.min(Math.abs(dy),e.speed*.8);
+ constrain(e);state(e,(oldX!==e.x||oldY!==e.y)?"walk":"idle");tickFoeStride(e,e.x-oldX,e.y-oldY);
+ if(k.wait){k.wait--;return}
+ if(Math.abs(dx)>reach||Math.abs(dy)>34)return;
+ if(k.energy<move[5]){
+   // Keep fighting while a power attack recharges.
+   startDuelMove(e,"light");return;
+ }
+ k.phrase.shift();startDuelMove(e,key);
+}
+
 function startEmberFight(){
  if(emberReleased)return;
  emberReleased=true;wavePending=false;clearFrames=0;
  const ember=makeBoss(captiveName(),false,1);ember.rescueTarget=true;
+ if(ember.name==="EMBER")ember.duel={fire:0,rest:0,ignite:0,energy:100,dodge:0,wait:24,phrase:[],pattern:0,attack:null};
  ember.hp=ember.maxHp=Math.round(ember.maxHp*.68);
  enemies.push(ember);$("enemyText").textContent="BREAK THE HOLD";
  player.inv=Math.max(player.inv,75);msg(captiveName()+" · BREAK THE HOLD");
@@ -16885,8 +17126,9 @@ enemy
    shadowFlame(enemy.x,enemy.y,h,fxTick);
    const striking=enemy.attackCommitted||enemy.specialQueued||enemy.locked>0;
    const t=enemy.locked?.55+.4*(1-clamp(enemy.locked/14,0,1)):.22;
+   const kit=enemy.duel;
    paintEmber(ctx,enemy.x,enemy.y,h,enemy.facing,enemy.state==="walk",2*Math.PI*(enemy.stride||0),
-     striking?{age:t,duration:1,move:emberMoves.light}:null,false);
+     kit?.attack||(striking?{age:t,duration:1,move:emberMoves.light}:null),!!(kit?.fire||kit?.ignite),fxTick,!!kit?.ignite);
  }else if(enemy.name==="KOOSHMA"){drawKooshma(enemy);}
  else if(drawFoeStride(enemy)){
    // Continue below to draw the standard health bar.
@@ -17315,19 +17557,16 @@ function drawEffects(list=effects){
      FOOTSTEP
      ------------------------- */
  
-     if(effectItem.type==="emberShot"||effectItem.type==="emberArc"){drawFireFx(effectItem)}else if(effectItem.type==="freedEmber"){
+     if(effectItem.type==="emberShot"||effectItem.type==="emberArc"||effectItem.type==="forgeEcho"){drawFireFx(effectItem)}else if(effectItem.type==="freedEmber"){
          const age=effectItem.maxLife-effectItem.life,h=fighterWorldHeight(effectItem.y);
          ctx.globalAlpha=1;
          if(age<24){ctx.globalAlpha=1-age/24;shadowFlame(effectItem.x,effectItem.y,h,fxTick);ctx.globalAlpha=1;}
          if(effectItem.fighter==="CHOSEN")paintChosenPose(ctx,0,effectItem.x,effectItem.y,h);
          else allyPose(ctx,1,age<16?1:0,effectItem.x,effectItem.y,h);
        }else if(effectItem.type==="chainLash"){
-         ctx.strokeStyle="#ffc063";ctx.shadowColor="#ff502b";ctx.shadowBlur=7;ctx.lineWidth=2;
-         const steps=Math.max(2,Math.ceil(Math.hypot(effectItem.endX-effectItem.x,effectItem.endY-effectItem.y)/9));
-         const angle=Math.atan2(effectItem.endY-effectItem.y,effectItem.endX-effectItem.x);
-         for(let j=0;j<=steps;j++){
-           const u=j/steps;ctx.beginPath();ctx.ellipse(lerp(effectItem.x,effectItem.endX,u),lerp(effectItem.y,effectItem.endY,u)-10*Math.sin(Math.PI*u),5,j%2?2:3,angle,0,7);ctx.stroke();
-         }
+         const path=[];
+         for(let j=0;j<=16;j++){const u=j/16;path.push([lerp(effectItem.x,effectItem.endX,u),lerp(effectItem.y,effectItem.endY,u)-10*Math.sin(Math.PI*u)]);}
+         flamingChain(ctx,path,col(4));
        }else if(
        effectItem.type===
        "footstep"
