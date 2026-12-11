@@ -1648,7 +1648,7 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
   <div id="pierDialog"><small id="pierPlace">Lantern Pier</small><div aria-live="polite"><strong id="pierVoice"></strong>
   <p id="pierLine"></p></div><button id="pierNext">Next →</button></div>
 </section>
-<div hidden id="shockHint"><small id="shockName"></small><button id="shockBtn" hidden>⚡ Shock <span>FREE · E / R3</span></button></div>
+<div hidden id="shockHint"><small id="shockName"></small><button id="shockBtn" hidden><b id="shockVerb">⚡ Shock</b> <span>FREE · E / R3</span></button></div>
 <div hidden id="shockScene"><button id="shockSkip">Skip scene ›</button><p id="shockCaption" aria-live="polite"></p></div><div id="roster" class="overlay" role="dialog" aria-modal="true" aria-labelledby="rosterTitle">
  <section class="lineup">
  <header><small id="runType"></small><h2 id="rosterTitle">Select your fighter</h2></header>
@@ -1675,7 +1675,7 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
  <div class="card chapter">
  <small>BEYOND BOURBON STREET · WAVE 40</small>
  <h2>Chapter complete</h2>
- <p>Jules and the other eleven captives are safe. Ember’s mark is gone. For the first time tonight, her shadow moves with her.</p>
+ <p id="rescueResult">Jules and the other eleven captives are safe. Ember’s mark is gone. For the first time tonight, her shadow moves with her.</p>
  <div>Score <b id="winScore"></b> · Kills <b id="winKills"></b><br>Voltage earned <b id="winEarned"></b></div>
  <p><b>SPARK &nbsp; / &nbsp; CASINO CAM</b><br>“Chosen, they just painted that same mark on the casino. This time it’s on the inside.”</p>
  <button id="winModes">Choose a mode →</button>
@@ -8923,8 +8923,8 @@ PLAYER UPDATE
 const emberMoves={
  light:["Chain Snap","lash",115,15,12,0], heavy:["Anvil Drop","slam",122,30,22,0],
  special:["Cinder Ring","ring",146,38,27,32],dash:["Hotstep","rush",82,18,9,18],
- AAH:["Furnace Hook","pull",160,38,24,0], AHA:["Chainwheel","ring",138,35,23,0],
- HAH:["Foundry Break","slam",178,49,28,0], HAA:["Rising Coil","lift",132,41,26,0]
+ AAH:["Furnace Hook","pull",160,38,24,0], AHA:["Chainwheel","wheel",138,35,23,0],
+ HAH:["Foundry Break","crater",178,49,28,0], HAA:["Rising Coil","eruption",132,41,26,0]
 };
 const infernoMoves={
  light:["Firebolt","bolt",240,17,8,2],heavy:["Magma Lance","pierce",310,34,15,5],
@@ -8936,7 +8936,27 @@ const fireRanks={special:"thunderBurst",dash:"lightningDash",AAH:"voltRush",AHA:
 let emberLevel=1,infernoTime=0,infernoRest=0,emberStrike=null,emberStride=0;
 let formRequested=false,formPadHeld=false,rosterChoice="chosen";
 const emberActive=()=>activeCharacterId==="ember";
-const formSeconds=level=>5+level-1;
+const formSeconds=level=>10+level-1;
+const formCooldown=level=>120-5*(level-1);
+const chainRange=(move,rank,power)=>move[2]+8*(rank-1)+8*Math.min(12,power-1);
+const emberImpactBeat=shape=>["slam","crater","pillars","eruption"].includes(shape)?.55:.32;
+// A short voiced "ah" with a rising pitch and three vowel resonances.
+function emberBattleCry(){
+ ensureAudio();
+ if(!audioCtx||!sfxGain||sfxMuted||quickMuted)return;
+ const now=audioCtx.currentTime,voice=audioCtx.createOscillator(),volume=audioCtx.createGain();
+ voice.type="sawtooth";voice.frequency.setValueAtTime(165,now);
+ voice.frequency.exponentialRampToValueAtTime(385,now+.16);
+ voice.frequency.exponentialRampToValueAtTime(240,now+.37);
+ volume.gain.setValueAtTime(.0001,now);volume.gain.linearRampToValueAtTime(.16,now+.044);
+ volume.gain.exponentialRampToValueAtTime(.0001,now+.4);volume.connect(sfxGain);
+ for(const hz of [850,1350,2850]){
+   const band=audioCtx.createBiquadFilter();band.type="bandpass";band.frequency.value=hz;band.Q.value=5;
+   voice.connect(band);band.connect(volume);
+ }
+ voice.start(now);voice.stop(now+.41);
+}
+
 function endInferno(){
  infernoTime=0;
  if(emberActive()){
@@ -8955,12 +8975,12 @@ function tickForm(){
  if(padDown&&!formPadHeld)askInferno();
  formPadHeld=padDown;
  if(infernoRest>0)infernoRest--;
- if(infernoTime>0&&--infernoTime===0){endInferno();infernoRest=600;}
+ if(infernoTime>0&&--infernoTime===0){endInferno();infernoRest=60*formCooldown(emberLevel);}
  if(formRequested){
    formRequested=false;
    if(!infernoRest&&!infernoTime){
      infernoTime=60*formSeconds(emberLevel);player.maxEnergy=160;player.energy=160;
-     comboSequence=[];comboSequenceTimer=0;pickmsg("INFERNO MODE");sfx("heavy");
+     comboSequence=[];comboSequenceTimer=0;pickmsg("INFERNO MODE");emberBattleCry();camera(3,7);
    }
  }
 }
@@ -8985,7 +9005,7 @@ function emberControls(){
 function fireShot(move,rank,facing,dy=0){
  const [,shape,range,damage]=move,speed=shape==="pierce"?16:12;
  effect("emberShot",player.x,player.y,4,Math.ceil(range/speed),{
-   vx:facing*speed,vy:dy,shape,damage:damage+3*(rank-1),targets:new Set()
+   vx:facing*speed,vy:dy,shape,damage:(damage+3*(rank-1))*1.85,targets:new Set()
  });
 }
 function tickFireShot(f){
@@ -9006,10 +9026,10 @@ function emberImpact(strike){
  if(["bolt","pierce","fan"].includes(shape)){
    for(const dy of shape==="fan"?[-2.6,0,2.6]:[0])fireShot(move,rank,facing,dy);
  }else{
-   if(shape==="pull")pullEnemiesTowardPlayer(reach,28);
-   const radius=reach+(rank-1)*3;
-   hitEnemies(radius,damage+3*(rank-1),shape==="pull"?0:shape==="slam"?17:9);
-   effect("emberArc",player.x,player.y-34,4,shape==="pillars"?22:14,{shape,radius,facing});
+   if(shape==="pull")pullEnemiesTowardPlayer(chainRange(move,rank,upgrades.power),28);
+   const radius=chainRange(move,rank,upgrades.power);
+   hitEnemies(radius,(damage+3*(rank-1))*(strike.hot?1.85:1),shape==="pull"?0:shape==="slam"?17:9);
+   effect("emberArc",player.x,player.y-34,4,["pillars","eruption","crater"].includes(shape)?26:14,{shape,radius,facing});
  }
  if(key.length===3&&key===key.toUpperCase())pickmsg(name.toUpperCase());
 }
@@ -9046,39 +9066,114 @@ function emberCombat(dx,dy){
    player.energy-=move[5];actionBuffer[key]=0;player.locked=duration;
    player[key+"Cd"]=Math.max(player[key+"Cd"],duration);
    state(player,key);player.frame=player.ft=0;
-   emberStrike={move,key:id,rank,facing:player.facing,age:0,duration,impact:Math.max(1,Math.floor(duration*.32))};
+   emberStrike={move,key:id,rank,hot:!!infernoTime,facing:player.facing,age:0,duration,impact:Math.max(1,Math.floor(duration*emberImpactBeat(move[1])))};
    sfx(key==="heavy"?"heavy":"slash");break;
  }
  tickActionBuffers();
 }
-function paintEmber(g,x,y,h,facing,walk,phase,strike,burning){
+// Mask the original art once. Hair and eyes use local atlas coordinates.
+const emberCells=new Map();
+const hairShapes=[
+ [[85,63],[84,29],[100,8],[135,4],[155,11],[163,33],[155,41],[144,36],[135,42],[128,63],[113,71]],
+ [[68,72],[62,38],[77,18],[104,13],[131,18],[146,42],[140,52],[126,46],[113,59],[108,73]],
+ [[70,99],[71,58],[85,39],[130,38],[151,55],[154,72],[142,69],[131,77],[123,91],[107,99]]
+];
+function emberCell(pose,hot){
+ const key=pose+":"+hot;
+ if(emberCells.has(key))return emberCells.get(key);
+ if(!teamSheet.naturalWidth)return null;
+ const tile=document.createElement("canvas");tile.width=tile.height=256;
+ const g=tile.getContext("2d"),cell=teamSheet.naturalWidth/3;
+ g.drawImage(teamSheet,pose*cell,cell,cell,cell,0,0,256,256);
+ if(hot){
+   g.save();g.globalCompositeOperation="source-atop";
+   g.beginPath();hairShapes[pose].forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.clip();
+   g.globalCompositeOperation="source-atop";
+   const glow=g.createLinearGradient(0,7,0,102);
+   glow.addColorStop(0,"rgba(255,247,146,.87)");glow.addColorStop(.48,"rgba(255,145,20,.60)");glow.addColorStop(1,"rgba(255,65,12,.48)");
+   g.fillStyle=glow;g.fillRect(0,0,256,110);g.restore();
+   const [x,y]=[[149,48],[127,59],[147,80]][pose];
+   g.shadowColor="#ffe791";g.shadowBlur=4;g.fillStyle="white";g.fillRect(x-2,y,5,2);
+ }
+ emberCells.set(key,tile);return tile;
+}
+const emberParts=new Map();
+function emberPart(name,tile,hot,points){
+ const key=name+hot;
+ if(emberParts.has(key))return emberParts.get(key);
+ const c=document.createElement("canvas");c.width=c.height=256;const g=c.getContext("2d");
+ g.beginPath();points.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.clip();g.drawImage(tile,0,0);
+ emberParts.set(key,c);return c;
+}
+const gaitRegions={
+ chest:[[80,0],[166,0],[175,72],[170,78],[161,86],[161,106],[173,126],[159,137],[114,140],[106,118],[118,88],[105,79],[80,76]],
+ rearArm:[[161,75],[176,76],[194,136],[192,154],[176,159],[163,119],[154,97]],
+ frontArm:[[109,70],[131,75],[117,111],[106,135],[111,146],[102,162],[86,161],[81,143],[89,116]],
+ backThigh:[[143,126],[173,123],[179,185],[169,202],[143,199],[140,167]],
+ backBoot:[[144,184],[175,183],[177,213],[196,230],[195,251],[139,250],[141,216]],
+ thigh:[[115,125],[149,125],[146,155],[126,196],[113,205],[89,199],[98,169]],
+ boot:[[92,188],[120,189],[119,208],[119,251],[82,251],[84,224]]
+};
+function emberRun(g,tile,phase,hot){
+ const p=(name)=>emberPart(name,tile,hot,gaitRegions[name]);
+ const hipY=131;
+ // Bend the swing knee during recovery, then extend onto the next planted boot.
+ function leg(back){
+   const a=phase+(back?Math.PI:0),x=back?156:130,kx=back?159:109;
+   g.save();g.translate(x,hipY);g.rotate(-.40*Math.sin(a));g.translate(-x,-hipY);
+   g.drawImage(p(back?"backThigh":"thigh"),0,0);
+   g.translate(kx,194);g.rotate(.60*Math.max(0,-Math.cos(a))+.09);g.translate(-kx,-194);
+   g.drawImage(p(back?"backBoot":"boot"),0,0);g.restore();
+ }
+ function arm(back){
+   const x=back?164:117;g.save();g.translate(x,82);
+   g.rotate((back?-1:1)*.44*Math.sin(phase)-.08);g.translate(-x,-82);
+   g.drawImage(p(back?"rearArm":"frontArm"),0,0);g.restore();
+ }
+ leg(true);leg(false);
+ g.translate(140,hipY);g.rotate(.095);g.translate(-140,-hipY);
+ arm(true);g.drawImage(p("chest"),0,0);arm(false);
+}
+function flame(g,x,y,height,width,color,sway){
+ g.fillStyle=color;g.beginPath();g.moveTo(x-width,y);
+ g.bezierCurveTo(x-width*2,y-height*.38,x+width,y-height*.5,x+sway,y-height);
+ g.bezierCurveTo(x+width*.12,y-height*.46,x+width*2,y-height*.32,x+width,y);
+ g.closePath();g.fill();
+}
+function paintEmber(g,x,y,h,facing,walk,phase,strike,burning,clock=fxTick,igniting=false){
+ const t=strike?clamp(strike.age/strike.duration,0,1):0;
+ const shape=strike?.move[1],heavy=["slam","crater","pillars","eruption"].includes(shape);
+ let pose=0,angle=0,dx=0,dy=0,sy=1;
+ const beat=Math.sin(Math.PI*t);
+ if(strike){
+   if(heavy){
+     pose=t<.52?1:t<.89?2:0;
+     const drop=Math.sin(Math.PI*clamp((t-.48)/.44,0,1));
+     angle=t<.52?-.19*beat:.47*drop;dx=9*drop;sy=1-.17*drop;
+   }else if(shape==="pull"){pose=t<.20?1:t<.52?2:1;dx=8*Math.sin(2*Math.PI*t);angle=-.11*beat;}
+   else if(["wheel","spiral","lift"].includes(shape)){pose=t<.23?1:2;dy=shape==="wheel"?0:-16*beat;angle=.19*Math.sin(2*Math.PI*t);}
+   else if(shape==="rush"||shape==="comet"){pose=2;angle=.18*beat;dx=8*beat;sy=1-.16*beat;}
+   else{pose=t<.14?0:t<.64?2:0;dx=5*beat;}
+ }
+ if(igniting&&!strike){pose=1;sy=1+.04*Math.sin(clock*.8);}
+ const tile=emberCell(pose,burning);if(!tile)return;
  g.save();g.translate(x,y);g.scale(facing*h/100,h/100);
  if(burning){
-   for(let i=0;i<10;i++){
-     const t=(fxTick*.035+i*.271)%1, side=i%2?1:-1;
-     g.fillStyle=i%3?"rgba(255,74,14,.59)":"rgba(255,190,42,.77)";
-     const px=side*(12+10*Math.sin(i*8+t*3)),py=-7-t*90;
-     g.beginPath();g.moveTo(px-5,py);g.quadraticCurveTo(px-7,py-10,px+side*4,py-22);
-     g.quadraticCurveTo(px+7,py-4,px+4,py);g.fill();
+   const flare=igniting?1.45:1;
+   for(let i=0;i<13;i++){
+     const side=i%2?1:-1,z=(clock*.045+i*.618)%1;
+     flame(g,side*(12+9*Math.sin(i*5)),-2-(i%5)*14,
+       (29+19*z+(i%4)*6)*flare,4+3*(1-z),i%3?"rgba(255,85,12,.65)":"rgba(255,188,32,.78)",side*(7+4*Math.sin(clock*.14+i)));
    }
  }
- if(walk&&!strike){
-   // Rotate each leg about its hip. Clip the three parts from the same authored idle pose.
-   const stride=Math.sin(phase),bob=1.6*Math.cos(phase*2);
-   for(const side of [-1,1]){
-     g.save();g.translate(side*8,-44+bob);g.rotate(side*stride*.34);
-     g.translate(-side*8,44);g.beginPath();g.rect(side<0?-65:-.5,-44,side<0?65.5:65,49);g.clip();
-     allyPose(g,1,0,0,0,100);g.restore();
-   }
-   g.translate(0,bob);g.beginPath();g.rect(-70,-117,140,74);g.clip();allyPose(g,1,0,0,0,100);
- }else{
-   const t=strike?clamp(strike.age/strike.duration,0,1):0;
-   const swing=Math.sin(Math.PI*t);
-   if(strike){
-     if(["lift","spiral"].includes(strike.move[1]))g.translate(0,-17*swing);
-     g.translate(5*swing,0);g.rotate(.065*swing);
-   }
-   allyPose(g,1,strike?(t<.27?1:t<.76?2:1):0,0,0,100);
+ g.save();g.translate(dx,dy+(walk&&!strike?1.1*Math.cos(phase*2):0));g.rotate(angle);g.scale(1,sy);
+ if(burning){g.shadowColor="#ff922c";g.shadowBlur=4;}
+ g.scale(100/233,100/233);g.translate(-[138,115.5,102][pose],-246);
+ if(walk&&!strike&&!igniting)emberRun(g,tile,phase,burning);else g.drawImage(tile,0,0);
+ g.restore();
+ if(burning){
+   for(let i=0;i<4;i++){const z=(clock*.036+i*.27)%1;
+     flame(g,(i%2?1:-1)*(12+i*2),-3-z*76,12+8*z,2.5,"rgba(255,221,90,.82)",4*Math.sin(i+clock*.16));}
  }
  g.restore();
 }
@@ -9091,11 +9186,26 @@ function drawFireFx(f){
    ctx.beginPath();ctx.moveTo(-26,3);ctx.lineTo(2,-4);ctx.lineTo(f.shape==="pierce"?23:10,0);ctx.closePath();ctx.fill();ctx.stroke();
  }else{
    ctx.scale(f.facing,1);const r=f.radius*(.6+.4*t);
-   if(f.shape==="pillars"){
-     for(let i=-2;i<=2;i++){const x=i*r*.42;ctx.beginPath();ctx.moveTo(x-7,25);ctx.quadraticCurveTo(x-13,-8,x+3,-44-30*Math.sin(t*Math.PI));ctx.lineTo(x+6,25);ctx.stroke();}
+   if(["pillars","eruption","crater"].includes(f.shape)){
+     if(f.shape==="crater"){
+       const end=r*.94;
+       for(let i=0;i<=18;i++){
+         const u=i/18;ctx.beginPath();ctx.ellipse(r*u,-15+48*u-20*Math.sin(Math.PI*u)*(1-t),Math.max(3,r/30),i%2?2:3.2,0,0,7);ctx.stroke();
+       }
+       for(let j=0;j<9;j++){
+         const angle=j*Math.PI/8;ctx.beginPath();ctx.moveTo(end,32);ctx.lineTo(end+Math.cos(angle)*34*t,32-Math.sin(angle)*38*t);ctx.stroke();
+       }
+     }else{
+       for(let j=-2;j<=2;j++){
+         const z=clamp((t-.085*Math.abs(j))*2.4,0,1),height=14+82*Math.sin(Math.PI*z);
+         if(!z)continue;
+         flame(ctx,j*r*.43,33,height,9,"#ff5825",8*j);
+         flame(ctx,j*r*.43,33,height*.69,5,"#ffdf7f",5*j);
+       }
+     }
    }else if(["lash","pull","slam"].includes(f.shape)){
      for(let i=0;i<15;i++){
-       const u=i/14,y=f.shape==="slam"?-32*Math.sin(Math.PI*u)*(1-t)+22*u:12*Math.sin(6*u+t*4);
+       const u=i/14,y=f.shape==="slam"?-66*Math.sin(Math.PI*u)*(1-t)+32*u:f.shape==="pull"?-28*Math.sin(u*Math.PI*1.6):7*Math.sin(6*u+t*4);
        ctx.beginPath();ctx.ellipse(u*r,y,r/22,i%2?2:3.3,0,0,Math.PI*2);ctx.stroke();
      }
    }else{
@@ -11037,19 +11147,26 @@ let radioOn=!!readNum("chosenSparkRadio",1),calling=false,padReady=false;
 let story=false,choosing=false,chapterWon=false,radioAction="",bridgeHeard=false;
 // A checkpoint represents the first instant in a new district, before its enemies spawn.
 const checkpointKey = "chosenPowerSurge.story.checkpoint.v1";
+const emberUnlockKey="chosenPowerSurge.chapter1.emberFreed";
+let emberUnlocked=readNum(emberUnlockKey,0)===1;
+let rescuedFighter=false;
+const captiveName=()=>emberActive()?"CHOSEN":"EMBER";
 const checkpointPlaces = {21:"Cypress Trail", 31:"Cemetery Gates"};
 function validCheckpoint(data){
  const whole = (value, low, high=Number.MAX_SAFE_INTEGER) =>
    Number.isSafeInteger(value) && value>=low && value<=high;
  const inRange = (v, low, high) => Number.isFinite(v) && v>=low && v<=high;
- if(!data || data.version!==1 || data.fighter!=="chosen" ||
+ if(!data || data.version!==1 || !(data.fighter==="chosen" || (data.fighter==="ember" && emberUnlocked)) ||
     ![21,31].includes(data.wave) || !data.upgrades || !data.visits)return false;
  for(const key of Object.keys(upgrades)){
    const cap=key==="vitality"?5:key==="speed"?9:key==="power"?1000:10;
    if(!whole(data.upgrades[key],key==="vitality"?0:1,cap))return false;
  }
- return inRange(data.hp,Number.MIN_VALUE,vitHp[data.upgrades.vitality]) &&
-   inRange(data.energy,0,characterDefinitions.chosen.baseEnergy) &&
+ const ember=data.fighter==="ember";
+ if(ember&&(!whole(data.formLevel,1,10)||!whole(data.formTime,0,60*formSeconds(data.formLevel))||
+    !whole(data.formRest,0,7200)||(data.formTime&&data.formRest)))return false;
+ return inRange(data.hp,Number.MIN_VALUE,vitHp[data.upgrades.vitality]+characterDefinitions[data.fighter].baseHp-100) &&
+   inRange(data.energy,0,ember&&data.formTime?160:characterDefinitions[data.fighter].baseEnergy) &&
    whole(data.lives,1,999) && whole(data.score,0) && whole(data.kills,0) &&
    whole(data.voltage,0) && whole(data.earned,data.voltage) &&
    whole(data.nextLife,data.score+1) &&
@@ -11069,7 +11186,7 @@ function syncCheckpointMenu(){
  const button=$("continueStory");
  button.hidden=!checkpoint;
  if(checkpoint){
-   $("checkpointLocation").textContent="Wave "+checkpoint.wave+" · "+checkpointPlaces[checkpoint.wave];
+   $("checkpointLocation").textContent=characterDefinitions[checkpoint.fighter].name+" · Wave "+checkpoint.wave+" · "+checkpointPlaces[checkpoint.wave];
  }
  $("storyStartLabel").textContent=checkpoint?"New Story →":"Story →";
  return checkpoint;
@@ -11079,6 +11196,7 @@ function writeCheckpoint(){
  const data={
    version:1, wave, fighter:activeCharacterId, hp:player.hp, energy:player.energy,
    lives, score, voltage, earned, kills, nextLife:nextExtraLifeScore,
+   ...(emberActive()?{formLevel:emberLevel,formTime:infernoTime,formRest:infernoRest}:{}),
    upgrades:{...upgrades}, block:blockIndex, seed:streetSeed, nextCross,
    visits:Object.fromEntries(Object.keys(turf).map(name=>[name,visits.get(name)||0]))
  };
@@ -11106,7 +11224,11 @@ function restoreCheckpoint(data){
  wave=data.wave;
  activeCharacterId=data.fighter;
  for(const key of Object.keys(upgrades))upgrades[key]=data.upgrades[key];
- player.maxHp=vitHp[upgrades.vitality];
+ player.maxHp=vitHp[upgrades.vitality]+getActiveCharacter().baseHp-100;
+ if(emberActive()){
+   emberLevel=data.formLevel;infernoTime=data.formTime;infernoRest=data.formRest;
+   player.maxEnergy=infernoTime?160:getActiveCharacter().baseEnergy;emberControls();
+ }
  player.hp=data.hp;player.energy=data.energy;
  score=data.score;lives=data.lives;kills=data.kills;voltage=data.voltage;earned=data.earned;
  nextExtraLifeScore=data.nextLife;
@@ -11163,8 +11285,8 @@ function paintRoster(){
 function showRoster(value){
  if(!choosing||picking)return;
  picking=true;story=value;rosterChoice="chosen";
- $("emberCard").disabled=value;$("emberStatus").textContent=value?"STORY ALLY":"PLAY";
- $("allyNote").textContent=value?"Levi and Ember join you as allies in Story.":"Choose Chosen or Ember to start Survival.";
+ $("emberCard").disabled=!emberUnlocked;$("emberStatus").textContent=emberUnlocked?(value?"ALTERNATE STORY":"PLAY"):"LOCKED";
+ $("allyNote").textContent=emberUnlocked?(value?"Chosen plays the original chapter. In Ember’s replay, Chosen takes her place at the pier.":"Choose Chosen or Ember to start Survival."):"Free Ember and complete Chapter 1 as Chosen to unlock her.";
  $("mode").style.display="none";
  $("runType").textContent=value?"STORY   /   CHAPTER 1":"SURVIVAL   /   ENDLESS";
  $("roster").style.display="flex";
@@ -11176,8 +11298,8 @@ function lockIn(){
  picking=false;$("roster").style.display="none";
  playMode(story);
 }
-$("lockIn").onclick=$("chosenCard").onclick=lockIn;
-$("emberCard").onclick=()=>{if(picking&&!story){rosterChoice="ember";lockIn()}};
+$("lockIn").onclick=$("chosenCard").onclick=()=>{rosterChoice="chosen";lockIn()};
+$("emberCard").onclick=()=>{if(picking&&emberUnlocked){rosterChoice="ember";lockIn()}};
 $("backMode").onclick=chooseMode;
 $("storyStart").onclick=()=>showRoster(true);
 $("endlessStart").onclick=()=>showRoster(false);
@@ -11204,6 +11326,14 @@ $("switchMode").onclick=()=>{
  if(window.confirm(notice))chooseMode();
 };
 function chapterResults(){
+ if(!story||wave!==40||!rescuedFighter)return;
+ let unlockNotice="";
+ if(!emberActive()&&!emberUnlocked){
+   emberUnlocked=true;
+   writeNum(emberUnlockKey,1);
+   unlockNotice=readNum(emberUnlockKey,0)===1?" Ember unlocked for Story and Survival.":" Ember unlocked for this session. This device couldn’t save the unlock.";
+ }
+ $("rescueResult").textContent=(emberActive()?"Chosen lays both swords on the chapel steps. His hands are his own again. Jules counts twelve blankets on Levi’s boat.":"Jules and the other eleven captives are safe. Ember’s mark is gone. For the first time tonight, her shadow moves with her.")+unlockNotice;
  if(!eraseCheckpoint())window.alert("Chapter complete. The saved checkpoint could not be cleared.");
  chapterWon=true;gameOver=true;paused=true;
  hideGameUI();clearInput();music.pause();
@@ -11236,6 +11366,23 @@ Object.assign(sparkLines,{
  "aura/ROUXGAROUX":["Stillwater Bend","Chosen, look at the green light coming off his back. It’s in the water too. That thing was strong on Bourbon. Out here in its own swamp? Watch yourself.","I see it. Last time I could hear him coming. Out here the whole bank shakes."],
  "aura/KOOSHMA":["Burial Vault","That violet glow under his feet goes all the way through the graves. On Bourbon it took Kooshma a whole block to put folks to sleep. Here he’s holding twelve at once.","Then keep an eye on those twelve pulses. The second his grip slips, get them out."]
 });
+const emberStoryCalls={
+ 1:["Bourbon Street","Ember, Jules left his keys in the club door. My little brother locks that place even when he takes out the trash. Can you look inside?","His coat’s here, Spark. Still warm. Get me a camera and I’ll get you light."],
+ powerBox:["Bourbon Street","That paint conducts the curse. Can you lift it without melting the cabinet?","I make my own chain links. Give me an inch of clean metal."],
+ 19:["Bourbon Street","Levi and Chosen cleared the loading dock. They split up to cover more ground. Chosen followed the skiff. Levi’s at the bridge.","Tell Chosen to leave his radio on this time."],
+ 21:["Lantern Bridge","Em, take the boards on your left. I’ll clear the fog. Chosen wants me to meet him at the mooring.","Tell him I found Jules’s jacket. We’re close.","Levi"],
+ 22:["Pier radio","He’s here. Both blades are out. He keeps asking if I can hear somebody under the boards. There’s just water down there, Em.","Stay on the line with me, Levi.","Levi"],
+ 29:["Camp relay","Two blue flashes on the gate camera. That’s his signal. Then his shadow moved and he hadn’t taken a step.","Give him my channel. If he can hear anybody, he’ll hear me."],
+ 31:["Cemetery gate","Ember, down! I can turn the second blade. When the lock blows, get through that gate.","I’m through. Chosen? Spark, I lost him.","Chosen"],
+ 34:["Angel Walk","He cut the lock clean through. Then that violet mark closed over his sword hand. Twelve people in the crypt are still asleep.","He bought us a way in. Keep it open for Levi’s boat."],
+ rescue:["Crypt steps","Jules is awake. All twelve are on their feet. Ember, the power Kooshma held back is in Chosen. His swords are lighting up right behind you!","Chosen, remember the dock? When my chain catches your blade, open your hand. I’ve got you."],
+ finale:["Crypt steps","Chosen just asked if you could let go of his sword now. That sounded like him. Jules is laughing. I haven’t heard that all night.","He can have it back when we get on the boat."]
+};
+function campaignLine(key){
+ const line=sparkLines[key];
+ if(!emberActive())return line;
+ return emberStoryCalls[key]||line?.map((part,i)=>i===1?part.replace(/Chosen/g,"Ember"):part);
+}
 function drawMark(wind){
  const g=$("sigil").getContext("2d"),color=wind?"#86ffda":"#ff994f";
  g.save();g.fillStyle=wind?"#083b42":"#431b2a";g.fillRect(0,0,150,150);
@@ -11391,8 +11538,10 @@ function drawOpening(){
      player.frame=clamp(Math.floor((t-462)/4),0,7);
      gait.phase=(run*(W*.5+97)/97)%1;gait.run=1;
      player.electric=40;fxTick=t;
-     shadow(player);drawAtlas(img.chosen,player,animBase,1.18);drawPlayerAura();
-     if(t>=473&&t<498)drawEffects([{type:"slash",x:player.x+25,y:player.y-37,level:1,life:498-t,maxLife:25}]);
+     shadow(player);
+     if(emberActive())paintEmber(ctx,player.x,player.y,fighterWorldHeight(player.y),1,run<1,gait.phase*6.28,t>=462&&t<497?{move:emberMoves.light,age:t-462,duration:35}:null,false);
+     else{drawAtlas(img.chosen,player,animBase,1.18);drawPlayerAura()}
+     if(t>=473&&t<498)drawEffects([{type:emberActive()?"emberArc":"slash",shape:"lash",radius:80,facing:1,x:player.x+25,y:player.y-37,level:1,life:498-t,maxLife:25}]);
    }
  }
  ctx.restore();
@@ -11411,7 +11560,7 @@ function drawOpening(){
    const alpha=1-step(527,557);
    ctx.globalAlpha=alpha;
    rect(W*.5-145,bottom-19,290,36,"#061322ee");
-   line(live?"BOURBON STREET  /  CHOSEN":t>=292?"CAM 07  •  GRID OFFLINE":close?"CAM 07  •  VOODOO CLAN":"CAM 07  •  BOURBON STREET",W*.5,bottom+4,14,t>=292&&!live?"#ffb391":"#85ecff");
+   line(live?"BOURBON STREET  /  "+getActiveCharacter().name:t>=292?"CAM 07  •  GRID OFFLINE":close?"CAM 07  •  VOODOO CLAN":"CAM 07  •  BOURBON STREET",W*.5,bottom+4,14,t>=292&&!live?"#ffb391":"#85ecff");
  }
  ctx.restore();
 }
@@ -11419,20 +11568,22 @@ function drawOpening(){
 function receiveSpark(key=wave, action="spawn"){
  if(!story)return false;
  if(calling)return true;
- if(!sparkLines[key]||heardSpark.has(key))return false;
+ if(!campaignLine(key)||heardSpark.has(key))return false;
  heardSpark.add(key);
  if(!radioOn)return false;
  calling=true;padReady=false;++spawnId;
  clearInput();hideGameUI();
  player.vx=player.vy=0;state(player,"idle");
  radioAction=action;
- const [place,line,reply,ally]=sparkLines[key];
+ const [place,line,reply,ally]=campaignLine(key);
  $("speaker").textContent=(ally||"Spark").toUpperCase();
  $("sparkIcon").hidden=!!ally;$("sigil").hidden=!ally;
- if(ally)drawMark(ally==="Levi");
+ if(ally==="Chosen"){
+   const g=$("sigil").getContext("2d");g.clearRect(0,0,150,150);paintChosenPose(g,0,75,245,235);
+ }else if(ally)drawMark(ally==="Levi");
  $("sparkPlace").textContent=place+(action==="spawn"?" · "+wave:"");
  $("sparkReply").hidden=!reply;
- $("sparkReply").textContent=reply?"CHOSEN   /   "+reply:"";
+ $("sparkReply").textContent=reply?getActiveCharacter().name+"   /   "+reply:"";
  $("sparkGo").textContent=action==="win"?"Results →":action==="boss"?"Fight →":"Continue →";
  $("sparkText").textContent=line;
  $("sparkLayer").hidden=false;
@@ -11482,6 +11633,16 @@ const pierLines = [
  ["Chosen","You gave her a chance. Give those people one too. Can you get your skiff around to the cemetery?"],
  ["Levi","Yeah. And Chosen? If she takes a swing at you, remember who warned me to duck."]
 ];
+const emberPier=[
+ ["Ember","Where’s Chosen? He’d never leave you here with a busted staff."],
+ ["Levi","He waited right here for me, like he promised. He could hear a kid tapping under the dock. I put my ear to the boards. Nothing."],
+ ["Levi","I asked him to shock the mark off the mooring. Same trick he’d used a hundred times. This time the current came back up his sword."],
+ ["Chosen","Levi, I let go of the hilt. Why is it still in my hand? Move!"],
+ ["Levi","The shadow turned before he did. His second blade came straight at me. I heard Kooshma laugh with his mouth."],
+ ["Levi","I could’ve cracked his wrist. Instead I put the staff between us. This is the half I fished out after he left."],
+ ["Ember","Keep it. When we get him back, he can fix it himself. I need you at the cemetery with that boat."],
+ ["Levi","I’ll be there. Em? He did warn me. He’s still in there."]
+];
 let pierState = "idle", pierBeat = 0, pierTime = 0, pierPadReady = false;
 let windSide = 1, windLane = 0;
 const windHits = new Set();
@@ -11490,7 +11651,7 @@ function resetPier(){
   $("pierScene").hidden = true;
 }
 function pierCaption(){
-  const [speaker, line] = pierLines[pierBeat];
+  const [speaker,line]=(emberActive()?emberPier:pierLines)[pierBeat];
   $("pierPlace").textContent = pierMemory() ? "Lantern Pier · Moments earlier" : "Lantern Pier · Now";
   $("pierVoice").textContent = speaker;
   $("pierLine").textContent = line;
@@ -11551,7 +11712,7 @@ function drawPierScene(){
     const pose=pierBeat===2?0:2;
     const wristX=x+size*(pose===0?.21:.38),wristY=feet-size*.50;
     if(pierBeat>=3)shadowFlame(x,feet,size,pierTime);
-    allyPose(ctx,1,pose,x,feet,size);
+    if(emberActive())paintChosenPose(ctx,pose?2:0,x,feet,size);else allyPose(ctx,1,pose,x,feet,size);
     const pulse=.5+.5*Math.sin(pierTime*.12);
     ctx.strokeStyle="#ee7aff";ctx.shadowColor="#a700ff";ctx.shadowBlur=9;ctx.lineWidth=2;
     // Trace the same angular mark from the burned mooring to Ember.
@@ -11564,7 +11725,7 @@ function drawPierScene(){
   }
   const chosen={x:W*.28,y:feet+H*.02,facing:1,state:"idle",frame:Math.floor(pierTime/12)%8};
   shadow(chosen);
-  if(chosenArt.naturalWidth)drawNewChosen(chosen,size/116);
+  if(emberActive())allyPose(ctx,1,0,chosen.x,chosen.y,size);else if(chosenArt.naturalWidth)drawNewChosen(chosen,size/116);
   else drawAtlas(img.chosen,chosen,animBase,1.18);
   // Face Chosen and rise from a low stance with the staff.
   ctx.save();ctx.translate(W*.73,feet);ctx.scale(-1,1);
@@ -11905,7 +12066,7 @@ source=
 }
  
 function handlePlayerDown(){
- if(emberActive()){endInferno();emberStrike=null;formRequested=false;}
+ if(emberActive()){if(infernoTime)infernoRest=60*formCooldown(emberLevel);endInferno();emberStrike=null;formRequested=false;}
  finishNight();
  
  if(
@@ -12387,7 +12548,7 @@ function drawDodgeCue(){
  $("dashBtn").classList.toggle("timed",!!now);
  if(cue.hidden)return;
  cue.classList.toggle("timed",!!now);
- const name=e.name==="EMBER"?"Chain Lash":e.sleepCast?"Night Terror":e.name==="MARDI GRAS"?"Parade Crash":"Swamp Leap";
+ const name=e.rescueTarget?(e.name==="EMBER"?"Chain Lash":"Volt Cross"):e.sleepCast?"Night Terror":e.name==="MARDI GRAS"?"Parade Crash":"Swamp Leap";
  const text=name+" • "+(e.evaded?"DODGED":now?"DODGE NOW":"GET READY");
  if(cue.textContent!==text)cue.textContent=text;
  ctx.save();
@@ -12523,8 +12684,10 @@ enemy
      player.inv=0;
    }else pickmsg("PERFECT DODGE");
  }
- if(enemy.name==="EMBER"){
-   effect("chainLash",enemy.x,enemy.y-44,4,14,{endX:enemy.landingX,endY:enemy.landingY-36});
+ if(enemy.rescueTarget){
+   if(enemy.name==="CHOSEN"){
+     effect("cross",enemy.landingX,enemy.landingY-40,1,20,{radius:53});
+   }else effect("chainLash",enemy.x,enemy.y-44,4,14,{endX:enemy.landingX,endY:enemy.landingY-36});
    if(!enemy.evaded)damagePlayer(enemy.damage+2,enemy);
    enemy.specialQueued=false;enemy.specialCd=enemy.specialCdBase;enemy.locked=14;
    return;
@@ -13579,7 +13742,7 @@ function renderCabinet(incoming=false){
      ctx.strokeStyle=f===1?"#3a3742":"#ff68ed";ctx.shadowColor="#fa2ee5";ctx.shadowBlur=f===1?0:5+2*Math.sin(fxTick*.08);ctx.lineWidth=3;
      ctx.beginPath();ctx.moveTo(a,c);ctx.lineTo(u,v);ctx.stroke();
      if(film&&f>0&&f<1){
-       ctx.strokeStyle="#c6fcff";ctx.shadowColor="#33ceff";ctx.shadowBlur=9;
+       ctx.strokeStyle=emberActive()?"#fff0a0":"#c6fcff";ctx.shadowColor=emberActive()?"#ff501c":"#33ceff";ctx.shadowBlur=9;
        drawJaggedBolt(-42,-39,a,c,6,3);
        for(let j=0;j<6;j++)rect(a+Math.sin(t+j*4)*8,c+Math.cos(t+j*3)*9,1.5,1.5,"#fff0ab");
      }
@@ -13622,7 +13785,8 @@ function drawShock(){
  const oy=clamp(H*.49-zoom*(b.y-53*b.scale),H*(1-zoom),0)*focus;
  ctx.save();ctx.translate(ox,oy);ctx.scale(zoom,zoom);drawStage();renderBoxStreet();
  player.frame=Math.min(7,Math.floor(t/8));shadow(player);
- drawAtlas(img.chosen,player,animBase,1.18);
+ if(emberActive())paintEmber(ctx,player.x,player.y,fighterWorldHeight(player.y),1,false,0,{move:emberMoves.light,age:Math.min(t,90),duration:100},t>26&&t<110);
+ else drawAtlas(img.chosen,player,animBase,1.18);
  ctx.restore();
 }
 
@@ -14352,8 +14516,9 @@ ability=
  
  }
  
- if(enemy.name==="EMBER"){
-   effect("freedEmber",enemy.x,enemy.y,1,180);
+ if(enemy.rescueTarget){
+   rescuedFighter=true;
+   effect("freedEmber",enemy.x,enemy.y,1,180,{fighter:enemy.name});
  }
  if(nightmare?.boss===enemy)finishNight("NIGHT TERROR BROKEN");
  kills++;
@@ -14408,7 +14573,7 @@ ability=
    );
  
    msg(
-     enemy.name==="EMBER"?"EMBER IS FREE!":enemy.name+" DEFEATED!"
+     enemy.rescueTarget?enemy.name+" IS FREE!":enemy.name+" DEFEATED!"
    );
  
    effect(
@@ -14767,7 +14932,7 @@ function updateShop(){
  const ember=emberActive();
  $("choices").classList.toggle("emberShop",ember);
  $("select-inferno").hidden=!ember;
- const emberNames={power:"Attack Power",speed:"Attack Speed",vitality:"Vitality",thunderBurst:"Cinder Ring",lightningDash:"Hotstep",voltRush:"Furnace Hook",electricCross:"Chainwheel",twinThunder:"Foundry Break",inferno:"Inferno Duration"};
+ const emberNames={power:"Attack Power",speed:"Attack Speed",vitality:"Vitality",thunderBurst:"Cinder Ring",lightningDash:"Hotstep",voltRush:"Furnace Hook",electricCross:"Chainwheel",twinThunder:"Foundry Break",inferno:"Inferno Mode"};
  for(const k of ember?Object.keys(emberNames):Object.keys(entries)){
   const {l,price,max}=quote(k),b=$("select-"+k);
   b.setAttribute("aria-pressed",String(k===selected));
@@ -14776,8 +14941,9 @@ function updateShop(){
  const k=selected,[name,keys,,,desc,e1,e2]=entries[k]||["Inferno Duration","Transform"],{l,n,price,max}=quote(k);
  const stat=f=>max?f(l):f(l)+" → "+f(n);
  let info;
- if(k==="inferno")info="Inferno duration "+stat(i=>formSeconds(i)+"s");
- else if(ember&&Object.values(fireRanks).includes(k))info="Impact damage bonus "+stat(i=>"+"+3*(i-1))+" in both forms.";
+ if(k==="inferno")info="Inferno duration "+stat(i=>formSeconds(i)+"s")+" · Cooldown "+stat(i=>formCooldown(i)+"s");
+ else if(ember&&Object.values(fireRanks).includes(k))info="Impact damage bonus "+stat(i=>"+"+3*(i-1))+" · Reach +8 px per rank.";
+ else if(ember&&k==="power")info="Chain reach "+stat(i=>chainRange(emberMoves.light,1,i))+" px · damage "+stat(i=>(1+(i-1)*.14).toFixed(2)+"×");
  else if(ember&&k==="speed")info="Shorter recovery for chain and fire attacks.";
  else if(k==="power")info="Damage multiplier "+stat(i=>(1+(i-1)*.14).toFixed(2)+"×");
  else if(k==="speed")info="Heavy cooldown "+stat(i=>Math.floor(38*Math.max(.45,1-(i-1)*.075)))+" frames. Recovery still applies.";
@@ -14793,7 +14959,11 @@ function updateShop(){
 $("purchase").onclick=()=>{
  const k=selected,{price,max}=quote(k);
  if($("shop").style.display!=="flex"||max||price>voltage)return;
- if(k==="inferno"&&emberActive()){voltage-=price;emberLevel++;updateShop();return}
+ if(k==="inferno"&&emberActive()){
+   voltage-=price;emberLevel++;
+   if(infernoRest)infernoRest=Math.max(0,infernoRest-300);
+   updateShop();return;
+ }
  if(k==="vitality")buyVitality();
  else if(entries[k][4])buyAbility(k);
  else buyCore(k);
@@ -14809,11 +14979,37 @@ function previewShop(now){
  try{
  if(emberActive()){
    ctx.clearRect(0,0,600,300);
-   const phase=((now-demoStart)%1400)/1400;
-   const key=Object.keys(fireRanks).find(id=>fireRanks[id]===selected)||"light";
-   const burning=selected==="inferno",move=(burning?infernoMoves:emberMoves)[key];
-   paintEmber(ctx,240,262,183,1,false,0,{move,age:phase,duration:1},burning);
-   if(phase>.3&&phase<.8)drawFireFx({type:"emberArc",shape:move[1],facing:1,radius:155,x:240,y:180,life:1-phase,maxLife:1});
+   const elapsed=(now-demoStart)/1000,slot=Math.floor(elapsed/1.8);
+   const {l,n,max}=quote(selected),rank=slot%2?n:l;
+   const keys=selected==="power"?["light","HAA"]:selected==="speed"?["heavy"]:selected==="inferno"?["special","light","heavy"]:selected==="vitality"?["idle"]:[Object.keys(fireRanks).find(id=>fireRanks[id]===selected)];
+   const key=keys[Math.floor(slot/4)%keys.length];
+   const hot=selected==="inferno"||Math.floor(slot/2)%2===1;
+   const move=(hot?infernoMoves:emberMoves)[key]||emberMoves.light;
+   const moveRank=fireRanks[key]===selected?rank:(upgrades[fireRanks[key]]||1);
+   const power=selected==="power"?rank:upgrades.power;
+   const radius=chainRange(move,moveRank,power);
+   const recovery=selected==="speed"?Math.max(.45,1-(rank-1)*.075):speedMult();
+   const combo=/^[AH]{3}$/.test(key);
+   const cycle=elapsed%1.8,lead=combo?.60:.29,age=cycle-lead,duration=move[4]*recovery/45;
+   let strike=null;
+   if(combo&&cycle<lead){
+     const pre=(hot?infernoMoves:emberMoves)[key[cycle<.30?0:1]==="A"?"light":"heavy"];
+     strike={move:pre,age:cycle%.30,duration:.30};
+   }else if(key!=="idle"&&age>=0&&age<duration)strike={move,age,duration};
+   ctx.fillStyle="#eac9a0";ctx.font="bold 18px Arial";ctx.textAlign="left";
+   ctx.fillText((max?"MAX":slot%2?"UPGRADED":"CURRENT")+" · LV "+rank+"   "+(hot?"INFERNO":"CHAIN"),14,26);
+   ctx.font="15px Arial";ctx.fillText(key==="idle"?"Vitality · "+(vitHp[rank]-18)+" HP":move[0],14,50);
+   ctx.save();ctx.translate(175,240);ctx.scale(1.12,1.12);
+   const travel=key==="dash"?80*clamp(age/.30,0,1):0;
+   paintEmber(ctx,travel,0,116,1,false,0,strike,hot,now*.060);
+   const flight=age-duration*emberImpactBeat(move[1]);
+   if(key!=="idle"&&flight>=0&&flight<.46){
+     if(["bolt","pierce","fan"].includes(move[1])){
+       for(const slope of move[1]==="fan"?[-.30,0,.30]:[0])
+         drawFireFx({type:"emberShot",shape:move[1],vx:1,x:flight*440,y:slope*flight*440,life:1,maxLife:1});
+     }else drawFireFx({type:"emberArc",shape:move[1],radius,facing:1,x:travel,y:-34,life:1-flight/.46,maxLife:1});
+   }
+   ctx.restore();
    return;
  }
  const k=selected,[,keys,pose,fx,ability]=entries[k],{n}=quote(k);
@@ -15230,7 +15426,7 @@ function resetRun(withOpening=false,checkpoint=null){
  activeFinish=null;
  player.backhand=false;player.nextBackhand=false;
  resetPier();
- emberReleased=false;boxPhase="idle";boxFrame=0;$("shockHint").hidden=true;$("shockScene").hidden=true;
+ rescuedFighter=false;emberReleased=false;boxPhase="idle";boxFrame=0;$("shockHint").hidden=true;$("shockScene").hidden=true;
  assistFrame=0;
  chapterWon=false;radioAction="";bridgeHeard=false;
  $("sparkSetting").hidden=!story;
@@ -15347,7 +15543,9 @@ function resetRun(withOpening=false,checkpoint=null){
      }
    );
  
- activeCharacterId=story?"chosen":rosterChoice;
+ rosterChoice=checkpoint?.fighter||rosterChoice;
+ activeCharacterId=rosterChoice==="ember"&&emberUnlocked?"ember":"chosen";
+ $("shockVerb").textContent=emberActive()?"🔥 Burn mark":"⚡ Shock";
  
  const character=
    getActiveCharacter();
@@ -15987,7 +16185,10 @@ function spanDeck(stone,offset,p){
        ctx.shadowColor="#ff411a";ctx.shadowBlur=11;ctx.strokeStyle="#ffbc51";ctx.lineWidth=3;
        const reach=Math.min(1,u*4,(.75-u)*4);
        const links=Math.max(8,Math.ceil(Math.hypot(lockX-handX,lockY-handY)/8));
-       for(let j=0;j<=links*reach;j++){
+       if(emberActive()){
+         ctx.strokeStyle="#9fe8ff";ctx.shadowColor="#248bff";
+         drawJaggedBolt(handX,handY,lerp(handX,lockX,reach),lerp(handY,lockY,reach),8,5);
+       }else for(let j=0;j<=links*reach;j++){
          const f=j/links,bow=-37*Math.sin(Math.PI*f);
          const angle=Math.atan2(lockY-handY-37*Math.PI*Math.cos(Math.PI*f),lockX-handX);
          ctx.beginPath();ctx.ellipse(lerp(handX,lockX,f),lerp(handY,lockY,f)+bow,6,j%2?1.3:3,angle,0,7);ctx.stroke();
@@ -16003,13 +16204,14 @@ function spanDeck(stone,offset,p){
      ctx.fillStyle="#04091480";ctx.beginPath();ctx.ellipse(ax,ay,ah*.34,ah*.067,0,0,7);ctx.fill();
      ctx.shadowColor=glow;ctx.shadowBlur=pose?10:3;
      if(stone&&assistFrame<30)shadowFlame(ax,ay,ah,fxTick);
-     if(!stone||assistFrame<assistEnd)allyPose(ctx,stone?1:0,pose,ax,ay,ah);
+     if(stone&&emberActive()&&assistFrame<assistEnd)paintChosenPose(ctx,pose?2:0,ax,ay,ah);
+     else if(!stone||assistFrame<assistEnd)allyPose(ctx,stone?1:0,pose,ax,ay,ah);
      ctx.shadowBlur=0;
    }
    if(assistFrame>0&&assistFrame<assistEnd&&!calling){
      box(W/2-103,H*.24-17,206,27,"#081421df");
      ctx.font="bold 13px Arial";ctx.textAlign="center";ctx.fillStyle=glow;
-     ctx.fillText(stone?"EMBER  /  FLAMING CHAIN":"LEVI  /  WIND STAFF",W*.5,H*.24+1);
+     ctx.fillText(stone?(emberActive()?"CHOSEN  /  DUAL SWORDS":"EMBER  /  FLAMING CHAIN"):"LEVI  /  WIND STAFF",W*.5,H*.24+1);
    }
    ctx.restore();
  }
@@ -16614,7 +16816,7 @@ function drawPlayer(){
  }
  
  if(emberActive()){
-   paintEmber(ctx,player.x,player.y,fighterWorldHeight(player.y),player.facing,player.state==="walk",emberStride,emberStrike,infernoTime>0);
+   paintEmber(ctx,player.x,player.y,fighterWorldHeight(player.y),player.facing,player.state==="walk",emberStride,emberStrike,infernoTime>0,fxTick,infernoTime>60*formSeconds(emberLevel)-22);
    ctx.globalAlpha=1;return;
  }
  drawAtlas(
@@ -16648,10 +16850,10 @@ function shadowFlame(x,y,h,t){
 function startEmberFight(){
  if(emberReleased)return;
  emberReleased=true;wavePending=false;clearFrames=0;
- const ember=makeBoss("EMBER",false,1);
+ const ember=makeBoss(captiveName(),false,1);ember.rescueTarget=true;
  ember.hp=ember.maxHp=Math.round(ember.maxHp*.68);
  enemies.push(ember);$("enemyText").textContent="BREAK THE HOLD";
- player.inv=Math.max(player.inv,75);msg("EMBER · BREAK THE HOLD");
+ player.inv=Math.max(player.inv,75);msg(captiveName()+" · BREAK THE HOLD");
 }
 function drawEnemy(
 enemy
@@ -16674,7 +16876,11 @@ enemy
  
  }
  
- if(enemy.name==="EMBER"){
+ if(enemy.rescueTarget&&enemy.name==="CHOSEN"){
+   shadowFlame(enemy.x,enemy.y,fighterWorldHeight(enemy.y),fxTick);
+   const state=enemy.specialQueued||enemy.attackCommitted||enemy.locked?"heavy":enemy.state;
+   drawAtlas(img.chosen,{...enemy,state,frame:state==="walk"?Math.floor((enemy.stride||0)*8):enemy.frame},animBase,fighterHeight/116);
+ }else if(enemy.name==="EMBER"){
    const h=fighterWorldHeight(enemy.y);
    shadowFlame(enemy.x,enemy.y,h,fxTick);
    const striking=enemy.attackCommitted||enemy.specialQueued||enemy.locked>0;
@@ -17113,7 +17319,8 @@ function drawEffects(list=effects){
          const age=effectItem.maxLife-effectItem.life,h=fighterWorldHeight(effectItem.y);
          ctx.globalAlpha=1;
          if(age<24){ctx.globalAlpha=1-age/24;shadowFlame(effectItem.x,effectItem.y,h,fxTick);ctx.globalAlpha=1;}
-         allyPose(ctx,1,age<16?1:0,effectItem.x,effectItem.y,h);
+         if(effectItem.fighter==="CHOSEN")paintChosenPose(ctx,0,effectItem.x,effectItem.y,h);
+         else allyPose(ctx,1,age<16?1:0,effectItem.x,effectItem.y,h);
        }else if(effectItem.type==="chainLash"){
          ctx.strokeStyle="#ffc063";ctx.shadowColor="#ff502b";ctx.shadowBlur=7;ctx.lineWidth=2;
          const steps=Math.max(2,Math.ceil(Math.hypot(effectItem.endX-effectItem.x,effectItem.endY-effectItem.y)/9));
