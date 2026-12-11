@@ -10458,11 +10458,7 @@ boss
    boss.name;
  
  $("bossCinemaSub").textContent=
-   story && visits.get(boss.name)===1 ? ({
-     "MARDI GRAS":"Spark: That mask just walked out of the paint.",
-     "ROUXGAROUX":"Chosen: I heard that howl as a kid. That was a story.",
-     "KOOSHMA":"Spark: The meter flatlined. Why is its shadow still moving?"
-   })[boss.name] : boss.home ? districtName(turf[boss.name]).toUpperCase()+" • +15% HP • +10% DAMAGE" : bossSubtitle(boss.name);
+   boss.home ? districtName(turf[boss.name]).toUpperCase()+" • +15% HP • +10% DAMAGE" : bossSubtitle(boss.name);
  
  $("bossCinemaName").style.opacity=
    0;
@@ -10666,6 +10662,13 @@ function updateBossIntro(){
      0;
  
    clearInput();
+   if(story){
+     const first=visits.get(boss.name)===1;
+     const territory=district(wave).replace(/[0-3]$/,"");
+     const atHome=boss.home && territory===turf[boss.name];
+     if(first||atHome)receiveSpark((first?"legend/":"aura/")+boss.name,"boss");
+   }
+
  
  }
  
@@ -11028,6 +11031,14 @@ Object.assign(sparkLines,{
  rescue:["Crypt steps","Jules just said my name. All twelve are awake. Wait. The crypt’s gone cold, but the mark on Ember is burning brighter. Kooshma kept most of his power in her. Chosen, behind you!","Ember, I see the mark. When I open your guard, let go of the chain."],
  finale:["Crypt steps","That’s Ember calling on her own radio. I’ve got Jules beside me and eleven people wrapped in Levi’s blankets. Everybody’s here.","Tell Jules he can have his jacket back. And save Ember a seat."]
 });
+Object.assign(sparkLines,{
+ "legend/MARDI GRAS":["Bourbon Street","Chosen, zoom in on that mask. Mardi Gras?! My grandpa used to swear he saw that grin in the crowd. We used to laugh at him.","The Clan’s making room for him. Spark, get everybody off the parade route."],
+ "legend/ROUXGAROUX":["Bourbon Street","Is that the Rougaroux?! I thought it was a myth. Chosen, you have to send that thing back where it came from!","It stepped right over the man who drew the circle. Look who it’s hunting instead. Me."],
+ "legend/KOOSHMA":["Bourbon Street","Kooshma? My mama used to say his name when I woke up and couldn’t move. Chosen… I just heard him say Jules’s name.","I heard it too. Keep talking to me, Spark. If I go quiet, you yell."],
+ "aura/MARDI GRAS":["Bourbon Street","See that gold around his mask? Every time his heel hits Bourbon, the streetlights dim. He’s drawing power straight out of the parade route.","There goes another lamp. Keep the crowd back, Spark. Let him come to me."],
+ "aura/ROUXGAROUX":["Stillwater Bend","Chosen, look at the green light coming off his back. It’s in the water too. That thing was strong on Bourbon. Out here in its own swamp? Watch yourself.","I see it. Last time I could hear him coming. Out here the whole bank shakes."],
+ "aura/KOOSHMA":["Burial Vault","That violet glow under his feet goes all the way through the graves. On Bourbon it took Kooshma a whole block to put folks to sleep. Here he’s holding twelve at once.","Then keep an eye on those twelve pulses. The second his grip slips, get them out."]
+});
 function drawMark(wind){
  const g=$("sigil").getContext("2d"),color=wind?"#86ffda":"#ff994f";
  g.save();g.fillStyle=wind?"#083b42":"#431b2a";g.fillRect(0,0,150,150);
@@ -11225,7 +11236,7 @@ function receiveSpark(key=wave, action="spawn"){
  $("sparkPlace").textContent=place+(action==="spawn"?" · "+wave:"");
  $("sparkReply").hidden=!reply;
  $("sparkReply").textContent=reply?"CHOSEN   /   "+reply:"";
- $("sparkGo").textContent=action==="win"?"Results →":"Continue →";
+ $("sparkGo").textContent=action==="win"?"Results →":action==="boss"?"Fight →":"Continue →";
  $("sparkText").textContent=line;
  $("sparkLayer").hidden=false;
  $("sparkGo").focus({preventScroll:true});
@@ -11244,6 +11255,7 @@ function endCall(off=false){
    return;
  }
  clearInput();showGameUI();
+ if(radioAction==="boss")return;
  if(radioAction==="objective"){showBoxAction();return}
  if(radioAction==="travel"){hideGameUI();return}
  if(radioAction==="ember"){startEmberFight();return}
