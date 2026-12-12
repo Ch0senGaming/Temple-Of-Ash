@@ -1640,7 +1640,6 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
 #choices.emberShop{grid-template-rows:repeat(5,minmax(0,1fr))}
 @media(orientation:landscape){#infernoBtn{right:100%;bottom:12px}}
 #casinoMode[hidden],#choices button[hidden]{display:none}
-#sparkLayer.voiceOnly .sparkBody{grid-template-columns:1fr}
 #chapterMarquee:not([hidden]){position:fixed;inset:0;z-index:99;display:grid;place-items:center;color:#ffe6ac;text-align:center;background:radial-gradient(ellipse at 50% 55%,#231625,#030308 64%);animation:casinoBlackout 2.4s linear both}
 .casinoTitle{border:1px solid #b89154;outline:1px solid #6e5738;outline-offset:7px;padding:clamp(18px,4vh,38px) clamp(27px,9vw,90px);box-shadow:inset 0 0 42px #08060b;background:repeating-conic-gradient(from 180deg at 50% 110%,#17121b 0 7deg,#1d1721 7deg 14deg);animation:casinoReveal 2.3s ease both}
 .casinoTitle strong,.casinoTitle small{display:block}.casinoTitle small{font:bold 12px Arial;letter-spacing:.36em;margin:10px 0;color:#edbd76}.casinoTitle strong{font:small-caps bold clamp(35px,min(11vw,13vh),86px)/.92 Georgia;text-shadow:0 2px #814d38,0 0 18px #5e4126}
@@ -9055,20 +9054,19 @@ function clearCampaignSaves(){
  try{localStorage.removeItem(chapterTwoKey);return eraseCheckpoint()}catch{return false}
 }
 function casinoCall(){
- const [place,words]=pursuitRooms[wave-41];
- const cut=words.indexOf(": ");
- return [place,words.slice(cut+2),"",words.slice(0,cut)==="Spark"?null:"Jules"];
+ const [place,line]=pursuitRooms[wave-41];
+ return [place,line];
 }
 const pursuitRooms=[
- ["River landing","Jules: Twelve of us made it out of the chapel. The men who loaded our skiff are unloading chalk crates at the casino. Follow the one with the wet cuffs.","runner standard runner",0],
- ["Delivery ramp","Spark: Those beads on the ramp are still rolling. Mardi Gras followed you from Bourbon. Keep the Clan courier in sight.","guard runner standard runner",0],
- ["Casino doors","Spark: He came straight through the revolving door. These legends are relentless. Get him off the guests!","MARDI GRAS",1],
- ["Gaming floor","Jules: The courier slipped past the roulette wheel. See that guard catching his breath? Said a man with a staff took his keys and kept going.","runner guard standard runner guard",1],
- ["Cashier’s cage","Spark: The cashier slipped me their ledger. The missing names match the chapel list. There’s a carbon copy going downstairs.","guard guard runner standard",1],
- ["Service hall","Jules: That scratching behind the fire door? Same claw marks as the dock. Rougaroux tracked us all the way inside.","ROUXGAROUX",2],
- ["Counting room","Spark: The counting tables draw power from the chapel circuit. Look at the ledger. Those marks beside the creatures’ names are restraints. Cut the feed and we might set them free.","runner guard standard guard runner",2],
- ["Vault stairs","Jules: Lights are out, and somebody’s still counting. That’s the voice I heard in the crypt. Don’t answer it.","guard runner runner guard",2],
- ["Vault antechamber","Spark: Kooshma came down the wire with you. Keep him here until Jules gets the ledger out.","KOOSHMA",3]
+ ["River landing","All twelve from the chapel are safe. Jules is here with me. He recognized the skiff on camera. See the man lifting that chalk crate? That’s one of the men who took him.","runner standard runner",0],
+ ["Delivery ramp","I’ve got the courier on the ramp camera. Wait. Those beads behind him are still rolling. Mardi Gras followed you from Bourbon!","guard runner standard runner",0],
+ ["Casino doors","He came straight through the revolving door. These legends are relentless. Get him away from the guests!","MARDI GRAS",1],
+ ["Gaming floor","The courier just passed the roulette wheel. Hang on, I’m backing up the footage. That guard had keys on his belt until a man with a staff went by.","runner guard standard runner guard",1],
+ ["Cashier’s cage","Jules sent me a photo of the cashier’s ledger. Same names as the chapel list. The guard with the carbon copy is heading downstairs.","guard guard runner standard",1],
+ ["Service hall","I can hear claws on the other side of that fire door. Look at the gouges by the hinge. Rougaroux left marks like those at the dock. Back up!","ROUXGAROUX",2],
+ ["Counting room","The counting tables draw power from the chapel circuit. Look at the ledger. Those marks beside the creatures’ names are restraints. Cut the feed and we might set them free.","runner guard standard guard runner",2],
+ ["Vault stairs","The lights went out, but the stairwell mic is still picking up someone counting. Jules just pulled my headset off. He heard that voice in the crypt. Whatever it asks you, stay quiet.","guard runner runner guard",2],
+ ["Vault antechamber","Kooshma came down the wire with you. Keep him here until Jules gets the ledger out.","KOOSHMA",3]
 ];
 let casinoScene=0,sceneExtras=[],casinoDoor=false;
 function rememberCasino(){
@@ -12501,11 +12499,10 @@ function receiveSpark(key=wave, action="spawn"){
  radioAction=action;
  const [place,line,reply,ally]=lines;
  $("speaker").textContent=(ally||"Spark").toUpperCase();
- $("sparkIcon").hidden=!!ally;$("sigil").hidden=!ally||ally==="Jules";
- $("sparkLayer").classList.toggle("voiceOnly",ally==="Jules");
+ $("sparkIcon").hidden=!!ally;$("sigil").hidden=!ally;
  if(ally==="Chosen"){
    const g=$("sigil").getContext("2d");g.clearRect(0,0,150,150);paintChosenPose(g,0,75,245,235);
- }else if(ally&&ally!=="Jules")drawMark(ally==="Levi");
+ }else if(ally)drawMark(ally==="Levi");
  $("sparkPlace").textContent=place+(action==="spawn"?" · "+wave:"");
  $("sparkReply").hidden=!reply;
  $("sparkReply").textContent=reply?getActiveCharacter().name+"   /   "+reply:"";
