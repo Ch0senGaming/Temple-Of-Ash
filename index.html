@@ -1639,6 +1639,7 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
 #movesPage.emberKit>.moveCard{display:none}
 #choices.emberShop{grid-template-rows:repeat(5,minmax(0,1fr))}
 @media(orientation:landscape){#infernoBtn{right:100%;bottom:12px}}
+#casinoMode[hidden],#choices button[hidden]{display:none}
 </style>
 </head>
  
@@ -1654,7 +1655,7 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
  <header><small id="runType"></small><h2 id="rosterTitle">Select your fighter</h2></header>
  <div class="fighters">
  <button id="chosenCard" aria-label="Play as Chosen"><canvas id="chosenFace" width="260" height="240" aria-hidden="true"></canvas><span><small>SELECTED</small><b>CHOSEN</b>Electric · Dual swords</span></button>
- <button disabled><canvas id="leviFace" width="260" height="240" aria-hidden="true"></canvas><span><small>LOCKED</small><b>LEVI</b>Wind · Staff</span></button>
+ <button id="leviCard" disabled><canvas id="leviFace" width="260" height="240" aria-hidden="true"></canvas><span><small id="leviStatus">LOCKED</small><b>LEVI</b>Wind · Staff</span></button>
  <button id="emberCard" disabled><canvas id="emberFace" width="260" height="240" aria-hidden="true"></canvas><span><small id="emberStatus">LOCKED</small><b>EMBER</b>Fire · Chain</span></button>
  </div>
  <div class="allyNote" id="allyNote">Levi and Ember join you as allies in Story.</div>
@@ -1667,6 +1668,7 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
  <h2>Choose a mode</h2>
  <button hidden id="continueStory"><strong>Continue Story →</strong><span id="checkpointLocation"></span></button>
  <button id="storyStart"><strong id="storyStartLabel">Story →</strong>Beyond Bourbon Street · 40 waves</button>
+ <button hidden id="casinoMode"><strong>Continue Chapter 2 →</strong>Crescent Casino · Levi’s duel</button>
  <button id="endlessStart"><strong>Survival →</strong>Endless waves · Local leaderboard</button>
  <button id="radioNote"></button>
  <button id="recoverEmber" type="button">Restore Ember unlock</button>
@@ -1679,11 +1681,18 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
  <h2>Chapter complete</h2>
  <p id="rescueResult">Jules and the other eleven captives are safe. Ember’s mark is gone. For the first time tonight, her shadow moves with her.</p>
  <div>Score <b id="winScore"></b> · Kills <b id="winKills"></b><br>Voltage earned <b id="winEarned"></b></div>
- <p><b>SPARK &nbsp; / &nbsp; CASINO CAM</b><br>“Chosen, they just painted that same mark on the casino. This time it’s on the inside.”</p>
+ <p><b>SPARK &nbsp; / &nbsp; CASINO CAM</b><br>“They just painted that same mark on the casino. This time it’s on the inside.”</p>
+ <button id="winCasino">Continue to the casino →</button>
  <button id="winModes">Choose a mode →</button>
  </div>
 </div>
 
+<div class="overlay" id="casinoBrief" role="dialog" aria-modal="true" aria-labelledby="duelTitle"><div class="card chapter">
+<small>CHAPTER 2 · CRESCENT CASINO</small><h2 id="duelTitle">The repaired staff</h2>
+<p><b>Spark</b><br>“Jules traced the wire from the chapel to the cashier’s cage. I need a minute with the panel. Levi’s waiting for you upstairs.”</p>
+<p><b>Levi</b><br><span id="duelMemory"></span> “I’ve been training while Spark chased that signal. Give me one round. I want you to see what I learned.”</p>
+<p id="duelAnswer"></p><button id="casinoBegin">Spar with Levi →</button></div></div>
+<div class="overlay" id="casinoReport" role="dialog" aria-modal="true" aria-label="Levi yields"><div class="card chapter"><small>CRESCENT CASINO</small><h2>Levi yields</h2><p id="casinoResult"></p><button id="casinoModes">Choose a mode →</button></div></div>
 <button hidden id="filmSkip">Skip intro ›</button>
 <div hidden id="sparkLayer" role="dialog" aria-modal="true" aria-labelledby="speaker" aria-describedby="sparkText"><section class="sparkBox">
  <header><strong id="speaker">SPARK</strong><span>RADIO LINK</span><button hidden id="callSkip">Skip intro ›</button></header>
@@ -2161,6 +2170,7 @@ PAUSE
      class="page"
      id="movesPage"
    >
+     <div id="leviMoves" hidden><h3>Levi · Wind Staff</h3><p>Zephyr Thrust strikes ahead. Halo Sweep swings to both sides and breaks guards. Wingstep carries you through an attack. Seraph Gale unfolds wings of wind. At rank 5 it pushes farther. At rank 10 it leaves twin damaging tornadoes.</p></div>
      <div id="emberMoves" hidden><h3>Ember · Flaming Chain</h3><p>Tap Inferno, press F, or press controller Start. Hold an attack in Inferno to repeat it.</p><div class="moveCard"><b>A</b><p>Chain Snap → Firebolt</p></div><div class="moveCard"><b>H</b><p>Anvil Drop → Magma Lance</p></div><div class="moveCard"><b>S</b><p>Cinder Ring → Firestorm</p></div><div class="moveCard"><b>Dodge</b><p>Hotstep → Comet Step</p></div><div class="moveCard"><b>A → A → H</b><p>Furnace Hook → Phoenix Fan</p></div><div class="moveCard"><b>A → H → A</b><p>Chainwheel → Solar Flare</p></div><div class="moveCard"><b>H → A → H</b><p>Foundry Break → Caldera</p></div><div class="moveCard"><b>H → A → A</b><p>Rising Coil → Fire Spiral</p></div></div><div class="moveCard"><div class="moveTitle"><span>SKY CIRCUIT</span><span>H → A → A</span></div>
      <p>Heavy, Slash, Slash. Chosen springs up, turns through a full circle and cuts nearby enemies on the way around.</p></div>
  
@@ -5911,6 +5921,7 @@ id
 }
  
 function openPause(){
+ if(casino&&$("casinoBrief").style.display==="flex")return;
  if(pierState==="scene"||boxPhase==="film"||opening||calling||(assistFrame>0&&assistFrame<assistEnd))return;
  
  if(
@@ -7793,7 +7804,8 @@ vertical=
  .45,
 secondary=
  false,
-lightStrike=false
+lightStrike=false,
+forward=0
 ){
  
  let hits=
@@ -7830,6 +7842,7 @@ lightStrike=false
        vertical
      ){
  
+       if(forward && dx*forward < -10)return;
        if(chosenDodging(enemy))return;
        if(enemy.clanAction?.kind==="guard"){
          if(lightStrike && (player.x-enemy.x)*enemy.facing>=0){
@@ -8997,14 +9010,265 @@ function tickForm(){
  }
 }
 let emberHudKey="";
+// Chapter 2 access is independent of the active Chapter 1 checkpoint.
+const leviKey="chosenPowerSurge.casino.levi";
+let leviUnlocked=readNum(leviKey,0)===1;
+let casino=false, windStrike=null, leviStride=0;
+const isLevi=()=>activeCharacterId==="levi";
+const windMoves={
+ light:{name:"Zephyr Thrust",duration:13,impact:4,reach:112,damage:17,knock:7},
+ heavy:{name:"Halo Sweep",duration:24,impact:10,reach:95,damage:28,knock:16},
+ special:{name:"Seraph Gale",duration:27,impact:9,reach:148,damage:32,knock:23},
+ dash:{name:"Wingstep",duration:15,impact:5,reach:65,damage:12,knock:7}
+};
+const chapterTwoKey="chosenPowerSurge.chapter2.entry";
+let duelLoadout=null, sparWon=false;
+
+// Save the hero and training carried out of the chapel. The Chapter 1 checkpoint
+// stays independently resumable if a player starts a different run later.
+function chapterLoadout(){
+ return {hero:activeCharacterId,ranks:{...upgrades},form:emberLevel};
+}
+function lastChapterLoadout(){
+ try{return JSON.parse(localStorage.getItem(chapterTwoKey))||{}}catch{return {}}
+}
+function startCasino(loadout=lastChapterLoadout()){
+ if(!emberUnlocked&&!leviUnlocked)return;
+ duelLoadout=loadout||{};
+ rosterChoice=duelLoadout.hero==="ember"&&emberUnlocked?"ember":"chosen";
+ ++spawnId;casino=true;choosing=picking=story=false;gameStarted=true;
+ for(const id of ["mode","roster","victory","casinoReport"])$(id).style.display="none";
+ ensureAudio();resetRun();paused=true;clearInput();hideGameUI();
+ $("duelMemory").textContent=emberActive()
+   ?"When Chosen came at me on that pier, I saw one opening. It would’ve broken his wrist. I let him cut my staff in half instead. Here, Em. See that brass sleeve? It holds the two halves together."
+   :"When Ember swung that chain at me, I could’ve broken her arm. I stood there and took the hit. Look at my staff. I kept the split under that brass sleeve.";
+ $("duelAnswer").textContent=emberActive()
+   ?"Ember rolls the chain off her shoulder. “You want me to go easy on that repair?” Levi grins. “I want you to try to hit it.”"
+   :"Chosen draws one sword. Levi taps the other scabbard with his staff. “Both, please. I’ve been practicing.”";
+ $("casinoBrief").style.display="flex";$("casinoBegin").focus();
+}
+$("casinoBegin").onclick=()=>{
+ if(!casino||$("casinoBrief").style.display!=="flex")return;
+ $("casinoBrief").style.display="none";paused=false;showGameUI();clearInput();ensureAudio();
+};
+function casinoRound(){
+ sparWon=false;pending=0;wavePending=false;
+ for(const key of Object.keys(upgrades)){
+   const v=duelLoadout?.ranks?.[key];
+   if(Number.isSafeInteger(v))upgrades[key]=clamp(v,key==="vitality"?0:1,key==="power"?100:key==="speed"?9:key==="vitality"?5:10);
+ }
+ emberLevel=clamp(Math.floor(Number(duelLoadout?.form)||1),1,10);
+ player.maxHp=player.hp=getActiveCharacter().baseHp+vitHp[upgrades.vitality]-100;
+ player.x=W*.28;player.y=H*.73;initSteps(player);
+ const rival=makeVoodoo(true);
+ const hp=Math.round(460*(1+(upgrades.power-1)*.085)+(upgrades.thunderBurst-1)*18);
+ Object.assign(rival,{name:"LEVI",boss:true,home:false,entering:false,tier:1,x:W*.74,y:player.y,
+   facing:-1,hp,maxHp:hp,windDuel:{attack:null,wait:34,beat:0,phase:0}});
+ enemies=[rival];$("enemyText").textContent="TRAINING DUEL";msg("LEVI • FIRST TO YIELD");pickmsg("Watch his staff. Step out of the wind lane.");
+}
+function casinoProgress(){
+ if(!sparWon)return;
+ gameOver=paused=true;clearInput();hideGameUI();music.pause();
+ const saved=readNum(leviKey,0)===1;
+ $("casinoResult").textContent=(emberActive()?"Ember catches the staff in a loop of chain.":"Chosen catches the staff between his blades.")+
+   " Levi opens his hands. “That’s the part I needed to learn. I can stop a friend and still let go.” Spark keys the radio. “Bring him downstairs. Jules found the wire.” "+
+   (saved?"Levi joins your Survival roster.":"Levi joins your roster for this session. Device storage is unavailable.");
+ $("casinoReport").style.display="flex";$("casinoModes").focus();
+}
+const windPalette=["#93f5bc","#75dfdf","#78c7ff","#9eaaff","#b398ff","#e89dea","#ffbca4","#f7d16e","#fff9e9","#ffe7a0"];
+const windHues=["Jade","Seafoam","Sky","Periwinkle","Amethyst","Orchid","Dawn","Sunlight","Pearl","Seraph Gold"];
+function windRank(key){
+ const track=key==="special"?"thunderBurst":key==="dash"?"lightningDash":"power";
+ return clamp(upgrades[track],1,10);
+}
+function vortexPair(owner,rank){
+ const span=Math.min(64,W*.14);
+ const x=clamp(owner.x+owner.facing*76,span,W-span);
+ effect("windVortices",x,owner.y,rank,132,{owner,span,facing:owner.facing});
+}
+function vortexPoints(f){
+ const age=f.maxLife-f.life;
+ const offset=f.span*(.35+.65*Math.sin(Math.min(1,age/26)*Math.PI/2));
+ const drift=Math.sin(age/35)*14*f.facing;
+ return [-1,1].map(side=>({x:f.x+drift+side*offset,y:f.y+side*Math.sin(age/24)*16}));
+}
+function tickVortices(f){
+ if(f.owner.dead||respawning||gameOver){f.life=0;return}
+ if((f.maxLife-f.life)%12!==0)return;
+ const points=vortexPoints(f);
+ const inside=e=>points.some(p=>Math.hypot(e.x-p.x,(e.y-p.y)*1.5)<38);
+ if(f.owner!==player){if(inside(player))damagePlayer(10,f.owner);return}
+ for(const e of enemies){
+   if(e.dead||e.dying||e.entering||!inside(e))continue;
+   applyAbilityDamage(e,8,"thunderBurst",true);
+   if(e.hp<=0)kill(e,"thunderBurst");
+ }
+}
+function paintVortex(g,x,y,age,tint){
+ g.save();g.translate(x,y);g.strokeStyle=tint;g.lineCap="round";
+ for(let j=0;j<3;j++){
+   g.beginPath();
+   for(let n=0;n<=32;n++){
+     const t=n/32,angle=t*10+age*.19+j*Math.PI*2/3;
+     const px=Math.cos(angle)*(3+24*t),py=-64*t+Math.sin(angle)*(1+4*t);
+     if(n)g.lineTo(px,py);else g.moveTo(px,py);
+   }
+   g.lineWidth=1.6+j*.55;g.stroke();
+ }
+ g.restore();
+}
+function updateWindDuel(e){
+ const d=e.windDuel;
+ if(respawning||gameOver){d.attack=null;d.wait=30;e.vx=e.vy=0;return}
+ const a=d.attack;
+ if(a){
+   a.age++;
+   if(a.key==="dash"&&a.age>=a.impact-7&&a.age<a.impact){
+     e.x+=(a.goalX-a.startX)/7;e.y+=(a.goalY-a.startY)/7;constrain(e);
+   }
+   if(a.age===a.impact){
+     const dx=player.x-e.x,dy=Math.abs(player.y-e.y),front=dx*e.facing>=-10;
+     const reach=windMoves[a.key].reach+(a.key==="special"?18:0);
+     if(Math.abs(dx)<reach&&dy<(a.key==="light"?30:45)&&(a.key!=="light"||front))
+       damagePlayer({light:13,heavy:22,dash:16,special:25}[a.key],e);
+     if(a.key==="special"&&a.rank===10)vortexPair(e,10);
+     tone(a.key==="heavy"?294:659,.14,.045,"sine");
+   }
+   if(a.age>=a.duration){d.attack=null;d.wait=a.key==="special"?44:a.key==="heavy"?26:12}
+   return;
+ }
+ const dx=player.x-e.x,dy=player.y-e.y;
+ e.facing=Math.sign(dx)||e.facing;
+ if(e.stun>0){e.stun--;return}
+ const advanced=e.hp<=e.maxHp*.55;
+ const seq=advanced?["dash","heavy","special","light","dash","light"]:["light","heavy","dash","light","special"];
+ let key=seq[d.beat%seq.length];
+ if(Math.abs(dx)>145&&key!=="special")key="dash";
+ const reach=key==="dash"?Infinity:windMoves[key].reach*.88;
+ if(d.wait>0||Math.abs(dx)>reach||Math.abs(dy)>35){
+   const target=Math.abs(dx)>64?e.facing*(advanced?5.8:4.75):0;
+   e.vx=lerp(e.vx,target,.24);e.vy=lerp(e.vy,clamp(dy*.14,-3.2,3.2),.24);
+   e.x+=e.vx;e.y+=e.vy;constrain(e);d.phase+=Math.hypot(e.vx,e.vy)*.12;
+   if(d.wait>0)d.wait--;return;
+ }
+ d.beat++;e.vx=e.vy=0;
+ const impact={light:13,heavy:21,dash:24,special:36}[key];
+ d.attack={key,rank:advanced?10:5,age:0,impact,duration:impact+(key==="light"?8:16),
+   startX:e.x,startY:e.y,goalX:clamp(player.x-e.facing*24,W*.025,W*.975),goalY:player.y};
+}
+function windCombat(ix,iy){
+ if(windStrike){
+   const a=windStrike,m=windMoves[a.key];
+   if(++a.age===a.impact){
+     const rank=windRank(a.key);
+     const range=m.reach+(rank-1)*6;
+     hitEnemies(range,m.damage+(rank-1)*3,m.knock+(a.key==="special"&&rank>=5?12:0),null,a.key==="light"?.29:.55,false,a.key==="light",a.key==="light"?a.facing:0);
+     if(a.key==="special"&&rank===10)vortexPair(player,rank);
+     tone(a.key==="heavy"?150:460,.09,.045,"triangle");
+   }
+   if(a.age>=a.duration)windStrike=null;
+ }
+ checkEnergy("dash",dodgeEnergy,"Wingstep");checkEnergy("special",burstEnergy(),"Seraph Gale");
+ for(const key of ["dash","special","heavy","light"]){
+   if(!actionBuffer[key])continue;
+   const threat=key==="dash"&&dodgeTarget();
+   if(!threat&&(player.locked>0||player[key+"Cd"]>0))continue;
+   if(key==="dash"){
+     if(threat){threat.evaded=true;threat.landingX=player.x;threat.landingY=player.y}
+     if(Math.hypot(ix,iy)<.12)ix=player.facing;
+     if(Math.abs(ix)>.1)player.facing=Math.sign(ix);
+     player.vx=ix*(17+.55*upgrades.lightningDash);player.vy=iy*10;
+     player.energy-=dodgeEnergy;player.inv=Math.max(player.inv,15);
+   }else if(key==="special")player.energy-=burstEnergy();
+   else faceCombatTarget();
+   const m=windMoves[key],dur=Math.max(7,Math.round(m.duration*speedMult()));
+   windStrike={key,age:0,impact:Math.max(1,Math.round(m.impact*speedMult())),duration:dur,facing:player.facing};
+   player.locked=dur;player[key+"Cd"]=key==="dash"?36:key==="special"?54:dur;
+   actionBuffer[key]=0;state(player,key);break;
+ }
+ tickActionBuffers();
+}
+function paintLevi(g,x,y,h,face,walking,phase,a,rank=1){
+ const t=a?clamp(a.age/a.duration,0,1):0,key=a?.key;
+ const stroke=Math.sin(Math.PI*t),p=walking?Math.sin(phase):0;
+ g.save();g.translate(x,y);g.scale(face*h/100,h/100);
+ g.translate(key==="light"?stroke*11:0,-Math.abs(p)*2);
+ g.rotate(key==="heavy"?-.10*stroke:key==="dash"?.13:key==="light"?.08*stroke:.025*p);
+ const pose=key?(key==="special"?1:key==="heavy"&&t>.32?2:t>.22&&t<.80?1:0):walking&&p>.1?2:0;
+ allyPose(g,0,pose,0,0,100);
+ if(a&&t>.12&&t<.92){
+   g.globalAlpha*=stroke;g.strokeStyle=windPalette[rank-1];g.lineWidth=2.4;g.lineCap="round";
+   g.shadowColor=g.strokeStyle;g.shadowBlur=4;
+   // Feathered slipstreams unfold behind the shoulders during the release.
+   if(key==="special"||key==="dash"){
+     for(const side of [-1,1]){
+       g.save();g.scale(side,1);
+       for(let j=0;j<4;j++){
+         const reach=(48-j*7)*stroke;
+         g.beginPath();g.moveTo(4,-47);
+         g.quadraticCurveTo(reach*.7,-39-j,reach,-51-(24-j*3)*stroke);
+         g.quadraticCurveTo(reach*.8,-42-j,10,-45+j);g.stroke();
+       }
+       g.restore();
+     }
+   }
+   for(let i=0;i<3;i++){
+     g.beginPath();
+     if(key==="light"){g.moveTo(17+i*4,-48+i*3);g.lineTo(28+stroke*83-i*5,-49+i*3)}
+     if(key==="heavy")g.ellipse(10,-17-i*2,22+stroke*65,8+i*4,-.1,t*4-2,t*4+.3);
+     if(key==="dash"){g.moveTo(-12,-28-i*13);g.quadraticCurveTo(-45,-42-i*12,-85+18*t,-24-i*13)}
+     if(key==="special")g.ellipse(0,-10-i*16,(28+rank*4)+t*101,10+i*3,-.15,t*6+i,t*6+i+4.5);
+     g.stroke();
+   }
+ }
+ g.restore();
+}
+function drawCasino(){
+ const curb=roadTop(),exitX=W*.80;
+ const grad=ctx.createLinearGradient(0,0,0,H);grad.addColorStop(0,"#101222");grad.addColorStop(.53,"#30253a");grad.addColorStop(1,"#140f20");
+ ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
+ const unit=Math.max(35,W/12);
+ ctx.strokeStyle="#795e48";ctx.lineWidth=1;
+ for(let x=0;x<W+unit;x+=unit){
+   ctx.beginPath();ctx.moveTo(x-unit,curb);ctx.lineTo(x,curb*.50);ctx.lineTo(x+unit,curb);ctx.stroke();
+   ctx.fillStyle="#644755";ctx.fillRect(x-2,curb*.15,4,curb*.66);
+ }
+ // Brass-faced machines sit in silhouette on either end of the lobby.
+ for(let i=0;i<Math.max(2,Math.floor(W/110));i++){
+   const x=16+i*67;if(x>W*.65&&x<W*.93)continue;
+   const by=curb-2;
+   ctx.fillStyle="#141426";ctx.fillRect(x,by-67,50,67);ctx.strokeStyle="#a57c54";ctx.strokeRect(x,by-67,50,67);
+   ctx.fillStyle="#604653";ctx.fillRect(x+4,by-62,42,12);ctx.fillStyle="#d9b477";ctx.fillRect(x+7,by-58,36,3);
+   for(let j=0;j<3;j++){ctx.fillStyle="#cfbf9c";ctx.fillRect(x+6+j*13,by-42,10,15);ctx.fillStyle=j===1?"#883e4b":"#35494d";ctx.fillRect(x+9+j*13,by-37,4,5)}
+   ctx.fillStyle="#7e5965";ctx.fillRect(x+6,by-18,38,3);
+ }
+ const sx=W*.40,sy=curb*.44,band=Math.min(330,W*.58);
+ ctx.fillStyle="#181929";ctx.fillRect(sx-band/2,sy-30,band,60);
+ ctx.strokeStyle="#d8ae72";ctx.strokeRect(sx-band/2,sy-30,band,60);
+ ctx.fillStyle="#ffe3ae";ctx.textAlign="center";ctx.font="bold "+Math.min(26,W*.048)+"px Georgia";ctx.fillText("CRESCENT CASINO",sx,sy+6);
+ ctx.fillStyle="#071820";ctx.fillRect(exitX-36,curb-104,72,104);
+ ctx.fillStyle="#97eacb";ctx.font="bold 11px Arial";ctx.fillText("STAFF EXIT",exitX,curb-114);
+ const slide=0;
+ for(const sign of [-1,1]){
+   ctx.fillStyle="#415153";ctx.fillRect(exitX+(sign<0?-35:1)+sign*slide,curb-101,34,101);
+   ctx.fillStyle="#ae9461";ctx.fillRect(exitX+(sign<0?-30:4)+sign*slide,curb-54,26,3);
+ }
+ ctx.fillStyle="#322237";ctx.fillRect(0,curb,W,H-curb);
+ ctx.strokeStyle="#64434a";ctx.lineWidth=1;
+ for(let i=-8;i<=8;i++){ctx.beginPath();ctx.moveTo(W*.5+i*unit*.55,curb);ctx.lineTo(W*.5+i*unit*1.8,H);ctx.stroke()}
+ for(let f=.08;f<1;f=f*1.65+.035){ctx.beginPath();ctx.moveTo(0,curb+(H-curb)*f);ctx.lineTo(W,curb+(H-curb)*f);ctx.stroke()}
+
+}
+
 function emberControls(){
  const ember=emberActive();
- const hudKey=[ember,Math.ceil(infernoTime/60),Math.ceil(infernoRest/60)].join("/");
+ const hudKey=[isLevi(),ember,Math.ceil(infernoTime/60),Math.ceil(infernoRest/60)].join("/");
  if(hudKey===emberHudKey)return;
  emberHudKey=hudKey;
  $("infernoBtn").hidden=!ember;
  $("emberMoves").hidden=!ember;
- $("movesPage").classList.toggle("emberKit",ember);
+ $("movesPage").classList.toggle("emberKit",ember||isLevi());
+ $("leviMoves").hidden=!isLevi();
  $("lightLabel").textContent=ember?"CHAIN":"SLASH";
  $("dodgeCostLabel").textContent=ember&&infernoTime?"COMET · 6":"DODGE · 18";
  if(ember){
@@ -9012,6 +9276,8 @@ function emberControls(){
    $("heavyLabel").textContent=infernoTime?"LANCE":"SLAM";
    $("infernoBtn").textContent=infernoTime?"🔥 "+Math.ceil(infernoTime/60)+"s":infernoRest?"🔥 "+Math.ceil(infernoRest/60)+"s":"🔥 INFERNO";
    $("infernoBtn").disabled=!!(infernoTime||infernoRest);
+ }else if(isLevi()){
+   $("lightLabel").textContent="THRUST";$("heavyLabel").textContent="SWEEP";$("dodgeCostLabel").textContent="WIND · 18";
  }else $("heavyLabel").textContent="HEAVY";
 }
 function fireShot(move,rank,facing,dy=0,owner=player){
@@ -9645,6 +9911,10 @@ function updatePlayer(){
    is the defensive escape tool.
  */
  
+ if(isLevi()){
+   leviStride+=Math.hypot(player.x-startX,(player.y-startY)/.67)*.11;
+   windCombat(ix,iy);return;
+ }
  if(emberActive()){emberCombat(ix,iy);return}
  const swordLink=(player.state==="light" || player.state==="heavy") && comboSequence.length>0;
  const linkWindow=swordLink?3:0;
@@ -10225,10 +10495,7 @@ const classData={
  
 };
  
-function makeVoodoo(
-elite=
- false
-){
+function makeVoodoo(elite=false,forcedClass=null){
  
  const side=
    Math.random()<
@@ -10259,7 +10526,7 @@ elite=
  const roll=
    Math.random();
  
- const classType=
+ const classType=forcedClass||(
    roll<
    .22
      ?
@@ -10270,7 +10537,7 @@ elite=
        ?
        "guard"
        :
-       "standard";
+       "standard");
  
  const data=
    classData[
@@ -11411,7 +11678,7 @@ $("recoverEmber").onclick=()=>{
  }
  const saved=saveEmberUnlock();
  $("restoreNotice").textContent=saved?"Ember restored. Choose Story or Survival.":"Ember is playable now. Storage is unavailable. Keep your recovery code.";
- $("recoverEmber").hidden=saved;
+ $("recoverEmber").hidden=saved;$("casinoMode").hidden=false;
 };
 const captiveName=()=>activeCharacterId==="chosen"?"EMBER":"CHOSEN";
 const checkpointPlaces=Object.fromEntries(Array.from({length:39},(_,i)=>[i+2,districtName(district(i+2))]));
@@ -11520,6 +11787,7 @@ $("continueStory").onclick=()=>{
 };
 
 function chooseMode(){
+ $("casinoBrief").style.display="none";casino=false; $("casinoReport").style.display="none"; $("casinoMode").hidden=!(emberUnlocked||leviUnlocked);
  $("shockHint").hidden=true;
  picking=false;$("roster").style.display="none";
  choosing=true;paused=true;gameStarted=false;++spawnId;
@@ -11554,8 +11822,11 @@ function paintRoster(){
 function showRoster(value){
  if(!choosing||picking)return;
  picking=true;story=value;rosterChoice="chosen";
+ $("leviCard").disabled=!leviUnlocked||value;
+ $("leviStatus").textContent=leviUnlocked?(value?"SURVIVAL":"PLAY"):"LOCKED";
  $("emberCard").disabled=!emberUnlocked;$("emberStatus").textContent=emberUnlocked?(value?"ALTERNATE STORY":"PLAY"):"LOCKED";
  $("allyNote").textContent=emberUnlocked?(value?"Chosen plays the original chapter. In Ember’s replay, Chosen takes her place at the pier.":"Choose Chosen or Ember to start Survival."):"Free Ember and complete Chapter 1 as Chosen to unlock her.";
+ if(leviUnlocked)$("allyNote").textContent=value?"Choose Chosen or Ember for the campaign. Levi is playable in Survival.":"Choose your Survival fighter.";
  $("mode").style.display="none";
  $("runType").textContent=value?"STORY   /   CHAPTER 1":"SURVIVAL   /   ENDLESS";
  $("roster").style.display="flex";
@@ -11569,6 +11840,14 @@ function lockIn(){
 }
 $("lockIn").onclick=$("chosenCard").onclick=()=>{rosterChoice="chosen";lockIn()};
 $("emberCard").onclick=()=>{if(picking&&emberUnlocked){rosterChoice="ember";lockIn()}};
+$("casinoMode").onclick=()=>startCasino();
+$("winCasino").onclick=()=>startCasino(chapterLoadout());
+$("casinoModes").onclick=chooseMode;
+$("leviCard").onclick=()=>{
+ if(!picking||!leviUnlocked)return;
+ if(story)return;
+ rosterChoice="levi";lockIn();
+};
 $("backMode").onclick=chooseMode;
 $("storyStart").onclick=()=>showRoster(true);
 $("endlessStart").onclick=()=>showRoster(false);
@@ -11601,6 +11880,7 @@ function chapterResults(){
    unlockNotice=saveEmberUnlock()?" Ember unlocked for Story and Survival.":" Ember unlocked for this session. This device couldn’t save the unlock.";
  }
  $("rescueResult").textContent=(emberActive()?"Chosen lays both swords on the chapel steps. His hands are his own again. Jules counts twelve blankets on Levi’s boat.":"Jules and the other eleven captives are safe. Ember’s mark is gone. For the first time tonight, her shadow moves with her.")+unlockNotice;
+ try{localStorage.setItem(chapterTwoKey,JSON.stringify(chapterLoadout()))}catch{}
  if(!eraseCheckpoint())window.alert("Chapter complete. The saved checkpoint could not be cleared.");
  chapterWon=true;gameOver=true;paused=true;
  hideGameUI();clearInput();music.pause();
@@ -12333,6 +12613,7 @@ source=
 }
  
 function handlePlayerDown(){
+ windStrike=null;
  if(emberActive()){if(infernoTime)infernoRest=60*formCooldown(emberLevel);endInferno();emberStrike=null;formRequested=false;}
  finishNight();
  
@@ -12755,7 +13036,8 @@ function drawSleeper(){
  ctx.rotate(-Math.PI*.5*fall);ctx.scale(1-.32*fall,1);
  ctx.shadowColor="#bb8aff";ctx.shadowBlur=5;
  if(player.hitFlash)ctx.globalAlpha=.55;
- if(emberActive())allyPose(ctx,1,0,0,0,fighterHeight);
+ if(isLevi())allyPose(ctx,0,0,0,0,fighterHeight);
+ else if(emberActive())allyPose(ctx,1,0,0,0,fighterHeight);
  else if(chosenArt.naturalWidth)paintChosenPose(ctx,0,0,0,fighterHeight);
  else if(img.chosen.complete&&img.chosen.naturalWidth)
    ctx.drawImage(img.chosen,0,0,160,128,-88,-129,176,141);
@@ -12803,7 +13085,7 @@ let bossRest=0;
 function tracking(e){
  return !e.dead && !e.dying && e.specialQueued && (e.name!=="KOOSHMA" || e.sleepCast);
 }
-function armored(e){return !!(e.art||e.chosenKit?.attack)||tracking(e)||nightmare?.boss===e||!!(e.duel&&(e.duel.dodge||e.duel.ignite||e.duel.attack))}
+function armored(e){return !!e.windDuel?.attack||!!(e.art||e.chosenKit?.attack)||tracking(e)||nightmare?.boss===e||!!(e.duel&&(e.duel.dodge||e.duel.ignite||e.duel.attack))}
 function dodgeTarget(){
  return enemies.find(e=>tracking(e)&&!e.evaded&&e.specialWindup<=DODGE_WINDOW);
 }
@@ -13471,6 +13753,7 @@ function updateEnemies(){
  
  enemies.forEach(
    enemy=>{
+     if(enemy.windDuel){if(!enemy.dead)updateWindDuel(enemy);return}
      if(nightmare?.boss===enemy)return;
      if(respawning||enemy.dead||enemy.dying||gameOver){
        enemy.art=null;enemy.linkedLeap=null;enemy.clanAction=null;
@@ -14246,6 +14529,7 @@ function drawShock(){
 
 function finishClearedWave(){
  if (enemies.length || pending || gameOver || respawning || bossIntroActive || paused) return;
+ if(casino){casinoProgress();return}
  if(crossing){
    crossBlock();
    return;
@@ -14970,6 +15254,11 @@ ability=
  
  }
  
+ if(enemy.windDuel){
+   sparWon=true;leviUnlocked=true;writeNum(leviKey,1);
+   effects=effects.filter(f=>f.owner!==enemy);
+   return;
+ }
  if(enemy.rescueTarget){
    rescuedFighter=true;
    if(story&&wave===40&&enemy.name==="EMBER"&&!emberActive())saveEmberUnlock();
@@ -15097,6 +15386,7 @@ function updateEffects(){
        /* -------------------------
        STATIC FIELD
        ------------------------- */
+       if(effectItem.type==="windVortices")tickVortices(effectItem);
        if(effectItem.type==="emberShot")tickFireShot(effectItem);
        if(effectItem.type==="forgeEcho")tickForgeEcho(effectItem);
  
@@ -15385,14 +15675,16 @@ for(const k of [...Object.keys(entries),"inferno"]){
 }
 function updateShop(){
  $("shopVoltage").textContent=fmt(voltage);
- const ember=emberActive();
+ const ember=emberActive(),levi=isLevi();
+ const windNames={power:"Staff Power",speed:"Staff Speed",vitality:"Vitality",thunderBurst:"Seraph Gale",lightningDash:"Wingstep"};
+ for(const k of Object.keys(entries))$("select-"+k).hidden=levi&&!windNames[k];
  $("choices").classList.toggle("emberShop",ember);
  $("select-inferno").hidden=!ember;
  const emberNames={power:"Attack Power",speed:"Attack Speed",vitality:"Vitality",thunderBurst:"Cinder Ring",lightningDash:"Hotstep",voltRush:"Furnace Hook",electricCross:"Chainwheel",twinThunder:"Foundry Break",inferno:"Inferno Mode"};
- for(const k of ember?Object.keys(emberNames):Object.keys(entries)){
+ for(const k of levi?Object.keys(windNames):ember?Object.keys(emberNames):Object.keys(entries)){
   const {l,price,max}=quote(k),b=$("select-"+k);
   b.setAttribute("aria-pressed",String(k===selected));
-  b.innerHTML=(ember?emberNames[k]:entries[k][0])+'<small>Lv '+l+'<b>'+(max?'MAX':'⚡ '+fmt(price))+'</b></small>';
+  b.innerHTML=(levi?windNames[k]:ember?emberNames[k]:entries[k][0])+'<small>Lv '+l+'<b>'+(max?'MAX':'⚡ '+fmt(price))+'</b></small>';
  }
  const k=selected,[name,keys,,,desc,e1,e2]=entries[k]||["Inferno Duration","Transform"],{l,n,price,max}=quote(k);
  const stat=f=>max?f(l):f(l)+" → "+f(n);
@@ -15403,9 +15695,19 @@ function updateShop(){
  else if(ember&&k==="speed")info="Shorter recovery for chain and fire attacks.";
  else if(k==="power")info="Damage multiplier "+stat(i=>(1+(i-1)*.14).toFixed(2)+"×");
  else if(k==="speed")info="Heavy cooldown "+stat(i=>Math.floor(38*Math.max(.45,1-(i-1)*.075)))+" frames. Recovery still applies.";
- else if(k==="vitality")info="Max HP "+stat(i=>vitHp[i]+(ember?getActiveCharacter().baseHp-100:0))+(max?"":" · Heal "+(vitHp[n]-vitHp[l])+" HP.");
+ else if(k==="vitality")info="Max HP "+stat(i=>vitHp[i]+(getActiveCharacter().baseHp-100))+(max?"":" · Heal "+(vitHp[n]-vitHp[l])+" HP.");
  else info=(max?"":desc+" ")+col(n).name+" · "+(n<5?"Lv 5 adds "+e1:n<10?e1+" · Lv 10 adds "+e2:e2);
- $("demoName").textContent=(ember?emberNames[k]:name)+" · "+keys+" · "+(max?"Max":"Lv "+l+" → "+n);
+ if(levi){
+   if(k==="power")info+=" · Staff trails "+stat(i=>windHues[clamp(i,1,10)-1]);
+   if(k==="speed")info="Staff recovery "+stat(i=>Math.max(7,Math.round(24*Math.max(.45,1-(i-1)*.075)))+" frames.");
+   if(k==="thunderBurst"||k==="lightningDash"){
+     const m=windMoves[k==="thunderBurst"?"special":"dash"];
+     info=stat(i=>windHues[i-1])+" · Reach "+stat(i=>m.reach+(i-1)*6)+" px · Base damage "+stat(i=>m.damage+(i-1)*3);
+     if(k==="thunderBurst")info+=" · Lv 5 pushes enemies farther. Lv 10 summons twin tornadoes that deal repeated damage.";
+   }
+ }
+ const windLabel={power:"Thrust",speed:"Sweep",vitality:"Passive",thunderBurst:"Power",lightningDash:"Dodge"};
+ $("demoName").textContent=(levi?windNames[k]:ember?emberNames[k]:name)+" · "+(levi?windLabel[k]:keys)+" · "+(max?"Max":"Lv "+l+" → "+n);
  if(ember&&(Object.values(fireRanks).includes(k)||k==="power")){
    const key=Object.keys(fireRanks).find(id=>fireRanks[id]===k)||"light";
    info+=" · "+emberFlame(n).name+" · Lv 5 "+forgeTraits[key][0]+" · Lv 10 "+forgeTraits[key][1];
@@ -15437,6 +15739,18 @@ function previewShop(now){
  ctx=$("demo").getContext("2d");
  ctx.save();
  try{
+ if(isLevi()){
+   ctx.clearRect(0,0,600,300);
+   const {l,n}=quote(selected),cycle=(now-demoStart)/1000,rank=Math.floor(cycle/1.25)%2?n:l;
+   const key={power:"light",speed:"heavy",thunderBurst:"special",lightningDash:"dash"}[selected];
+   const t=(cycle%1.25)/1.25;
+   ctx.fillStyle="#b9ffdd";ctx.font="bold 18px Arial";ctx.textAlign="left";ctx.fillText("LEVI  /  LV "+rank,16,29);
+   paintLevi(ctx,216+(key==="dash"?t*110:0),238,150,1,false,0,key?{key,age:t,duration:1}:null,clamp(selected==="speed"?upgrades.power:rank,1,10));
+   if(key==="special"&&rank===10&&t>.25){
+     for(const offset of [-44,44])paintVortex(ctx,348+offset,240,Math.floor(t*100),windPalette[9]);
+   }
+   return;
+ }
  if(emberActive()){
    ctx.clearRect(0,0,600,300);
    const elapsed=(now-demoStart)/1000,slot=Math.floor(elapsed/1.8);
@@ -15600,7 +15914,7 @@ function buyVitality(){
  const oldMax=
    player.maxHp;
  
- const nextHp=vitHp[next]+(emberActive()?getActiveCharacter().baseHp-100:0);
+ const nextHp=vitHp[next]+getActiveCharacter().baseHp-100;
  
  voltage-=
    price;
@@ -15673,6 +15987,7 @@ type
      type
    ];
  
+ if(isLevi()){msg(windMoves[type==="thunderBurst"?"special":"dash"].name+" · LV "+level);sfx("pickup");updateShop();return}
  const color=
    emberActive()?emberFlame(level):col(level);
  
@@ -15810,7 +16125,7 @@ function endGame(){
  $("bossCinema").style.display=
    "none";
  
- if(!story){saveRun();
+ if(!story&&!casino){saveRun();
  
  if(
    wave>
@@ -15885,6 +16200,7 @@ $("playAgainButton").onclick=
 };
  
 function resetRun(withOpening=false,checkpoint=null){
+ windStrike=null;leviStride=0;
  emberLevel=1;infernoTime=infernoRest=emberStride=0;emberStrike=null;formRequested=formPadHeld=false;
  selected="thunderBurst";
  activeFinish=null;
@@ -16008,14 +16324,14 @@ function resetRun(withOpening=false,checkpoint=null){
    );
  
  rosterChoice=checkpoint?.fighter||rosterChoice;
- activeCharacterId=rosterChoice==="ember"&&emberUnlocked?"ember":"chosen";
+ activeCharacterId=rosterChoice==="levi"&&leviUnlocked?"levi":rosterChoice==="ember"&&emberUnlocked?"ember":"chosen";
  $("shockVerb").textContent=emberActive()?"🔥 Burn mark":"⚡ Shock";
  
  const character=
    getActiveCharacter();
  
  $("playerNameDisplay").textContent=
-   (emberActive()?"🔥 ":"⚡ ")+character.name;
+   (isLevi()?"🌀 ":emberActive()?"🔥 ":"⚡ ")+character.name;
  emberControls();
  
  player.x=
@@ -16130,6 +16446,7 @@ function resetRun(withOpening=false,checkpoint=null){
  
  }
  
+ if(casino){casinoRound();return}
  if(checkpoint){restoreCheckpoint(checkpoint);return}
  if(withOpening){beginOpening();return;}
  heardSpark.add(1);
@@ -16685,6 +17002,7 @@ function spanDeck(stone,offset,p){
 }
 
 function drawStage(){
+ if(casino){ctx.save();drawCasino();ctx.restore();return}
  const here=district(wave),there=crossing?district(wave+1):here;
  if(!crossing){
    drawRegion(here,blockIndex);
@@ -17282,6 +17600,11 @@ function drawPlayer(){
  
  }
  
+ if(isLevi()){
+   const rank=windRank(windStrike?.key);
+   paintLevi(ctx,player.x,player.y,fighterWorldHeight(player.y),player.facing,player.state==="walk",leviStride,windStrike,rank);
+   ctx.globalAlpha=1;return;
+ }
  if(emberActive()){
    paintEmber(ctx,player.x,player.y,fighterWorldHeight(player.y),player.facing,player.state==="walk",emberStride,emberStrike,infernoTime>0,fxTick,infernoTime>60*formSeconds(emberLevel)-22);
    ctx.globalAlpha=1;return;
@@ -17395,6 +17718,12 @@ function drawEnemy(
 enemy
 ){
  
+ if(enemy.windDuel){
+   const d=enemy.windDuel,a=d.attack;
+   shadow(enemy);
+   paintLevi(ctx,enemy.x,enemy.y,fighterWorldHeight(enemy.y),enemy.facing,Math.hypot(enemy.vx,enemy.vy)>.3,d.phase,a,a?.rank||5);
+   return;
+ }
  homeAura(enemy);
  const size=foeSize(enemy);
  shadow(
@@ -17852,7 +18181,9 @@ function drawEffects(list=effects){
      FOOTSTEP
      ------------------------- */
  
-     if(effectItem.type==="emberShot"||effectItem.type==="emberArc"||effectItem.type==="forgeEcho"){drawFireFx(effectItem)}else if(effectItem.type==="freedEmber"){
+     if(effectItem.type==="windVortices"){
+       for(const p of vortexPoints(effectItem))paintVortex(ctx,p.x,p.y,effectItem.maxLife-effectItem.life,windPalette[effectItem.level-1]);
+     }else if(effectItem.type==="emberShot"||effectItem.type==="emberArc"||effectItem.type==="forgeEcho"){drawFireFx(effectItem)}else if(effectItem.type==="freedEmber"){
          const age=effectItem.maxLife-effectItem.life,h=fighterWorldHeight(effectItem.y);
          ctx.globalAlpha=1;
          if(age<24){ctx.globalAlpha=1-age/24;shadowFlame(effectItem.x,effectItem.y,h,fxTick);ctx.globalAlpha=1;}
@@ -18906,6 +19237,14 @@ function drawTelegraphs(){
      }
  
      if(tracking(enemy)||enemy.dying)return;
+     if(enemy.windDuel){
+       const a=enemy.windDuel.attack;
+       if(a&&a.age<a.impact){
+         const dash=a.key==="dash",area=a.key==="special";
+         fightMarker(dash?a.goalX:enemy.x,dash?a.goalY:enemy.y,area?96:34,area?29:12,windPalette[a.rank-1],windMoves[a.key].name.toUpperCase());
+       }
+       return;
+     }
      drawFightMarker(enemy);
      const windup=
        enemy.attackCommitted
@@ -19120,7 +19459,7 @@ function updateBossHud(){
      "bossName"+
      i
    ).textContent=
-     (boss.home?districtName(turf[boss.name]).toUpperCase()+" • HOME BOOST • ":"")+boss.name+
+     boss.windDuel?"LEVI • "+(boss.hp<=boss.maxHp*.55?"SERAPH WIND":"WIND STAFF"):(boss.home?districtName(turf[boss.name]).toUpperCase()+" • HOME BOOST • ":"")+boss.name+
      " — TIER "+
      boss.tier+
      (
@@ -19154,7 +19493,7 @@ HUD
 function updateHud(){
  emberControls();
  const powerCost=emberActive()?(infernoTime?9:32):burstEnergy();
- const burstLabel=(emberActive()?(infernoTime?"STORM":"RING"):"POWER")+" · "+powerCost;
+ const burstLabel=(emberActive()?(infernoTime?"STORM":"RING"):isLevi()?"GUST":"POWER")+" · "+powerCost;
  if($("burstCostLabel").textContent!==burstLabel)$("burstCostLabel").textContent=burstLabel;
  $("dashBtn").classList.toggle("energyLow",player.energy<(emberActive()&&infernoTime?6:dodgeEnergy));
  $("specialBtn").classList.toggle("energyLow",player.energy<powerCost);
