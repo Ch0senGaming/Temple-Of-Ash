@@ -1668,7 +1668,7 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
  <h2>Choose a mode</h2>
  <button hidden id="continueStory"><strong>Continue Story →</strong><span id="checkpointLocation"></span></button>
  <button id="storyStart"><strong id="storyStartLabel">Story →</strong>Beyond Bourbon Street · 40 waves</button>
- <button hidden id="casinoMode"><strong>Continue Chapter 2 →</strong>Crescent Casino · Levi’s duel</button>
+ <button hidden id="casinoMode"><strong>Continue Chapter 2 →</strong>Crescent Casino · Saved pursuit</button>
  <button id="endlessStart"><strong>Survival →</strong>Endless waves · Local leaderboard</button>
  <button id="radioNote"></button>
  <button id="recoverEmber" type="button">Restore Ember unlock</button>
@@ -1681,18 +1681,19 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
  <h2>Chapter complete</h2>
  <p id="rescueResult">Jules and the other eleven captives are safe. Ember’s mark is gone. For the first time tonight, her shadow moves with her.</p>
  <div>Score <b id="winScore"></b> · Kills <b id="winKills"></b><br>Voltage earned <b id="winEarned"></b></div>
- <p><b>SPARK &nbsp; / &nbsp; CASINO CAM</b><br>“They just painted that same mark on the casino. This time it’s on the inside.”</p>
- <button id="winCasino">Continue to the casino →</button>
+ <p><b>SPARK &nbsp; / &nbsp; CASINO CAM</b><br>“Jules saw the men who took him load chalk crates onto a second skiff. It’s pulling in at the casino landing. We can still catch them.”</p>
+ <button id="winCasino">Follow the Clan to the landing →</button>
  <button id="winModes">Choose a mode →</button>
  </div>
 </div>
 
 <div class="overlay" id="casinoBrief" role="dialog" aria-modal="true" aria-labelledby="duelTitle"><div class="card chapter">
 <small>CHAPTER 2 · CRESCENT CASINO</small><h2 id="duelTitle">The repaired staff</h2>
-<p><b>Spark</b><br>“Jules traced the wire from the chapel to the cashier’s cage. I need a minute with the panel. Levi’s waiting for you upstairs.”</p>
-<p><b>Levi</b><br><span id="duelMemory"></span> “I’ve been training while Spark chased that signal. Give me one round. I want you to see what I learned.”</p>
+<p><b>Spark</b><br>“Ledger’s with Jules. The Clan is out of the salon. You two have a minute while I check those names.”</p>
+<p><b>Levi</b><br><span id="duelMemory"></span></p>
 <p id="duelAnswer"></p><button id="casinoBegin">Spar with Levi →</button></div></div>
 <div class="overlay" id="casinoReport" role="dialog" aria-modal="true" aria-label="Levi yields"><div class="card chapter"><small>CRESCENT CASINO</small><h2>Levi yields</h2><p id="casinoResult"></p><button id="casinoModes">Choose a mode →</button></div></div>
+<button hidden id="casinoSkip" style="position:fixed;top:max(12px,env(safe-area-inset-top));right:12px;z-index:42;padding:12px">Skip scene →</button>
 <button hidden id="filmSkip">Skip intro ›</button>
 <div hidden id="sparkLayer" role="dialog" aria-modal="true" aria-labelledby="speaker" aria-describedby="sparkText"><section class="sparkBox">
  <header><strong id="speaker">SPARK</strong><span>RADIO LINK</span><button hidden id="callSkip">Skip intro ›</button></header>
@@ -2170,7 +2171,7 @@ PAUSE
      class="page"
      id="movesPage"
    >
-     <div id="leviMoves" hidden><h3>Levi · Wind Staff</h3><p>Zephyr Thrust strikes ahead. Halo Sweep swings to both sides and breaks guards. Wingstep carries you through an attack. Seraph Gale unfolds wings of wind. At rank 5 it pushes farther. At rank 10 it leaves twin damaging tornadoes.</p></div>
+     <div id="leviMoves" hidden><h3>Levi · Wind Staff</h3><p>Zephyr Thrust strikes ahead. Halo Sweep swings to both sides and breaks guards. Wingstep carries you through an attack. Seraph Gale unfolds wings of wind. At rank 5 it pushes farther. At rank 10 it leaves twin damaging tornadoes.</p><p>A → A → H sends Crescent Flight through a line. A → H → A draws foes into Slipstream Reel. H → A → H lifts them with Heavenward Spiral.</p></div>
      <div id="emberMoves" hidden><h3>Ember · Flaming Chain</h3><p>Tap Inferno, press F, or press controller Start. Hold an attack in Inferno to repeat it.</p><div class="moveCard"><b>A</b><p>Chain Snap → Firebolt</p></div><div class="moveCard"><b>H</b><p>Anvil Drop → Magma Lance</p></div><div class="moveCard"><b>S</b><p>Cinder Ring → Firestorm</p></div><div class="moveCard"><b>Dodge</b><p>Hotstep → Comet Step</p></div><div class="moveCard"><b>A → A → H</b><p>Furnace Hook → Phoenix Fan</p></div><div class="moveCard"><b>A → H → A</b><p>Chainwheel → Solar Flare</p></div><div class="moveCard"><b>H → A → H</b><p>Foundry Break → Caldera</p></div><div class="moveCard"><b>H → A → A</b><p>Rising Coil → Fire Spiral</p></div></div><div class="moveCard"><div class="moveTitle"><span>SKY CIRCUIT</span><span>H → A → A</span></div>
      <p>Heavy, Slash, Slash. Chosen springs up, turns through a full circle and cuts nearby enemies on the way around.</p></div>
  
@@ -5921,7 +5922,8 @@ id
 }
  
 function openPause(){
- if(casino&&$("casinoBrief").style.display==="flex")return;
+ if(casino&&(casinoScene||$("casinoBrief").style.display==="flex"))return;
+ if(casino&&(casinoScene||$("casinoBrief").style.display==="flex"))return;
  if(pierState==="scene"||boxPhase==="film"||opening||calling||(assistFrame>0&&assistFrame<assistEnd))return;
  
  if(
@@ -9027,39 +9029,98 @@ let duelLoadout=null, sparWon=false;
 // Save the hero and training carried out of the chapel. The Chapter 1 checkpoint
 // stays independently resumable if a player starts a different run later.
 function chapterLoadout(){
- return {hero:activeCharacterId,ranks:{...upgrades},form:emberLevel};
+ return {hero:activeCharacterId,ranks:{...upgrades},form:emberLevel,stage:41,score,voltage,earned,kills,lives,nextExtraLifeScore,hp:player.hp,energy:player.energy};
 }
 function lastChapterLoadout(){
  try{return JSON.parse(localStorage.getItem(chapterTwoKey))||{}}catch{return {}}
+}
+const pursuitRooms=[
+ ["River landing","Jules: The skiff with the chalk crates just unloaded. Follow the porters with the wet cuffs.","runner standard runner",0],
+ ["Delivery ramp","Spark: Those beads on the ramp are still rolling. Mardi Gras followed you from Bourbon. Keep the Clan courier in sight.","guard runner standard runner",0],
+ ["Casino doors","Spark: He came straight through the revolving door. These legends are relentless. Get him off the guests!","MARDI GRAS",1],
+ ["Gaming floor","Jules: The courier ducked between the rows of machines. I saw him pass the crate to a floor guard.","runner guard standard runner guard",1],
+ ["Cashier’s cage","Spark: The cashier slipped me their ledger. The missing names match the chapel list. There’s a carbon copy going downstairs.","guard guard runner standard",1],
+ ["Service hall","Jules: That scratching behind the fire door? Same claw marks as the dock. Rougaroux tracked us all the way inside.","ROUXGAROUX",2],
+ ["Counting room","Spark: The Clan wired the counting tables to the same circuit as the chapel. Pull their crew off the panel. I’ll cut power.","runner guard standard guard runner",2],
+ ["Vault stairs","Jules: Lights are out, and somebody’s still counting. That’s the voice I heard in the crypt. Don’t answer it.","guard runner runner guard",2],
+ ["Vault antechamber","Spark: Kooshma came down the wire with you. Keep him here until Jules gets the ledger out.","KOOSHMA",3]
+];
+let casinoScene=0,sceneExtras=[],casinoDoor=false;
+function rememberCasino(){
+ duelLoadout={...chapterLoadout(),stage:wave,score,voltage,earned,kills,lives,nextExtraLifeScore,hp:player.hp,energy:player.energy};
+ try{localStorage.setItem(chapterTwoKey,JSON.stringify(duelLoadout))}catch{}
 }
 function startCasino(loadout=lastChapterLoadout()){
  if(!emberUnlocked&&!leviUnlocked)return;
  duelLoadout=loadout||{};
  rosterChoice=duelLoadout.hero==="ember"&&emberUnlocked?"ember":"chosen";
  ++spawnId;casino=true;choosing=picking=story=false;gameStarted=true;
- for(const id of ["mode","roster","victory","casinoReport"])$(id).style.display="none";
- ensureAudio();resetRun();paused=true;clearInput();hideGameUI();
- $("duelMemory").textContent=emberActive()
-   ?"When Chosen came at me on that pier, I saw one opening. It would’ve broken his wrist. I let him cut my staff in half instead. Here, Em. See that brass sleeve? It holds the two halves together."
-   :"When Ember swung that chain at me, I could’ve broken her arm. I stood there and took the hit. Look at my staff. I kept the split under that brass sleeve.";
- $("duelAnswer").textContent=emberActive()
-   ?"Ember rolls the chain off her shoulder. “You want me to go easy on that repair?” Levi grins. “I want you to try to hit it.”"
-   :"Chosen draws one sword. Levi taps the other scabbard with his staff. “Both, please. I’ve been practicing.”";
- $("casinoBrief").style.display="flex";$("casinoBegin").focus();
+ for(const id of ["mode","roster","victory","casinoReport","casinoBrief"])$(id).style.display="none";
+ ensureAudio();resetRun();
 }
+function duelInvitation(){
+ casinoScene=0;sceneExtras=[];$("casinoSkip").hidden=true;
+ $("duelMemory").textContent=emberActive()
+   ?"At the pier, breaking Chosen’s wrist was the only counter I knew. You just saw me catch three people with the wind and let them walk away. I’ve been running these Clan crews out of here every night to learn that."
+   :"When Ember swung her chain at the pier, I only knew how to hit back. See those three getting up? I’ve been practicing on the Clan every night. I can stop somebody now and still let them walk away.";
+ $("duelAnswer").textContent=emberActive()?"Ember lets a length of chain spill onto the tiles. “You’ve been dying to show me that, huh?” Levi smiles. “One friendly round?”":"Chosen draws one blade. Levi taps the second scabbard. “Both. I’ve wanted to show you this since the pier.”";
+ paused=true;clearInput();hideGameUI();$("casinoBrief").style.display="flex";$("casinoBegin").focus();
+}
+$("casinoSkip").onclick=()=>{if(casinoScene)duelInvitation()};
 $("casinoBegin").onclick=()=>{
- if(!casino||$("casinoBrief").style.display!=="flex")return;
- $("casinoBrief").style.display="none";paused=false;showGameUI();clearInput();ensureAudio();
+ if(!casino||wave!==50||$("casinoBrief").style.display!=="flex")return;
+ $("casinoBrief").style.display="none";paused=false;showGameUI();clearInput();ensureAudio();spawnTrainingRival();
 };
 function casinoRound(){
- sparWon=false;pending=0;wavePending=false;
+ sparWon=false;casinoScene=0;casinoDoor=false;sceneExtras=[];$("casinoSkip").hidden=true;
  for(const key of Object.keys(upgrades)){
    const v=duelLoadout?.ranks?.[key];
    if(Number.isSafeInteger(v))upgrades[key]=clamp(v,key==="vitality"?0:1,key==="power"?100:key==="speed"?9:key==="vitality"?5:10);
  }
  emberLevel=clamp(Math.floor(Number(duelLoadout?.form)||1),1,10);
- player.maxHp=player.hp=getActiveCharacter().baseHp+vitHp[upgrades.vitality]-100;
- player.x=W*.28;player.y=H*.73;initSteps(player);
+ player.maxHp=getActiveCharacter().baseHp+vitHp[upgrades.vitality]-100;
+ const val=(key,fallback,max=1e12)=>Number.isFinite(duelLoadout?.[key])?clamp(duelLoadout[key],0,max):fallback;
+ score=val("score",0);earned=val("earned",0);voltage=val("voltage",0);kills=val("kills",0);
+ lives=Math.max(1,val("lives",3));nextExtraLifeScore=Math.max(score+1,val("nextExtraLifeScore",50000));
+ player.hp=clamp(val("hp",player.maxHp),1,player.maxHp);player.energy=val("energy",player.maxEnergy,player.maxEnergy);
+ wave=clamp(Math.floor(val("stage",41)),41,50);enterCasinoRoom();
+}
+function enterCasinoRoom(){
+ casinoDoor=false;wavePending=false;pending=0;enemies=[];effects=[];pickups=[];clearInput();
+ player.x=W*.23;player.y=H*.73;player.vx=player.vy=0;player.facing=1;initSteps(player);rememberCasino();
+ if(wave===50){
+   casinoScene=1;sceneExtras=Array.from({length:3},()=>makeVoodoo());hideGameUI();
+   $("casinoSkip").hidden=false;return;
+ }
+ const [name,line,cast]=pursuitRooms[wave-41];
+ const boss=bossNames.includes(cast);
+ enemies=boss?[makeBoss(cast,false,1)]:cast.split(" ").map((kind,i)=>makeVoodoo(i===2,kind));
+ if(boss){enemies[0].home=false;enemies[0].hp=enemies[0].maxHp=Math.round(enemies[0].maxHp*.80);sfx("boss")}
+ $("enemyText").textContent=name.toUpperCase();msg(name.toUpperCase());pickmsg(line);pickupTimer=310;
+}
+function reachCasinoDoor(){
+ if(pickups.some(p=>p.type==="bossBolt")){if(!wavePending){pickmsg("Collect the voltage bolts to follow the Clan.");wavePending=true}return}
+ if(!casinoDoor){casinoDoor=true;pickmsg(wave===49?"Jules: Ledger’s safe. Hear that staff upstairs?":"Area clear. Head through the lit door →")}
+ if(player.x<W*.83)return;
+ if(wave===45){casinoDoor=false;openShop();return}
+ wave++;enterCasinoRoom();
+}
+function drawCasinoScene(){
+ drawCasino();
+ const t=casinoScene, y=H*.72,h=fighterWorldHeight(y),beats=[55,100,150];
+ const run=clamp(t/45,0,1),x=W*(.34+.20*run);
+ for(let i=0;i<3;i++){
+   const foe=sceneExtras[i],after=t-beats[i];if(after>32)continue;
+   foe.entering=true;foe.facing=-1;foe.x=W*.54+Math.min(W*.17,70)+i*9+Math.max(0,-after-12)*.38+Math.max(0,after)*2.8;
+   foe.y=y+(i-1)*9-Math.max(0,Math.sin(clamp(after/32,0,1)*Math.PI))*18;
+   foe.frame=Math.floor(t/6)%8;ctx.save();ctx.globalAlpha=1-clamp(after/34,0,1);drawEnemy(foe);ctx.restore();
+ }
+ const hit=beats.find(b=>t>=b-14&&t<=b+16),index=beats.indexOf(hit);
+ const a=hit?{key:["light","reel","crescent"][index],age:t-hit+14,duration:31}:null;
+ paintLevi(ctx,x,y,h,1,t<45,t*.21,a,7);
+ if(t>145&&t<178)paintWindArt(ctx,"crescent",x+35+(t-145)*3,y,1,(t-145)/33,7);
+}
+function spawnTrainingRival(){
  const rival=makeVoodoo(true);
  const hp=Math.round(460*(1+(upgrades.power-1)*.085)+(upgrades.thunderBurst-1)*18);
  Object.assign(rival,{name:"LEVI",boss:true,home:false,entering:false,tier:1,x:W*.74,y:player.y,
@@ -9067,18 +9128,104 @@ function casinoRound(){
  enemies=[rival];$("enemyText").textContent="TRAINING DUEL";msg("LEVI • FIRST TO YIELD");pickmsg("Watch his staff. Step out of the wind lane.");
 }
 function casinoProgress(){
+ if(wave<50){reachCasinoDoor();return}
  if(!sparWon)return;
  gameOver=paused=true;clearInput();hideGameUI();music.pause();
+ try{localStorage.setItem(chapterTwoKey,JSON.stringify({...duelLoadout,complete:true}))}catch{}
  const saved=readNum(leviKey,0)===1;
  $("casinoResult").textContent=(emberActive()?"Ember catches the staff in a loop of chain.":"Chosen catches the staff between his blades.")+
-   " Levi opens his hands. “That’s the part I needed to learn. I can stop a friend and still let go.” Spark keys the radio. “Bring him downstairs. Jules found the wire.” "+
+   " Levi opens his hands. “That’s the part I needed to learn. I can stop a friend and still let go.” Spark keys the radio. “Jules has the ledger. Somebody tore out the last page. Get back to the landing before the courier leaves.” "+
    (saved?"Levi joins your Survival roster.":"Levi joins your roster for this session. Device storage is unavailable.");
  $("casinoReport").style.display="flex";$("casinoModes").focus();
 }
 const windPalette=["#93f5bc","#75dfdf","#78c7ff","#9eaaff","#b398ff","#e89dea","#ffbca4","#f7d16e","#fff9e9","#ffe7a0"];
+const windForms={
+ crescent:{code:"AAH",track:"voltRush",name:"Crescent Flight",duration:29,impact:12,reach:205,damage:31,knock:11,tip:"Release a traveling crescent through a line of enemies."},
+ reel:{code:"AHA",track:"electricCross",name:"Slipstream Reel",duration:32,impact:10,reach:142,damage:34,knock:16,tip:"Draw nearby enemies inward, then sweep through the circle."},
+ rising:{code:"HAH",track:"twinThunder",name:"Heavenward Spiral",duration:38,impact:13,reach:118,damage:40,knock:12,tip:"Plant the staff and lift close targets into a rising spiral."}
+};
+Object.assign(windMoves,windForms);
+function windCombo(input){
+ if(input!=="light"&&input!=="heavy"){comboSequence=[];return input}
+ comboSequence.push(input==="light"?"A":"H");comboSequence=comboSequence.slice(-3);comboSequenceTimer=52;
+ const result=Object.keys(windForms).find(key=>windForms[key].code===comboSequence.join(""));
+ if(result){comboSequence=[];pickmsg(windMoves[result].name.toUpperCase());return result}
+ return input;
+}
+function castWindForm(owner,key,rank){
+ const m=windForms[key];
+ effect("windForm",owner.x,owner.y,rank,key==="crescent"?34:30,
+   {owner,key,origin:owner.x,facing:owner.facing,radius:m.reach+4*(rank-1),hit:new Set()});
+}
+function updateWindForm(f){
+ if(gameOver||respawning||f.owner.dead||f.owner.dying){f.life=0;return}
+ const age=f.maxLife-f.life,u=age/f.maxLife,m=windForms[f.key],friendly=f.owner===player;
+ if(f.key==="crescent")f.x=f.origin+f.facing*u*f.radius;
+ for(const target of friendly?enemies:[player]){
+   if(target.dead||target.dying||target.entering||f.hit.has(target))continue;
+   const dx=target.x-f.x,dy=target.y-f.y;
+   const radius=f.key==="crescent"?23:f.radius;
+   if(Math.hypot(dx,dy*1.8)>radius)continue;
+   if(f.key==="reel"&&age<12){
+     if(target!==player||!player.inv){target.x-=dx*.072;target.y-=dy*.045;constrain(target)}
+     continue;
+   }
+   if(f.key==="rising"&&age>13)continue;
+   f.hit.add(target);
+   if(!friendly){damagePlayer(f.key==="crescent"?16:21,f.owner);continue}
+   applyAbilityDamage(target,m.damage+3*(f.level-1),m.track);
+   if(!armored(target)){
+     target.stun=Math.max(target.stun,f.key==="rising"?28:9);
+     target.vx+=(Math.sign(dx)||f.facing)*m.knock*(target.boss?.3:.7);
+     if(f.key==="rising")target.windLift=fxTick+24;
+   }
+   effect("hit",target.x,target.y-30,1,8);
+   if(target.hp<=0)kill(target,m.track);
+ }
+}
+function paintWindArt(g,key,x,y,face,t,rank){
+ g.save();g.translate(x,y);g.scale(face,1);g.strokeStyle=windPalette[rank-1];g.lineCap="round";
+ g.globalAlpha*=Math.min(1,(1-t)*4);
+ for(let i=0;i<3;i++){
+   g.beginPath();g.lineWidth=3-i*.75;
+   if(key==="crescent"){g.moveTo(-14-i*3,-73+i*5);g.quadraticCurveTo(30-i*4,-42,-12-i*3,-10)}
+   if(key==="reel"){const r=16+(1-t)*88;g.ellipse(0,-8-i*2,r,4+r*.21,0,5*t+i*2,5*t+i*2+2.8)}
+   if(key==="rising"){for(let j=0;j<=22;j++){const u=j/22,ang=u*6+t*8+i*2,px=Math.cos(ang)*(12+u*24),py=-6-u*(34+t*64)+Math.sin(ang)*7;if(j)g.lineTo(px,py);else g.moveTo(px,py)}}
+   g.stroke();
+ }
+ g.restore();
+}
+// Pose the existing outfit in its native atlas coordinates. Each knee folds
+// independently while the rear hand and the carried staff share one pivot.
+function runningLevi(g,phase){
+ if(!teamSheet.naturalWidth)return;
+ const unit=100/233,p=Math.sin(phase);
+ g.save();g.scale(unit,unit);g.translate(0,3-Math.abs(Math.cos(phase))*4);
+ function patch(points){
+   g.save();g.beginPath();points.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.clip();
+   g.drawImage(teamSheet,0,0,256,256,0,0,256,256);g.restore();
+ }
+ function leg(side){
+   const stride=p*side,far=side<0,hip=far?140:115,knee=far?147:103;
+   g.save();g.translate(0,-94);g.rotate(-stride*.68);g.translate(-hip,-147);
+   patch(far?[[124,137],[153,131],[165,193],[129,199],[119,161]]:[[99,130],[131,143],[113,200],[78,201],[83,163]]);
+   g.translate(knee,193);g.rotate(.15+Math.max(0,-stride)*1.03);g.translate(-knee,-193);
+   patch(far?[[127,185],[164,185],[181,247],[133,250]]:[[81,185],[118,186],[112,246],[72,247]]);
+   g.restore();
+ }
+ leg(-1);leg(1);
+ g.translate(0,-92);g.rotate(.46+.034*Math.cos(phase));g.translate(-126,-145);
+ // Staff extends back from the lower fist in the direction opposite travel.
+ g.save();g.translate(94,130);g.rotate(.09*Math.sin(phase));g.strokeStyle="#232c23";g.lineWidth=9;g.beginPath();g.moveTo(-136,-10);g.lineTo(40,3);g.stroke();
+ g.strokeStyle="#92a066";g.lineWidth=5;g.stroke();g.fillStyle="#d7ae52";
+ for(const k of [-136,-130,-11,-6,35])g.fillRect(k,k*.074-3,3,6);g.restore();
+ patch([[59,0],[161,0],[163,60],[157,101],[160,146],[143,159],[126,145],[94,173],[79,173],[85,142],[76,118],[69,62]]);
+ g.restore();
+}
+
 const windHues=["Jade","Seafoam","Sky","Periwinkle","Amethyst","Orchid","Dawn","Sunlight","Pearl","Seraph Gold"];
 function windRank(key){
- const track=key==="special"?"thunderBurst":key==="dash"?"lightningDash":"power";
+ const track=windForms[key]?.track||(key==="special"?"thunderBurst":key==="dash"?"lightningDash":"power");
  return clamp(upgrades[track],1,10);
 }
 function vortexPair(owner,rank){
@@ -9129,7 +9276,8 @@ function updateWindDuel(e){
    if(a.age===a.impact){
      const dx=player.x-e.x,dy=Math.abs(player.y-e.y),front=dx*e.facing>=-10;
      const reach=windMoves[a.key].reach+(a.key==="special"?18:0);
-     if(Math.abs(dx)<reach&&dy<(a.key==="light"?30:45)&&(a.key!=="light"||front))
+     if(windForms[a.key])castWindForm(e,a.key,a.rank);
+     else if(Math.abs(dx)<reach&&dy<(a.key==="light"?30:45)&&(a.key!=="light"||front))
        damagePlayer({light:13,heavy:22,dash:16,special:25}[a.key],e);
      if(a.key==="special"&&a.rank===10)vortexPair(e,10);
      tone(a.key==="heavy"?294:659,.14,.045,"sine");
@@ -9141,7 +9289,7 @@ function updateWindDuel(e){
  e.facing=Math.sign(dx)||e.facing;
  if(e.stun>0){e.stun--;return}
  const advanced=e.hp<=e.maxHp*.55;
- const seq=advanced?["dash","heavy","special","light","dash","light"]:["light","heavy","dash","light","special"];
+ const seq=advanced?["dash","heavy","rising","special","light","reel","crescent"]:["light","heavy","crescent","dash","light","special","reel"];
  let key=seq[d.beat%seq.length];
  if(Math.abs(dx)>145&&key!=="special")key="dash";
  const reach=key==="dash"?Infinity:windMoves[key].reach*.88;
@@ -9152,7 +9300,7 @@ function updateWindDuel(e){
    if(d.wait>0)d.wait--;return;
  }
  d.beat++;e.vx=e.vy=0;
- const impact={light:13,heavy:21,dash:24,special:36}[key];
+ const impact={light:13,heavy:21,dash:24,special:36,crescent:22,reel:26,rising:24}[key];
  d.attack={key,rank:advanced?10:5,age:0,impact,duration:impact+(key==="light"?8:16),
    startX:e.x,startY:e.y,goalX:clamp(player.x-e.facing*24,W*.025,W*.975),goalY:player.y};
 }
@@ -9162,7 +9310,8 @@ function windCombat(ix,iy){
    if(++a.age===a.impact){
      const rank=windRank(a.key);
      const range=m.reach+(rank-1)*6;
-     hitEnemies(range,m.damage+(rank-1)*3,m.knock+(a.key==="special"&&rank>=5?12:0),null,a.key==="light"?.29:.55,false,a.key==="light",a.key==="light"?a.facing:0);
+     if(windForms[a.key])castWindForm(player,a.key,rank);
+     else hitEnemies(range,m.damage+(rank-1)*3,m.knock+(a.key==="special"&&rank>=5?12:0),null,a.key==="light"?.29:.55,false,a.key==="light",a.key==="light"?a.facing:0);
      if(a.key==="special"&&rank===10)vortexPair(player,rank);
      tone(a.key==="heavy"?150:460,.09,.045,"triangle");
    }
@@ -9181,21 +9330,57 @@ function windCombat(ix,iy){
      player.energy-=dodgeEnergy;player.inv=Math.max(player.inv,15);
    }else if(key==="special")player.energy-=burstEnergy();
    else faceCombatTarget();
-   const m=windMoves[key],dur=Math.max(7,Math.round(m.duration*speedMult()));
-   windStrike={key,age:0,impact:Math.max(1,Math.round(m.impact*speedMult())),duration:dur,facing:player.facing};
+   const moveKey=windCombo(key),m=windMoves[moveKey],dur=Math.max(7,Math.round(m.duration*speedMult()));
+   windStrike={key:moveKey,age:0,impact:Math.max(1,Math.round(m.impact*speedMult())),duration:dur,facing:player.facing};
    player.locked=dur;player[key+"Cd"]=key==="dash"?36:key==="special"?54:dur;
    actionBuffer[key]=0;state(player,key);break;
  }
  tickActionBuffers();
 }
+// Rotate the jacket sleeve about the shoulder and the staff about the grip.
+// The same continuous motion is used in the duel and by the playable fighter.
+function leviStaffStroke(g,key,t){
+ if(!teamSheet.naturalWidth)return;
+ const heavy=key==="heavy",u=clamp(t,0,1),contact=heavy?.43:.31;
+ const ease=v=>v*v*(3-2*v);
+ const swing=u<contact?ease(u/contact):1-ease((u-contact)/(1-contact));
+ const load=Math.sin(Math.PI*Math.min(1,u/contact));
+ const reach=(heavy?12:22)*swing-5*load;
+ g.save();g.translate(reach,heavy?3*swing:0);
+ g.scale(100/233,100/233);g.translate(-125,-243);
+ function clip(points){
+   g.save();g.beginPath();points.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.clip();
+   g.drawImage(teamSheet,0,0,256,256,0,0,256,256);g.restore();
+ }
+ clip([[74,141],[158,136],[166,214],[181,246],[72,247]]);
+ g.translate(126,146);g.rotate(-.10*load+(heavy?.30:.42)*swing);g.translate(-126,-146);
+ clip([[66,0],[164,0],[164,118],[153,157],[120,150],[86,177],[83,144],[103,117],[109,81],[77,61]]);
+ g.translate(101,72);g.rotate(-(heavy?.68:1.42)*swing+.20*load);g.translate(-101,-72);
+ g.save();g.translate(94,131);
+ const angle=heavy?(-1.12+3.45*swing-.35*load):(-.75+2.23*swing);
+ g.rotate(angle);
+ g.strokeStyle="#25291c";g.lineWidth=9;g.lineCap="round";g.beginPath();g.moveTo(-58,0);g.lineTo(152,0);g.stroke();
+ g.strokeStyle="#829259";g.lineWidth=5;g.stroke();g.fillStyle="#dab661";
+ for(const x of [-60,-54,-6,0,143,149])g.fillRect(x,-3.5,3.7,7);
+ g.restore();
+ clip([[91,58],[113,63],[111,86],[100,112],[104,127],[104,137],[87,141],[80,129],[84,98],[77,95]]);
+ g.restore();
+}
+
 function paintLevi(g,x,y,h,face,walking,phase,a,rank=1){
  const t=a?clamp(a.age/a.duration,0,1):0,key=a?.key;
  const stroke=Math.sin(Math.PI*t),p=walking?Math.sin(phase):0;
  g.save();g.translate(x,y);g.scale(face*h/100,h/100);
- g.translate(key==="light"?stroke*11:0,-Math.abs(p)*2);
+ if(walking&&!a){runningLevi(g,phase);g.restore();return}
+ const up=key==="rising",spin=key==="reel",throwing=key==="crescent";
+ g.translate((key==="light"||throwing)?stroke*11:0,up?-27*stroke:spin?4*stroke:-Math.abs(p)*2);
+ if(spin)g.scale(Math.cos(t*Math.PI*2)*.78+.22,1);
+ if(up||throwing)g.rotate((up?-.13:.14)*stroke);
  g.rotate(key==="heavy"?-.10*stroke:key==="dash"?.13:key==="light"?.08*stroke:.025*p);
- const pose=key?(key==="special"?1:key==="heavy"&&t>.32?2:t>.22&&t<.80?1:0):walking&&p>.1?2:0;
- allyPose(g,0,pose,0,0,100);
+ const pose=up?(t<.40?2:t<.8?1:0):spin?(t<.35?2:t<.75?1:0):throwing?(t<.4?1:t<.82?2:0):key?(key==="special"?1:key==="heavy"&&t>.32?2:t>.22&&t<.80?1:0):walking&&p>.1?2:0;
+ if(key==="light"||key==="heavy")leviStaffStroke(g,key,t);
+ else allyPose(g,0,pose,0,0,100);
+ if(windForms[key])paintWindArt(g,key,throwing?28+36*t:0,0,1,t,rank);
  if(a&&t>.12&&t<.92){
    g.globalAlpha*=stroke;g.strokeStyle=windPalette[rank-1];g.lineWidth=2.4;g.lineCap="round";
    g.shadowColor=g.strokeStyle;g.shadowBlur=4;
@@ -9224,8 +9409,8 @@ function paintLevi(g,x,y,h,face,walking,phase,a,rank=1){
  g.restore();
 }
 function drawCasino(){
- const curb=roadTop(),exitX=W*.80;
- const grad=ctx.createLinearGradient(0,0,0,H);grad.addColorStop(0,"#101222");grad.addColorStop(.53,"#30253a");grad.addColorStop(1,"#140f20");
+ const curb=roadTop(),exitX=W*.86,room=pursuitRooms[wave-41],zone=room?room[3]:3;
+ const grad=ctx.createLinearGradient(0,0,0,H);grad.addColorStop(0,"#101222");grad.addColorStop(.53,["#223746","#39263e","#29383c","#313047"][zone]);grad.addColorStop(1,"#140f20");
  ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
  const unit=Math.max(35,W/12);
  ctx.strokeStyle="#795e48";ctx.lineWidth=1;
@@ -9234,7 +9419,16 @@ function drawCasino(){
    ctx.fillStyle="#644755";ctx.fillRect(x-2,curb*.15,4,curb*.66);
  }
  // Brass-faced machines sit in silhouette on either end of the lobby.
- for(let i=0;i<Math.max(2,Math.floor(W/110));i++){
+ if(zone===0){
+   ctx.fillStyle="#183243";ctx.fillRect(0,curb*.65,W,curb*.35);
+   for(let i=0;i<12;i++){const x=i*W/11;ctx.fillStyle="#836950";ctx.fillRect(x,curb-39,5,39);ctx.fillStyle="#d2aa77";ctx.fillRect(x,curb-40,5,3)}
+ }else if(zone===2){
+   for(let i=0;i<4;i++){const x=i*W*.25;ctx.fillStyle="#263234";ctx.fillRect(x,curb-72,70,72);ctx.strokeStyle="#ae9369";ctx.strokeRect(x+4,curb-65,62,23);ctx.strokeRect(x+4,curb-33,62,25)}
+ }else if(zone===3){
+   ctx.fillStyle="#667079";ctx.beginPath();ctx.arc(W*.24,curb-47,53,0,7);ctx.fill();
+   ctx.strokeStyle="#242c35";ctx.lineWidth=5;ctx.beginPath();ctx.arc(W*.24,curb-47,39,0,7);ctx.stroke();
+   for(let i=0;i<6;i++){ctx.beginPath();ctx.moveTo(W*.24,curb-47);ctx.lineTo(W*.24+36*Math.cos(i*1.047),curb-47+36*Math.sin(i*1.047));ctx.stroke()}
+ }else for(let i=0;i<Math.max(2,Math.floor(W/110));i++){
    const x=16+i*67;if(x>W*.65&&x<W*.93)continue;
    const by=curb-2;
    ctx.fillStyle="#141426";ctx.fillRect(x,by-67,50,67);ctx.strokeStyle="#a57c54";ctx.strokeRect(x,by-67,50,67);
@@ -9245,10 +9439,10 @@ function drawCasino(){
  const sx=W*.40,sy=curb*.44,band=Math.min(330,W*.58);
  ctx.fillStyle="#181929";ctx.fillRect(sx-band/2,sy-30,band,60);
  ctx.strokeStyle="#d8ae72";ctx.strokeRect(sx-band/2,sy-30,band,60);
- ctx.fillStyle="#ffe3ae";ctx.textAlign="center";ctx.font="bold "+Math.min(26,W*.048)+"px Georgia";ctx.fillText("CRESCENT CASINO",sx,sy+6);
+ ctx.fillStyle="#ffe3ae";ctx.textAlign="center";ctx.font="bold "+Math.min(26,W*.048)+"px Georgia";ctx.fillText(room?room[0].toUpperCase():"PRIVATE SALON",sx,sy+6);
  ctx.fillStyle="#071820";ctx.fillRect(exitX-36,curb-104,72,104);
- ctx.fillStyle="#97eacb";ctx.font="bold 11px Arial";ctx.fillText("STAFF EXIT",exitX,curb-114);
- const slide=0;
+ ctx.fillStyle="#97eacb";ctx.font="bold 11px Arial";ctx.fillText(casinoDoor?"FOLLOW →":"STAFF EXIT",exitX,curb-114);
+ const slide=casinoDoor?25:0;
  for(const sign of [-1,1]){
    ctx.fillStyle="#415153";ctx.fillRect(exitX+(sign<0?-35:1)+sign*slide,curb-101,34,101);
    ctx.fillStyle="#ae9461";ctx.fillRect(exitX+(sign<0?-30:4)+sign*slide,curb-54,26,3);
@@ -11717,7 +11911,9 @@ function syncCheckpointMenu(){
  const checkpoint=readCheckpoint();
  const button=$("continueStory");
  $("recoverEmber").hidden=readNum(emberUnlockKey,0)===1;
- button.hidden=!checkpoint;
+ const later=emberUnlocked||leviUnlocked;
+ button.hidden=!checkpoint&&!later;$("casinoMode").hidden=!checkpoint||!later;
+ if(!checkpoint&&later){const w=clamp(Math.floor(Number(lastChapterLoadout().stage)||41),41,50);$("checkpointLocation").textContent=(lastChapterLoadout().complete?"Replay finale · Wave ":"Chapter 2 · Wave ")+w+" · "+(pursuitRooms[w-41]?.[0]||"Private salon")}
  if(checkpoint){
    $("checkpointLocation").textContent=characterDefinitions[checkpoint.fighter].name+" · Wave "+checkpoint.wave+" · "+checkpointPlaces[checkpoint.wave];
  }
@@ -11781,13 +11977,13 @@ function restoreCheckpoint(data){
 $("continueStory").onclick=()=>{
  if(!choosing||picking)return;
  const checkpoint=syncCheckpointMenu();
- if(!checkpoint)return;
+ if(!checkpoint){if(emberUnlocked||leviUnlocked)startCasino();return}
  choosing=false;story=true;gameStarted=true;$("mode").style.display="none";
  ensureAudio();resetRun(false,checkpoint);
 };
 
 function chooseMode(){
- $("casinoBrief").style.display="none";casino=false; $("casinoReport").style.display="none"; $("casinoMode").hidden=!(emberUnlocked||leviUnlocked);
+ casinoScene=0;$("casinoSkip").hidden=true;$("casinoBrief").style.display="none";casino=false; $("casinoReport").style.display="none"; $("casinoMode").hidden=!(emberUnlocked||leviUnlocked);
  $("shockHint").hidden=true;
  picking=false;$("roster").style.display="none";
  choosing=true;paused=true;gameStarted=false;++spawnId;
@@ -11879,14 +12075,12 @@ function chapterResults(){
  if(!emberActive()){
    unlockNotice=saveEmberUnlock()?" Ember unlocked for Story and Survival.":" Ember unlocked for this session. This device couldn’t save the unlock.";
  }
- $("rescueResult").textContent=(emberActive()?"Chosen lays both swords on the chapel steps. His hands are his own again. Jules counts twelve blankets on Levi’s boat.":"Jules and the other eleven captives are safe. Ember’s mark is gone. For the first time tonight, her shadow moves with her.")+unlockNotice;
- try{localStorage.setItem(chapterTwoKey,JSON.stringify(chapterLoadout()))}catch{}
- if(!eraseCheckpoint())window.alert("Chapter complete. The saved checkpoint could not be cleared.");
- chapterWon=true;gameOver=true;paused=true;
- hideGameUI();clearInput();music.pause();
- for(const [id,value] of Object.entries({winScore:score,winKills:kills,winEarned:earned}))$(id).textContent=value.toLocaleString();
- $("victory").style.display="flex";
- $("winModes").focus({preventScroll:true});
+ if(!eraseCheckpoint())window.alert("Chapter complete. The old wave checkpoint could not be cleared.");
+ const next=chapterLoadout();
+ startCasino(next);
+ msg(emberActive()?"CHOSEN IS FREE • CHAPTER 2":"EMBER IS FREE • CHAPTER 2");
+ pickmsg("Jules: Twelve of us made it. See those chalk crates on the landing? Same stamp as the chapel."+unlockNotice);
+ pickupTimer=320;
 }
 Object.assign(sparkLines,{
  1:["Bourbon Street","Jules called me from the club. I heard the lights blow, then the line went dead. His keys are still in the door. Chosen, my little brother wouldn’t leave them there.","Send me his last location. I’ll strip those marks off the boxes. See if you can get the cameras back."],
@@ -15386,6 +15580,7 @@ function updateEffects(){
        /* -------------------------
        STATIC FIELD
        ------------------------- */
+       if(effectItem.type==="windForm")updateWindForm(effectItem);
        if(effectItem.type==="windVortices")tickVortices(effectItem);
        if(effectItem.type==="emberShot")tickFireShot(effectItem);
        if(effectItem.type==="forgeEcho")tickForgeEcho(effectItem);
@@ -15676,7 +15871,7 @@ for(const k of [...Object.keys(entries),"inferno"]){
 function updateShop(){
  $("shopVoltage").textContent=fmt(voltage);
  const ember=emberActive(),levi=isLevi();
- const windNames={power:"Staff Power",speed:"Staff Speed",vitality:"Vitality",thunderBurst:"Seraph Gale",lightningDash:"Wingstep"};
+ const windNames={power:"Staff Power",speed:"Staff Speed",vitality:"Vitality",thunderBurst:"Seraph Gale",lightningDash:"Wingstep",voltRush:"Crescent Flight",electricCross:"Slipstream Reel",twinThunder:"Heavenward Spiral"};
  for(const k of Object.keys(entries))$("select-"+k).hidden=levi&&!windNames[k];
  $("choices").classList.toggle("emberShop",ember);
  $("select-inferno").hidden=!ember;
@@ -15698,6 +15893,8 @@ function updateShop(){
  else if(k==="vitality")info="Max HP "+stat(i=>vitHp[i]+(getActiveCharacter().baseHp-100))+(max?"":" · Heal "+(vitHp[n]-vitHp[l])+" HP.");
  else info=(max?"":desc+" ")+col(n).name+" · "+(n<5?"Lv 5 adds "+e1:n<10?e1+" · Lv 10 adds "+e2:e2);
  if(levi){
+   const form=Object.values(windForms).find(m=>m.track===k);
+   if(form)info=form.tip+" "+stat(i=>windHues[i-1])+" · Damage "+stat(i=>form.damage+3*(i-1));
    if(k==="power")info+=" · Staff trails "+stat(i=>windHues[clamp(i,1,10)-1]);
    if(k==="speed")info="Staff recovery "+stat(i=>Math.max(7,Math.round(24*Math.max(.45,1-(i-1)*.075)))+" frames.");
    if(k==="thunderBurst"||k==="lightningDash"){
@@ -15706,7 +15903,7 @@ function updateShop(){
      if(k==="thunderBurst")info+=" · Lv 5 pushes enemies farther. Lv 10 summons twin tornadoes that deal repeated damage.";
    }
  }
- const windLabel={power:"Thrust",speed:"Sweep",vitality:"Passive",thunderBurst:"Power",lightningDash:"Dodge"};
+ const windLabel={power:"Thrust",speed:"Sweep",vitality:"Passive",thunderBurst:"Power",lightningDash:"Dodge",voltRush:"A → A → H",electricCross:"A → H → A",twinThunder:"H → A → H"};
  $("demoName").textContent=(levi?windNames[k]:ember?emberNames[k]:name)+" · "+(levi?windLabel[k]:keys)+" · "+(max?"Max":"Lv "+l+" → "+n);
  if(ember&&(Object.values(fireRanks).includes(k)||k==="power")){
    const key=Object.keys(fireRanks).find(id=>fireRanks[id]===k)||"light";
@@ -15742,7 +15939,7 @@ function previewShop(now){
  if(isLevi()){
    ctx.clearRect(0,0,600,300);
    const {l,n}=quote(selected),cycle=(now-demoStart)/1000,rank=Math.floor(cycle/1.25)%2?n:l;
-   const key={power:"light",speed:"heavy",thunderBurst:"special",lightningDash:"dash"}[selected];
+   const key={power:"light",speed:"heavy",thunderBurst:"special",lightningDash:"dash",voltRush:"crescent",electricCross:"reel",twinThunder:"rising"}[selected];
    const t=(cycle%1.25)/1.25;
    ctx.fillStyle="#b9ffdd";ctx.font="bold 18px Arial";ctx.textAlign="left";ctx.fillText("LEVI  /  LV "+rank,16,29);
    paintLevi(ctx,216+(key==="dash"?t*110:0),238,150,1,false,0,key?{key,age:t,duration:1}:null,clamp(selected==="speed"?upgrades.power:rank,1,10));
@@ -15987,7 +16184,7 @@ type
      type
    ];
  
- if(isLevi()){msg(windMoves[type==="thunderBurst"?"special":"dash"].name+" · LV "+level);sfx("pickup");updateShop();return}
+ if(isLevi()){msg((Object.values(windForms).find(m=>m.track===type)||windMoves[type==="thunderBurst"?"special":"dash"]).name+" · LV "+level);sfx("pickup");updateShop();return}
  const color=
    emberActive()?emberFlame(level):col(level);
  
@@ -16085,6 +16282,7 @@ $("continueButton").onclick=
  
  }
  
+ if(casino){wave++;enterCasinoRoom();return}
  advanceRoute();
  
 };
@@ -17714,9 +17912,11 @@ function startEmberFight(){
  enemies.push(ember);$("enemyText").textContent="BREAK THE HOLD";
  player.inv=Math.max(player.inv,75);msg(captiveName()+" · BREAK THE HOLD");
 }
-function drawEnemy(
-enemy
-){
+function drawEnemy(enemy){
+ if(enemy.windLift>fxTick){
+   const lift=enemy.windLift;enemy.windLift=0;
+   ctx.save();ctx.translate(0,-24*Math.sin((lift-fxTick)/24*Math.PI));drawEnemy(enemy);ctx.restore();enemy.windLift=lift;return;
+ }
  
  if(enemy.windDuel){
    const d=enemy.windDuel,a=d.attack;
@@ -18181,7 +18381,7 @@ function drawEffects(list=effects){
      FOOTSTEP
      ------------------------- */
  
-     if(effectItem.type==="windVortices"){
+     if(effectItem.type==="windForm"){paintWindArt(ctx,effectItem.key,effectItem.x,effectItem.y,effectItem.facing,progress,effectItem.level)}else if(effectItem.type==="windVortices"){
        for(const p of vortexPoints(effectItem))paintVortex(ctx,p.x,p.y,effectItem.maxLife-effectItem.life,windPalette[effectItem.level-1]);
      }else if(effectItem.type==="emberShot"||effectItem.type==="emberArc"||effectItem.type==="forgeEcho"){drawFireFx(effectItem)}else if(effectItem.type==="freedEmber"){
          const age=effectItem.maxLife-effectItem.life,h=fighterWorldHeight(effectItem.y);
@@ -19593,6 +19793,7 @@ UPDATE
 ========================================================= */
  
 function update(){
+ if(casino&&casinoScene){if(!document.hidden&&!paused&&++casinoScene>=200)duelInvitation();return}
  if(picking){
    if(!portraitReady){paintRoster();portraitReady=!!(chosenArt.naturalWidth&&teamSheet.naturalWidth)}
    return;
@@ -19739,6 +19940,7 @@ DRAW
 ========================================================= */
  
 function draw(){
+ if(casino&&casinoScene){ctx.save();drawCasinoScene();ctx.restore();return}
  if(pierState==="scene"){drawPierScene();return}
  if(boxPhase==="film"){drawShock();return}
  if(opening){drawOpening();return}
