@@ -9008,6 +9008,7 @@ function tickSkyCircuit(move){
    filter:e=>held.has(e)&&e.skyLift===move,score:false
   });
   clearSkyCircuit(move);
+  emitElementEvolution("electric","sky",upgrades.power,150);
   effect("shockFloor",player.x,player.y-4,1,20,{radius:110});
   sfx("heavy");if(hits)camera(3.5,6);
  }
@@ -9090,6 +9091,7 @@ function tickManualAir(ix){
      filter:e=>e.manualLift===a&&a.targets.has(e),score:false
     });
     emitKatanaTrail("slam");
+    emitElementEvolution("electric","air",upgrades.power,135);
     effect("shockFloor",player.x,player.y-4,1,20,{radius:110});sfx("heavy");if(hits)camera(3,5);
     msg("⚡ RISING BLADE · FINAL SLAM");
    }
@@ -9360,6 +9362,7 @@ function tickForm(){
    if(!infernoRest&&!infernoTime){
      infernoTime=60*formSeconds(emberLevel);player.maxEnergy=160;player.energy=160;
      comboSequence=[];comboSequenceTimer=0;pickmsg("INFERNO MODE");emberBattleCry();camera(3,7);
+     emitElementEvolution("fire","ignite",emberLevel,145);
    }
  }
 }
@@ -9796,6 +9799,113 @@ $("leviBasics").innerHTML=[
  ["dash","⚡","Slip past an incoming attack with a burst of wind. Costs only "+leviDodgeEnergy+" energy."]
 ].map(([key,button,tip])=>guideRow(windMoves[key].name,[button],tip)).join("");
 $("leviChains").innerHTML=Object.values(windForms).map(m=>guideRow(m.name,[...m.code],m.tip)).join("");
+// Evolution I and II: actual secondary damage, simulation-clock pulses, matched telegraphs.
+// General power owns basic attacks and aerial routes; dedicated tracks own special/dodge/combos.
+const windEvolutions=Object.freeze({
+ light:["Gale Fang","Triple Wind Cutter","blade",9],
+ heavy:["Pressure Fault","Tempest Rupture","fault",15],
+ sweep:["Returning Halo","Triple Halo","ring",10],
+ special:["Gale Aftershock","Twin Tornadoes","ring",13],
+ dash:["Slipstream Blade","Crosswind Corridor","wake",11],
+ crescent:["Echo Crescent","Triple Crescent","blade",14],
+ lance:["Pressure Needle","Seraph Barrage","needle",15],
+ reel:["Vacuum Pocket","Cyclone Prison","vacuum",13],
+ wake:["Rebounding Halo","Triple Pressure Ring","ring",13],
+ rising:["Updraft Burst","Heavenward Cyclone","column",16]
+});
+const chosenCoreEvolutions=Object.freeze({
+ light:["Static Edge","Royal Twin Edge","blade",8],
+ heavy:["Thunder Fracture","Royal Fault Line","fault",14],
+ sky:["Skyfall Shock","Royal Skyfall","column",15],
+ air:["Rising Arc","Royal Rising Storm","column",12]
+});
+const infernoEvolutions=Object.freeze({ignite:["Ignition Nova","Inferno Cataclysm","ring",16]});
+function evolutionSpec(element,key){
+ return (element==="wind"?windEvolutions:element==="fire"?infernoEvolutions:chosenCoreEvolutions)[key];
+}
+function evolutionRank(rank){return rank>=10?10:rank>=5?5:0;}
+function evolutionTrack(element,key){
+ return element==="wind"?(windForms[key]?.track||(key==="special"?"thunderBurst":key==="dash"?"lightningDash":"power")):"power";
+}
+function makeElementEvolution(element,key,rank,x,y,facing,reach){
+ const spec=evolutionSpec(element,key),tier=evolutionRank(rank);if(!spec||!tier)return null;
+ // Seraph Gale already has a real level-10 tornado evolution; do not stack a second one.
+ if(element==="wind"&&key==="special"&&tier===10)return null;
+ const radius=Math.max(65,Math.min(205,reach||120)),life=tier===10?40:23;
+ return {type:"elementEvolution",element,key,level:tier,rank:tier,style:spec[2],damage:spec[3],track:evolutionTrack(element,key),x,y,facing:facing||1,radius,life,maxLife:life};
+}
+function emitElementEvolution(element,key,rank,reach,facing=player.facing){
+ const e=makeElementEvolution(element,key,rank,player.x,player.y,facing,reach);
+ if(!e)return;
+ // Limit outstanding repeated basic casts, not the number of enemies hit by a pulse.
+ const same=effects.filter(f=>f.type==="elementEvolution"&&f.element===element&&f.key===key);
+ if(same.length>=2)return;
+ effects.push(e);
+}
+function evolutionPulseZone(f,i){
+ const r=f.radius,sign=f.facing,q=f.rank===10?i/2:0;
+ switch(f.style){
+ case "blade":return {x:f.x+sign*r*(.50+q*.36),y:f.y+(f.rank===10?(i-1)*13:0),rx:r*.48,ry:31};
+ case "needle":return {x:f.x+sign*r*(.52+q*.34),y:f.y+(f.rank===10?(i-1)*19:0),rx:r*.53,ry:20};
+ case "fault":return {x:f.x+sign*r*(.38+q*.47),y:f.y,rx:r*.46,ry:43};
+ case "wake":return {x:f.x-sign*r*(.27+q*.45),y:f.y,rx:r*.49,ry:35};
+ case "vacuum":return {x:f.x+sign*r*.22,y:f.y,rx:r*(.68-q*.12),ry:49};
+ case "column":return {x:f.x+sign*(f.rank===10?(i-1)*r*.42:0),y:f.y,rx:r*.50,ry:43};
+ default:return {x:f.x,y:f.y,rx:r*(.66+q*.34),ry:r*(.28+q*.12)};
+ }
+}
+function tickElementEvolution(f){
+ if(gameOver||respawning||nightmare){f.life=0;return;}
+ if(f.element==="wind"&&!isLevi()||f.element==="fire"&&!emberActive()||f.element==="electric"&&(isLevi()||emberActive())){f.life=0;return;}
+ const age=f.maxLife-f.life,beats=f.rank===10?[7,17,27]:[7],i=beats.indexOf(age);
+ if(i<0)return;
+ const z=evolutionPulseZone(f,i);
+ for(const e of enemies){
+  if(e.dead||e.dying||e.entering||Math.abs(e.x-z.x)>z.rx||Math.abs(e.y-z.y)>z.ry)continue;
+  const before=e.hp;
+  const damage=f.damage*(f.rank===10?.82:1)*(e.boss&&f.track==="power"?.65:1);
+  applyAbilityDamage(e,damage,f.track==="power"?null:f.track,true);
+  if(e.hp>=before)continue;
+  if(!armored(e)){
+   e.hit=Math.max(e.hit||0,5);e.stun=Math.max(e.stun||0,e.boss?3:7);
+   const direction=Math.sign(e.x-z.x)||f.facing;
+   e.vx=(e.vx||0)+direction*(f.style==="vacuum"?-5:3)*(e.boss?.35:1);
+   if(f.style==="column"&&!e.boss)e.windLift=fxTick+24;
+  }
+  if(e.hp<=0)kill(e,f.track==="power"?null:f.track);
+ }
+}
+function paintElementEvolution(g,f){
+ const age=f.maxLife-f.life,beats=f.rank===10?[7,17,27]:[7];
+ const c=f.element==="wind"?windTint(f.rank):f.element==="fire"?emberFlame(f.rank).main:col(f.rank).main;
+ for(let i=0;i<beats.length;i++){
+  const u=(age-beats[i]+5)/15;if(u<0||u>1)continue;
+  const z=evolutionPulseZone(f,i),fade=Math.sin(Math.PI*clamp(u,.04,.99));
+  g.save();g.translate(z.x,z.y);g.scale(f.facing,1);g.lineCap="round";g.lineJoin="round";
+  const path=j=>{
+   g.beginPath();
+   if(f.style==="blade"||f.style==="needle"){
+    const rx=z.rx*(.62+.38*u),y=-43+j*7;
+    g.moveTo(-rx,y+11);g.quadraticCurveTo(rx*.15,y-22,rx,y);g.quadraticCurveTo(rx*.1,y+10,-rx*.35,y+4);
+   }else if(f.style==="fault"||f.style==="wake"){
+    g.moveTo(-z.rx,0);for(let k=1;k<=6;k++)g.lineTo(-z.rx+2*z.rx*k/6,(k%2?-1:1)*(6+j*3)*fade);
+   }else if(f.style==="column"||f.style==="vacuum"){
+    for(let k=0;k<=25;k++){const v=k/25,a=v*8+u*5+j*2;const px=Math.cos(a)*z.rx*(f.style==="vacuum"?.74*(1-v*.5):.24+v*.52),py=-v*80*fade+Math.sin(a)*8; k?g.lineTo(px,py):g.moveTo(px,py);}
+   }else{
+    g.ellipse(0,-5-j*8,Math.max(1,z.rx*(.4+.6*u)-j*6),Math.max(1,z.ry*(.35+.65*u)-j*3),0,0,Math.PI*2);
+   }
+  };
+  for(let j=0;j<2;j++){
+   g.globalAlpha=fade*.23;g.strokeStyle=c;g.lineWidth=12;path(j);g.stroke();
+   g.globalAlpha=fade*.88;g.strokeStyle=c;g.lineWidth=4;path(j);g.stroke();
+   g.globalAlpha=fade*.78;g.strokeStyle="#fff";g.lineWidth=1.2;path(j);g.stroke();
+  }
+  if(f.element==="fire"){for(let j=-2;j<=2;j++){g.globalAlpha=fade*.8;flame(g,z.rx*j*.35,0,35*fade+8,5,c,j*3);}}
+  g.restore();
+ }
+}
+function evolutionText(spec){return spec[0]+" (Lv 5) · "+spec[1]+" (Lv 10)";}
+
 function windCombo(input){
  if(input!=="light"&&input!=="heavy"){comboSequence=[];return input}
  comboSequence.push(input==="light"?"A":"H");comboSequence=comboSequence.slice(-3);comboSequenceTimer=52;
@@ -9977,6 +10087,7 @@ function windCombat(ix,iy){
      if(windForms[a.key])castWindForm(player,a.key,rank);
      else hitEnemies(range,m.damage+(rank-1)*3,m.knock+(a.key==="special"&&rank>=5?12:0),null,a.key==="light"?.29:a.key==="heavy"?.43:.55,false,a.key==="light",["light","heavy"].includes(a.key)?a.facing:0);
      if(a.key==="special"&&rank===10)vortexPair(player,rank);
+     else emitElementEvolution("wind",a.key,rank,range,a.facing);
    }
    if(a.age>=a.duration)windStrike=null;
  }
@@ -10886,6 +10997,8 @@ function echoZone(e,i){
  case "rake":return [f*r*(1-.55*q),r*.40,32];
  case "fracture":case "quake":return [f*r*(.26+.62*q),r*.47,42];
  case "trail":return [-f*r*.44*q,r*.53,30];
+ case "wave":return [f*r*(.18+.55*q),r*.52,42];
+ case "orbit":return [0,r*(.68+.32*q),r*(.25+.12*q)];
  case "reel":return [f*r*.27,r*.75,48];
  case "vent":return [(e.rank===10?i-1:0)*r*.49,r*.45,48];
  default:return [0,r*(.65+.35*q),r*.40];
@@ -10902,12 +11015,15 @@ function tickForgeEcho(e){
  }
  for(const foe of enemies){
    if(foe.dead||foe.dying||foe.entering||Math.abs(foe.x-x)>rx||Math.abs(foe.y-e.y)>ry)continue;
-   applyAbilityDamage(foe,(e.hot?19:12)*(foe.boss?.65:1));
+   const before=foe.hp;
+   const track=fireRanks[e.key]||null;
+   applyAbilityDamage(foe,(e.hot?19:12)*(e.rank===10?.88:1)*(foe.boss&&!track?.65:1),track,true);
+   if(foe.hp>=before)continue;
    if(!armored(foe)){
      foe.hit=7;foe.stun=Math.max(foe.stun,6);
      if(e.style==="reel")foe.vx+=Math.sign(e.x-foe.x)*(foe.boss?3:8);
    }
-   if(foe.hp<=0)kill(foe);
+   if(foe.hp<=0)kill(foe,track);
  }
 }
 // Weapon metal stays molten orange. The surrounding fire belongs to the move.
@@ -10986,10 +11102,13 @@ function drawFireFx(f){
    for(let i=0;i<(f.rank===10?3:1);i++){
      const u=(age-3-i*9)/13;if(u<0||u>1)continue;
      const [offset,rx]=echoZone(f,i),cx=offset*f.facing;ctx.globalAlpha=1-u*.75;
-     if(["vent","trail"].includes(f.style))flame(ctx,cx,0,32+52*Math.sin(u*Math.PI),rx*.23,c.main,6);
+     if(["vent","trail","wave"].includes(f.style)){
+       for(let j=-2;j<=2;j++){const px=cx+j*rx*.29,h=20+42*Math.sin(u*Math.PI);flame(ctx,px,0,h,rx*.095,fire.glow,j*5);flame(ctx,px,0,h*.76,rx*.06,c.main,j*4);}
+     }
      else if(["quake","fracture"].includes(f.style))line([[cx-rx,0],[cx-rx*.4,-7],[cx-rx*.14,1],[cx,-24*Math.sin(u*Math.PI)],[cx+rx*.4,-3],[cx+rx,1]],c.main,3);
-     else if(f.style==="rake")line([[cx-18,-55+18*u],[cx+14,-25+18*u]],c.core,3);
-     else oval(cx,-7,rx*(.3+.7*u),rx*.22,0,Math.PI*2);
+     else if(f.style==="rake"){line([[cx-rx*.7,-55],[cx,-36],[cx+rx*.7,-12]],c.main,6);line([[cx-rx*.7,-55],[cx,-36],[cx+rx*.7,-12]],c.core,2);}
+     else if(f.style==="reel"){for(let j=0;j<3;j++){const p=[];for(let k=0;k<=24;k++){const v=k/24,a=v*7+u*5+j*2;p.push([cx+Math.cos(a)*rx*(.78-v*.35),-v*66+Math.sin(a)*8]);}line(p,fire.main,3);}}
+     else{oval(cx,-7,rx*(.3+.7*u),rx*.28,0,Math.PI*2);ctx.strokeStyle=c.core;ctx.lineWidth=2;oval(cx,-10,rx*(.3+.7*u),rx*.23,0,Math.PI*2);}
    }
  }else if(f.type==="emberShot"){
    ctx.translate(0,-38);flame(ctx,-8,3,s==="pierce"?22:15,6,fire.main,-18);line([[-26,2],[0,0],[s==="pierce"?28:6,0]],c.main,s==="pierce"?4:7);
@@ -11534,6 +11653,7 @@ function updatePlayer(){
    player.frame=player.ft=0;
    beginCombatMotion("heavy",26,5,heavyAttackTravel(),facing=>{
      emitKatanaTrail("heavy",facing);
+     emitElementEvolution("electric","heavy",upgrades.power,106,facing);
      sfx("heavy");
      const hits=hitEnemies(106,29,18);
      if(hits)camera(3,5);
@@ -11588,6 +11708,7 @@ function updatePlayer(){
    const backhand=player.backhand;
    beginCombatMotion("light",12,4,travel,facing=>{
      emitKatanaTrail(backhand?"backhand":"light",facing);
+     emitElementEvolution("electric","light",upgrades.power,90,facing);
      sfx("slash");
      hitEnemies(90,15,9,null,.45,false,true);
    });
@@ -13799,7 +13920,7 @@ source=
  
 function handlePlayerDown(){
  resetCinematicImpact();resetEmberVisuals();resetLeviVisuals();
- effects=effects.filter(f=>!["emberGhost","emberChainTrail","emberGroundSparks","leviGhost","leviWindTrail"].includes(f.type));
+ effects=effects.filter(f=>!["emberGhost","emberChainTrail","emberGroundSparks","leviGhost","leviWindTrail","elementEvolution","forgeEcho"].includes(f.type));
  finishManualAir(0);
  clearSkyCircuit(activeFinish);activeFinish=null;
  chosenDashTrail.length=0;
@@ -16601,6 +16722,7 @@ function updateEffects(){
        /* -------------------------
        STATIC FIELD
        ------------------------- */
+       if(effectItem.type==="elementEvolution")tickElementEvolution(effectItem);
        if(effectItem.type==="windForm")updateWindForm(effectItem);
        if(effectItem.type==="windVortices")tickVortices(effectItem);
        if(effectItem.type==="emberShot")tickFireShot(effectItem);
@@ -16919,6 +17041,7 @@ function updateShop(){
    if(k==="voltRush")info+=" · Also upgrades Gale Needle (H → H → A).";
    if(k==="electricCross")info+=" · Also upgrades Halo Wake (A → H → H).";
    if(k==="power")info+=" · Staff trails "+stat(i=>windHues[clamp(i,1,10)-1]);
+   const keys=k==="power"?["light","heavy","sweep"]:k==="thunderBurst"?["special"]:k==="lightningDash"?["dash"]:Object.keys(windForms).filter(id=>windForms[id].track===k);
    if(k==="speed")info="Heavy recovery "+stat(i=>Math.max(7,Math.round(27*Math.max(.45,1-(i-1)*.075)))+" frames.");
    if(k==="thunderBurst"||k==="lightningDash"){
      const m=windMoves[k==="thunderBurst"?"special":"dash"];
@@ -16926,13 +17049,16 @@ function updateShop(){
      if(k==="thunderBurst")info+=" · Lv 5 pushes enemies farther. Lv 10 summons twin tornadoes that deal repeated damage.";
      if(k==="lightningDash")info+=" · Energy cost: "+leviDodgeEnergy;
    }
+   if(keys.length)info+=" · "+keys.map(id=>windMoves[id].name+": "+evolutionText(windEvolutions[id])).join(" · ");
  }
  const windLabel={power:"Staff / wind",speed:"Recovery",vitality:"Passive",thunderBurst:"Power",lightningDash:"Dodge",voltRush:"A → A → H",electricCross:"A → H → A",twinThunder:"H → A → H"};
  $("demoName").textContent=(levi?windNames[k]:ember?emberNames[k]:name)+" · "+(levi?windLabel[k]:keys)+" · "+(max?"Max":"Lv "+l+" → "+n);
  if(ember&&(Object.values(fireRanks).includes(k)||k==="power")){
-   const key=Object.keys(fireRanks).find(id=>fireRanks[id]===k)||"light";
-   info+=" · "+emberFlame(n).name+" · Lv 5 "+forgeTraits[key][0]+" · Lv 10 "+forgeTraits[key][1];
+   const ids=k==="power"?["light","heavy","HAA"]:[Object.keys(fireRanks).find(id=>fireRanks[id]===k)];
+   info+=" · "+emberFlame(n).name+" · "+ids.map(id=>emberMoves[id][0]+": "+evolutionText(forgeTraits[id])).join(" · ");
  }
+ if(ember&&k==="inferno")info+=" · "+evolutionText(infernoEvolutions.ignite);
+ if(!ember&&!levi&&k==="power")info+=" · "+Object.entries(chosenCoreEvolutions).map(([id,e])=>({light:"Slash",heavy:"Heavy",sky:"Sky Circuit",air:"Rising Blade"}[id]+": "+evolutionText(e))).join(" · ");
  $("demoInfo").textContent=info;
  const buy=$("purchase");
  buy.disabled=max||price>voltage;
@@ -16944,6 +17070,7 @@ $("purchase").onclick=()=>{
  if($("shop").style.display!=="flex"||max||price>voltage)return;
  if(k==="inferno"&&emberActive()){
    voltage-=price;emberLevel++;
+   if(emberLevel===5||emberLevel===10)msg(infernoEvolutions.ignite[emberLevel===5?0:1].toUpperCase()+" UNLOCKED!");
    if(infernoRest)infernoRest=Math.max(0,infernoRest-300);
    updateShop();return;
  }
@@ -16972,6 +17099,7 @@ function previewShop(now){
      const u=(t-.4)/.6;
      paintWindArt(ctx, key,key==="wake"?216:237+u*220,238,1,u,rank);
    }
+   if(key&&t>.30){const echo=makeElementEvolution("wind",key,rank,216,238,1,windMoves[key].reach);if(echo){echo.life-=Math.floor((t-.30)*55);if(echo.life>0)paintElementEvolution(ctx,echo);}}
    if(key==="special"&&rank===10&&t>.25){
      for(const offset of [-44,44])paintVortex(ctx,348+offset,240,Math.floor(t*100),windPalette[9]);
    }
@@ -17011,6 +17139,7 @@ function previewShop(now){
          drawFireFx({type:"emberShot",shape:move[1],rank:moveRank,formRank:hot?formRank:0,vx:1,x:flight*440,y:slope*flight*440,life:1,maxLife:1});
      }else drawFireFx({type:"emberArc",clock:now*.06,shape:move[1],rank:moveRank,formRank:hot?formRank:0,radius,facing:1,x:travel,y:-34,life:1-flight/.46,maxLife:1});
    }
+   if(selected==="inferno"&&cycle<.60){const ignition=makeElementEvolution("fire","ignite",formRank,0,0,1,145);if(ignition){ignition.life-=Math.floor(cycle*55);if(ignition.life>0)paintElementEvolution(ctx,ignition);}}
    if(key!=="idle"&&flight>=0){
      const echo=forgeEcho(key,moveRank,travel,0,1,radius,hot);
      if(echo){echo.formRank=hot?formRank:0;echo.life-=Math.floor(flight*45);if(echo.life>0)drawFireFx(echo);}
@@ -17213,7 +17342,7 @@ type
      type
    ];
  
- if(isLevi()){msg((Object.values(windForms).find(m=>m.track===type)||windMoves[type==="thunderBurst"?"special":"dash"]).name+" · LV "+level);sfx("pickup");updateShop();return}
+ if(isLevi()){msg((Object.values(windForms).find(m=>m.track===type)||windMoves[type==="thunderBurst"?"special":"dash"]).name+" · LV "+level+(level===5?" · EVOLUTION I":level===10?" · EVOLUTION II":""));sfx("pickup");updateShop();return}
  const color=
    emberActive()?emberFlame(level):col(level);
  
@@ -19410,7 +19539,7 @@ function drawEffects(list=effects){
      FOOTSTEP
      ------------------------- */
  
-     if(effectItem.type==="leviGhost"||effectItem.type==="emberGhost"){/* drawn behind player */}else if(effectItem.type==="leviWindTrail"){paintLeviWindTrail(ctx,effectItem,progress)}else if(effectItem.type==="emberChainTrail"||effectItem.type==="emberGroundSparks"){paintEmberTrail(ctx,effectItem,progress)}else if(effectItem.type==="katanaRibbon"){paintKatanaRibbon(ctx,effectItem,progress)}else if(effectItem.type==="windForm"){paintWindArt(ctx,effectItem.key,effectItem.x,effectItem.y,effectItem.facing,progress,effectItem.level)}else if(effectItem.type==="windVortices"){
+     if(effectItem.type==="elementEvolution"){paintElementEvolution(ctx,effectItem)}else if(effectItem.type==="leviGhost"||effectItem.type==="emberGhost"){/* drawn behind player */}else if(effectItem.type==="leviWindTrail"){paintLeviWindTrail(ctx,effectItem,progress)}else if(effectItem.type==="emberChainTrail"||effectItem.type==="emberGroundSparks"){paintEmberTrail(ctx,effectItem,progress)}else if(effectItem.type==="katanaRibbon"){paintKatanaRibbon(ctx,effectItem,progress)}else if(effectItem.type==="windForm"){paintWindArt(ctx,effectItem.key,effectItem.x,effectItem.y,effectItem.facing,progress,effectItem.level)}else if(effectItem.type==="windVortices"){
        for(const p of vortexPoints(effectItem))paintVortex(ctx,p.x,p.y,effectItem.maxLife-effectItem.life,windPalette[effectItem.level-1]);
      }else if(effectItem.type==="emberShot"||effectItem.type==="emberArc"||effectItem.type==="forgeEcho"){drawFireFx(effectItem)}else if(effectItem.type==="freedEmber"){
          const age=effectItem.maxLife-effectItem.life,h=fighterWorldHeight(effectItem.y);
