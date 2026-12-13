@@ -6902,6 +6902,37 @@ function paintChosenSlash(g,move,age){
   return true;
 }
 
+// Phase 2D: locomotion transitions use simulation speed, not render time.
+const chosenIdleV2=new Image();
+chosenIdleV2.src="assets/chosen_idle_v2.png";
+function chosenIdleReady(){
+  return chosenIdleV2.complete&&chosenIdleV2.naturalWidth===1024&&chosenIdleV2.naturalHeight===512;
+}
+function chosenIdleFrame(tick){
+  return Math.floor(((tick%110+110)%110)*8/110);
+}
+function paintChosenIdle(g,tick){
+  const frame=chosenIdleFrame(tick),cell=256,k=116/220;
+  g.drawImage(chosenIdleV2,frame%4*cell,Math.floor(frame/4)*cell,cell,cell,
+    -128*k,-240*k,cell*k,cell*k);
+}
+function sampleChosenLocomotion(phase,speed,walking,tick){
+  const run=Math.max(0,Math.min(1,speed));
+  const p=((phase%1)+1)%1, sway=Math.sin(p*Math.PI*4);
+  if(walking){
+    // Ready stance, launch pose, then distance-driven run poses.
+    const pose=run<.18?23:run<.36?16:Math.floor(p*4)%4;
+    return {pose,art:false,shift:0,bob:-(.7+1.1*run)*sway*sway*run,
+      lean:(.018*sway+.045)*run,sx:1+.009*sway*run,sy:1-.012*sway*run};
+  }
+  if(run>.12){
+    // Brief planted braking stance while residual motion settles.
+    return {pose:23,art:false,shift:0,bob:0,lean:-.045*run,sx:1+.015*run,sy:1-.025*run};
+  }
+  const breath=Math.sin(tick*2*Math.PI/110);
+  return {pose:0,art:true,shift:0,bob:0,lean:.004*breath,sx:1+.004*breath,sy:1+.011*breath};
+}
+
 function drawChosenCombatRemaster(e,scale){
   // Preserve scripted cutscene poses and other characters' renderers.
   if(e!==player||opening||boxPhase==="film"||pierState==="scene"||
@@ -6915,13 +6946,9 @@ function drawChosenCombatRemaster(e,scale){
       e.state==="dash"?Math.max(0,7-e.locked):(e.frame||0)*(animBase[e.state]||animBase.light).speed+(e.ft||0);
     progress=clamp(age/clip.duration,0,1);
     m=sampleChosenMotion(clip,progress);
-  }else if(e.state==="walk"){
-    const p=gait.phase,run=clamp(gait.run,0,1),sway=Math.sin(p*4*Math.PI);
-    m={pose:Math.floor(p*4)%4,shift:0,bob:-(.7+1.1*run)*sway*sway,
-      lean:.018*sway+.035*run,sx:1+.009*sway,sy:1-.012*sway};
-  }else if(e.state==="idle"){
-    const breath=Math.sin(fxTick*2*Math.PI/110);
-    art=true;m={pose:0,shift:0,bob:0,lean:.004*breath,sx:1+.004*breath,sy:1+.011*breath};
+  }else if(e.state==="walk"||e.state==="idle"){
+    m=sampleChosenLocomotion(gait.phase,gait.run,e.state==="walk",fxTick);
+    art=m.art;
   }else if(e.state==="special"){
     const t=clamp((combatMotion?.move==="special"?combatMotion.age:26-e.locked)/26,0,1);
     const pulse=Math.sin(Math.PI*t);
@@ -6942,6 +6969,7 @@ function drawChosenCombatRemaster(e,scale){
   ctx.save();ctx.translate(e.x,e.y);ctx.scale(e.facing<0?-scale:scale,scale);
   ctx.translate(m.shift,m.bob);ctx.rotate(m.lean);ctx.scale(m.sx,m.sy);
   if(paintChosenSlash(ctx,move,progress*12)){ /* new artwork rendered */ }
+  else if(move==="idle"&&art&&chosenIdleReady())paintChosenIdle(ctx,fxTick);
   else if(art)paintChosenPose(ctx,m.pose,0,0,116);
   else{
     const k=116/170;
@@ -10651,7 +10679,7 @@ function updatePlayer(){
      const travel=Math.hypot(dx,dy/.67);
      emberStride=(emberStride+2*Math.PI*travel/emberCycleDistance(player.y))%(2*Math.PI);
    }
-   else if(moving)stepChosen(dx,dy);else gait.run=0;
+   else if(moving)stepChosen(dx,dy);else gait.run=gait.run<.025?0:gait.run*.65;
  }
  
  /*
