@@ -2184,7 +2184,7 @@ PAUSE
    >
      <section id="leviMoves" hidden><h3>Levi · Wind Staff</h3><div class="staffGuide"><section><h4>Basic moves</h4><div id="leviBasics"></div></section><section><h4>Three-hit combos</h4><div id="leviChains"></div></section></div><details class="staffControls"><summary>Keyboard &amp; controller inputs</summary><p>A · Light — J / Z or bottom face button<br>H · Heavy — K / X or right face button<br>S · Power — L / C or left face button<br>⚡ · Dodge — Shift / Space or top face button</p></details></section>
      <div id="emberMoves" hidden><h3>Ember · Flaming Chain</h3><p>Tap Inferno, press F, or press controller Start. Hold an attack in Inferno to repeat it.</p><div class="moveCard"><b>A</b><p>Chain Snap → Firebolt</p></div><div class="moveCard"><b>H</b><p>Anvil Drop → Magma Lance</p></div><div class="moveCard"><b>S</b><p>Cinder Ring → Firestorm</p></div><div class="moveCard"><b>Dodge</b><p>Hotstep → Comet Step</p></div><div class="moveCard"><b>A → A → H</b><p>Furnace Hook → Phoenix Fan</p></div><div class="moveCard"><b>A → H → A</b><p>Chainwheel → Solar Flare</p></div><div class="moveCard"><b>H → A → H</b><p>Foundry Break → Caldera</p></div><div class="moveCard"><b>H → A → A</b><p>Rising Coil → Fire Spiral</p></div></div><div class="moveCard"><div class="moveTitle"><span>SKY CIRCUIT</span><span>H → A → A</span></div>
-     <p>Heavy, Slash, Slash. Chosen springs up, turns through a full circle and cuts nearby enemies on the way around.</p></div>
+     <p>Heavy, Slash, Slash. Chosen springs up, turns through a full circle and cuts nearby enemies on the way around.</p></div><div class="moveCard"><div class="moveTitle"><span>RISING BLADE</span><span>↑ + H</span></div><p>Hold up and tap Heavy near a regular enemy (18 energy). While airborne, tap Slash up to twice; steer left/right to aim. Tap Heavy to slam, or Dodge to cancel. Bosses cannot be launched.</p></div>
  
      <div class="moveCard">
  
@@ -7035,6 +7035,11 @@ function drawChosenCombatRemaster(e,scale){
   // Preserve scripted cutscene poses and other characters' renderers.
   if(e!==player||opening||boxPhase==="film"||pierState==="scene"||
     (assistFrame>0&&assistFrame<assistEnd)||!motionSheet.naturalWidth||!chosenArt.naturalWidth)return false;
+  if(e.state==="manualAir"&&manualAir){
+    const a=manualAir,k=116/170,pose=manualAirPose(a);
+    ctx.save();ctx.translate(e.x,e.y);ctx.scale(e.facing<0?-scale:scale,scale);
+    ctx.translate(0,-manualAirHeight(a));ctx.drawImage(motionSheet,pose%4*256,Math.floor(pose/4)*232,256,232,-128*k,-214*k,256*k,232*k);ctx.restore();return true;
+  }
   const move=e.state==="light"&&e.backhand?"backhand":e.state;
   const clip=chosenMotionClips[move];
   let m,art=false,progress=0;
@@ -8088,8 +8093,7 @@ options=null
            "hit",
  
          enemy.x,
-         enemy.y-
-         40,
+         options?.hitY?options.hitY(enemy):enemy.y-40,
  
          ability
            ?
@@ -8987,6 +8991,102 @@ function tickSkyCircuit(move){
   effect("shockFloor",player.x,player.y-4,1,20,{radius:110});
   sfx("heavy");if(hits)camera(3.5,6);
  }
+}
+
+// Phase 3B: optional manual air route. Sky Circuit's automatic combo is unchanged.
+const manualAirRules=Object.freeze({cost:18,cooldown:90,launch:5,firstInput:9,timeout:34,limit:2,launchDamage:12,slashDamage:8,slamDamage:14});
+let manualAir=null,manualAirCooldown=0;
+function manualAirEligible(e){
+ return skyCircuitLaunchable(e)&&!e.skyLift&&!e.manualLift;
+}
+function manualAirHeight(a){
+ if(!a||a.age<5)return 0;
+ if(a.landingAt!=null)return a.landingHeight*Math.max(0,(a.landingAt-a.age)/5);
+ return 47*Math.min(1,(a.age-5)/8);
+}
+function manualAirPose(a){
+ if(a.landingAt!=null)return a.age>=a.landingAt-1?22:21;
+ if(a.age<5)return 16;
+ if(a.age<10)return 17;
+ if(a.strike&&a.age>=a.strike.impact-2)return a.strikes%2?19:20;
+ if(a.age-a.lastStrike<4)return a.strikes%2?19:20;
+ return 18;
+}
+function finishManualAir(recovery=8){
+ const a=manualAir;if(!a)return;
+ for(const e of a.targets)if(e.manualLift===a){e.manualLift=null;e.stun=Math.min(e.stun||0,12);}
+ manualAir=null;
+ if(player.state==="manualAir"){state(player,"idle");player.locked=recovery;}
+}
+function startManualAir(){
+ if(manualAir||manualAirCooldown||player.energy<manualAirRules.cost)return false;
+ const targets=enemies.filter(e=>manualAirEligible(e)&&Math.abs(e.y-player.y)<42&&Math.abs(e.x-player.x)<106)
+   .sort((a,b)=>Math.abs(a.x-player.x)-Math.abs(b.x-player.x)).slice(0,3);
+ if(!targets.length)return false;
+ player.energy-=manualAirRules.cost;manualAirCooldown=manualAirRules.cooldown;
+ combatMotion=null;clearSkyCircuit(activeFinish);activeFinish=null;
+ comboSequence=[];comboSequenceTimer=0;
+ player.facing=Math.sign(targets[0].x-player.x)||player.facing;
+ manualAir={age:0,targets:new Set(),candidates:new Set(targets),strikes:0,strike:null,lastStrike:-99,nextInput:9,landingAt:null,landingHeight:0,slam:false};
+ player.vx=player.vy=0;state(player,"manualAir");player.locked=2;
+ player.electric=Math.max(player.electric,35);player.electricLevel=1;
+ actionBuffer.heavy=0;actionBuffer.light=0;
+ msg("⚡ RISING BLADE · SLASH / HEAVY");
+ return true;
+}
+function landManualAir(a,slam){
+ a.landingHeight=manualAirHeight(a);a.landingAt=a.age+5;a.slam=slam;
+ a.strike=null;
+}
+function tickManualAir(ix){
+ const a=manualAir;if(!a)return;
+ a.age++;
+ if(player.state!=="manualAir"||respawning||gameOver||nightmare){finishManualAir(0);return;}
+ player.locked=2;
+ if(a.age===manualAirRules.launch){
+  const hits=hitEnemies(112,manualAirRules.launchDamage,0,null,.45,false,false,0,{
+   filter:e=>a.candidates.has(e)&&manualAirEligible(e),
+   onHit:e=>{if(e.dead||e.dying)return;a.targets.add(e);e.manualLift=a;e.vx=e.vy=0;e.attackCommitted=false;e.attackWindup=0;e.clanAction=null;}
+  });
+  effect("slash",player.x+player.facing*20,player.y-52,1,12,{facing:player.facing,backhand:true});
+  if(hits){sfx("slash");camera(1.8,3);}
+ }
+ if(a.strike&&a.age===a.strike.impact){
+  const f=a.strike.facing;a.strike=null;a.lastStrike=a.age;
+  const hits=hitEnemies(125,manualAirRules.slashDamage,0,null,.5,false,false,f,{
+   filter:e=>e.manualLift===a&&a.targets.has(e),score:false,
+   hitY:e=>e.y-40-manualAirHeight(a)*depth(e.y)
+  });
+  effect("slash",player.x+f*26,player.y-42-manualAirHeight(a)*fighterWorldHeight(player.y)/116,1,10,{facing:f,backhand:a.strikes%2===0});
+  sfx("slash");if(hits)camera(1.5,3);
+ }
+ if(a.landingAt!=null){
+  actionBuffer.light=actionBuffer.heavy=actionBuffer.special=0;
+  if(a.age>=a.landingAt){
+   if(a.slam){
+    const hits=hitEnemies(135,manualAirRules.slamDamage,14,null,.5,false,false,0,{
+     filter:e=>e.manualLift===a&&a.targets.has(e),score:false
+    });
+    effect("shockFloor",player.x,player.y-4,1,20,{radius:110});sfx("heavy");if(hits)camera(3,5);
+   }
+   finishManualAir();
+  }
+  return;
+ }
+ if(a.age>=manualAirRules.timeout){landManualAir(a,false);return;}
+ if(a.age>=manualAirRules.firstInput){
+  if(Math.abs(ix)>.25){
+   player.facing=Math.sign(ix);player.x+=ix*1.5;constrain(player);
+  }
+  if(a.age>=a.nextInput&&!a.strike){
+   if(actionBuffer.heavy>0){actionBuffer.heavy=0;landManualAir(a,true);return;}
+   if(actionBuffer.light>0&&a.strikes<manualAirRules.limit){
+    actionBuffer.light=0;a.strikes++;a.strike={impact:a.age+2,facing:player.facing};a.nextInput=a.age+7;
+   }
+  }
+ }
+ if(a.strikes>=manualAirRules.limit)actionBuffer.light=0;
+ actionBuffer.special=0;
 }
 
 function registerCombo(letter){
@@ -10819,6 +10919,11 @@ function updatePlayer(){
      player.energy+
      (emberActive()&&infernoTime?1.4:.15)
    );
+ if(manualAirCooldown>0)manualAirCooldown--;
+ if(manualAir){
+   if(actionBuffer.dash>0&&player.energy>=dodgeEnergy&&player.dashCd<=0){finishManualAir(0);}
+   else{tickManualAir(ix);tickActionBuffers();return;}
+ }
  
  if(
    player.locked<=
@@ -10859,6 +10964,9 @@ function updatePlayer(){
  let actionStarted=false;
  checkEnergy("dash",dodgeEnergy,"Dodge");
  checkEnergy("special",burstEnergy(),"Thunder Burst");
+ if(iy<-.55&&actionBuffer.heavy>0&&player.locked<=0&&player.heavyCd<=0&&!actionBuffer.dash&&!actionBuffer.special){
+   if(startManualAir()){tickActionBuffers();return;}
+ }
  
  /* -------------------------
  LIGHTNING DODGE
@@ -13339,6 +13447,7 @@ source=
    return;
  }
  
+ if(manualAir)finishManualAir(8);
  player.hp-=
    amount;
  
@@ -13403,6 +13512,7 @@ source=
 }
  
 function handlePlayerDown(){
+ finishManualAir(0);
  clearSkyCircuit(activeFinish);activeFinish=null;
  chosenDashTrail.length=0;
  combatMotion=null;
@@ -13758,6 +13868,7 @@ function wakeTap(){
  }else wakeUI();
 }
 function startNight(b){
+ finishManualAir(0);
  const dir=player.x<W*.5?1:-1;
  nightmare={boss:b,dir,time:0,taps:0,pad:null};
  clearInput();
@@ -14771,6 +14882,10 @@ function updateEnemies(){
  
      }
  
+     if(enemy.manualLift){
+       if(manualAir===enemy.manualLift&&player.state==="manualAir"&&!respawning){enemy.vx=enemy.vy=0;state(enemy,"hit");anim(enemy,animBase);return;}
+       enemy.manualLift=null;
+     }
      if(enemy.skyLift){
        const m=enemy.skyLift;
        if(activeFinish===m&&player.state==="skyCircuit"&&m.age<skyCircuitBeats.slam&&!respawning){
@@ -15336,6 +15451,7 @@ function drawShock(){
 }
 
 function finishClearedWave(){
+ if(manualAir)return;
  if (enemies.length || pending || gameOver || respawning || bossIntroActive || paused) return;
  if(casino){casinoProgress();return}
  if(crossing){
@@ -17021,6 +17137,7 @@ $("playAgainButton").onclick=
 };
  
 function resetRun(withOpening=false,checkpoint=null){
+ finishManualAir(0);manualAirCooldown=0;
  clearSkyCircuit(activeFinish);
  chosenDashTrail.length=0;
  combatMotion=null;
@@ -18541,6 +18658,10 @@ function startEmberFight(){
  player.inv=Math.max(player.inv,75);msg(captiveName()+" · BREAK THE HOLD");
 }
 function drawEnemy(enemy){
+ if(enemy.manualLift&&manualAir===enemy.manualLift){
+   const height=manualAirHeight(manualAir)*depth(enemy.y);
+   if(height>0){shadow(enemy,foeSize(enemy));ctx.save();ctx.translate(0,-height);drawEnemyBody(enemy,true);ctx.restore();return;}
+ }
  if(enemy.skyLift&&activeFinish===enemy.skyLift){
    const height=skyCircuitHeight(enemy.skyLift.age)*depth(enemy.y);
    if(height>0){shadow(enemy,foeSize(enemy));ctx.save();ctx.translate(0,-height);drawEnemyBody(enemy,true);ctx.restore();return;}
