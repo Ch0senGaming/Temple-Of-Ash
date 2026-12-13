@@ -6935,17 +6935,19 @@ function paintChosenRun(g,phase){
 // Sample actual world positions rather than drawing ghosts at arbitrary offsets.
 const chosenDashTrail=[];
 const CHOSEN_TRAIL_LIFE=26;
-let chosenDashGhost=null;
-function tickChosenDashTrail(tick,x,y,facing,dashing,scale=1){
+// Cache one tinted silhouette per lightning upgrade color (at most ten).
+const chosenDashGhosts=new Map();
+function tickChosenDashTrail(tick,x,y,facing,dashing,scale=1,level=1){
   while(chosenDashTrail.length&&tick-chosenDashTrail[0].tick>=CHOSEN_TRAIL_LIFE)chosenDashTrail.shift();
   if(!dashing)return;
   const last=chosenDashTrail.at(-1);
   if(last&&Math.hypot(x-last.x,y-last.y)<Math.max(5,10*scale))return;
-  chosenDashTrail.push({tick,x,y,facing,scale});
+  chosenDashTrail.push({tick,x,y,facing,scale,level:last?.level??level});
   if(chosenDashTrail.length>6)chosenDashTrail.shift();
 }
-function chosenDashGhostImage(){
-  if(chosenDashGhost)return chosenDashGhost;
+function chosenDashGhostImage(level){
+  const color=col(level).glow;
+  if(chosenDashGhosts.has(color))return chosenDashGhosts.get(color);
   if(!motionSheet.naturalWidth)return null;
   const tile=document.createElement("canvas");
   tile.width=256;tile.height=232;
@@ -6953,19 +6955,19 @@ function chosenDashGhostImage(){
   if(!g)return null;
   g.drawImage(motionSheet,0,0,256,232,0,0,256,232);
   g.globalCompositeOperation="source-in";
-  g.fillStyle="#28baff";g.fillRect(0,0,256,232);
-  chosenDashGhost=tile;
+  g.fillStyle=color;g.fillRect(0,0,256,232);
+  chosenDashGhosts.set(color,tile);
   return tile;
 }
 function chosenDashTrailOpacity(age){
   return age<0||age>=CHOSEN_TRAIL_LIFE?0:.76*Math.pow(1-age/CHOSEN_TRAIL_LIFE,.85);
 }
 function drawChosenDashTrail(g,e,tick){
-  const ghost=chosenDashGhostImage();
-  if(!ghost)return;
   for(const p of chosenDashTrail){
     const alpha=chosenDashTrailOpacity(tick-p.tick),k=116/170;
     if(!alpha||Math.hypot(e.x-p.x,e.y-p.y)<Math.max(4,6*p.scale))continue;
+    const ghost=chosenDashGhostImage(p.level);
+    if(!ghost)continue;
     g.save();
     // Deliberately independent of the player's invincibility blink.
     g.globalAlpha=alpha;
@@ -10780,7 +10782,7 @@ function updatePlayer(){
  constrain(
    player
  );
- if(!isLevi()&&!emberActive())tickChosenDashTrail(fxTick,player.x,player.y,player.facing,player.state==="dash"&&player.locked>0,fighterWorldHeight(player.y)/116);
+ if(!isLevi()&&!emberActive())tickChosenDashTrail(fxTick,player.x,player.y,player.facing,player.state==="dash"&&player.locked>0,fighterWorldHeight(player.y)/116,player.electricLevel);
  
  [
    "locked",
@@ -10980,7 +10982,7 @@ function updatePlayer(){
  
    // Capture the launch position immediately, before any dash movement.
    chosenDashTrail.length=0;
-   tickChosenDashTrail(fxTick,player.x,player.y,player.facing,true,fighterWorldHeight(player.y)/116);
+   tickChosenDashTrail(fxTick,player.x,player.y,player.facing,true,fighterWorldHeight(player.y)/116,level);
    effect(
      "dash",
      player.x,
