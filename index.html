@@ -6875,21 +6875,31 @@ function sampleChosenMotion(clip,time){
   return {pose:a[1],shift:a[2]+(b[2]-a[2])*u,bob:a[3]+(b[3]-a[3])*u,
     lean:a[4]+(b[4]-a[4])*u,sx:a[5]+(b[5]-a[5])*u,sy:a[6]+(b[6]-a[6])*u};
 }
-// Optional first-pass 12-frame forehand atlas. Keep the original atlas as fallback.
-const chosenForehandV2=new Image();
-chosenForehandV2.src="assets/chosen_forehand_v2.png";
-function chosenForehandReady(){
-  return chosenForehandV2.complete&&chosenForehandV2.naturalWidth===1448&&chosenForehandV2.naturalHeight===1086;
+// Optional 12-frame sword atlases. Each can fall back independently.
+const chosenSlashAtlases=Object.freeze({
+  light:{src:"assets/chosen_forehand_v2.png",pivotX:181,pivotY:339,bodyHeight:274},
+  backhand:{src:"assets/chosen_backhand_v2.png",pivotX:154,pivotY:325,bodyHeight:266}
+});
+const chosenSlashImages={};
+for(const [move,atlas] of Object.entries(chosenSlashAtlases)){
+  const image=new Image();
+  image.src=atlas.src;
+  chosenSlashImages[move]=image;
 }
-function chosenForehandFrame(age){
+function chosenSlashReady(move){
+  const image=chosenSlashImages[move];
+  return !!(image&&image.complete&&image.naturalWidth===1448&&image.naturalHeight===1086);
+}
+function chosenSlashFrame(age){
   return Math.max(0,Math.min(11,Math.floor(age)));
 }
-function paintChosenForehand(g,age){
-  const cell=362,frame=chosenForehandFrame(age);
-  // Fixed ground baseline measured from the source sheet; one consistent scale.
-  const k=116/274;
-  g.drawImage(chosenForehandV2,frame%4*cell,Math.floor(frame/4)*cell,cell,cell,
-    -181*k,-339*k,cell*k,cell*k);
+function paintChosenSlash(g,move,age){
+  if(!chosenSlashReady(move))return false;
+  const a=chosenSlashAtlases[move],cell=362,frame=chosenSlashFrame(age);
+  const k=116/a.bodyHeight;
+  g.drawImage(chosenSlashImages[move],frame%4*cell,Math.floor(frame/4)*cell,cell,cell,
+    -a.pivotX*k,-a.pivotY*k,cell*k,cell*k);
+  return true;
 }
 
 function drawChosenCombatRemaster(e,scale){
@@ -6931,7 +6941,7 @@ function drawChosenCombatRemaster(e,scale){
   }
   ctx.save();ctx.translate(e.x,e.y);ctx.scale(e.facing<0?-scale:scale,scale);
   ctx.translate(m.shift,m.bob);ctx.rotate(m.lean);ctx.scale(m.sx,m.sy);
-  if(move==="light"&&chosenForehandReady())paintChosenForehand(ctx,progress*12);
+  if(paintChosenSlash(ctx,move,progress*12)){ /* new artwork rendered */ }
   else if(art)paintChosenPose(ctx,m.pose,0,0,116);
   else{
     const k=116/170;
