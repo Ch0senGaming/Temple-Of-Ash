@@ -3937,6 +3937,71 @@ type=
  
 }
  
+
+ // Combat 2.0: layered original procedural Foley using the existing SFX mixer.
+ let combatNoise=null, combatVoices=0, lastContactAudio=-10, lastChainAudio=-10;
+ function combatReady(){
+   if(quickMuted||sfxMuted||sfxVol<=0||document.hidden)return false;
+   if(!audioCtx||audioCtx.state!=="running")ensureAudio();
+   return !!(audioCtx&&sfxGain&&audioCtx.state==="running");
+ }
+ function combatLayer(dur,volume,f0,f1,q=1,delay=0,type="bandpass",attack=.008){
+   if(!combatReady()||combatVoices>=24)return;
+   const ac=audioCtx,t=ac.currentTime+delay;
+   let src,filter;
+   const gain=ac.createGain();
+   if(type==="sine"||type==="triangle"){
+     src=ac.createOscillator();src.type=type;filter=src;
+   }else{
+     if(!combatNoise){
+       combatNoise=ac.createBuffer(1,Math.ceil(ac.sampleRate*.65),ac.sampleRate);
+       const data=combatNoise.getChannelData(0);
+       for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
+     }
+     src=ac.createBufferSource();src.buffer=combatNoise;
+     filter=ac.createBiquadFilter();filter.type=type;filter.Q.value=q;src.connect(filter);
+   }
+   filter.frequency.setValueAtTime(f0,t);filter.frequency.exponentialRampToValueAtTime(f1,t+dur);
+   gain.gain.setValueAtTime(.0001,t);gain.gain.linearRampToValueAtTime(volume,t+Math.min(attack,dur*.4));
+   gain.gain.exponentialRampToValueAtTime(.0001,t+dur);
+   filter.connect(gain);gain.connect(sfxGain);
+   combatVoices++;src.onended=()=>{combatVoices--;src.disconnect();if(filter!==src)filter.disconnect();gain.disconnect()};
+   if(filter===src)src.start(t);else src.start(t,Math.random()*.10);
+   src.stop(t+dur);
+ }
+ function combatFoley(kind,rank=1){
+   if(!combatReady())return;
+   const v=.94+Math.random()*.12,p=.87+Math.random()*.26,k=1+Math.min(9,Math.max(0,rank-1))*.045;
+   const n=(d,a,f,h,q=1,delay=0,attack=.008)=>combatLayer(d,a*v,f*p,h*p,q,delay,"bandpass",attack);
+   const o=(d,a,f,h,type="sine",delay=0)=>combatLayer(d,a*v,f*p,h*p,1,delay,type,.004);
+   switch(kind){
+    case "slash": n(.12,.25,1300,5700,.75,0,.027);n(.07,.12,6700,2600,2,.025);o(.07,.022,1650,870,"triangle",.02);break;
+    case "heavy": n(.21,.28,650,3000,.8,0,.045);n(.11,.17,4600,1100,1.5,.035);o(.16,.085,210,65,"triangle");break;
+    case "bladeHit": n(.085,.29,3600,850,.9);n(.15,.12,6300,2700,4);o(.12,.12,170,65);o(.11,.035,2320,1710,"triangle");break;
+    case "bladeHeavyHit": n(.15,.32,2800,580,.8);n(.20,.12,5200,1600,3);o(.25,.23,130,42);o(.11,.06,760,260,"triangle");break;
+    case "zap": n(.20,.24*k,5200,850,1.2);o(.12,.10*k,560,145,"triangle");n(.13,.13*k,7000,2200,2,.055);o(.24,.12*k,115,43);break;
+    case "electricHit": n(.13,.25*k,6400,1800,1);o(.18,.15*k,145,43);break;
+    case "chainSwing": n(.17,.23,850,3500,.8,0,.025);for(let i=0;i<3;i++)o(.075,.035,1900+i*370,1350+i*260,"triangle",i*.032);break;
+    case "chainHeavy": n(.24,.25,580,2500,.8,0,.04);for(let i=0;i<4;i++)o(.10,.047,1700+i*285,1050+i*310,"triangle",i*.035);break;
+    case "chainHit": n(.13,.30,3700,750,.9);o(.19,.16,145,46);o(.20,.065,2350,2100,"triangle");o(.13,.05,3100,2800,"triangle",.022);break;
+    case "chainDrag": n(.22,.095,2100,850,1.6,0,.018);for(let i=0;i<3;i++)o(.055,.022,1700+i*530,1550+i*420,"triangle",i*.052);break;
+    case "fire": n(.30,.27*k,440,2100,.7,0,.034);n(.17,.10*k,6200,1400,1,.055);o(.25,.13*k,120,42);break;
+    case "fireHit": n(.19,.29,1900,420,.8);o(.23,.18,138,40);break;
+    case "staffHit": n(.09,.21,1800,500,.8);o(.12,.12,220,70,"triangle");break;
+    case "finish": n(.38,.27,1300,160,.65);o(.46,.26,120,34);n(.28,.13,5000,700,1,.045);break;
+    case "foot": n(.05,.055,240,100,.8);o(.065,.025,110,53);break;
+   }
+ }
+ function combatContactSound(kind,rank){
+   if(!combatReady())return;
+   const now=audioCtx.currentTime;if(now-lastContactAudio<.055)return;
+   lastContactAudio=now;combatFoley(kind,rank);
+ }
+ function emberChainStep(){
+   if(!combatReady())return;
+   const now=audioCtx.currentTime;if(now-lastChainAudio<.24)return;
+   lastChainAudio=now;combatFoley("chainDrag");combatFoley("foot");
+ }
 function sfx(
 kind,
 level=
@@ -3945,54 +4010,11 @@ level=
  
  ensureAudio();
  
+ if(["slash","heavy","zap","foot"].includes(kind)){
+   combatFoley(kind,level);
+   return;
+ }
  if(
-   kind===
-   "slash"
- ){
- 
-   tone(
-     480,
-     .07,
-     .035,
-     "sawtooth"
-   );
- 
- }
- 
- else if(
-   kind===
-   "heavy"
- ){
- 
-   tone(
-     125,
-     .18,
-     .08,
-     "sawtooth"
-   );
- 
- }
- 
- else if(
-   kind===
-   "zap"
- ){
- 
-   tone(
-     Math.max(
-       250,
-       760-
-       level*
-       35
-     ),
-     .13,
-     .07,
-     "sawtooth"
-   );
- 
- }
- 
- else if(
    kind===
    "boss"
  ){
@@ -4113,7 +4135,6 @@ level=
      eventName,
      ensureAudio,
      {
-       once:true,
        passive:true
      }
    );
@@ -8213,6 +8234,11 @@ options=null
  
  }
  
+ if(contact){
+   const rank=ability?upgrades[ability]||1:1;
+   const sound=emberActive()?(infernoTime?"fireHit":"chainHit"):isLevi()?"staffHit":ability?"electricHit":damage>=25||player.state==="heavy"?"bladeHeavyHit":"bladeHit";
+   combatContactSound(sound,rank);
+ }
  if(contact&&!secondary&&!isLevi()&&!emberActive()){
    const kind=impactKind(player.state,damage);
    if(kind)requestCinematicImpact(kind,contact.x,contact.y,player.facing,ability?upgrades[ability]||1:1);
@@ -9042,7 +9068,7 @@ function tickSkyCircuit(move){
     e.stun=Math.max(e.stun||0,skyCircuitBeats.slam-age+1);
    }
   });
-  if(hits){sfx("slash");camera(1.6,3);}
+  sfx("slash");if(hits)camera(1.6,3);
   msg("⚡ SKY CIRCUIT");
  }
  if(age===skyCircuitBeats.air){
@@ -9053,7 +9079,7 @@ function tickSkyCircuit(move){
   const grounded=hitEnemies(138,42,16,null,.47,false,false,0,{
    filter:e=>!skyCircuitLaunchable(e)&&!held.has(e)
   });
-  if(airHits||grounded){sfx("zap",1);camera(2.5,4);}
+  sfx("zap",1);if(airHits||grounded)camera(2.5,4);
  }
  if(age===skyCircuitBeats.slam){
   const held=move.skyTargets||new Set();
@@ -9122,7 +9148,7 @@ function tickManualAir(ix){
    onHit:e=>{if(e.dead||e.dying)return;a.targets.add(e);e.manualLift=a;e.vx=e.vy=0;e.attackCommitted=false;e.attackWindup=0;e.clanAction=null;}
   });
   effect("slash",player.x+player.facing*20,player.y-52,1,12,{facing:player.facing,backhand:true});
-  if(hits){sfx("slash");camera(1.8,3);}
+  sfx("slash");if(hits)camera(1.8,3);
   msg("RISING BLADE · AIRBORNE · A / H");
  }
  if(a.strike&&a.age===a.strike.impact){
@@ -10410,7 +10436,8 @@ function tickFireShot(f){
  for(const e of enemies){
    if(e.dead||e.dying||e.entering||f.targets.has(e)||Math.abs(e.y-f.y)>29||
      e.x<Math.min(last,f.x)-16||e.x>Math.max(last,f.x)+16)continue;
-   f.targets.add(e);applyAbilityDamage(e,f.damage);
+   f.targets.add(e);const hpBefore=e.hp;applyAbilityDamage(e,f.damage);
+   if(e.hp<hpBefore)combatContactSound("fireHit",f.rank||1);
    if(!armored(e)){e.hit=8;e.stun=e.boss?5:11;}
    combo++;comboTimer=110;addScore(5*combo);
    if(e.hp<=0)kill(e);
@@ -10420,6 +10447,7 @@ function tickFireShot(f){
 function emberImpact(strike,owner=player){
  const {move,key,rank,facing}=strike;
  const [name,shape,reach,damage]=move;
+ if(owner===player)combatFoley(strike.hot||key==="dash"?"fire":key==="heavy"||shape==="slam"?"chainHeavy":"chainSwing",rank);
  if(["bolt","pierce","fan"].includes(shape)){
    for(const dy of shape==="fan"?[-2.6,0,2.6]:[0])fireShot(move,rank,facing,dy,owner);
  }else{
@@ -10474,7 +10502,7 @@ function emberCombat(dx,dy){
    player[key+"Cd"]=Math.max(player[key+"Cd"],duration);
    state(player,key);player.frame=player.ft=0;
    emberStrike={move,key:id,rank,hot:!!infernoTime,facing:player.facing,age:0,duration,impact:Math.max(1,Math.floor(duration*emberImpactBeat(move[1])))};
-   sfx(key==="heavy"?"heavy":"slash");break;
+   break; // Foley plays at the chain contact frame.
  }
  tickActionBuffers();
 }
@@ -11012,6 +11040,7 @@ function updatePlayer(){
    if(moving&&emberActive()){
      const travel=Math.hypot(dx,dy/.67);
      emberStride=(emberStride+2*Math.PI*travel/emberCycleDistance(player.y))%(2*Math.PI);
+     if(!infernoTime)emberChainStep();
    }
    else if(moving)stepChosen(dx,dy);else gait.run=gait.run<.025?0:gait.run*.65;
  }
@@ -16327,6 +16356,7 @@ ability=
    );
  
    requestCinematicImpact("boss",enemy.x,enemy.y-45,player.facing,ability?upgrades[ability]||1:1);
+   combatFoley("finish");
    effect(
      "bossDeath",
      enemy.x,
