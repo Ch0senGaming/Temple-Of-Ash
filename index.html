@@ -6877,8 +6877,8 @@ function sampleChosenMotion(clip,time){
 }
 // Optional 12-frame sword atlases. Each can fall back independently.
 const chosenSlashAtlases=Object.freeze({
-  light:{src:"assets/chosen_forehand_v2.png",pivotX:181,pivotY:339,bodyHeight:274},
-  backhand:{src:"assets/chosen_backhand_v2.png",pivotX:154,pivotY:325,bodyHeight:266}
+  light:{src:"assets/chosen_forehand_masked_v3.png",pivotX:181,pivotY:339,bodyHeight:274},
+  backhand:{src:"assets/chosen_backhand_masked_v3.png",pivotX:154,pivotY:325,bodyHeight:266}
 });
 const chosenSlashImages={};
 for(const [move,atlas] of Object.entries(chosenSlashAtlases)){
@@ -6904,7 +6904,7 @@ function paintChosenSlash(g,move,age){
 
 // Phase 2D: locomotion transitions use simulation speed, not render time.
 const chosenIdleV2=new Image();
-chosenIdleV2.src="assets/chosen_idle_v2.png";
+chosenIdleV2.src="assets/chosen_idle_masked_v3.png";
 function chosenIdleReady(){
   return chosenIdleV2.complete&&chosenIdleV2.naturalWidth===1024&&chosenIdleV2.naturalHeight===512;
 }
@@ -6916,6 +6916,45 @@ function paintChosenIdle(g,tick){
   g.drawImage(chosenIdleV2,frame%4*cell,Math.floor(frame/4)*cell,cell,cell,
     -128*k,-240*k,cell*k,cell*k);
 }
+// Phase 2E: canonical Chosen always wears his mask and short swept-back locks.
+// Earlier unmasked prototype filenames are intentionally not loaded.
+const chosenRunV3=new Image();
+chosenRunV3.src="assets/chosen_run_masked_v3.png";
+function chosenRunReady(){
+  return chosenRunV3.complete&&chosenRunV3.naturalWidth===1024&&chosenRunV3.naturalHeight===768;
+}
+function chosenRunFrame(phase){
+  return Math.floor(((phase%1+1)%1)*12);
+}
+function paintChosenRun(g,phase){
+  const f=chosenRunFrame(phase),cell=256,k=116/202;
+  g.drawImage(chosenRunV3,f%4*cell,Math.floor(f/4)*cell,cell,cell,
+    -128*k,-239*k,cell*k,cell*k);
+}
+// Sample actual world positions rather than drawing ghosts at arbitrary offsets.
+const chosenDashTrail=[];
+function tickChosenDashTrail(tick,x,y,facing,dashing){
+  while(chosenDashTrail.length&&tick-chosenDashTrail[0].tick>=10)chosenDashTrail.shift();
+  if(dashing&&(!chosenDashTrail.length||chosenDashTrail.at(-1).tick!==tick)){
+    chosenDashTrail.push({tick,x,y,facing});
+    if(chosenDashTrail.length>6)chosenDashTrail.shift();
+  }
+}
+function drawChosenDashTrail(g,e,scale,tick){
+  if(!motionSheet.naturalWidth)return;
+  for(const p of chosenDashTrail){
+    const age=tick-p.tick;
+    if(age<=0||age>=10||Math.hypot(e.x-p.x,e.y-p.y)<5)continue;
+    const a=(1-age/10)*.24,k=116/170;
+    g.save();g.globalAlpha*=a;
+    g.translate(p.x,p.y);g.scale(p.facing<0?-scale:scale,scale);
+    g.rotate(.10);g.drawImage(motionSheet,0,0,256,232,-128*k,-214*k,256*k,232*k);
+    g.strokeStyle="#4cc8ff";g.lineWidth=1.8;
+    g.beginPath();g.moveTo(-20,-48);g.lineTo(-48,-42);g.lineTo(-37,-35);g.lineTo(-72,-30);g.stroke();
+    g.restore();
+  }
+}
+
 function sampleChosenLocomotion(phase,speed,walking,tick){
   const run=Math.max(0,Math.min(1,speed));
   const p=((phase%1)+1)%1, sway=Math.sin(p*Math.PI*4);
@@ -6959,6 +6998,7 @@ function drawChosenCombatRemaster(e,scale){
     const recoil=clamp(e.hitFlash/12,0,1);
     m.lean-=.055*recoil;m.shift-=2*recoil;
   }
+  if(chosenDashTrail.length)drawChosenDashTrail(ctx,e,scale,fxTick);
   if(move==="skyCircuit"&&progress>.15&&progress<.83){
     ctx.save();ctx.translate(e.x+e.facing*m.shift*scale,e.y+(m.bob-46)*scale);
     ctx.scale(scale*e.facing,scale);
@@ -6969,6 +7009,7 @@ function drawChosenCombatRemaster(e,scale){
   ctx.save();ctx.translate(e.x,e.y);ctx.scale(e.facing<0?-scale:scale,scale);
   ctx.translate(m.shift,m.bob);ctx.rotate(m.lean);ctx.scale(m.sx,m.sy);
   if(paintChosenSlash(ctx,move,progress*12)){ /* new artwork rendered */ }
+  else if(move==="walk"&&gait.run>=.36&&chosenRunReady())paintChosenRun(ctx,gait.phase);
   else if(move==="idle"&&art&&chosenIdleReady())paintChosenIdle(ctx,fxTick);
   else if(art)paintChosenPose(ctx,m.pose,0,0,116);
   else{
@@ -10621,6 +10662,7 @@ function updatePlayer(){
  }
  
  const startX=player.x, startY=player.y;
+ if(!isLevi()&&!emberActive())tickChosenDashTrail(fxTick,startX,startY,player.facing,player.state==="dash"&&player.locked>0);
  player.x+=
    player.vx;
  
@@ -13247,6 +13289,7 @@ source=
 }
  
 function handlePlayerDown(){
+ chosenDashTrail.length=0;
  combatMotion=null;
  windStrike=null;
  if(emberActive()){if(infernoTime)infernoRest=60*formCooldown(emberLevel);endInferno();emberStrike=null;formRequested=false;}
@@ -16856,6 +16899,7 @@ $("playAgainButton").onclick=
 };
  
 function resetRun(withOpening=false,checkpoint=null){
+ chosenDashTrail.length=0;
  combatMotion=null;
  windStrike=null;leviStride=0;
  emberLevel=1;infernoTime=infernoRest=emberStride=0;emberStrike=null;formRequested=formPadHeld=false;
