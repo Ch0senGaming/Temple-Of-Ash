@@ -6949,6 +6949,75 @@ function drawChosenHeavyArcs(g,e,scale,m,move,progress){
   g.restore();
 }
 
+// Combat 2.0 phase 4C: independent tapered katana ribbons, fixed to world-space strike positions.
+// The existing hit frames spawn these visual-only effects; no extra damage or attack timing.
+const katanaTrailProfiles=Object.freeze({
+ light:[[9,-47,69,30,-.38,-1.45,1.02,6,0]],
+ backhand:[[9,-47,69,30,.38,1.45,-1.02,6,0]],
+ heavy:[[5,-58,84,47,-.58,-1.85,.95,10,0],[12,-46,73,35,.34,1.48,-.78,7,.12]],
+ voltRush:[[16,-52,100,29,-.22,-1.37,.99,10,0],[18,-40,92,24,.23,1.12,-.76,7,.1]],
+ electricCross:[[10,-50,91,44,-.70,-1.57,1.05,9,0],[10,-50,91,44,.70,1.57,-1.05,9,0]],
+ twinThunder:[[8,-58,103,49,-.55,-1.85,1.08,12,0],[10,-47,97,42,.46,1.56,-1.10,10,.08]],
+ rising:[[9,-55,51,62,.2,1.05,-1.85,8,0]],
+ air:[[11,-46,76,35,-.43,-1.55,1.13,7,0],[8,-41,65,28,.38,1.33,-.7,5,.13]],
+ slam:[[8,-52,86,58,-.36,-1.80,1.31,11,0],[8,-50,74,51,.4,1.60,-.94,8,.08]]
+});
+function katanaRank(move){
+ const key=["voltRush","electricCross","twinThunder"].includes(move)?move:"power";
+ return Math.max(1,Math.min(10,Math.round(upgrades[key]||1)));
+}
+function emitKatanaTrail(move,facing=player.facing,lift=0,rank=katanaRank(move)){
+ if(!katanaTrailProfiles[move]||isLevi()||emberActive())return;
+ const scale=fighterWorldHeight(player.y)/116;
+ const life=move==="light"||move==="backhand"?13:move==="rising"||move==="air"?16:20;
+ effect("katanaRibbon",player.x,player.y-lift*scale,rank,life,{move,facing,scale});
+}
+function katanaRibbonPoint(path,t){
+ const [cx,cy,rx,ry,rot,start,end]=path;
+ const angle=start+(end-start)*t,x=Math.cos(angle)*rx,y=Math.sin(angle)*ry;
+ return [cx+x*Math.cos(rot)-y*Math.sin(rot),cy+x*Math.sin(rot)+y*Math.cos(rot)];
+}
+function paintKatanaRibbon(g,f,progress){
+ const profiles=katanaTrailProfiles[f.move];if(!profiles)return;
+ const c=col(f.level),reduced=impactReduced();
+ const rank=1+(f.level-1)*.035;
+ g.save();g.translate(f.x,f.y);g.scale((f.facing<0?-1:1)*f.scale,f.scale);
+ g.lineCap="round";g.lineJoin="round";
+ for(let n=0;n<profiles.length;n++){
+   const path=profiles[n],delay=path[8];
+   const t=(progress-delay)/(1-delay);
+   if(t<0||t>=1)continue;
+   const head=Math.min(1,.48+t*2.35),tail=Math.max(0,head-(.52+.25*(1-t)));
+   const fade=(1-t)**.75;
+   const pts=[],upper=[],lower=[];
+   for(let i=0;i<=18;i++){
+     const u=i/18,at=tail+(head-tail)*u,p=katanaRibbonPoint(path,at);
+     const next=katanaRibbonPoint(path,at+.002),dx=next[0]-p[0],dy=next[1]-p[1],len=Math.hypot(dx,dy)||1;
+     const w=path[7]*rank*fade*Math.sin(Math.PI*u)**.65;
+     pts.push(p);upper.push([p[0]-dy/len*w,p[1]+dx/len*w]);lower.push([p[0]+dy/len*w,p[1]-dx/len*w]);
+   }
+   const drawPath=points=>{g.beginPath();points.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));};
+   g.globalAlpha=fade*.20;g.strokeStyle=c.glow;g.lineWidth=path[7]*1.9;drawPath(pts);g.stroke();
+   const gradient=g.createLinearGradient(pts[0][0],pts[0][1],pts[18][0],pts[18][1]);
+   gradient.addColorStop(0,c.glow);gradient.addColorStop(.68,c.main);gradient.addColorStop(1,c.core);
+   g.globalAlpha=fade*.74;g.fillStyle=gradient;drawPath(upper.concat(lower.slice().reverse()));g.closePath();g.fill();
+   g.globalAlpha=fade*.92;g.strokeStyle=c.main;g.lineWidth=2.4;drawPath(pts);g.stroke();
+   g.globalAlpha=fade*.92;g.strokeStyle=c.core;g.lineWidth=1.15;drawPath(pts.slice(8));g.stroke();
+   if(!reduced){
+     // Tiny deterministic branches and sparks avoid flicker between animation frames.
+     g.strokeStyle=c.core;g.lineWidth=1;g.globalAlpha=fade*.78;
+     for(let j=0;j<3+(f.level>=5?2:0);j++){
+       const i=4+j*2,p=pts[i],d=(j%2?1:-1),k=3+j%3;
+       g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(p[0]+5,p[1]+d*k);
+       g.lineTo(p[0]+8,p[1]+d*(k-2));g.lineTo(p[0]+13,p[1]+d*(k+4));g.stroke();
+       const drift=t*(9+j*2),q=pts[Math.min(18,i+3)];
+       g.fillStyle=c.main;g.fillRect(q[0]+drift,q[1]+d*drift,1.7,1.7);
+     }
+   }
+ }
+ g.restore();
+}
+
 function drawChosenCombatRemaster(e,scale){
   // Preserve scripted cutscene poses and other characters' renderers.
   if(e!==player||opening||boxPhase==="film"||pierState==="scene"||
@@ -6957,8 +7026,7 @@ function drawChosenCombatRemaster(e,scale){
     const a=manualAir,k=116/170,pose=manualAirPose(a);
     ctx.save();ctx.translate(e.x,e.y);ctx.scale(e.facing<0?-scale:scale,scale);
     ctx.translate(0,-manualAirHeight(a));
-    // A thin ascending energy arc distinguishes the manual route from Sky Circuit's spin.
-    if(a.age>=5&&a.age<=13){ctx.save();ctx.globalAlpha=.72*(1-(a.age-5)/9);ctx.strokeStyle=col(1).main;ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(15,-54,31,49,.36,-1.7,1.05);ctx.stroke();ctx.restore();}
+    // The Rising Blade trail is emitted on its simulation hit frame.
     ctx.drawImage(motionSheet,pose%4*256,Math.floor(pose/4)*232,256,232,-128*k,-214*k,256*k,232*k);ctx.restore();return true;
   }
   const move=e.state==="light"&&e.backhand?"backhand":e.state;
@@ -6983,7 +7051,7 @@ function drawChosenCombatRemaster(e,scale){
     const recoil=clamp(e.hitFlash/12,0,1);
     m.lean-=.055*recoil;m.shift-=2*recoil;
   }
-  if(move==="heavy"||move==="twinThunder")drawChosenHeavyArcs(ctx,e,scale,m,move,progress);
+  // Heavy and finisher blade ribbons are now emitted on their simulation hit frames.
   if(move==="skyCircuit"&&progress>.15&&progress<.83){
     ctx.save();ctx.translate(e.x+e.facing*m.shift*scale,e.y+(m.bob-46)*scale);
     ctx.scale(scale*e.facing,scale);
@@ -8892,6 +8960,7 @@ function clearSkyCircuit(move){
 function tickSkyCircuit(move){
  const age=move.age;
  if(age===skyCircuitBeats.launch){
+  emitKatanaTrail("rising");
   move.skyTargets=new Set();
   const hits=hitEnemies(138,skyCircuitDamage.launch,0,null,.47,false,false,0,{
    filter:skyCircuitLaunchable,
@@ -8906,6 +8975,7 @@ function tickSkyCircuit(move){
   msg("⚡ SKY CIRCUIT");
  }
  if(age===skyCircuitBeats.air){
+  emitKatanaTrail("air",player.facing,skyCircuitHeight(age));
   const held=move.skyTargets||new Set();
   const airHits=hitEnemies(165,skyCircuitDamage.air,0,null,.52,false,false,0,{
    filter:e=>held.has(e)&&e.skyLift===move,score:false
@@ -8916,6 +8986,7 @@ function tickSkyCircuit(move){
   sfx("zap",1);if(airHits||grounded)camera(2.5,4);
  }
  if(age===skyCircuitBeats.slam){
+  emitKatanaTrail("slam");
   const held=move.skyTargets||new Set();
   const hits=hitEnemies(165,skyCircuitDamage.slam,16,null,.52,false,false,0,{
    filter:e=>held.has(e)&&e.skyLift===move,score:false
@@ -8981,7 +9052,7 @@ function tickManualAir(ix){
    filter:e=>a.candidates.has(e)&&manualAirEligible(e),
    onHit:e=>{if(e.dead||e.dying)return;a.targets.add(e);e.manualLift=a;e.vx=e.vy=0;e.attackCommitted=false;e.attackWindup=0;e.clanAction=null;}
   });
-  effect("slash",player.x+player.facing*20,player.y-52,1,12,{facing:player.facing,backhand:true});
+  emitKatanaTrail("rising");
   sfx("slash");if(hits)camera(1.8,3);
   msg("RISING BLADE · AIRBORNE · A / H");
  }
@@ -8991,7 +9062,7 @@ function tickManualAir(ix){
    filter:e=>e.manualLift===a&&a.targets.has(e),score:false,
    hitY:e=>e.y-40-manualAirHeight(a)*depth(e.y)
   });
-  effect("slash",player.x+f*26,player.y-42-manualAirHeight(a)*fighterWorldHeight(player.y)/116,1,10,{facing:f,backhand:a.strikes%2===0});
+  emitKatanaTrail(a.strikes%2===0?"backhand":"air",f,manualAirHeight(a));
   sfx("slash");if(hits)camera(1.5,3);
   msg("RISING BLADE · "+a.strikes+"/2 AIR SLASHES · H TO SLAM");
  }
@@ -9002,6 +9073,7 @@ function tickManualAir(ix){
     const hits=hitEnemies(135,manualAirRules.slamDamage,14,null,.5,false,false,0,{
      filter:e=>e.manualLift===a&&a.targets.has(e),score:false
     });
+    emitKatanaTrail("slam");
     effect("shockFloor",player.x,player.y-4,1,20,{radius:110});sfx("heavy");if(hits)camera(3,5);
     msg("⚡ RISING BLADE · FINAL SLAM");
    }
@@ -9045,6 +9117,7 @@ function tickFinisher(){
  if(player.state!==move.state || ++move.age>=move.duration){clearSkyCircuit(move);activeFinish=null;return}
  if(move.state==="skyCircuit"){tickSkyCircuit(move);return;}
  if(move.age!==move.impact)return;
+ emitKatanaTrail(move.state);
  switch(move.state){
 case "voltRush": {
  const level=upgrades.voltRush;
@@ -11194,7 +11267,7 @@ function updatePlayer(){
  
    player.frame=player.ft=0;
    beginCombatMotion("heavy",26,5,heavyAttackTravel(),facing=>{
-     effect("heavy",player.x+facing*34,player.y-45,1,14,{facing});
+     emitKatanaTrail("heavy",facing);
      sfx("heavy");
      const hits=hitEnemies(106,29,18);
      if(hits)camera(3,5);
@@ -11248,7 +11321,7 @@ function updatePlayer(){
    player.frame=player.ft=0;
    const backhand=player.backhand;
    beginCombatMotion("light",12,4,travel,facing=>{
-     effect("slash",player.x+facing*30,player.y-42,1,10,{backhand,facing});
+     emitKatanaTrail(backhand?"backhand":"light",facing);
      sfx("slash");
      hitEnemies(90,15,9,null,.45,false,true);
    });
@@ -19063,7 +19136,7 @@ function drawEffects(list=effects){
      FOOTSTEP
      ------------------------- */
  
-     if(effectItem.type==="windForm"){paintWindArt(ctx,effectItem.key,effectItem.x,effectItem.y,effectItem.facing,progress,effectItem.level)}else if(effectItem.type==="windVortices"){
+     if(effectItem.type==="katanaRibbon"){paintKatanaRibbon(ctx,effectItem,progress)}else if(effectItem.type==="windForm"){paintWindArt(ctx,effectItem.key,effectItem.x,effectItem.y,effectItem.facing,progress,effectItem.level)}else if(effectItem.type==="windVortices"){
        for(const p of vortexPoints(effectItem))paintVortex(ctx,p.x,p.y,effectItem.maxLife-effectItem.life,windPalette[effectItem.level-1]);
      }else if(effectItem.type==="emberShot"||effectItem.type==="emberArc"||effectItem.type==="forgeEcho"){drawFireFx(effectItem)}else if(effectItem.type==="freedEmber"){
          const age=effectItem.maxLife-effectItem.life,h=fighterWorldHeight(effectItem.y);
