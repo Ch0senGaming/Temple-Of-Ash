@@ -2278,7 +2278,7 @@ PAUSE
          Chosen becomes briefly
          invulnerable while surging
          through danger. Parade Crash, Swamp Leap and Night Terror track you.
-          Keep 18 energy ready. Tap Dodge at the gold DODGE NOW cue, even during recovery.
+          Keep enough energy ready (Chosen and Ember: 18, Levi: 12, Inferno: 6). Tap Dodge at the gold DODGE NOW cue, even during recovery.
           Step out of the Bead Toss circle or dodge. Every second encounter gives each boss +15% HP and +10% damage, including visiting bosses with home portals. If caught by Night Terror, tap eight times to escape.
        </p>
  
@@ -3317,7 +3317,7 @@ const characterDefinitions={
      2,
  
    baseHp:
-     82,
+     60,
  
    baseEnergy:
      100,
@@ -5528,6 +5528,8 @@ function resolveInput(){
 }
  
 const dodgeEnergy = 18;
+const leviDodgeEnergy = 12;
+function activeDodgeCost(){return isLevi()?leviDodgeEnergy:emberActive()&&infernoTime?6:dodgeEnergy;}
 const actionKeys = {j:"light", z:"light", k:"heavy", x:"heavy", l:"special", c:"special", shift:"dash", " ":"dash"};
 function burstEnergy(){
  return Math.max(20,35-(upgrades.thunderBurst-1)*1.5);
@@ -9401,10 +9403,12 @@ function decodeCasino(raw){
  const {stage,...save}=data;
  const time=data.formTime===undefined?0:data.formTime,rest=data.formRest===undefined?0:data.formRest;
  const hero=characterDefinitions[data.hero];
+ const maxHp=hero.baseHp+vitHp[data.ranks.vitality]-100;
+ const legacyMaxHp=maxHp+(data.hero==="ember"?22:0);
  if(!integer(time,0,60*formSeconds(data.form))||!integer(rest,0,7200)||(time&&rest)||
-    !Number.isFinite(data.hp)||data.hp<=0||data.hp>hero.baseHp+vitHp[data.ranks.vitality]-100||
+    !Number.isFinite(data.hp)||data.hp<=0||data.hp>legacyMaxHp||
     !Number.isFinite(data.energy)||data.energy<0||data.energy>(time?160:hero.baseEnergy))return null;
- return {...save,saveVersion:2,roomId:id,formTime:time,formRest:rest};
+ return {...save,hp:Math.min(data.hp,maxHp),saveVersion:2,roomId:id,formTime:time,formRest:rest};
 }
 function lastChapterLoadout(){
  try{return decodeCasino(localStorage.getItem(chapterTwoKey))}catch{return null}
@@ -9789,7 +9793,7 @@ function guideRow(name,keys,tip){
 $("leviBasics").innerHTML=[
  ["light","A","Drive a focused wind jet straight ahead."],["heavy","H","Raise the staff overhead and slam down compressed wind."],["sweep","↓ + H","Hold down and press Heavy to perform the original low two-sided sweep."],
  ["special","S","Push enemies away. Rank 5 adds knockback. Rank 10 adds twin tornadoes."],
- ["dash","⚡","Slip past an incoming attack with a burst of wind."]
+ ["dash","⚡","Slip past an incoming attack with a burst of wind. Costs only "+leviDodgeEnergy+" energy."]
 ].map(([key,button,tip])=>guideRow(windMoves[key].name,[button],tip)).join("");
 $("leviChains").innerHTML=Object.values(windForms).map(m=>guideRow(m.name,[...m.code],m.tip)).join("");
 function windCombo(input){
@@ -9976,7 +9980,7 @@ function windCombat(ix,iy){
    }
    if(a.age>=a.duration)windStrike=null;
  }
- checkEnergy("dash",dodgeEnergy,"Wingstep");checkEnergy("special",burstEnergy(),"Seraph Gale");
+ checkEnergy("dash",leviDodgeEnergy,"Wingstep");checkEnergy("special",burstEnergy(),"Seraph Gale");
  for(const key of ["dash","special","heavy","light"]){
    if(!actionBuffer[key])continue;
    const threat=key==="dash"&&dodgeTarget();
@@ -9986,7 +9990,7 @@ function windCombat(ix,iy){
      if(Math.hypot(ix,iy)<.12)ix=player.facing;
      if(Math.abs(ix)>.1)player.facing=Math.sign(ix);
      player.vx=ix*(17+.55*upgrades.lightningDash);player.vy=iy*10;
-     player.energy-=dodgeEnergy;player.inv=Math.max(player.inv,15);
+     player.energy-=leviDodgeEnergy;player.inv=Math.max(player.inv,15);
    }else if(key==="special")player.energy-=burstEnergy();
    else faceCombatTarget();
    const sweep=key==="heavy"&&iy>.55;
@@ -10488,7 +10492,7 @@ function emberControls(){
    $("infernoBtn").textContent=infernoTime?"🔥 "+Math.ceil(infernoTime/60)+"s":infernoRest?"🔥 "+Math.ceil(infernoRest/60)+"s":"🔥 INFERNO";
    $("infernoBtn").disabled=!!(infernoTime||infernoRest);
  }else if(isLevi()){
-   $("lightLabel").textContent="THRUST";$("heavyLabel").textContent="SLAM";$("dodgeCostLabel").textContent="WIND · 18";
+   $("lightLabel").textContent="THRUST";$("heavyLabel").textContent="SLAM";$("dodgeCostLabel").textContent="WIND · "+leviDodgeEnergy;
  }else $("heavyLabel").textContent="HEAVY";
 }
 function fireShot(move,rank,facing,dy=0,owner=player){
@@ -12868,6 +12872,10 @@ function readCheckpoint(){
    const raw=localStorage.getItem(checkpointKey);
    if(raw===null)return null;
    const data=JSON.parse(raw);
+   if(data?.fighter==="ember"&&Number.isInteger(data.upgrades?.vitality)&&data.upgrades.vitality>=0&&data.upgrades.vitality<vitHp.length){
+     const maxHp=characterDefinitions.ember.baseHp+vitHp[data.upgrades.vitality]-100;
+     if(Number.isFinite(data.hp)&&data.hp>maxHp&&data.hp<=maxHp+22)data.hp=maxHp;
+   }
    if(!validCheckpoint(data))return null;
    if(data.fighter==="ember"&&!emberUnlocked)saveEmberUnlock();
    return data;
@@ -16916,6 +16924,7 @@ function updateShop(){
      const m=windMoves[k==="thunderBurst"?"special":"dash"];
      info=stat(i=>windHues[i-1])+" · Reach "+stat(i=>m.reach+(i-1)*6)+" px · Base damage "+stat(i=>m.damage+(i-1)*3);
      if(k==="thunderBurst")info+=" · Lv 5 pushes enemies farther. Lv 10 summons twin tornadoes that deal repeated damage.";
+     if(k==="lightningDash")info+=" · Energy cost: "+leviDodgeEnergy;
    }
  }
  const windLabel={power:"Staff / wind",speed:"Recovery",vitality:"Passive",thunderBurst:"Power",lightningDash:"Dodge",voltRush:"A → A → H",electricCross:"A → H → A",twinThunder:"H → A → H"};
@@ -16991,7 +17000,7 @@ function previewShop(now){
    }else if(key!=="idle"&&age>=0&&age<duration)strike={move,rank:moveRank,age,duration};
    ctx.fillStyle="#eac9a0";ctx.font="bold 18px Arial";ctx.textAlign="left";
    ctx.fillText((max?"MAX":slot%2?"UPGRADED":"CURRENT")+" · LV "+rank+"   "+(hot?"INFERNO":"CHAIN"),14,26);
-   ctx.font="15px Arial";ctx.fillText(key==="idle"?"Vitality · "+(vitHp[rank]-18)+" HP":move[0],14,50);
+   ctx.font="15px Arial";ctx.fillText(key==="idle"?"Vitality · "+(vitHp[rank]+characterDefinitions.ember.baseHp-100)+" HP":move[0],14,50);
    ctx.save();ctx.translate(175,240);ctx.scale(1.12,1.12);
    const travel=key==="dash"?80*clamp(age/.30,0,1):0;
    paintEmber(ctx,travel,0,116,1,false,0,strike,hot,now*.060,false,formRank,power);
@@ -20715,7 +20724,7 @@ function updateHud(){
  const powerCost=emberActive()?(infernoTime?9:32):burstEnergy();
  const burstLabel=(emberActive()?(infernoTime?"STORM":"RING"):isLevi()?"GUST":"POWER")+" · "+powerCost;
  if($("burstCostLabel").textContent!==burstLabel)$("burstCostLabel").textContent=burstLabel;
- $("dashBtn").classList.toggle("energyLow",player.energy<(emberActive()&&infernoTime?6:dodgeEnergy));
+ $("dashBtn").classList.toggle("energyLow",player.energy<activeDodgeCost());
  $("specialBtn").classList.toggle("energyLow",player.energy<powerCost);
  
  $("hpText").textContent=
