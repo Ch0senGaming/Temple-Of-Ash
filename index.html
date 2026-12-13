@@ -6852,7 +6852,78 @@ function drawFighterMotion(e,scale){
   ctx.restore();return true;
 }
 
+// Combat 2.0 phase 2A: authored pose timing and foot-pivot transforms.
+// Rows: normalized time, existing atlas cell, forward shift, lift, lean, x/y scale.
+const chosenMotionClips=Object.freeze({
+  light:{duration:12,keys:[[0,4,-2,0,-.055,.98,1.02],[.17,4,-1,1,-.08,.96,1.03],[.27,5,3,-1,.025,1.03,.99],[.333,6,6,0,.07,1.045,.97],[.53,6,5,0,.055,1.025,.99],[.75,7,2,0,.015,1,1],[1,7,0,0,0,1,1]]},
+  backhand:{duration:12,keys:[[0,12,-2,1,-.06,1.01,.98],[.17,12,-1,1,-.07,1.01,.98],[.27,13,2,0,.025,1.02,1],[.333,14,5,-1,.055,1.04,.99],[.53,14,4,0,.04,1.02,1],[.75,15,1,0,.01,1,1],[1,15,0,0,0,1,1]]},
+  heavy:{duration:26,keys:[[0,8,-3,1,-.06,1.01,.97],[.075,9,-2,-2,-.08,.97,1.04],[.192,10,7,1,.11,1.06,.96],[.36,10,6,0,.08,1.03,.98],[.57,11,3,0,.04,1.01,1],[.83,23,0,0,0,1,1],[1,23,0,0,0,1,1]]},
+  voltRush:{duration:24,keys:[[0,7,-2,0,-.04,1,1],[.16,9,-3,-1,-.06,.98,1.03],[.333,10,8,0,.1,1.05,.98],[.58,11,5,1,.06,1.03,.98],[.84,23,1,0,.01,1,1],[1,23,0,0,0,1,1]]},
+  electricCross:{duration:24,keys:[[0,12,-2,0,-.04,1,1],[.20,13,2,-1,.02,1.02,1],[.375,14,6,-1,.065,1.04,.99],[.55,6,5,0,.06,1.03,.98],[.78,7,2,0,.02,1,1],[1,23,0,0,0,1,1]]},
+  twinThunder:{duration:28,keys:[[0,8,-3,1,-.055,1.01,.98],[.18,9,-2,-2,-.08,.97,1.04],[.357,10,8,1,.1,1.06,.96],[.56,11,5,0,.07,1.03,.98],[.80,23,1,0,.015,1,1],[1,23,0,0,0,1,1]]},
+  skyCircuit:{duration:36,keys:[[0,16,-2,0,-.06,1.03,.94],[.12,17,1,-13,.02,.98,1.04],[.24,18,4,-33,.04,1,1],[.416,19,8,-49,.07,1.02,1],[.54,20,9,-45,.02,1,1],[.69,21,7,-27,-.02,1,1],[.84,22,3,0,.06,1.06,.93],[1,23,0,0,0,1,1]]},
+  dash:{duration:7,keys:[[0,16,-2,0,-.07,1.04,.93],[.14,0,4,-1,.12,1.05,.96],[.43,0,5,-2,.15,1.04,.98],[.70,2,2,0,.07,1.02,.98],[.86,23,0,0,.015,1,1],[1,23,0,0,0,1,1]]}
+});
+function sampleChosenMotion(clip,time){
+  const t=Math.max(0,Math.min(1,time));
+  const keys=clip.keys;
+  let i=0;
+  while(i<keys.length-1&&t>=keys[i+1][0])i++;
+  const a=keys[i],b=keys[Math.min(i+1,keys.length-1)];
+  const q=b[0]===a[0]?0:(t-a[0])/(b[0]-a[0]);
+  const u=q*q*(3-2*q);
+  return {pose:a[1],shift:a[2]+(b[2]-a[2])*u,bob:a[3]+(b[3]-a[3])*u,
+    lean:a[4]+(b[4]-a[4])*u,sx:a[5]+(b[5]-a[5])*u,sy:a[6]+(b[6]-a[6])*u};
+}
+function drawChosenCombatRemaster(e,scale){
+  // Preserve scripted cutscene poses and other characters' renderers.
+  if(e!==player||opening||boxPhase==="film"||pierState==="scene"||
+    (assistFrame>0&&assistFrame<assistEnd)||!motionSheet.naturalWidth||!chosenArt.naturalWidth)return false;
+  const move=e.state==="light"&&e.backhand?"backhand":e.state;
+  const clip=chosenMotionClips[move];
+  let m,art=false,progress=0;
+  if(clip){
+    const age=activeFinish?.state===e.state?activeFinish.age:
+      combatMotion?.move===e.state?combatMotion.age:
+      e.state==="dash"?Math.max(0,7-e.locked):(e.frame||0)*(animBase[e.state]||animBase.light).speed+(e.ft||0);
+    progress=clamp(age/clip.duration,0,1);
+    m=sampleChosenMotion(clip,progress);
+  }else if(e.state==="walk"){
+    const p=gait.phase,run=clamp(gait.run,0,1),sway=Math.sin(p*4*Math.PI);
+    m={pose:Math.floor(p*4)%4,shift:0,bob:-(.7+1.1*run)*sway*sway,
+      lean:.018*sway+.035*run,sx:1+.009*sway,sy:1-.012*sway};
+  }else if(e.state==="idle"){
+    const breath=Math.sin(fxTick*2*Math.PI/110);
+    art=true;m={pose:0,shift:0,bob:0,lean:.004*breath,sx:1+.004*breath,sy:1+.011*breath};
+  }else if(e.state==="special"){
+    const t=clamp((combatMotion?.move==="special"?combatMotion.age:26-e.locked)/26,0,1);
+    const pulse=Math.sin(Math.PI*t);
+    art=true;m={pose:t<.82?7:0,shift:0,bob:0,lean:0,sx:1+.035*pulse,sy:1-.02*pulse};
+  }else return false;
+  // One opaque drawing per fighter (no doubled swords or translucent blended bodies).
+  if(e.hitFlash>0&&(e.state==="idle"||e.state==="walk")){
+    const recoil=clamp(e.hitFlash/12,0,1);
+    m.lean-=.055*recoil;m.shift-=2*recoil;
+  }
+  if(move==="skyCircuit"&&progress>.15&&progress<.83){
+    ctx.save();ctx.translate(e.x+e.facing*m.shift*scale,e.y+(m.bob-46)*scale);
+    ctx.scale(scale*e.facing,scale);
+    ctx.strokeStyle="#8eeaff";ctx.shadowColor="#288dff";ctx.shadowBlur=6;ctx.lineWidth=2;
+    const a=progress*Math.PI*3;
+    ctx.beginPath();ctx.ellipse(0,0,53,10,-.13,a-1.8,a);ctx.stroke();ctx.restore();
+  }
+  ctx.save();ctx.translate(e.x,e.y);ctx.scale(e.facing<0?-scale:scale,scale);
+  ctx.translate(m.shift,m.bob);ctx.rotate(m.lean);ctx.scale(m.sx,m.sy);
+  if(art)paintChosenPose(ctx,m.pose,0,0,116);
+  else{
+    const k=116/170;
+    ctx.drawImage(motionSheet,m.pose%4*256,Math.floor(m.pose/4)*232,256,232,-128*k,-214*k,256*k,232*k);
+  }
+  ctx.restore();return true;
+}
+
 function drawNewChosen(e,scale){
+  if(drawChosenCombatRemaster(e,scale))return;
   if(drawFighterMotion(e,scale))return;
   let pose=0,angle=0,shift=0,squash=1;
   const phase=Math.min(1,(e.frame||0)/7);
