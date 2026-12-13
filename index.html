@@ -6824,9 +6824,9 @@ function drawFighterMotion(e,scale){
     const duration=durations[e.state];
     if(!duration)return false;
     const frameTicks=(animBase[e.state]||animBase.light).speed;
-    const t=e===player && activeFinish?.state===e.state?activeFinish.age/duration:e===player && !opening && boxPhase!=="film"
-      ?clamp((e.frame*frameTicks+e.ft)/duration,0,1)
-      :clamp(e.frame/7,0,1);
+     const t=e===player && activeFinish?.state===e.state?activeFinish.age/duration:e===player && !opening && boxPhase!=="film"
+       ?clamp((combatMotion?.move===e.state?combatMotion.age:e.frame*frameTicks+e.ft)/duration,0,1)
+       :clamp(e.frame/7,0,1);
     pose=strikePose(e.state,t,e.backhand);
     const thrust=Math.sin(Math.PI*Math.min(1,t*1.6));
     shift=4*thrust;lean=.035*thrust;
@@ -7580,105 +7580,41 @@ attack instead of Chosen standing
 still while the visual plays.
 ========================================================= */
  
+// Combat 2.0: simulation-clock strike motion; independent of wall-clock timers.
+let combatMotion=null;
+function beginCombatMotion(move,duration,impact,travel,hit){
+  combatMotion={move,duration,impact,age:0,facing:player.facing,
+    dx:travel?.dx||0,dy:travel?.dy||0,hit};
+}
+function tickCombatMotion(){
+  const m=combatMotion;
+  if(!m)return;
+  if(player.state!==m.move||respawning||gameOver||nightmare){
+    combatMotion=null;return;
+  }
+  if(m.age>=m.duration){combatMotion=null;return;}
+  const old=m.age++;
+  const end=Math.min(4,m.impact);
+  const ease=t=>1-(1-Math.min(1,t/end))**2;
+  const step=ease(m.age)-ease(old);
+  if(step>0&&(m.dx||m.dy)){
+    player.x+=m.dx*step;player.y+=m.dy*step;
+    constrain(player);initSteps(player);
+  }
+  if(m.age===m.impact&&m.hit){
+    const hit=m.hit;m.hit=null;hit(m.facing);
+  }
+}
 function slashCombatStep(){
- 
- const enemy=
-   nearestEnemy(
-     155
-   );
- 
- if(
-   enemy &&
-   Math.abs(
-     enemy.y-
-     player.y
-   )<
-   58
- ){
- 
-   const dx=
-     enemy.x-
-     player.x;
- 
-   const dy=
-     enemy.y-
-     player.y;
- 
-   player.facing=
-     Math.sign(
-       dx
-     ) ||
-     player.facing;
- 
-   const horizontalGap=
-     Math.abs(
-       dx
-     );
- 
-   if(
-     horizontalGap>
-     48
-   ){
- 
-     const step=
-       clamp(
-         horizontalGap-
-         48,
-         8,
-         17
-       );
- 
-     player.x+=
-       Math.sign(
-         dx
-       )*
-       step;
- 
-   }else{
- 
-     player.x+=
-       player.facing*
-       6;
- 
-   }
- 
-   if(
-     Math.abs(
-       dy
-     )>
-     8
-   ){
- 
-     player.y+=
-       Math.sign(
-         dy
-       )*
-       Math.min(
-         6,
-         Math.abs(
-           dy
-         )*
-         .18
-       );
- 
-   }
- 
- }else{
- 
-   player.x+=
-     player.facing*
-     8;
- 
- }
- 
- constrain(
-   player
- );
- 
- initSteps(
-   player
- );
- 
+  const enemy=nearestEnemy(155);
+  if(enemy&&Math.abs(enemy.y-player.y)<58){
+    const dx=enemy.x-player.x,dy=enemy.y-player.y;
+    player.facing=Math.sign(dx)||player.facing;
+    const gap=Math.abs(dx);
+    return {dx:player.facing*(gap>48?clamp(gap-48,8,17):6),
+      dy:Math.abs(dy)>8?Math.sign(dy)*Math.min(6,Math.abs(dy)*.18):0};
+  }
+  return {dx:player.facing*8,dy:0};
 }
  
 /* =========================================================
@@ -10448,6 +10384,7 @@ function drawFireFx(f){
 }
 function updatePlayer(){
  tickFinisher();
+ tickCombatMotion();
  
  resolveInput();
  
@@ -10862,83 +10799,14 @@ function updatePlayer(){
      "special"
    );
  
-   /*
-     Visual begins immediately on
-     the same frame as input.
-   */
- 
-   effect(
-     "burst",
-     player.x,
-     player.y-
-     35,
-     level,
-     30,
-     {
-       radius:
-         135+
-         level*
-         16
-     }
-   );
- 
-   sfx(
-     "zap",
-     level
-   );
- 
-   /*
-     Damage timing still lines up
-     with the visual expansion,
-     but the move itself never
-     feels delayed.
-   */
- 
-   setTimeout(
-     ()=>{
- 
-       if(
-         !gameOver &&
-         gameStarted
-       ){
- 
-         const hits=
-           hitEnemies(
-             145+
-             level*
-             15,
- 
-             31+
-             level*
-             7,
- 
-             17+
-             level*
-             2.5,
- 
-             "thunderBurst"
-           );
- 
-         if(
-           hits
-         ){
- 
-           camera(
-             2+
-             level*
-             .4,
-             6
-           );
- 
-         }
- 
-         triggerThunderEvolution();
- 
-       }
- 
-     },
-     70
-   );
+   // The burst expands at the active pose, on the simulation clock.
+   beginCombatMotion("special",26,5,null,()=>{
+     effect("burst",player.x,player.y-35,level,30,{radius:135+level*16});
+     sfx("zap",level);
+     const hits=hitEnemies(145+level*15,31+level*7,17+level*2.5,"thunderBurst");
+     if(hits)camera(2+level*.4,6);
+     triggerThunderEvolution();
+   });
  
    msg(
      "🌩 THUNDER BURST LV."+
@@ -10992,61 +10860,12 @@ function updatePlayer(){
    );
  
    player.frame=player.ft=0;
-   effect(
-     "heavy",
- 
-     player.x+
-     player.facing*
-     34,
- 
-     player.y-
-     45,
- 
-     1,
- 
-     14,
- 
-     {
-       facing:
-         player.facing
-     }
-   );
- 
-   sfx(
-     "heavy"
-   );
- 
-   setTimeout(
-     ()=>{
- 
-       if(
-         !gameOver &&
-         gameStarted
-       ){
- 
-         const hits=
-           hitEnemies(
-             106,
-             29,
-             18
-           );
- 
-         if(
-           hits
-         ){
- 
-           camera(
-             3,
-             5
-           );
- 
-         }
- 
-       }
- 
-     },
-     58
-   );
+   beginCombatMotion("heavy",26,5,null,facing=>{
+     effect("heavy",player.x+facing*34,player.y-45,1,14,{facing});
+     sfx("heavy");
+     const hits=hitEnemies(106,29,18);
+     if(hits)camera(3,5);
+   });
  
    }
  
@@ -11072,12 +10891,8 @@ function updatePlayer(){
  
    faceCombatTarget();
  
-   /*
-     Physical forward movement
-     happens immediately.
-   */
- 
-   slashCombatStep();
+   // Spread the existing assisted step across the anticipation frames.
+   const travel=slashCombatStep();
    player.backhand=player.nextBackhand;
    player.nextBackhand=!player.backhand;
    player.locked=12;
@@ -11098,59 +10913,15 @@ function updatePlayer(){
    );
  
    player.frame=player.ft=0;
-   effect(
-     "slash",
- 
-     player.x+
-     player.facing*
-     30,
- 
-     player.y-
-     42,
- 
-     1,
- 
-     10,
- 
-     {
-       backhand:player.backhand,
-       facing:player.facing
-     }
-   );
- 
-   sfx(
-     "slash"
-   );
- 
-   /*
-     Shortened impact timing.
- 
-     Chosen moves instantly.
-     Sword visual starts instantly.
-     Hit registers almost
-     immediately afterward.
-   */
- 
-   setTimeout(
-     ()=>{
- 
-       if(
-         !gameOver &&
-         gameStarted
-       ){
- 
-         hitEnemies(
-           90,
-           15,
-           9,null,.45,false,true
-         );
- 
-       }
- 
-     },
-     32
-   );
- 
+   const backhand=player.backhand;
+   beginCombatMotion("light",12,4,travel,facing=>{
+     effect("slash",player.x+facing*30,player.y-42,1,10,{backhand,facing});
+     sfx("slash");
+     hitEnemies(90,15,9,null,.45,false,true);
+   });
+   }else if(activeFinish){
+     // Preserve the original assisted step for combo finishers as well.
+     beginCombatMotion(activeFinish.state,activeFinish.duration,4,travel,null);
    }
  
  }
@@ -13349,6 +13120,7 @@ source=
 }
  
 function handlePlayerDown(){
+ combatMotion=null;
  windStrike=null;
  if(emberActive()){if(infernoTime)infernoRest=60*formCooldown(emberLevel);endInferno();emberStrike=null;formRequested=false;}
  finishNight();
@@ -16957,6 +16729,7 @@ $("playAgainButton").onclick=
 };
  
 function resetRun(withOpening=false,checkpoint=null){
+ combatMotion=null;
  windStrike=null;leviStride=0;
  emberLevel=1;infernoTime=infernoRest=emberStride=0;emberStrike=null;formRequested=formPadHeld=false;
  selected="thunderBurst";
