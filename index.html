@@ -6861,7 +6861,7 @@ const chosenMotionClips=Object.freeze({
   voltRush:{duration:24,keys:[[0,7,-2,0,-.04,1,1],[.16,9,-3,-1,-.06,.98,1.03],[.333,10,8,0,.1,1.05,.98],[.58,11,5,1,.06,1.03,.98],[.84,23,1,0,.01,1,1],[1,23,0,0,0,1,1]]},
   electricCross:{duration:24,keys:[[0,12,-2,0,-.04,1,1],[.20,13,2,-1,.02,1.02,1],[.375,14,6,-1,.065,1.04,.99],[.55,6,5,0,.06,1.03,.98],[.78,7,2,0,.02,1,1],[1,23,0,0,0,1,1]]},
   twinThunder:{duration:28,keys:[[0,8,-3,1,-.07,1.02,.96],[4/28,9,-4,-2,-.12,.98,1.035],[8/28,9,1,-2,-.025,1,1.02],[10/28,10,9,1,.13,1.065,.945],[14/28,10,7,0,.09,1.04,.97],[18/28,11,4,1,.055,1.02,.99],[22/28,22,1,0,-.02,1.01,.99],[25/28,23,0,0,0,1,1],[1,23,0,0,0,1,1]]},
-  skyCircuit:{duration:36,keys:[[0,16,-2,0,-.06,1.03,.94],[.12,17,1,-13,.02,.98,1.04],[.24,18,4,-33,.04,1,1],[.416,19,8,-49,.07,1.02,1],[.54,20,9,-45,.02,1,1],[.69,21,7,-27,-.02,1,1],[.84,22,3,0,.06,1.06,.93],[1,23,0,0,0,1,1]]},
+  skyCircuit:{duration:36,keys:[[0,16,-2,0,-.06,1.03,.94],[.12,17,1,-13,.02,.98,1.04],[.24,18,4,-33,.04,1,1],[.416,19,8,-49,.07,1.02,1],[.54,20,9,-45,.02,1,1],[.69,21,7,-27,-.02,1,1],[30/36,22,3,0,.06,1.06,.93],[1,23,0,0,0,1,1]]},
   dash:{duration:7,keys:[[0,16,-2,0,-.07,1.04,.93],[.14,0,4,-1,.12,1.05,.96],[.43,0,5,-2,.15,1.04,.98],[.70,2,2,0,.07,1.02,.98],[.86,23,0,0,.015,1,1],[1,23,0,0,0,1,1]]}
 });
 function sampleChosenMotion(clip,time){
@@ -7958,7 +7958,8 @@ vertical=
 secondary=
  false,
 lightStrike=false,
-forward=0
+forward=0,
+options=null
 ){
  
  let hits=
@@ -7970,7 +7971,8 @@ forward=0
      if(
        enemy.dead ||
        enemy.dying ||
-       enemy.entering
+       enemy.entering ||
+       (options?.filter&&!options.filter(enemy))
      ){
        return;
      }
@@ -8089,6 +8091,7 @@ forward=0
          );
  
        }
+       if(options?.onHit)options.onHit(enemy);
  
      }
  
@@ -8096,7 +8099,7 @@ forward=0
  );
  
  if(
-   hits
+   hits && options?.score!==false
  ){
  
    combo+=
@@ -8911,6 +8914,57 @@ const finishers = {
  HAH:{state:"twinThunder",duration:28,impact:10}, HAA:{state:"skyCircuit",duration:36,impact:15}
 };
 let activeFinish=null;
+// Phase 3A: Sky Circuit launches ordinary foes, then strikes and lands.
+const skyCircuitBeats=Object.freeze({launch:7,air:15,slam:30,end:36});
+const skyCircuitDamage=Object.freeze({launch:12,air:12,slam:18});
+function skyCircuitLaunchable(e){
+ return !e.boss&&!e.dead&&!e.dying&&!e.entering&&!e.windDuel&&!e.duel&&
+  !e.chosenKit&&!e.trainingPartner&&!e.rescueTarget&&!armored(e);
+}
+function skyCircuitHeight(age){
+ if(age<7||age>=30)return 0;
+ return 48*Math.sin(Math.PI*(age-7)/23);
+}
+function clearSkyCircuit(move){
+ for(const e of move?.skyTargets||[])if(e.skyLift===move)e.skyLift=null;
+}
+function tickSkyCircuit(move){
+ const age=move.age;
+ if(age===skyCircuitBeats.launch){
+  move.skyTargets=new Set();
+  const hits=hitEnemies(138,skyCircuitDamage.launch,0,null,.47,false,false,0,{
+   filter:skyCircuitLaunchable,
+   onHit:e=>{
+    move.skyTargets.add(e);
+    if(e.dead||e.dying)return;
+    e.skyLift=move;e.vx=e.vy=0;e.attackCommitted=false;e.attackWindup=0;e.clanAction=null;
+    e.stun=Math.max(e.stun||0,skyCircuitBeats.slam-age+1);
+   }
+  });
+  if(hits){sfx("slash");camera(1.6,3);}
+  msg("⚡ SKY CIRCUIT");
+ }
+ if(age===skyCircuitBeats.air){
+  const held=move.skyTargets||new Set();
+  const airHits=hitEnemies(165,skyCircuitDamage.air,0,null,.52,false,false,0,{
+   filter:e=>held.has(e)&&e.skyLift===move,score:false
+  });
+  const grounded=hitEnemies(138,42,16,null,.47,false,false,0,{
+   filter:e=>!skyCircuitLaunchable(e)&&!held.has(e)
+  });
+  if(airHits||grounded){sfx("zap",1);camera(2.5,4);}
+ }
+ if(age===skyCircuitBeats.slam){
+  const held=move.skyTargets||new Set();
+  const hits=hitEnemies(165,skyCircuitDamage.slam,16,null,.52,false,false,0,{
+   filter:e=>held.has(e)&&e.skyLift===move,score:false
+  });
+  clearSkyCircuit(move);
+  effect("shockFloor",player.x,player.y-4,1,20,{radius:110});
+  sfx("heavy");if(hits)camera(3.5,6);
+ }
+}
+
 function registerCombo(letter){
  comboSequence.push(letter);
  if(comboSequence.length>3)comboSequence.shift();
@@ -8928,7 +8982,8 @@ function registerCombo(letter){
 function tickFinisher(){
  const move=activeFinish;
  if(!move)return;
- if(player.state!==move.state || ++move.age>=move.duration){activeFinish=null;return}
+ if(player.state!==move.state || ++move.age>=move.duration){clearSkyCircuit(move);activeFinish=null;return}
+ if(move.state==="skyCircuit"){tickSkyCircuit(move);return;}
  if(move.age!==move.impact)return;
  switch(move.state){
 case "voltRush": {
@@ -9087,10 +9142,7 @@ case "twinThunder": {
    );
  break;
 }
- case "skyCircuit":
-   hitEnemies(138,42,16,null,.47);
-   sfx("zap",1);camera(2.5,4);msg("⚡ SKY CIRCUIT");
-   break;
+
  }
 }
 /* =========================================================
@@ -13324,6 +13376,7 @@ source=
 }
  
 function handlePlayerDown(){
+ clearSkyCircuit(activeFinish);activeFinish=null;
  chosenDashTrail.length=0;
  combatMotion=null;
  windStrike=null;
@@ -14691,6 +14744,13 @@ function updateEnemies(){
  
      }
  
+     if(enemy.skyLift){
+       const m=enemy.skyLift;
+       if(activeFinish===m&&player.state==="skyCircuit"&&m.age<skyCircuitBeats.slam&&!respawning){
+         enemy.vx=enemy.vy=0;state(enemy,"hit");anim(enemy,animBase);return;
+       }
+       enemy.skyLift=null;
+     }
      if(enemy.linkedLeap){
        const leader=enemy.linkedLeap;
        if(!leader.dead&&!leader.dying&&leader.art?.partner===enemy&&!enemy.stun)return;
@@ -16934,6 +16994,7 @@ $("playAgainButton").onclick=
 };
  
 function resetRun(withOpening=false,checkpoint=null){
+ clearSkyCircuit(activeFinish);
  chosenDashTrail.length=0;
  combatMotion=null;
  windStrike=null;leviStride=0;
@@ -18451,9 +18512,16 @@ function startEmberFight(){
  player.inv=Math.max(player.inv,75);msg(captiveName()+" · BREAK THE HOLD");
 }
 function drawEnemy(enemy){
+ if(enemy.skyLift&&activeFinish===enemy.skyLift){
+   const height=skyCircuitHeight(enemy.skyLift.age)*depth(enemy.y);
+   if(height>0){shadow(enemy,foeSize(enemy));ctx.save();ctx.translate(0,-height);drawEnemyBody(enemy,true);ctx.restore();return;}
+ }
+ drawEnemyBody(enemy);
+}
+function drawEnemyBody(enemy,skipShadow=false){
  if(enemy.windLift>fxTick){
    const lift=enemy.windLift;enemy.windLift=0;
-   ctx.save();ctx.translate(0,-24*Math.sin((lift-fxTick)/24*Math.PI));drawEnemy(enemy);ctx.restore();enemy.windLift=lift;return;
+   ctx.save();ctx.translate(0,-24*Math.sin((lift-fxTick)/24*Math.PI));drawEnemyBody(enemy,skipShadow);ctx.restore();enemy.windLift=lift;return;
  }
  
  if(enemy.windDuel){
@@ -18464,7 +18532,7 @@ function drawEnemy(enemy){
  }
  homeAura(enemy);
  const size=foeSize(enemy);
- shadow(
+ if(!skipShadow)shadow(
    enemy,
    size
  );
