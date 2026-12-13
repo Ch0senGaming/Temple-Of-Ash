@@ -1054,7 +1054,15 @@ OVERLAYS
  
 .audioControls input{
  width:100%;
+ min-width:0;
+ height:32px;
+ margin:0;
+ touch-action:none;
+ user-select:none;
+ accent-color:#70e4ff;
 }
+#audioMasterMute{width:100%;min-height:40px;margin-top:8px;touch-action:manipulation}
+#audioMasterStatus{font-size:12px;opacity:.8;margin:8px 0;line-height:1.4}
  
 /* =========================================================
 SHOP
@@ -2370,6 +2378,7 @@ PAUSE
  
          <input
            id="musicSlider"
+           aria-label="Music volume"
            type="range"
            min="0"
            max="100"
@@ -2402,6 +2411,7 @@ PAUSE
  
          <input
            id="sfxSlider"
+           aria-label="Sound effects volume"
            type="range"
            min="0"
            max="100"
@@ -2411,11 +2421,10 @@ PAUSE
          <button id="sfxMute">
            MUTE
          </button>
- 
        </div>
- 
      </div>
- 
+     <button id="audioMasterMute" type="button" aria-pressed="false">MUTE ALL AUDIO</button>
+     <p id="audioMasterStatus">Music and sound effects are independent. Master mute silences both.</p>
    </div>
  
    <div
@@ -3750,116 +3759,62 @@ let quickMuted=
    0
  );
  
-let audioCtx=
- null;
- 
-let sfxGain=
- null;
- 
+let audioCtx=null;
+let sfxGain=null;
+let musicGain=null;
+let musicSource=null;
+
 function refreshAudio(){
- 
- music.volume=
-   clamp(
-     (
-       quickMuted ||
-       musicMuted
-     )
-       ?
-       0
-       :
-       musicVol,
-     0,
-     1
-   );
- 
- if(
-   sfxGain &&
-   audioCtx
- ){
- 
-   sfxGain
-     .gain
-     .setValueAtTime(
-       (
-         quickMuted ||
-         sfxMuted
-       )
-         ?
-         0
-         :
-         sfxVol,
- 
-       audioCtx.currentTime
-     );
- 
+ const musicLevel=quickMuted||musicMuted?0:clamp(musicVol,0,1);
+ const effectsLevel=quickMuted||sfxMuted?0:clamp(sfxVol,0,1);
+ if(audioCtx&&musicGain){
+   // iOS Safari may ignore HTMLMediaElement.volume. Web Audio gain is independent.
+   musicGain.gain.setValueAtTime(musicLevel,audioCtx.currentTime);
+ }else{
+   try{music.volume=musicLevel;music.muted=musicLevel===0;}catch(error){}
  }
- 
+ if(audioCtx&&sfxGain)sfxGain.gain.setValueAtTime(effectsLevel,audioCtx.currentTime);
 }
- 
+
+function syncMusicPlayback(){
+ if(gameStarted&&(!paused||pauseOpen)&&!gameOver&&!document.hidden&&music.paused){
+   // Leave the media transport running even at zero gain. Pausing it on iOS
+   // can affect the shared audio session; music mute is only a mixer setting.
+   music.play().catch(()=>{});
+ }
+}
+
 function ensureAudio(){
- 
- if(
-   !audioCtx
- ){
- 
-   const AC=
-     window.AudioContext ||
-     window.webkitAudioContext;
- 
-   if(
-     AC
-   ){
- 
-     audioCtx=
-       new AC();
- 
-     sfxGain=
-       audioCtx
-         .createGain();
- 
-     sfxGain.connect(
-       audioCtx.destination
-     );
- 
+ if(!audioCtx){
+   const AC=window.AudioContext||window.webkitAudioContext;
+   if(AC){
+     try{
+       audioCtx=new AC();
+       sfxGain=audioCtx.createGain();
+       sfxGain.connect(audioCtx.destination);
+       const gain=audioCtx.createGain();
+       gain.gain.value=quickMuted||musicMuted?0:musicVol;
+       gain.connect(audioCtx.destination);
+       try{
+         musicSource=audioCtx.createMediaElementSource(music);
+         musicSource.connect(gain);
+         musicGain=gain;
+         music.volume=1;
+         music.muted=false;
+       }catch(error){
+         if(!musicSource)gain.disconnect();
+         // Native-volume fallback for browsers without media-element routing.
+       }
+     }catch(error){}
    }
- 
  }
- 
- if(
-   audioCtx &&
-   audioCtx.state===
-   "suspended"
- ){
- 
-   audioCtx
-     .resume()
-     .catch(
-       ()=>{}
-     );
- 
+ if(audioCtx&&audioCtx.state!=="running"&&audioCtx.state!=="closed"){
+   audioCtx.resume().catch(()=>{});
  }
- 
  refreshAudio();
- 
- if(
-   gameStarted &&
-   !paused &&
-   !gameOver &&
-   !musicMuted &&
-   !quickMuted &&
-   music.paused
- ){
- 
-   music
-     .play()
-     .catch(
-       ()=>{}
-     );
- 
- }
- 
+ syncMusicPlayback();
 }
- 
+
 function tone(
 frequency=
  440,
@@ -4127,7 +4082,9 @@ level=
  
 [
  "pointerdown",
- "touchstart"
+ "pointerup",
+ "touchend",
+ "keydown"
 ].forEach(
  eventName=>{
  
@@ -4197,180 +4154,81 @@ function updateAudioUI(){
      "muted",
      quickMuted
    );
- 
+ $("quickMuteButton").setAttribute("aria-label",quickMuted?"Unmute all audio":"Mute all audio");
+ $("musicMute").setAttribute("aria-pressed",String(musicMuted));
+ $("sfxMute").setAttribute("aria-pressed",String(sfxMuted));
+ $("audioMasterMute").setAttribute("aria-pressed",String(quickMuted));
+ $("audioMasterMute").textContent=quickMuted?"UNMUTE ALL AUDIO":"MUTE ALL AUDIO";
+ $("audioMasterStatus").textContent=quickMuted?"Master mute is ON. Both channels are silent until unmuted.":"Music and sound effects are independent. Master mute silences both.";
 }
  
-$("musicSlider")
- .addEventListener(
-   "input",
-   event=>{
- 
-     ensureAudio();
- 
-     musicVol=
-       Number(
-         event.target.value
-       )/
-       100;
- 
-     writeNum(
-       "powerSurgeMusicVolume",
-       musicVol
-     );
- 
-     refreshAudio();
- 
-     if(
-       gameStarted &&
-       !musicMuted &&
-       !quickMuted &&
-       !paused &&
-       !gameOver
-     ){
- 
-       music
-         .play()
-         .catch(
-           ()=>{}
-         );
- 
-     }
- 
-     updateAudioUI();
- 
-   }
- );
- 
-$("sfxSlider")
- .addEventListener(
-   "input",
-   event=>{
- 
-     ensureAudio();
- 
-     sfxVol=
-       Number(
-         event.target.value
-       )/
-       100;
- 
-     writeNum(
-       "powerSurgeSfxVolume",
-       sfxVol
-     );
- 
-     refreshAudio();
- 
-     updateAudioUI();
- 
-   }
- );
- 
-$("musicMute").onclick=
-()=>{
- 
+// Explicit range dragging also works on the game's touch-action:none mobile canvas.
+function bindAudioRange(id,apply,preview){
+ const el=$(id);
+ let pointer=null;
+ const update=()=>{
+   apply(clamp(Number(el.value)/100,0,1));
+   ensureAudio();
+   updateAudioUI();
+ };
+ const position=e=>{
+   const rect=el.getBoundingClientRect(),inset=Math.min(12,rect.width*.08);
+   const fraction=clamp((e.clientX-rect.left-inset)/Math.max(1,rect.width-2*inset),0,1);
+   el.value=Math.round(fraction*100);
+   update();
+ };
+ el.addEventListener("input",update);
+ el.addEventListener("change",()=>{update();if(preview)preview();});
+ el.addEventListener("pointerdown",e=>{
+   if(e.pointerType==="mouse")return;
+   e.preventDefault();e.stopPropagation();
+   pointer=e.pointerId;
+   try{el.setPointerCapture(pointer);}catch(error){}
+   position(e);
+ });
+ el.addEventListener("pointermove",e=>{
+   if(e.pointerId!==pointer)return;
+   e.preventDefault();position(e);
+ });
+ el.addEventListener("pointerup",e=>{
+   if(e.pointerId!==pointer)return;
+   e.preventDefault();position(e);pointer=null;
+   if(preview)preview();
+ });
+ el.addEventListener("pointercancel",()=>{pointer=null;});
+ el.addEventListener("lostpointercapture",()=>{pointer=null;});
+}
+bindAudioRange("musicSlider",value=>{
+ musicVol=value;
+ writeNum("powerSurgeMusicVolume",musicVol);
+});
+bindAudioRange("sfxSlider",value=>{
+ sfxVol=value;
+ writeNum("powerSurgeSfxVolume",sfxVol);
+},()=>combatFoley("bladeHit"));
+
+$("musicMute").onclick=()=>{
+ musicMuted=!musicMuted;
+ writeNum("powerSurgeMusicMuted",musicMuted?1:0);
  ensureAudio();
- 
- musicMuted=
-   !musicMuted;
- 
- writeNum(
-   "powerSurgeMusicMuted",
-   musicMuted
-     ? 1
-     : 0
- );
- 
- refreshAudio();
- 
- if(
-   musicMuted ||
-   quickMuted
- ){
- 
-   music.pause();
- 
- }else if(
-   gameStarted &&
-   !paused &&
-   !gameOver
- ){
- 
-   music
-     .play()
-     .catch(
-       ()=>{}
-     );
- 
- }
- 
  updateAudioUI();
- 
 };
- 
-$("sfxMute").onclick=
-()=>{
- 
+$("sfxMute").onclick=()=>{
+ sfxMuted=!sfxMuted;
+ writeNum("powerSurgeSfxMuted",sfxMuted?1:0);
  ensureAudio();
- 
- sfxMuted=
-   !sfxMuted;
- 
- writeNum(
-   "powerSurgeSfxMuted",
-   sfxMuted
-     ? 1
-     : 0
- );
- 
- refreshAudio();
- 
  updateAudioUI();
- 
+ if(!sfxMuted&&!quickMuted)combatFoley("bladeHit");
 };
- 
-$("quickMuteButton").onclick=
-()=>{
- 
+function toggleMasterAudio(){
+ quickMuted=!quickMuted;
+ writeNum("powerSurgeQuickMuted",quickMuted?1:0);
  ensureAudio();
- 
- quickMuted=
-   !quickMuted;
- 
- writeNum(
-   "powerSurgeQuickMuted",
-   quickMuted
-     ? 1
-     : 0
- );
- 
- refreshAudio();
- 
- if(
-   quickMuted
- ){
- 
-   music.pause();
- 
- }else if(
-   gameStarted &&
-   !musicMuted &&
-   !paused &&
-   !gameOver
- ){
- 
-   music
-     .play()
-     .catch(
-       ()=>{}
-     );
- 
- }
- 
  updateAudioUI();
- 
-};
- 
+}
+$("quickMuteButton").onclick=toggleMasterAudio;
+$("audioMasterMute").onclick=toggleMasterAudio;
+
 updateAudioUI();
  
 document.addEventListener(
@@ -4383,20 +4241,8 @@ document.addEventListener(
  
      music.pause();
  
-   }else if(
-     gameStarted &&
-     !paused &&
-     !gameOver &&
-     !musicMuted &&
-     !quickMuted
-   ){
- 
-     music
-       .play()
-       .catch(
-         ()=>{}
-       );
- 
+   }else{
+     ensureAudio();
    }
  
  }
@@ -6071,19 +5917,7 @@ function closePause(){
  
  refreshAudio();
  
- if(
-   gameStarted &&
-   !musicMuted &&
-   !quickMuted
- ){
- 
-   music
-     .play()
-     .catch(
-       ()=>{}
-     );
- 
- }
+ ensureAudio();
  
 }
  
@@ -17119,18 +16953,7 @@ $("continueButton").onclick=
  
  refreshAudio();
  
- if(
-   !musicMuted &&
-   !quickMuted
- ){
- 
-   music
-     .play()
-     .catch(
-       ()=>{}
-     );
- 
- }
+ ensureAudio();
  
  if(casino){wave++;enterCasinoRoom(true);return}
  advanceRoute();
@@ -17488,18 +17311,7 @@ function resetRun(withOpening=false,checkpoint=null){
  
  refreshAudio();
  
- if(
-   !quickMuted &&
-   !musicMuted
- ){
- 
-   music
-     .play()
-     .catch(
-       ()=>{}
-     );
- 
- }
+ ensureAudio();
  
  if(casino){casinoRound();return}
  if(checkpoint){restoreCheckpoint(checkpoint);return}
