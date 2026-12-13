@@ -6875,6 +6875,23 @@ function sampleChosenMotion(clip,time){
   return {pose:a[1],shift:a[2]+(b[2]-a[2])*u,bob:a[3]+(b[3]-a[3])*u,
     lean:a[4]+(b[4]-a[4])*u,sx:a[5]+(b[5]-a[5])*u,sy:a[6]+(b[6]-a[6])*u};
 }
+// Optional first-pass 12-frame forehand atlas. Keep the original atlas as fallback.
+const chosenForehandV2=new Image();
+chosenForehandV2.src="assets/chosen_forehand_v2.png";
+function chosenForehandReady(){
+  return chosenForehandV2.complete&&chosenForehandV2.naturalWidth===1448&&chosenForehandV2.naturalHeight===1086;
+}
+function chosenForehandFrame(age){
+  return Math.max(0,Math.min(11,Math.floor(age)));
+}
+function paintChosenForehand(g,age){
+  const cell=362,frame=chosenForehandFrame(age);
+  // Fixed ground baseline measured from the source sheet; one consistent scale.
+  const k=116/274;
+  g.drawImage(chosenForehandV2,frame%4*cell,Math.floor(frame/4)*cell,cell,cell,
+    -181*k,-339*k,cell*k,cell*k);
+}
+
 function drawChosenCombatRemaster(e,scale){
   // Preserve scripted cutscene poses and other characters' renderers.
   if(e!==player||opening||boxPhase==="film"||pierState==="scene"||
@@ -6914,7 +6931,8 @@ function drawChosenCombatRemaster(e,scale){
   }
   ctx.save();ctx.translate(e.x,e.y);ctx.scale(e.facing<0?-scale:scale,scale);
   ctx.translate(m.shift,m.bob);ctx.rotate(m.lean);ctx.scale(m.sx,m.sy);
-  if(art)paintChosenPose(ctx,m.pose,0,0,116);
+  if(move==="light"&&chosenForehandReady())paintChosenForehand(ctx,progress*12);
+  else if(art)paintChosenPose(ctx,m.pose,0,0,116);
   else{
     const k=116/170;
     ctx.drawImage(motionSheet,m.pose%4*256,Math.floor(m.pose/4)*232,256,232,-128*k,-214*k,256*k,232*k);
