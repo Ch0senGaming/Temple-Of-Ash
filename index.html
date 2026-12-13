@@ -3942,7 +3942,11 @@ type=
     case "chainDrag": n(.22,.095,2100,850,1.6,0,.018);for(let i=0;i<3;i++)o(.055,.022,1700+i*530,1550+i*420,"triangle",i*.052);break;
     case "fire": n(.30,.27*k,440,2100,.7,0,.034);n(.17,.10*k,6200,1400,1,.055);o(.25,.13*k,120,42);break;
     case "fireHit": n(.19,.29,1900,420,.8);o(.23,.18,138,40);break;
-    case "staffHit": n(.09,.21,1800,500,.8);o(.12,.12,220,70,"triangle");break;
+    case "staffHit": n(.09,.26,1800,500,.8);o(.13,.15,220,70,"triangle");break;
+    case "staffHeavyHit": n(.15,.30,1100,240,.8);o(.25,.21,135,39);o(.10,.06,420,180,"triangle");break;
+    case "windSwing": n(.16,.23,850,3900,.7,0,.035);n(.11,.12,4500,1500,1,.02);break;
+    case "windHeavy": n(.25,.30,450,2400,.7,0,.045);o(.20,.16,145,42);n(.18,.16,3300,650,1,.05);break;
+    case "windPower": n(.32,.27*k,650,3400,.7,0,.055);n(.18,.12*k,5100,1100,1,.07);o(.22,.095,145,65);break;
     case "finish": n(.38,.27,1300,160,.65);o(.46,.26,120,34);n(.28,.13,5000,700,1,.045);break;
     case "foot": n(.05,.055,240,100,.8);o(.065,.025,110,53);break;
    }
@@ -4669,7 +4673,7 @@ function crossBlock(){
  pickups=pickups.filter(p=>p.x>=travelLength);
  for(const item of [...pickups,...effects])item.x-=travelLength;
  player.x-=travelLength;
- chosenDashTrail.length=0;resetEmberVisuals();
+ chosenDashTrail.length=0;resetEmberVisuals();resetLeviVisuals();
  initSteps(player);
  boxPhase="idle";boxFrame=0;blockIndex++;scrollX=0;planCrossing(wave);
  wave++;wavePending=false;writeCheckpoint();spawnWave();
@@ -5682,7 +5686,7 @@ function impactKind(move,damage){
 function requestCinematicImpact(kind,x,y,facing,level=1,element="electric"){
  const p=impactProfile(kind),reduce=impactReduced();
  const rank=Math.max(1,Math.min(10,Math.round(level)||1));
- const tint=element==="fire"?emberFlame(rank).main:col(rank).main;
+ const tint=element==="fire"?emberFlame(rank).main:element==="wind"?windTint(rank):col(rank).main;
  if(!reduce){
   impactHold=Math.max(impactHold,p.hold);impactSlow=Math.max(impactSlow,p.slow);
   if(!impactKick||p.kick>=impactKick.strength)impactKick={strength:p.kick,age:0,facing:facing||1};
@@ -8139,13 +8143,17 @@ options=null
  
  if(contact){
    const rank=ability?upgrades[ability]||1:1;
-   const sound=emberActive()?(infernoTime?"fireHit":"chainHit"):isLevi()?"staffHit":ability?"electricHit":damage>=25||player.state==="heavy"?"bladeHeavyHit":"bladeHit";
+   const sound=emberActive()?(infernoTime?"fireHit":"chainHit"):isLevi()?(windStrike?.key==="heavy"?"staffHeavyHit":"staffHit"):ability?"electricHit":damage>=25||player.state==="heavy"?"bladeHeavyHit":"bladeHit";
    combatContactSound(sound,rank);
  }
  if(contact&&!secondary&&emberActive()&&player.state!=="dash"){
    const key=emberStrike?.key||player.state,rank=emberStrike?.hot?emberLevel:emberStrike?.rank||clamp(upgrades.power,1,10);
    const kind=key.length===3||key==="special"?"finisher":key==="heavy"?"heavy":"light";
    requestCinematicImpact(kind,contact.x,contact.y,player.facing,rank,"fire");
+ }
+ if(contact&&!secondary&&isLevi()&&player.state!=="dash"){
+   const key=windStrike?.key||player.state;
+   windImpactAt(key==="heavy"||key==="sweep"?"heavy":key==="special"||windForms[key]?"finisher":"light",contact.x,contact.y,player.facing,windRank(key));
  }
  if(contact&&!secondary&&!isLevi()&&!emberActive()){
    const kind=impactKind(player.state,damage);
@@ -9360,8 +9368,9 @@ let leviUnlocked=readNum(leviKey,0)===1;
 let casino=false, windStrike=null, leviStride=0;
 const isLevi=()=>activeCharacterId==="levi";
 const windMoves={
- light:{name:"Zephyr Thrust",duration:13,impact:4,reach:112,damage:17,knock:7},
- heavy:{name:"Halo Sweep",duration:24,impact:10,reach:95,damage:28,knock:16},
+ light:{name:"Zephyr Thrust",duration:13,impact:4,reach:138,damage:17,knock:7},
+ heavy:{name:"Tempest Breaker",duration:27,impact:11,reach:120,damage:34,knock:20},
+ sweep:{name:"Halo Sweep",duration:24,impact:10,reach:95,damage:28,knock:16},
  special:{name:"Seraph Gale",duration:27,impact:9,reach:148,damage:32,knock:23},
  dash:{name:"Wingstep",duration:15,impact:5,reach:65,damage:12,knock:7}
 };
@@ -9709,7 +9718,7 @@ function reachCasinoDoor(){
  scrollX=clamp(scrollX,Math.max(0,player.x-W*.975),Math.min(travelLength,player.x-W*.025));
  $("routeFill").style.width=(100*scrollX/travelLength)+"%";
  if(scrollX<travelLength||input.x<=.05)return;
- player.x-=travelLength;scrollX=0;crossing=casinoDoor=false;$("routeCue").hidden=true;initSteps(player);
+ player.x-=travelLength;resetLeviVisuals();scrollX=0;crossing=casinoDoor=false;$("routeCue").hidden=true;initSteps(player);
  if(["cashiers-cage","return-pipe","steel-gallery"].includes(roomAt())){openShop();return}
  wave++;enterCasinoRoom(true);
 }
@@ -9778,7 +9787,7 @@ function guideRow(name,keys,tip){
  return '<div class="staffMove"><strong>'+name+'</strong><span class="staffKeys">'+badges+'</span><p>'+tip+'</p></div>';
 }
 $("leviBasics").innerHTML=[
- ["light","A","A quick forward staff thrust."],["heavy","H","Crouch and sweep both sides at ankle height."],
+ ["light","A","Drive a focused wind jet straight ahead."],["heavy","H","Raise the staff overhead and slam down compressed wind."],["sweep","↓ + H","Hold down and press Heavy to perform the original low two-sided sweep."],
  ["special","S","Push enemies away. Rank 5 adds knockback. Rank 10 adds twin tornadoes."],
  ["dash","⚡","Slip past an incoming attack with a burst of wind."]
 ].map(([key,button,tip])=>guideRow(windMoves[key].name,[button],tip)).join("");
@@ -9816,7 +9825,9 @@ function updateWindForm(f){
    if(f.key==="rising"&&age>13)continue;
    f.hit.add(target);
    if(!friendly){damagePlayer(f.key==="crescent"?16:21,f.owner);continue}
+   const before=target.hp;
    applyAbilityDamage(target,m.damage+3*(f.level-1),m.track);
+   if(target.hp<before){combatContactSound("staffHit",f.level);if(isLevi())windImpactAt("finisher",target.x,target.y-35,f.facing,f.level);}
    if(!armored(target)){
      target.stun=Math.max(target.stun,f.key==="rising"?28:9);
      target.vx+=(Math.sign(dx)||f.facing)*m.knock*(target.boss?.3:.7);
@@ -9920,24 +9931,24 @@ function updateWindDuel(e){
    }
    if(a.age===a.impact){
      const dx=player.x-e.x,dy=Math.abs(player.y-e.y),front=dx*e.facing>=-10;
-     const reach=windMoves[a.key].reach+(a.key==="special"?18:0);
+     const reach=(a.key==="light"?112:windMoves[a.key].reach)+(a.key==="special"?18:0);
      if(windForms[a.key])castWindForm(e,a.key,a.rank);
      else if(Math.abs(dx)<reach&&dy<(a.key==="light"?30:45)&&(a.key!=="light"||front))
-       damagePlayer({light:13,heavy:22,dash:16,special:25}[a.key],e);
+       damagePlayer({light:13,sweep:22,dash:16,special:25}[a.key],e);
      if(a.key==="special"&&a.rank===10)vortexPair(e,10);
      tone(a.key==="heavy"?294:659,.14,.045,"sine");
    }
-   if(a.age>=a.duration){d.attack=null;d.wait=a.key==="special"?44:a.key==="heavy"?26:12}
+   if(a.age>=a.duration){d.attack=null;d.wait=a.key==="special"?44:a.key==="sweep"?26:12}
    return;
  }
  const dx=player.x-e.x,dy=player.y-e.y;
  e.facing=Math.sign(dx)||e.facing;
  if(e.stun>0){e.stun--;return}
  const advanced=e.hp<=e.maxHp*.55;
- const seq=advanced?["dash","heavy","rising","special","light","reel","crescent","wake","lance"]:["light","heavy","crescent","dash","light","special","reel"];
+ const seq=advanced?["dash","sweep","rising","special","light","reel","crescent","wake","lance"]:["light","sweep","crescent","dash","light","special","reel"];
  let key=seq[d.beat%seq.length];
  if(Math.abs(dx)>145&&key!=="special")key="dash";
- const reach=key==="dash"?Infinity:windMoves[key].reach*.88;
+ const reach=key==="dash"?Infinity:(key==="light"?112:windMoves[key].reach)*.88;
  if(d.wait>0||Math.abs(dx)>reach||Math.abs(dy)>35){
    const target=Math.abs(dx)>64?e.facing*(advanced?5.8:4.75):0;
    e.vx=lerp(e.vx,target,.24);e.vy=lerp(e.vy,clamp(dy*.14,-3.2,3.2),.24);
@@ -9947,7 +9958,7 @@ function updateWindDuel(e){
    if(d.wait>0)d.wait--;return;
  }
  d.beat++;e.vx=e.vy=0;
- const impact={light:13,heavy:21,dash:24,special:36,crescent:22,reel:26,rising:24,wake:21,lance:19}[key];
+ const impact={light:13,sweep:21,dash:24,special:36,crescent:22,reel:26,rising:24,wake:21,lance:19}[key];
  d.attack={key,rank:advanced?10:5,age:0,impact,duration:impact+(key==="light"?8:16),
    startX:e.x,startY:e.y,goalX:clamp(player.x-e.facing*24,W*.025,W*.975),goalY:player.y};
 }
@@ -9955,12 +9966,13 @@ function windCombat(ix,iy){
  if(windStrike){
    const a=windStrike,m=windMoves[a.key];
    if(++a.age===a.impact){
-     const rank=windRank(a.key);
+     const rank=a.rank||windRank(a.key);
      const range=m.reach+(rank-1)*6;
+     emitWindTrail(a,rank);
+     combatFoley(a.key==="heavy"?"windHeavy":a.key==="special"||windForms[a.key]?"windPower":"windSwing",rank);
      if(windForms[a.key])castWindForm(player,a.key,rank);
-     else hitEnemies(range,m.damage+(rank-1)*3,m.knock+(a.key==="special"&&rank>=5?12:0),null,a.key==="light"?.29:.55,false,a.key==="light",a.key==="light"?a.facing:0);
+     else hitEnemies(range,m.damage+(rank-1)*3,m.knock+(a.key==="special"&&rank>=5?12:0),null,a.key==="light"?.29:a.key==="heavy"?.43:.55,false,a.key==="light",["light","heavy"].includes(a.key)?a.facing:0);
      if(a.key==="special"&&rank===10)vortexPair(player,rank);
-     tone(a.key==="heavy"?150:460,.09,.045,"triangle");
    }
    if(a.age>=a.duration)windStrike=null;
  }
@@ -9977,8 +9989,11 @@ function windCombat(ix,iy){
      player.energy-=dodgeEnergy;player.inv=Math.max(player.inv,15);
    }else if(key==="special")player.energy-=burstEnergy();
    else faceCombatTarget();
-   const moveKey=windCombo(key),m=windMoves[moveKey],dur=Math.max(7,Math.round(m.duration*speedMult()));
-   windStrike={key:moveKey,age:0,impact:Math.max(1,Math.round(m.impact*speedMult())),duration:dur,facing:player.facing};
+   const sweep=key==="heavy"&&iy>.55;
+   if(sweep){comboSequence=[];comboSequenceTimer=0;}
+   const moveKey=sweep?"sweep":windCombo(key),m=windMoves[moveKey],dur=Math.max(7,Math.round(m.duration*speedMult()));
+   windStrike={key:moveKey,rank:windRank(moveKey),age:0,impact:Math.max(1,Math.round(m.impact*speedMult())),duration:dur,facing:player.facing};
+   if(key==="dash")emitLeviGhost(true);
    player.locked=dur;player[key+"Cd"]=key==="dash"?36:key==="special"?54:dur;
    actionBuffer[key]=0;state(player,key);break;
  }
@@ -10047,7 +10062,7 @@ function paintLeviThrust(g,a,rank){
 const sweepSheet=new Image();
 sweepSheet.src="data:image/webp;base64,UklGRnghAABXRUJQVlA4WAoAAAAQAAAAvwIAawAAQUxQSBAKAAABRyAQIJzw3ykiIpIu/G7b5jbZtn0zkuG6ShFvSpEpBcZA6YRxabLLQFIJZzBqT1saHX+3FeYYzX6GO0f0HxIkuXGbhUssXXQEgeACpJm/+OOV//uP/4LATeMPFwOisz9XrC7wvDqh2p8qvlFv5zlqyLgv/0wxChVlEsY03LltrPxZwlvgRfqKopQKEjXknyQ6QvibQoypXM5/52g30PCwQPf7MNGAnN86eTtfoHm/DgNVE9fEkKPfN+5WJ7QurhVRT4JgHr4QB8PfM27v904a9RVF97ku8ELCNESKsjsBd72684tF8DrNyEVYwi8OQW5LiMKEgX8g4Dnf+oL79V8lgevsrsSQvZ9f/8ba7QM40MvdNm1mMVNK7q8RE6KrGLD383dEkEKeGBMdiHko/M6hl1z8EuETRyKAwk/oISHIzesdUW1EDUWhO4jkrxAfw3qCSN9mxJZl6/ZSExMa3hCFUwo7tPwrxFdHeLEeoX1Md2MmQust0pMiIIoy5Lzcr7A4FeLkNoWjb96hELxPuArAAlZFeTN/O3V/eZDihiJAuMKLMe/2vtH6QGcqDTASt4NIu3kXSgBrmTP3IUhWtKu1wjMokpHQmYTDDNO+hUcpC1f2n0ZNiSP7QJi/TTPdtF/3kJCcnSR6LCG0xn0FyTeD85Ub1sfFKRvCm1Ov86mQQiZvmPkQwJbutzGbY+AKkcBmA1eECJxtJ3PTw23VB3J1y6JJWtRA3d1QbQIoaVFXjJoNvFnU6T1RtDfPDPsLUuGKBDH5w6urvy0hzDDn7hAN0aeUHr/TQnIPNqULqJS+Hpuo4f4GLAsgiJcwXm9picA6DmJELQnR5NUKsVG9Z0weKzq5lNXDS+mzXO5J1LKGw+YR/Z33yLyQALB6XPfuXl91FwwhqvAUxwhBNqh0/kB4CjJeEs2Urk44rwDhM+EpCeYwpMWsthPIw8wsDUji6poI80qu9yAHANcEepsfdfOKgovwfIXX/3X2jAiGa3//jtkcGwid36EIFCQj+oJnLOPiXz2CzOqLb4TanYhBTYgxZCZMMbFl9UGKvtJLCTCAHhAufEccTxFd3hhPUV6uM3L4TTKSCBTL6G77D4W366fs3to2KFzLKgXc/SAu9jAwIu4nhBz9DKV1uhLtCxEAuhAFvC+EmB943/CgiC0OgKfrOSKBc6NeykUNZXxZigmWDynxHGj8zXt+fMnb22mMZ4ZsuCBoiwCPY8zygItspKizUj8dBCsPiItDlPy7GF+9oA31JAUAJso9xkSDgxIfuGXbDKHn2k4kx5GEuwhnMAPo7Tt9R/2juItxBnQyvs+ynL5AxTJagmKz1Ku4FnspXHid7iqbJg9t56pgd1ekzktflVvRknXWfZTAXehnD9LI8Xo0fJiADuzOw/9825MjveLH1i+cFx9CoaHgjTaYdu7AjW2ERaWF1oP9B6U3Et86VB7nnOTH6+vDGoD2I9cHzNNMjAoXqjsJ3VKatGl3oOB1KJlfFzmWy7cswdHkhkywpy+woqVovyzrNrT6OEPPYX/tkV06tJ+z8BfEiN+HrPgjO8bQUW9ViLldYxwV6BQbobS5fy6EeMLL2Xk3r41VMUKsOKZoj5UhDhs7/st3myb+UbTjCZofHRXmmt/wMlbWyVB4mZjgL4tnNkRL8W7qOV5sscuOC+/uBs4MZ9FG/mtSsPywrk4oT+rRgQgUm807zRzztuaeI5kfVwXL/0xqfufl/v455VniKsoID1ZC2xsaJVT6MrbmTgd5S/MJD2VtnPdZt/+ViJU6uc7khZjyeJsjcbbcqFMMbrDmJN2QoTw4tpzz1bcCACvNlX3DhrlliV/1ualR2+F+gOqe3zIHEXZBiyBrGT/AXN6s0DJmJqjZi/bNpWEHa81s9LOZA1xTz/Y3jR2fY8eNLgkvxQsT8poPUzKSM2vK3zBR/jC2+iPEGYWSf0thHZUNO3A8ozzC0Gq5f0yG0lu1o/wLIxLQ93Oa7FvDkcGMjq3C9IZ9aSOlf6kQWazKjWuNjE9G+1YMxhEfJihE7NIWagZTOraKrvtxzU5KH++Ml4vo9d0JxpT/uG827ke93a+57LMtOAbxx7IIlI3JgF+qgLRIsY6qqSzqyco3y8IjM0ktVjIKdWXjRcPe/OdCUvrRqcq22y8EzGHHRLVqQDTcqxpOLhR7nSKyTv9CaFyeFO2pxn3sLE7lU02mxujXpXdyV+LtL3cAWbfw00gWgHZVK1dJX3zV/DCuiM+S9mhnQGJdiFhrGl9Im9TPzxx4rO8a9k1vqvTvL34H2HzFcVik9ZVctVp9xUua7u+sBG77ThUfZteOzpSWEA8Y7bClzK3R14+9zIkAp7Z4Dwu8U1US1Srn9I5GVd3yiNEvmTnxdrkmbeIwH/hx/PP2szFhHpSsLbH69fF0VfhGpe31OZthJR8bRDnpa1TVn+ki8rhMb4/dVa/u2iFyYV7lCasfKfhExxRvezK3XIoosmPMH6rs5SgcXq7tY2ug4WyJzpc0VblpflY79DPXq1wxs+9POcZsZhxhXZP8mPJrti8/tKP3IINJvjvTjJwpbZDr36mD7afUAjnwjvWlSLh2l5iZoqeyzEA5+jPcicdB+Qs4dQYwg0nl2BRzBhv0M/98q6omid6zYniMGTc7ERi+lNb9mo4j12JuzWA/Y9tzhPD4xYVFNIQYsb2b306qfagBK9sTsN/AzatbZWcyFAucT0B/9jHXWck1v1i3NS1guJMRMQPj8Duqyk3My0YoBAfiZy07kmMNXil00X79fZE3uGm4t9N5ZmVJZaXMW/v73rhwNXuZ0Jq9stDQhw7A6gV0qM3WODsws2K/6pWVe38r7btU38vUdyzsb4oyhBtcr/B5Xq0HDe+IrmSZBcEs90hOoCdqOFK/LXiNKkauXh92KzInpTOVAQaJDYr6Pq5LvVt1EJQv3oEXOg+41I8droYvD3snayvt+5px4BtRWCs0IwyMmFR4DmTkc2CM2E/idxUN2UTms4rA9+jEEeW4sI0PJhVOgNaXiguYIi1RVIHa/Vs3SG0MKcy0XC0mCO8cM9fDSFGWySgy4mhndYS3PI9QhmOd11Qetr5N0ypiSaXLyXgpIRReyoxfis5yTYKsxxLJskj6AebkxDjwvnnZb5bgSh53Xz614CrbYXTQD659vZPDzzOdo6x3syxmcP9rwq+EBzV1qayV/KCDa9qP1DiEOXTsxwdLBlzcAen8+qX0O4S+mqe+8o5tW1HfOFflaqIc+73VmGXLmmGqZZQEm0zgKvxRSQZ7RIyEWVB3TBlWyEuC9K3fSRcGace/UeDMQdEXhpuKhxJiLeYYGDA3A6AkW7OI4LJ7f/+aSQ/mv49kUjMlDdmT5ivvV8iQdRuASro50fc19YV0ut3uaV1Yl3buuU5/6v9TspOJU8kf2M2U7ZbGRwupF17L/9QQAVZQOCBCFwAAcGcAnQEqwAJsAD7RXqdPqCSjIifYukkAGgljbuFx4N1gHZXlt0rBXdPDy7gjnp/PM3z3ehP9DkjHhP+zdp/+S8EfLr8tjycuf0x4i/MHUCwu/xvYQbJ/kfQF92vvnmzTIMgDgN6AHk3f7vkS1EiT2su9rp4osW9kpb60wvFFi3slLfWmF4osW9kmgfWf3JycUAmjTz539hN0K+6ialqQPAaqjfiiBXNWhYb/Y3XW+ixb2SlvrTC8UQK3lmaY32LJViRFob/dNAQosW2Cr2i3/Fe5UXrMTnjVrkgsdnXgPHKE1a51ufhsUkVJUz88TYcUN0LWlOR9J3IfrB5GZR4G8DLfiiFybQs6wwvoi0ngMyzr0MSK53cDVGlUEAiBgNxCkKSB4lMWdhXnZPV2PQ32LPZB5IxOxlqk4hiAZg32OH1B/rb4l3PkHSz+bjm4brBjmgrjfnUqfkOvRrWl/cUDjsNLfyaw2piUl0YdXId5DXVOB4atWd4Hj97wKXdLFt0t5glHoCHnrTlrrPpLhn+zXgBdJ68LWs9bGyUtlMjLrE6QodbMEiQ/mQFIL4R9s5sav9AUdgRAK9T4OpoNG2cG4rUOXe0+hJaUVl+7Pvg6bKXMWVfFSzXExPDRh1Sq/jaMvfJZIeyrntz9TC2APxsoWg2rf375XbbDkR/lwpV2+Jttg0pPQ1J2gU3dohlqVOPSdimunceAa55R4BfaVXkxKh7yoq884EnhpyZm3TERQpbC6i1CgGhZoCOLr8p4+ePNF9Iaf0gjaj8L+eoM4QLwdR9Au2WIn87KAD70ZikvsGE3Owj1wenwo+fknQaVqoWA9U/+j/diSxSGoIz4glzfVHT6LyFIYGUY2+KR6WJV2rP+DX4or2TNaihvf8OuljAHl5d+/WTf0/IP5LeWvURO/sRXa6qY9niELd3e+Mgy0LMs25wh4Qtajri6RAXbeGGBATu9PJVqtI4/tr5NbrvvXXIRGEGZa52uQAGMJ8nHc/vHWgfeu0VWzsIBzfwBRHe6CyN9OMS0VXxeFVBvD6/F4d8lKUXNQZnqzdmnJqrehoLZuQjfIvv0IrGpNO4g8tkjYCXLsravqzFSr+uBBlJrlQiUvmAA/o+gAAAAAAGr6i4BDG2oX0JUIlwmH8K8ePmJHlC3a3hFuEmZtwDl8PBbuRvYH8ftWyb21fFGyRCSSryazsRWxmjx/o0NwKtoaN7dNZCU5jY4cBB0iaC0buWmOp7xWuw5gaPr2h52gc1YEil+2ZUtvd+dZpnDq4tw5SjabOYYh9HLraWyI5wSkSyNiDc9XUN9UYdSTadSdsxP9LxI082TI3leoKMHFBZGFGvOmWH2cStYxmLm8mrdItwIOGP9xayADf82S5XjTf9Ba9RQPg3eWv5mfPwEg9JMnQXygTg4VCR4c1yqb6+wxm5SZVlHyNMWcYf5Z6swCfnCtOZRiQWELfdXa0ljdmj/h01r3lH7EvXLkkcyF9H1uUIAAJ4/gSlxmZxQQl6+fYtms5Y7R8ZiotQofyaz1lB5mCuVAuh6ub5G6cv10bqvxAdky+AtrQlXA8k3jmhyrbQoFMbl8PFlAxhgnOGqtVWxZM3AF+PlWTqVxy1hrF0sKoZT0p0+JGuw94me9/chKanDqGoYBF+EgD3wEsWNRs5hEt4pveW3+POLPx4h67ex946nRFB0fmWo08GqbCSc+ICj3giocW6rHOiJEg3nCRwHvlakKlMJR4wuLqhezY4TfnCSHhExhbK0F8StrePtLc8Hpt14Gg6E7Jc9PGO+pE/NUyzwaXwOsPTKwk6uJt54IDV++cacgD4dayDw6aOMk1SkBXs9+7Xd0D8pk1xE/H0OK6srTo/7F3wNXpXplce1F7bG9jbyLD6MqyYqLU88zEg5G0wjVXgS6hq1YOxgjDoKLb0fXk7DQECezROElKkLq5JRqWJQiglTArZ8N9ycDAyCABTzhVtLkEMyHX66nv8p9OQKhNXQbue0SwUZpatn5wsjCOVxuU2WhWGn6mYlQoME31uQ1WGfaI9Fp1r/sGyPEs/KWg6eG7vllWfUZvHe1hFtBWm66wRQRxSqYnV2vEu6250P0UZRopVeXRZw/S3DEb47N6b35wNTKysiBwD0iBFE19tbPV0dIZ54Vh1zlpvsY8IClit0TFdCq4zFVkizpFIoKG5/8MVS3mNK16cgMkIHQNg8o2DVMgaJJFMKvtnqCgWuC/NLngZ2j7wsStkT0RzBY/Obvj3dqaNGHnoAwQyoC6BdFj+sKQu/x2MxhC/QOhrF8FtfL2Yui7LlJa5aM14XIzb6zIj85J4jK5Pi68YqR158Xi4pMKq13R7Uzoeu5fGNyMwhiO82fCwfP01r63h6nXZEabj/oDWajTO+DVGIpQtmefevAzHLIQbiw4KMozDT0ubfgSwFnNjoV1mYSRS0AWA3fdwZKpJlfBeBLCsDIPGYkdHXuqaPL8in+GzvgBnMQKyGw7W4ALITMoy2Yb8rhCDaA3xVYqMjdJXL9jm8MV1WWAxcAyRZnthEVZdfpf+Wu2VsFiSaQ6LNZNiKmSOMB5gjY4XXwNzlptkWla5VLAynRB5wF4yl6yDJTPYcJyjBoftDI1C/ffIpETtlGp6ogT1XXNjxx/3Pzt0G53QyMzm69Q62K7/9KL4Uz6fP21CcLzbF9BAW2TW8y6MJzqNePBFirfK8gwS/ObOpPn8djKHsoOrTnIG9hObz3qCwTab6ZQlUGl7vI+xg5vTQwMgEJqaX4KkCmxs7sMdA2fzJR8Mchz0Fm4iwIjwHuKm59YjU5/740YBDAvxjnNo0tvO9F7csBhs+xay6fUmiZqQu7fMKob+WVx66FqWa9ndFGSppAV2SQJEUvHOFqVgv2Urhs99o5AZCskj86qJf5debELS9tFCHwVduvZ5EcEBqQ/CfKlQj15Wbkql8HZ8lGDu4nIM2fyl7AD5nzmsdy7NpFrK9mL9JAHTOKRonaRE6U5MlJZ17K/WDmQ5EQMwbG85yRFssaIrNK/3h9/RuHDHp51CURTVEQpjRVW8ITIgNu+3hHHmEQ4naOlcnHKTDr/SqNpUYeqbtu4XYWLLro0U7LkCwt/sQ7eOk1NhKTWdqum4fOa8qq9DUTSB8WtE0RQ2wVZbmTzy3nLocLrEB4dA7jAI+xlOtOC6Uu9wC79YHK9s+CTcxwn0IjfBBK4pGiwM22/reOarkYGn+DP7jK+c9T9i4rgPQYzwbBskGWkgcuZ7/tqnINufE+faip2TjTn8nZeiSZfQbici4r1svmtxzT/yYQ2tTOCOpy8sB1FmKmiGMHbjLquL1bCVdB8sZ52DU4IM5CC6x0Got/DWXlovZWIqx8aBh7I+kElipmawJBIDppSwI4zX6gkGNjlXU097hTiyVA1DLwgTYG5V4bsVg+HRaGkWCtefvZqFVa4sSJFB2MP6TB30DVlCE3mRq0j/u4yCjTRlkTnB0bPH66ubENxWvX+a7x/D61B2nt5j/PBAi2hbC5ch9bWoLwVDaj9guvuox0S18p5+cjpM0sicyzWBkTzD6zu1DdRkbmBvpux+KhASZlr04RenHdFyGpVao1sXlBxX1x8eoQPbc6azcJbrql1UOAxr/4i4iZccJ+yGNBGerUK220dXIXN6KxzIpiF7k69SuIqdig9roGgqw4qa+zWl2amPE1glZpoKNjmMNAneejMhELdizINZKyuXUvSl5J3qJYOYGWopWqXSPo1+ClYrABU3RljiNdvpQFhxagsjozvw3PSHjXZVuoDmkHvuWC5LeLwcIGg+cC1SZCM7fheAuOSC7SpCK9+ANcgvXF4ux8hPRgqmdBx1JlwfS19cK7kU/EptwNpvuPhjgFb20c/YcRIrYK49LCqxhXE1rGpfBY91dldHsK48rDV+Do/+BVFeQylKdvkCOqs5hOTbJcIPPV2KZ35FcAlu0FWsap40xt7idglNOQK63qZO+RIVNIXjwtX3f2bIThFk6r1ttMG2SCLabf/7qVPaoRMYjTQ3lKtMtDYhdEjU1C+K8KAWgDYe5AvWQYRIxIVsa2EpcsLc/C9MJrG3xqhs7N2uhtJA0IqSTd1DOu4QytO2y1owh26NmR3AZ355QE3bE6D/Oe9kAmhtwqgbxkFmfHV/E7fsA4/CumByQQ046xb6IhOY83GBHYh5Mti0JcMc7jJjE7MOB2f0BL5N+xrshmc4vKH6qbx513H5JCUh3SjTOvNPQEH4azN+2d/UNZ0mn+XLnTAOTPs/WehWnEmy1LsACask3f1jFIfBGKLVAFR2Yjwn+2pPgJB/CfmRSWPB2ek4mHovZZ8pOFs9Dz6LBxhCsrW1E5FmBOkTadQHdqoofxkOlMG+LjB6m4HUo9+PQRJ991I4jEh4JRf8PJyMi6jkXe4EjDJ7YUH6lqdhUNXDUQYQixvhWZOLWeavgFTmuymUXWBhCKdvcrrFNvEzOe33evIEwsWDGgvnd1JglfpoLgH6DXiOWIPpwZjCSgwgIyZPgmXEqL3v9bfssmxtU+47ESwyPYeLahJUWL5ZP+Sp2jyzYQoHRbN8cLEGumomq2J6ZXoQYbQWROJLDERXyiWp608n0qqGaRwF3xso117eg4zrTZDyQCtYT702N8rSM73YER+I4ehdNh3bwtVoCkzDC1gRJzI91OylkDyBbjJkyaatj7UadCDUwGoaDE3aKuHVQeLX3KXwjDAwiZf4XSCffOc48thb+ddQOiScVQjIQCTFXVhWRgUxha+0ey7KNCrgemhJn+AyPENQWgSYEUskLRUIX04a0UTbqYnrTi1qKsDws/guOaTLZ3FvYbyVYwtL7/wde/YPyzCsYjAp0Nh1EOl8356HQwFdPtr4jqO55F9LvwvPnd5wzUwb5cCPwv/qsbPAjWLRtMkQZIZqQt0oiHqVeSkM5mzVMtxyBER0wP928yE54+R5qOc3JGIekXeNiitUPj+N9d+FsojyfNoCN2fdM5XL92jAdrsVY7EDTiBsLAIi1BeD/Fm6TxSQh6EZg1udJKYJZkYi3H0g9NNPO6oJr5OhND2FgKvMkJCe/bv0dnFEg7CP1oiMVZkx+Ci77alGV9CzmxSWCanLHQl4MGr4ovRXu9FlrGdkWZ3dYsTuLI+Temt+tsQgMC0O/irA/57aj8u6lPWwMb7OvG2ZjA7b5syrkn7w/V/VVF7P2ZkfODuemmHldgOC0Vdc87ouFkkCWuCXcYIQwAEOxNJb4iffqLQojjqGtICm/5Vtavk1NzWpbIIoaxzgy+RLiCOoUFYG+Vof303MLFPBECkMjvyybAQeL1rcpp9g7s/kQTRnbyDpXkxUHu7/Oc6KwHVzx0xZHKebZBzTRNxK8gOlosNuxWqbBWdE9AFdVzr8sxw6ATa76kbB+qduSsL9KAayFad5/8rz5gpvWpaVlz6+N/M6CBYzDJj5OUhSFX94wO0wMGlJ/RJD7TbabE3RI2fF/3yEid4cfERGv5aWJ9zGmoqxhSq6Ky9tP3qyOSwo5Ip8phoWdejEkY8c6VxKnB3XtveMnq7ZrgCEeScRZD5kwnvkHmS7gP0ylRgIaMidz7Ef2BoioVdRrHbaVQBEE159DWP8kfHwIGFwxgMt0jO5ToRexFK3NcNiymoNRnPeRjbjtms2TMERfFbOw7dfWDZijg9k7VjD65i7L3cF/CLwtCaJW1+fVHDTGv+oaUl8dFrXQ/wNKJLQBcARWPI0srNynSe/xRPw2WuwkeAlVD7aIAe2yvY+Yd60Wk6FWgFfZxjZq78qrwIzo+oS5cj7/yy55ipcdaTUPnRgrVC4MBMNjO8dvMtT5TPMfotkN+QVn7yhfmtHm9uPrIgWGwAB+XrTMzhwZSydJSWX9STcJONF9TUQnx66lolRVrElnYRhD+btosbp5v3Fq3eJ5vnI6r5+kIh6tHJsExjgfs+WhGcKpLcqoMdvHCqbmCoNr37UWj7fXyn1z6zQEIBex8jdLYSfsdusX4Ju5DmhPWBtM0sMQKkOflGqfpS0AKutaz6QdGjry1ejvgFvFsiQJpn5HVJhK8OY4YlaWkunQHo2GE0AfAMOd2LOjeB20+a6RJElVepAm8bXs+RYukXVGm5DCib8OU2sxS1VxqIyhvZqTf5fAapyDoL6BCzuwuR9G64hNeLI9XIjvK/Jr6eqa+TdF/PwDX9atXt8GyoCatIOQ2rxM0QH5liL+XyG4tTQIKN7E0tTzun4pLl64XnhDUojIlfVB2MEEz18nXdwW0ki+j6p7mXMRCuiV2eM5Ll1NjZVzSTYZS4wH0m5tobN9kyAhnfIMFPiAhx7rgCxGnPD7GHhpMRgW+0cqPLldcPMgP3MocLkK3KaiHg9cUA8oQ11MINFuzA8X1XiqoWoLKVhlMmFTFEJLwGVk93YWIuvmzSNvcTL9AxtZNnKNYyT+yzllx1L0Lm4OqXqx8xeSHJjkyD92RdE7L0K3juGYY2aOaThwY1s7UubVvb912N7YYziIfd17aTRdKjEyNiEQwA8SLOHQ7c1EquZnn42hDwdRLJbjzA/+v0mJ2V+zqen1AJ8b1DTXyyNtMHkfgetpsGV21D9CX45Qf0FB3iUVesadB+zOjTV3HcEaRSUp7PwIH5pGDcRrHBwo4VJv3S9iQ8Q+evP2B4PgkLfocs7lAI1yg3gYvpTerV5d1aapSL8FEYYe6BesX7lJW7jIk8CPYyXqqA2zQCw8YDG6x2CvXIIqzM3RuG2ZOwzQW7hQhjP/hj9fjTKT3poAUfZTOD8SJmF09/Zo4KlYXqpn2uuHBLT0SECFqXp1iDrUmMRWKplIRQJ/Hjc+O15XAxUMBJoT1GVUBVXWOJXHDP8ZlXVvOhWmVCWERX/lzHGqDSjFbobYAZtpqIZmiOiZeeSwQqMo6cmvfbOSaHHpPB/LVJ8VhYUqpOP6/UT26tAm4yfKQ63SCNwLH5nYDnc4PB/Ol0qjt81iRl87tD3eH8YwX0fIf8F0aSUoitwjjJIqrWx96d1wg6wypPUpw9PuTYupU+xAjIwd6tobdcdv9IMyOvFg0DUOAswadol1AlN+Tu+6EE7WaUNVQdjuCsGA895ZASgCt52NQAkPyg728Q5c6oHEPqlIIk7TURP5kBuFbLEzdAzvA/vOguYwu3OKlos5VqpzWHF2sTLdrq9oK6Mnp9b8ohY9w8AoFw1v8MHGcp8UA7GaDNdFRXKkCR8csTDwi627kwjFUz5/oqYN1JBXUSaq8Ya9+xijIa0LbkFGkSf8Q9mJJgptAEVp9tbMW68vDYUEEdXjB8H/mGknfjaMP7ncX1wQ9ySCnXccljQJEWJvxafWgNDudtT4JrcOXAlab1sBqtYds1VU+6oMTh9mjzapfn/8S+OiIqucYY+KHwraKfUohggSa9f0TRWz3Wl7UIkEYtfuZJqWsLtKi2NfRxQl9H+BAHI86JQB9G86nN+/gbvlMOs9KiRurAtTIoyusg6K7e5vXeoZ1emsKQiMPFXL/asYqiFCZuKY1WPIKLuG3ASz4uhxvLM1DQ4IXadip8rA4EdLWe4I4mkQzD0g5tWDRLAodYe5bya8EaIuWv5fkUgaHuwlNuJVaJ4aKkWTkcWC+jrMBLbHZcf5tLmCBLMoyznP2DBbf/h7Uvd8Kwbiz1b1Eo4BieTU57UKy46XTvea+Ds8LsDobEnGbYkHpoVVzV2If4cq0S4A4jZ/d5FGr8ZK4IVDypEPnRK9hdsflmqmdu/z8P9DHF+8vRLZiYj0DhoRmLrfb16GgN68zVokTGU7pAEdO9UXMjs35FcjLDfA29QEdVv+nLeuVREgjAuf08e7Q81vuXJZIMfjTK2Ia2Ruidf9QH8U3wLvkZ4Jur//pgRD1m3AVXzywo18Ui+xA89UbiJyR715/bmrZ8OQuUWEn6VcN/h5zIGVxZfi+VN+umenw4WgpAG5ZopkaavoWbMqSjAAAAA=";
 function paintHaloSweep(g,a,rank){
- const impact=a.impact||a.duration*windMoves.heavy.impact/windMoves.heavy.duration;
+ const impact=a.impact||a.duration*windMoves.sweep.impact/windMoves.sweep.duration;
  const lead=a.age/impact,tail=clamp((a.age-impact)/(a.duration-impact),0,1);
  const pose=lead<.4?0:lead<.89?1:tail<.28?2:tail<.72?3:0;
  const turn=clamp((lead-.65)*1.8+tail,0,1);
@@ -10061,13 +10076,116 @@ function paintHaloSweep(g,a,rank){
    g.restore();
  }
 }
+// Levi Combat 2.0: simulation-timed wind, separate heavy and sweep.
+let leviGhostLast=null,leviGustTick=-100,leviImpactTick=-100;
+const leviGhostTiles=new Map();
+function resetLeviVisuals(){leviGhostLast=null;leviGustTick=leviImpactTick=-100;}
+function windTint(rank){return windPalette[clamp(Math.round(rank)||1,1,10)-1];}
+function windImpactAt(kind,x,y,facing,rank){
+ if(fxTick-leviImpactTick<5)return;leviImpactTick=fxTick;
+ requestCinematicImpact(kind,x,y,facing,rank,"wind");
+}
+function emitWindTrail(a,rank){
+ const m=windMoves[a.key],h=fighterWorldHeight(player.y);
+ effect("leviWindTrail",player.x,player.y,rank,a.key==="heavy"?22:19,{key:a.key,facing:a.facing,h,reach:m.reach+(rank-1)*6});
+}
+function emitLeviGust(){
+ if(fxTick-leviGustTick<9)return;leviGustTick=fxTick;
+ effect("leviWindTrail",player.x,player.y,windRank("light"),12,{key:"run",facing:player.facing,h:fighterWorldHeight(player.y),reach:65});
+}
+function emitLeviGhost(force=false){
+ if(!isLevi()||impactReduced())return;
+ const h=fighterWorldHeight(player.y);
+ if(!force&&leviGhostLast&&Math.hypot(player.x-leviGhostLast.x,player.y-leviGhostLast.y)<Math.max(9,h*.11))return;
+ leviGhostLast={x:player.x,y:player.y};
+ effect("leviGhost",player.x,player.y,windRank("dash"),23,{facing:player.facing,h});
+}
+function leviGhostTile(rank){
+ if(leviGhostTiles.has(rank))return leviGhostTiles.get(rank);
+ if(!leviMotion.naturalWidth)return null;
+ const tile=document.createElement("canvas");tile.width=168;tile.height=126;
+ const g=tile.getContext("2d");if(!g)return null;
+ g.drawImage(leviMotion,2*168,0,168,126,0,0,168,126);
+ g.globalCompositeOperation="source-atop";g.globalAlpha=.8;g.fillStyle=windTint(rank);g.fillRect(0,0,168,126);
+ leviGhostTiles.set(rank,tile);return tile;
+}
+function drawLeviGhosts(g){
+ for(const f of effects){
+  if(f.type!=="leviGhost"||Math.hypot(f.x-player.x,f.y-player.y)<f.h*.08)continue;
+  const tile=leviGhostTile(f.level);if(!tile)continue;
+  const fade=f.life/f.maxLife,k=f.h/148;
+  g.save();g.translate(f.x,f.y);g.scale(f.facing*k,k);
+  g.globalAlpha=.65*fade**.8;g.drawImage(tile,-100,-156,224,168);
+  g.globalAlpha=.40*fade;g.strokeStyle=windTint(f.level);g.lineWidth=2;g.lineCap="round";
+  for(let j=0;j<3;j++){g.beginPath();g.moveTo(-12,-35-j*22);g.quadraticCurveTo(-42,-40-j*22,-75,-35-j*22);g.stroke()}
+  g.restore();
+ }
+}
+function paintLeviWindTrail(g,f,t){
+ const fade=(1-t)**.8,k=f.h/100,c=windTint(f.level),r=f.reach/k;
+ g.save();g.translate(f.x,f.y);g.scale(f.facing*k,k);g.lineCap="round";g.lineJoin="round";
+ const key=f.key,radial=["special","reel","wake","rising","sweep"].includes(key);
+ for(let j=0;j<3;j++){
+  const path=()=>{
+   g.beginPath();
+   if(key==="heavy"){
+    const head=-1.9+Math.min(1,.50+2*t)*2.65;
+    g.ellipse(9,-44,Math.min(110,r*.76)-j*6,52-j*5,-.22,head-1.30,head);
+   }else if(key==="light"||key==="lance"||key==="crescent"){
+    const tip=20+r*(.55+.45*t)-j*11,y=-64+j*6;
+    g.moveTo(12+t*24,y+(j-1)*7);g.bezierCurveTo(tip*.48,y-15+j*6,tip*.82,y+9-j*3,tip,y);
+   }else if(key==="dash"||key==="run"){
+    g.moveTo(-5-t*9,-10-j*18);g.quadraticCurveTo(-32,-17-j*18,-(36+44*t+j*5),-10-j*18);
+   }else if(radial){
+    const radius=Math.max(6,r*(.25+.67*t)-j*7),rise=key==="rising"?-12-t*55-j*12:-7-j*7;
+    g.ellipse(0,rise,radius,radius*(key==="rising"?.27:.30),-.07,t*4+j*1.9,t*4+j*1.9+2.4);
+   }
+  };
+  g.globalAlpha=fade*.18;g.strokeStyle=c;g.lineWidth=key==="heavy"?12:7;path();g.stroke();
+  g.globalAlpha=fade*.85;g.strokeStyle=c;g.lineWidth=key==="heavy"?4.6:2.7;path();g.stroke();
+  g.globalAlpha=fade*.65;g.strokeStyle="#f5fff9";g.lineWidth=1.1;path();g.stroke();
+ }
+ if(key==="heavy"){
+  g.globalAlpha=fade*.78;g.strokeStyle=c;g.lineWidth=2;
+  const x=Math.min(104,r*.72);
+  for(let j=0;j<6;j++){const v=j/5,a=-Math.PI*v,d=t*(18+v*35);g.beginPath();g.moveTo(x+Math.cos(a)*d*.5,-Math.sin(a)*d*.4);g.lineTo(x+Math.cos(a)*d,-Math.sin(a)*d);g.stroke()}
+  g.globalAlpha=fade*.43;g.beginPath();g.ellipse(x,0,6+38*t,3+10*t,0,0,Math.PI*2);g.stroke();
+ }
+ g.restore();
+}
+function tempestPose(a){
+ const hit=Math.max(1,a.impact),u=clamp(a.age/hit,0,1),v=clamp((a.age-hit)/Math.max(1,a.duration-hit),0,1);
+ const ease=x=>x*x*(3-2*x),load=u<.62?ease(u/.62):1-ease((u-.62)/.38);
+ const strike=u<.62?0:ease((u-.62)/.38)*(1-ease(v));
+ return {load,strike,lift:-5*load,lean:-.12*load+.19*strike,angle:-.85-1.18*load+1.48*strike};
+}
+function paintTempestBreaker(g,a,rank){
+ const p=tempestPose(a);
+ if(!teamSheet.naturalWidth){allyPose(g,0,1,0,0,100);return;}
+ g.save();g.translate(9*p.strike-4*p.load,p.lift+3*p.strike);
+ g.scale(100/233,100/233);g.translate(-125,-243);
+ const patch=points=>{g.save();g.beginPath();points.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.clip();g.drawImage(teamSheet,0,0,256,256,0,0,256,256);g.restore()};
+ patch([[74,141],[158,136],[166,214],[181,246],[72,247]]);
+ g.translate(126,146);g.rotate(p.lean);g.translate(-126,-146);
+ patch([[66,0],[164,0],[165,141],[153,157],[120,150],[86,177],[83,144],[103,117],[109,81],[77,61]]);
+ g.translate(101,72);g.rotate(-.86*p.load+.64*p.strike);g.translate(-101,-72);
+ g.save();g.translate(94,131);g.rotate(p.angle);
+ g.strokeStyle="#25291c";g.lineWidth=9;g.lineCap="round";g.beginPath();g.moveTo(-58,0);g.lineTo(152,0);g.stroke();
+ g.strokeStyle="#829259";g.lineWidth=5;g.stroke();
+ g.strokeStyle=windTint(rank);g.lineWidth=2;g.beginPath();g.moveTo(-58,-2);g.lineTo(152,-2);g.stroke();
+ g.fillStyle="#dab661";for(const x of [-60,-54,-6,0,143,149])g.fillRect(x,-3.5,3.7,7);
+ g.restore();patch([[91,58],[113,63],[111,86],[100,112],[104,127],[94,141],[80,129],[84,98],[77,95]]);
+ g.restore();
+}
+
 function paintLevi(g,x,y,h,face,walking,phase,a,rank=1){
  const t=a?clamp(a.age/a.duration,0,1):0,key=a?.key;
  const stroke=Math.sin(Math.PI*t),p=walking?Math.sin(phase):0;
  g.save();g.translate(x,y);g.scale(face*h/100,h/100);
- if((key==="heavy"||key==="wake")&&sweepSheet.naturalWidth){
+ if((key==="sweep"||key==="wake")&&sweepSheet.naturalWidth){
    paintHaloSweep(g,a,rank);g.restore();return;
  }
+ if(key==="heavy"){paintTempestBreaker(g,a,rank);g.restore();return;}
  if(key==="lance"&&leviMotion.naturalWidth){
    paintLeviThrust(g,a,rank);g.restore();return;
  }
@@ -10083,7 +10201,7 @@ function paintLevi(g,x,y,h,face,walking,phase,a,rank=1){
  if(up||throwing)g.rotate((up?-.13:.14)*stroke);
  g.rotate(key==="heavy"?-.10*stroke:key==="dash"?.13:key==="light"?.08*stroke:.025*p);
  const pose=up?(t<.40?2:t<.8?1:0):spin?(t<.35?2:t<.75?1:0):throwing?(t<.4?1:t<.82?2:0):key?(key==="special"?1:key==="heavy"&&t>.32?2:t>.22&&t<.80?1:0):walking&&p>.1?2:0;
- if(key==="light"||key==="heavy")leviStaffStroke(g,key,t);
+ if(key==="light"||key==="sweep")leviStaffStroke(g,key==="sweep"?"heavy":key,t);
  else allyPose(g,0,pose,0,0,100);
  if(windForms[key])paintWindArt(g,key,throwing?28+36*t:0,0,1,t,rank);
  if(a&&t>.12&&t<.92){
@@ -10328,7 +10446,7 @@ function emberControls(){
    $("infernoBtn").textContent=infernoTime?"🔥 "+Math.ceil(infernoTime/60)+"s":infernoRest?"🔥 "+Math.ceil(infernoRest/60)+"s":"🔥 INFERNO";
    $("infernoBtn").disabled=!!(infernoTime||infernoRest);
  }else if(isLevi()){
-   $("lightLabel").textContent="THRUST";$("heavyLabel").textContent="SWEEP";$("dodgeCostLabel").textContent="WIND · 18";
+   $("lightLabel").textContent="THRUST";$("heavyLabel").textContent="SLAM";$("dodgeCostLabel").textContent="WIND · 18";
  }else $("heavyLabel").textContent="HEAVY";
 }
 function fireShot(move,rank,facing,dy=0,owner=player){
@@ -10995,6 +11113,7 @@ function updatePlayer(){
  );
  if(!isLevi()&&!emberActive())tickChosenDashTrail(fxTick,player.x,player.y,player.facing,player.state==="dash"&&player.locked>0,fighterWorldHeight(player.y)/116,player.electricLevel);
  if(emberActive()&&player.state==="dash"&&player.locked>0)emitEmberGhost();
+ if(isLevi()&&player.state==="dash"&&player.locked>0)emitLeviGhost();
  
  [
    "locked",
@@ -11050,7 +11169,7 @@ function updatePlayer(){
      emberStride=(emberStride+2*Math.PI*travel/emberCycleDistance(player.y))%(2*Math.PI);
      if(!infernoTime){emberChainStep();emitEmberGroundDrag();}
    }
-   else if(moving)stepChosen(dx,dy);else gait.run=gait.run<.025?0:gait.run*.65;
+   else if(moving&&isLevi()){emitLeviGust();}else if(moving)stepChosen(dx,dy);else gait.run=gait.run<.025?0:gait.run*.65;
  }
  
  /*
@@ -13629,8 +13748,8 @@ source=
 }
  
 function handlePlayerDown(){
- resetCinematicImpact();resetEmberVisuals();
- effects=effects.filter(f=>!["emberGhost","emberChainTrail","emberGroundSparks"].includes(f.type));
+ resetCinematicImpact();resetEmberVisuals();resetLeviVisuals();
+ effects=effects.filter(f=>!["emberGhost","emberChainTrail","emberGroundSparks","leviGhost","leviWindTrail"].includes(f.type));
  finishManualAir(0);
  clearSkyCircuit(activeFinish);activeFinish=null;
  chosenDashTrail.length=0;
@@ -16364,7 +16483,7 @@ ability=
      enemy.rescueTarget?enemy.name+" IS FREE!":enemy.name+" DEFEATED!"
    );
  
-   requestCinematicImpact("boss",enemy.x,enemy.y-45,player.facing,emberActive()?(infernoTime?emberLevel:emberStrike?.rank||clamp(upgrades.power,1,10)):ability?upgrades[ability]||1:1,emberActive()?"fire":"electric");
+   requestCinematicImpact("boss",enemy.x,enemy.y-45,player.facing,emberActive()?(infernoTime?emberLevel:emberStrike?.rank||clamp(upgrades.power,1,10)):isLevi()?windRank(windStrike?.key):ability?upgrades[ability]||1:1,emberActive()?"fire":isLevi()?"wind":"electric");
    combatFoley("finish");
    effect(
      "bossDeath",
@@ -16750,14 +16869,14 @@ function updateShop(){
    if(k==="voltRush")info+=" · Also upgrades Gale Needle (H → H → A).";
    if(k==="electricCross")info+=" · Also upgrades Halo Wake (A → H → H).";
    if(k==="power")info+=" · Staff trails "+stat(i=>windHues[clamp(i,1,10)-1]);
-   if(k==="speed")info="Staff recovery "+stat(i=>Math.max(7,Math.round(24*Math.max(.45,1-(i-1)*.075)))+" frames.");
+   if(k==="speed")info="Heavy recovery "+stat(i=>Math.max(7,Math.round(27*Math.max(.45,1-(i-1)*.075)))+" frames.");
    if(k==="thunderBurst"||k==="lightningDash"){
      const m=windMoves[k==="thunderBurst"?"special":"dash"];
      info=stat(i=>windHues[i-1])+" · Reach "+stat(i=>m.reach+(i-1)*6)+" px · Base damage "+stat(i=>m.damage+(i-1)*3);
      if(k==="thunderBurst")info+=" · Lv 5 pushes enemies farther. Lv 10 summons twin tornadoes that deal repeated damage.";
    }
  }
- const windLabel={power:"Thrust",speed:"Sweep",vitality:"Passive",thunderBurst:"Power",lightningDash:"Dodge",voltRush:"A → A → H",electricCross:"A → H → A",twinThunder:"H → A → H"};
+ const windLabel={power:"Staff / wind",speed:"Recovery",vitality:"Passive",thunderBurst:"Power",lightningDash:"Dodge",voltRush:"A → A → H",electricCross:"A → H → A",twinThunder:"H → A → H"};
  $("demoName").textContent=(levi?windNames[k]:ember?emberNames[k]:name)+" · "+(levi?windLabel[k]:keys)+" · "+(max?"Max":"Lv "+l+" → "+n);
  if(ember&&(Object.values(fireRanks).includes(k)||k==="power")){
    const key=Object.keys(fireRanks).find(id=>fireRanks[id]===k)||"light";
@@ -17248,7 +17367,7 @@ $("playAgainButton").onclick=
 };
  
 function resetRun(withOpening=false,checkpoint=null){
- resetCinematicImpact();resetEmberVisuals();
+ resetCinematicImpact();resetEmberVisuals();resetLeviVisuals();
  finishManualAir(0);manualAirCooldown=0;
  clearSkyCircuit(activeFinish);
  chosenDashTrail.length=0;
@@ -18596,6 +18715,7 @@ function drawPlayer(){
  if(!isLevi()&&!emberActive()&&chosenDashTrail.length&&!respawning&&
    !(assistFrame>0&&assistFrame<assistEnd))drawChosenDashTrail(ctx,player,fxTick);
  if(emberActive()&&!respawning&&!(assistFrame>0&&assistFrame<assistEnd))drawEmberGhosts(ctx);
+ if(isLevi()&&!respawning&&!(assistFrame>0&&assistFrame<assistEnd))drawLeviGhosts(ctx);
  
  if(
    player.hitFlash>
@@ -19239,7 +19359,7 @@ function drawEffects(list=effects){
      FOOTSTEP
      ------------------------- */
  
-     if(effectItem.type==="emberGhost"){/* drawn behind player */}else if(effectItem.type==="emberChainTrail"||effectItem.type==="emberGroundSparks"){paintEmberTrail(ctx,effectItem,progress)}else if(effectItem.type==="katanaRibbon"){paintKatanaRibbon(ctx,effectItem,progress)}else if(effectItem.type==="windForm"){paintWindArt(ctx,effectItem.key,effectItem.x,effectItem.y,effectItem.facing,progress,effectItem.level)}else if(effectItem.type==="windVortices"){
+     if(effectItem.type==="leviGhost"||effectItem.type==="emberGhost"){/* drawn behind player */}else if(effectItem.type==="leviWindTrail"){paintLeviWindTrail(ctx,effectItem,progress)}else if(effectItem.type==="emberChainTrail"||effectItem.type==="emberGroundSparks"){paintEmberTrail(ctx,effectItem,progress)}else if(effectItem.type==="katanaRibbon"){paintKatanaRibbon(ctx,effectItem,progress)}else if(effectItem.type==="windForm"){paintWindArt(ctx,effectItem.key,effectItem.x,effectItem.y,effectItem.facing,progress,effectItem.level)}else if(effectItem.type==="windVortices"){
        for(const p of vortexPoints(effectItem))paintVortex(ctx,p.x,p.y,effectItem.maxLife-effectItem.life,windPalette[effectItem.level-1]);
      }else if(effectItem.type==="emberShot"||effectItem.type==="emberArc"||effectItem.type==="forgeEcho"){drawFireFx(effectItem)}else if(effectItem.type==="freedEmber"){
          const age=effectItem.maxLife-effectItem.life,h=fighterWorldHeight(effectItem.y);
@@ -20298,7 +20418,7 @@ function drawTelegraphs(){
      if(enemy.windDuel){
        const a=enemy.windDuel.attack;
        if(a&&a.age<a.impact){
-         const dash=a.key==="dash",area=["heavy","special","wake"].includes(a.key);
+         const dash=a.key==="dash",area=["sweep","special","wake"].includes(a.key);
          fightMarker(dash?a.goalX:enemy.x,dash?a.goalY:enemy.y,area?96:34,area?29:12,windPalette[a.rank-1],windMoves[a.key].name.toUpperCase());
        }
        return;
