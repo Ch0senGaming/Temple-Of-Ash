@@ -5792,6 +5792,69 @@ text
  
 }
  
+// Combat 2.0 phase 4A: bounded hit-stop, contact bursts and boss finish slowdown.
+// Gameplay clocks are held together; input edges remain buffered during the hold.
+let impactHold=0,impactSlow=0,impactKick=null;
+const impactBursts=[];
+const impactReduced=()=>typeof matchMedia==="function"&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+function resetCinematicImpact(){
+ impactHold=impactSlow=0;impactKick=null;impactBursts.length=0;
+}
+function impactProfile(kind){
+ return kind==="boss"?{hold:4,slow:12,kick:5,life:18,size:1.65}:
+ kind==="finisher"?{hold:3,slow:0,kick:3.5,life:12,size:1.25}:
+ kind==="heavy"?{hold:2,slow:0,kick:2.5,life:10,size:1}:
+ {hold:1,slow:0,kick:1,life:8,size:.7};
+}
+function impactKind(move,damage){
+ if(move==="dash")return null;
+ if(move==="manualAir"||move==="skyCircuit"||move==="twinThunder"||move==="electricCross"||move==="voltRush"||move==="special")
+  return damage>=14?"finisher":"light";
+ return move==="heavy"||damage>=25?"heavy":"light";
+}
+function requestCinematicImpact(kind,x,y,facing,level=1){
+ const p=impactProfile(kind),reduce=impactReduced();
+ const tint=col(Math.max(1,Math.min(10,Math.round(level)||1))).main;
+ if(!reduce){
+  impactHold=Math.max(impactHold,p.hold);impactSlow=Math.max(impactSlow,p.slow);
+  if(!impactKick||p.kick>=impactKick.strength)impactKick={strength:p.kick,age:0,facing:facing||1};
+ }
+ impactBursts.push({x,y,tint,facing:facing||1,age:0,life:p.life,size:p.size,kind});
+ if(impactBursts.length>8)impactBursts.shift();
+}
+function tickCinematicImpact(){
+ for(const f of impactBursts)f.age++;
+ while(impactBursts.length&&impactBursts[0].age>=impactBursts[0].life)impactBursts.shift();
+ if(impactKick&&++impactKick.age>=10)impactKick=null;
+ if(impactHold>0){impactHold--;return true;}
+ if(impactSlow>0){const skip=impactSlow%2===0;impactSlow--;return skip;}
+ return false;
+}
+function drawCinematicImpact(g){
+ for(const f of impactBursts){
+  const t=f.age/f.life;if(t>=1)continue;
+  const alpha=(1-t)*.85,s=depth(f.y+40)*f.size;
+  g.save();g.translate(f.x,f.y);g.scale(s*f.facing,s);
+  g.globalAlpha=alpha;g.strokeStyle=f.tint;g.lineCap="round";g.lineWidth=2.5;
+  const radius=9+30*t;
+  // Local directional blade-contact rays; no full-screen flash.
+  g.beginPath();
+  for(let i=0;i<7;i++){
+   const a=(i-3)*.43-.32,inner=radius*.6,outer=radius+12+(i%2)*7;
+   g.moveTo(Math.cos(a)*inner,Math.sin(a)*inner);
+   g.lineTo(Math.cos(a)*outer,Math.sin(a)*outer);
+  }
+  g.stroke();
+  g.globalAlpha=alpha*.8;g.strokeStyle="#fff";g.lineWidth=1.6;
+  g.beginPath();g.moveTo(-12-10*t,12+6*t);g.lineTo(14+15*t,-16-7*t);g.stroke();
+  if(f.kind==="finisher"||f.kind==="boss"){
+   g.globalAlpha=alpha*.55;g.strokeStyle=f.tint;g.lineWidth=2;
+   g.beginPath();g.ellipse(0,0,radius*1.12,radius*.72,-.35,0,Math.PI*2);g.stroke();
+  }
+  g.restore();
+ }
+}
+
 function camera(
 strength=
  3,
@@ -7038,7 +7101,10 @@ function drawChosenCombatRemaster(e,scale){
   if(e.state==="manualAir"&&manualAir){
     const a=manualAir,k=116/170,pose=manualAirPose(a);
     ctx.save();ctx.translate(e.x,e.y);ctx.scale(e.facing<0?-scale:scale,scale);
-    ctx.translate(0,-manualAirHeight(a));ctx.drawImage(motionSheet,pose%4*256,Math.floor(pose/4)*232,256,232,-128*k,-214*k,256*k,232*k);ctx.restore();return true;
+    ctx.translate(0,-manualAirHeight(a));
+    // A thin ascending energy arc distinguishes the manual route from Sky Circuit's spin.
+    if(a.age>=5&&a.age<=13){ctx.save();ctx.globalAlpha=.72*(1-(a.age-5)/9);ctx.strokeStyle=col(1).main;ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(15,-54,31,49,.36,-1.7,1.05);ctx.stroke();ctx.restore();}
+    ctx.drawImage(motionSheet,pose%4*256,Math.floor(pose/4)*232,256,232,-128*k,-214*k,256*k,232*k);ctx.restore();return true;
   }
   const move=e.state==="light"&&e.backhand?"backhand":e.state;
   const clip=chosenMotionClips[move];
@@ -7993,6 +8059,7 @@ options=null
  
  let hits=
    0;
+ let contact=null;
  
  enemies.forEach(
    enemy=>{
@@ -8034,6 +8101,7 @@ options=null
          }
          enemy.clanAction=null;enemy.styleCd=125;
        }
+       const beforeHp=enemy.hp;
        applyAbilityDamage(
          enemy,
          damage,
@@ -8041,6 +8109,7 @@ options=null
          secondary
        );
  
+       if(enemy.hp<beforeHp&&(!contact||enemy.boss&&!contact.boss))contact={x:enemy.x,y:options?.hitY?options.hitY(enemy):enemy.y-40,boss:enemy.boss};
        if(!armored(enemy)){
        enemy.hit=
          9;
@@ -8144,6 +8213,10 @@ options=null
  
  }
  
+ if(contact&&!secondary&&!isLevi()&&!emberActive()){
+   const kind=impactKind(player.state,damage);
+   if(kind)requestCinematicImpact(kind,contact.x,contact.y,player.facing,ability?upgrades[ability]||1:1);
+ }
  return hits;
  
 }
@@ -8994,7 +9067,7 @@ function tickSkyCircuit(move){
 }
 
 // Phase 3B: optional manual air route. Sky Circuit's automatic combo is unchanged.
-const manualAirRules=Object.freeze({cost:18,cooldown:90,launch:5,firstInput:9,timeout:34,limit:2,launchDamage:12,slashDamage:8,slamDamage:14});
+const manualAirRules=Object.freeze({cost:18,cooldown:90,launch:5,firstInput:9,timeout:60,limit:2,launchDamage:12,slashDamage:8,slamDamage:14});
 let manualAir=null,manualAirCooldown=0;
 function manualAirEligible(e){
  return skyCircuitLaunchable(e)&&!e.skyLift&&!e.manualLift;
@@ -9050,6 +9123,7 @@ function tickManualAir(ix){
   });
   effect("slash",player.x+player.facing*20,player.y-52,1,12,{facing:player.facing,backhand:true});
   if(hits){sfx("slash");camera(1.8,3);}
+  msg("RISING BLADE · AIRBORNE · A / H");
  }
  if(a.strike&&a.age===a.strike.impact){
   const f=a.strike.facing;a.strike=null;a.lastStrike=a.age;
@@ -9059,6 +9133,7 @@ function tickManualAir(ix){
   });
   effect("slash",player.x+f*26,player.y-42-manualAirHeight(a)*fighterWorldHeight(player.y)/116,1,10,{facing:f,backhand:a.strikes%2===0});
   sfx("slash");if(hits)camera(1.5,3);
+  msg("RISING BLADE · "+a.strikes+"/2 AIR SLASHES · H TO SLAM");
  }
  if(a.landingAt!=null){
   actionBuffer.light=actionBuffer.heavy=actionBuffer.special=0;
@@ -9068,6 +9143,7 @@ function tickManualAir(ix){
      filter:e=>e.manualLift===a&&a.targets.has(e),score:false
     });
     effect("shockFloor",player.x,player.y-4,1,20,{radius:110});sfx("heavy");if(hits)camera(3,5);
+    msg("⚡ RISING BLADE · FINAL SLAM");
    }
    finishManualAir();
   }
@@ -10966,6 +11042,9 @@ function updatePlayer(){
  checkEnergy("special",burstEnergy(),"Thunder Burst");
  if(iy<-.55&&actionBuffer.heavy>0&&player.locked<=0&&player.heavyCd<=0&&!actionBuffer.dash&&!actionBuffer.special){
    if(startManualAir()){tickActionBuffers();return;}
+   if(manualAirCooldown>0)pickmsg("Rising Blade recovering");
+   else if(player.energy<manualAirRules.cost)pickmsg("Rising Blade needs 18 energy");
+   else pickmsg("Rising Blade · move closer to a regular enemy");
  }
  
  /* -------------------------
@@ -13223,6 +13302,7 @@ function drawPierAssist(){
 }
 
 function spawnWave(){
+ resetCinematicImpact();
  if(story && wave===24 && pierState==="idle"){startPier();return}
  if(pierState==="scene")return;
  if(receiveSpark())return;
@@ -13512,6 +13592,7 @@ source=
 }
  
 function handlePlayerDown(){
+ resetCinematicImpact();
  finishManualAir(0);
  clearSkyCircuit(activeFinish);activeFinish=null;
  chosenDashTrail.length=0;
@@ -13868,6 +13949,7 @@ function wakeTap(){
  }else wakeUI();
 }
 function startNight(b){
+ resetCinematicImpact();
  finishManualAir(0);
  const dir=player.x<W*.5?1:-1;
  nightmare={boss:b,dir,time:0,taps:0,pad:null};
@@ -16244,6 +16326,7 @@ ability=
      enemy.rescueTarget?enemy.name+" IS FREE!":enemy.name+" DEFEATED!"
    );
  
+   requestCinematicImpact("boss",enemy.x,enemy.y-45,player.facing,ability?upgrades[ability]||1:1);
    effect(
      "bossDeath",
      enemy.x,
@@ -17137,6 +17220,7 @@ $("playAgainButton").onclick=
 };
  
 function resetRun(withOpening=false,checkpoint=null){
+ resetCinematicImpact();
  finishManualAir(0);manualAirCooldown=0;
  clearSkyCircuit(activeFinish);
  chosenDashTrail.length=0;
@@ -20575,6 +20659,9 @@ function update(){
    return;
  }
  
+ if(!bossIntroActive&&!respawning&&!nightmare&&tickCinematicImpact()){
+   resolveInput();captureActionBuffers();return;
+ }
  if(
    cameraShake>
    0
@@ -20735,22 +20822,16 @@ function draw(){
    0
  ){
  
-   ctx.translate(
-     rnd(
-       -cameraStrength,
-       cameraStrength
-     ),
- 
-     rnd(
-       -cameraStrength*
-       .55,
-       cameraStrength*
-       .55
-     )
+   if(!impactReduced())ctx.translate(
+     rnd(-cameraStrength,cameraStrength),rnd(-cameraStrength*.55,cameraStrength*.55)
    );
  
  }
  
+ if(impactKick&&!impactReduced()){
+   const k=impactKick.strength*(1-impactKick.age/10);
+   ctx.translate(-impactKick.facing*k,Math.sin(impactKick.age*.8)*k*.25);
+ }
  drawStage();
  if(crossing)ctx.translate(-scrollX,0);
  if(story&&gameStarted){
@@ -20810,6 +20891,7 @@ function draw(){
    drawPickups();
  
    drawEffects();
+   drawCinematicImpact(ctx);
  
    /*
      Warnings remain above effects.
