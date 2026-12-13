@@ -10129,8 +10129,9 @@ function paintLeviWindTrail(g,f,t){
   const path=()=>{
    g.beginPath();
    if(key==="heavy"){
-    const head=-1.9+Math.min(1,.50+2*t)*2.65;
-    g.ellipse(9,-44,Math.min(110,r*.76)-j*6,52-j*5,-.22,head-1.30,head);
+    // Follow-through is a ground pressure front, not a second floating weapon swing.
+    const x=Math.min(104,r*.72),rx=8+t*(24+j*8);
+    g.ellipse(x+t*12,-3-j*5,rx,3+t*8+j*3,0,-Math.PI*.9,Math.PI*.72);
    }else if(key==="light"||key==="lance"||key==="crescent"){
     const tip=20+r*(.55+.45*t)-j*11,y=-64+j*6;
     g.moveTo(12+t*24,y+(j-1)*7);g.bezierCurveTo(tip*.48,y-15+j*6,tip*.82,y+9-j*3,tip,y);
@@ -10153,29 +10154,70 @@ function paintLeviWindTrail(g,f,t){
  }
  g.restore();
 }
-function tempestPose(a){
- const hit=Math.max(1,a.impact),u=clamp(a.age/hit,0,1),v=clamp((a.age-hit)/Math.max(1,a.duration-hit),0,1);
- const ease=x=>x*x*(3-2*x),load=u<.62?ease(u/.62):1-ease((u-.62)/.38);
- const strike=u<.62?0:ease((u-.62)/.38)*(1-ease(v));
- return {load,strike,lift:-5*load,lean:-.12*load+.19*strike,angle:-.85-1.18*load+1.48*strike};
+// Tempest Breaker v2: full-body key poses from Levi's existing art.
+// The visual clock is normalized to the actual impact tick, including speed upgrades.
+const tempestKeys=Object.freeze([
+ // time, pose, forward shift, ground offset, rotation, horizontal scale, vertical scale, staff tip x/y
+ [0, "ready",0,0,0,1,1,63,-62],
+ [.16,"load",-3,0,-.035,1.035,.96,64,-36],
+ [.32,"raise",-5,0,-.065,1.01,1,40,-99],
+ [.57,"raise",-6,-2,-.08,.99,1.035,32,-110],
+ [.72,"raise",-3,-2,-.02,1,1.025,45,-108],
+ [.86,"drive",3,-1,.07,1.02,1.01,66,-96],
+ [1,"land",12,0,.045,1.055,.94,108,-7],
+ [1.16,"land",14,0,.025,1.045,.94,109,-6],
+ [1.38,"recover",9,0,-.015,1.025,.97,86,-12],
+ [1.65,"load",3,0,-.025,1.015,.99,69,-32],
+ [1.84,"ready",0,0,0,1,1,63,-62],
+ [2,"ready",0,0,0,1,1,63,-62]
+]);
+function tempestClock(a){
+ const hit=Math.max(1,a.impact);
+ return a.age<=hit?clamp(a.age/hit,0,1):1+clamp((a.age-hit)/Math.max(1,a.duration-hit),0,1);
+}
+function tempestPoseAt(t){
+ t=clamp(t,0,2);
+ let i=0;while(i<tempestKeys.length-2&&t>=tempestKeys[i+1][0])i++;
+ const a=tempestKeys[i],b=tempestKeys[i+1],q=clamp((t-a[0])/(b[0]-a[0]),0,1);
+ // Accelerate into contact, then ease the body's weight back onto the feet.
+ const u=t>=.72&&t<=1?q*q*(2-q):q*q*(3-2*q);
+ const at=j=>a[j]+(b[j]-a[j])*u;
+ return {pose:t>=2?b[1]:a[1],x:at(2),y:at(3),lean:at(4),sx:at(5),sy:at(6),tipX:at(7),tipY:at(8)};
+}
+function tempestPose(a){return tempestPoseAt(tempestClock(a));}
+function paintTempestSwing(g,t,rank){
+ // Sample the authored tip trajectory; the leading edge moves downward with the strike.
+ if(t<.60||t>1.34)return;
+ const head=Math.min(1,t),tail=Math.max(.57,head-.32),fade=t<=1?clamp((t-.6)/.22,0,1):1-(t-1)/.34;
+ if(head<=tail||fade<=0)return;
+ const c=windTint(rank),pts=[];
+ for(let i=0;i<=14;i++){
+   const p=tempestPoseAt(tail+(head-tail)*i/14);pts.push([p.tipX,p.tipY]);
+ }
+ const trace=()=>{g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));};
+ g.save();g.lineCap="round";g.lineJoin="round";
+ g.globalAlpha=fade*.19;g.strokeStyle=c;g.lineWidth=15;trace();g.stroke();
+ g.globalAlpha=fade*.76;g.strokeStyle=c;g.lineWidth=6;trace();g.stroke();
+ g.globalAlpha=fade*.92;g.strokeStyle="#f5fff9";g.lineWidth=1.8;trace();g.stroke();
+ g.restore();
 }
 function paintTempestBreaker(g,a,rank){
- const p=tempestPose(a);
- if(!teamSheet.naturalWidth){allyPose(g,0,1,0,0,100);return;}
- g.save();g.translate(9*p.strike-4*p.load,p.lift+3*p.strike);
- g.scale(100/233,100/233);g.translate(-125,-243);
- const patch=points=>{g.save();g.beginPath();points.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.clip();g.drawImage(teamSheet,0,0,256,256,0,0,256,256);g.restore()};
- patch([[74,141],[158,136],[166,214],[181,246],[72,247]]);
- g.translate(126,146);g.rotate(p.lean);g.translate(-126,-146);
- patch([[66,0],[164,0],[165,141],[153,157],[120,150],[86,177],[83,144],[103,117],[109,81],[77,61]]);
- g.translate(101,72);g.rotate(-.86*p.load+.64*p.strike);g.translate(-101,-72);
- g.save();g.translate(94,131);g.rotate(p.angle);
- g.strokeStyle="#25291c";g.lineWidth=9;g.lineCap="round";g.beginPath();g.moveTo(-58,0);g.lineTo(152,0);g.stroke();
- g.strokeStyle="#829259";g.lineWidth=5;g.stroke();
- g.strokeStyle=windTint(rank);g.lineWidth=2;g.beginPath();g.moveTo(-58,-2);g.lineTo(152,-2);g.stroke();
- g.fillStyle="#dab661";for(const x of [-60,-54,-6,0,143,149])g.fillRect(x,-3.5,3.7,7);
- g.restore();patch([[91,58],[113,63],[111,86],[100,112],[104,127],[94,141],[80,129],[84,98],[77,95]]);
+ const t=tempestClock(a),p=tempestPoseAt(t);
+ if(!teamSheet.naturalWidth||!sweepSheet.naturalWidth||!leviMotion.naturalWidth){
+   allyPose(g,0,t<1?1:2,p.x,p.y,100);return;
+ }
+ // One opaque full-body drawing per frame. No segmented arm or static legs.
+ g.save();g.translate(p.x,p.y);g.rotate(p.lean);g.scale(p.sx,p.sy);
+ if(p.pose==="ready")leviCell(g,4);
+ else if(p.pose==="raise")allyPose(g,0,1,0,0,100);
+ else if(p.pose==="drive")allyPose(g,0,2,0,0,100);
+ else{
+   const index=p.pose==="land"?2:p.pose==="recover"?3:0;
+   // Same atlas, registration and size as the existing Halo Sweep.
+   g.drawImage(sweepSheet,176*index,0,176,108,-60,-102,176,108);
+ }
  g.restore();
+ paintTempestSwing(g,t,rank);
 }
 
 function paintLevi(g,x,y,h,face,walking,phase,a,rank=1){
