@@ -9578,10 +9578,10 @@ Object.assign(casinoRooms,{
   "line": ""
  },
  "sorting-belts": {
-  "name": "Sorting belts",
-  "cast": "guard runner guard standard",
+  "name": "Sorting belts · Feu Follets",
+  "cast": "FEU FOLLETS",
   "scenery": 6,
-  "line": ""
+  "line": "Those lights aren’t reflections. The Clan has bound the lost souls together. Don’t follow the lights into their traps. Strike the bright core when the flames settle."
  },
  "camera-booth": {
   "name": "Camera booth",
@@ -9702,7 +9702,7 @@ function enterCasinoRoom(arrived=false){
    $("casinoSkip").hidden=false;return;
  }
  const {name,cast}=casinoRooms[roomAt()];
- const boss=bossNames.includes(cast)||cast==="LETICHE";
+ const boss=bossNames.includes(cast)||["LETICHE","FEU FOLLETS"].includes(cast);
  enemies=boss?[makeBoss(cast,false,1)]:cast.split(" ").map((kind,i)=>makeVoodoo(i===2,kind));
  // Casino squads use chapter difficulty. Upgrades still buy their full advantage.
  const pressure=clamp((wave-41)/39,0,1);
@@ -12109,6 +12109,7 @@ side=
  }
  
  if(name==="LETICHE"){hp=950;damage=20;speed=2.1;attackCd=42;specialCd=100;}
+ if(name==="FEU FOLLETS"){hp=820;damage=18;speed=1.7;attackCd=55;specialCd=105;}
 
  /*
    Early balance remains friendly.
@@ -12356,7 +12357,7 @@ side=
      35
    );
  
- const home=name==="LETICHE"?false:homeBoss(name);
+ const home=["LETICHE","FEU FOLLETS"].includes(name)?false:homeBoss(name);
  if(home){hp=Math.round(hp*1.15);damage=Math.round(damage*1.10);}
  return{
    home,beadCd:46,bead:null,
@@ -14533,6 +14534,7 @@ function beginSpecial(
 enemy
 ){
  if(enemy.name==="LETICHE"){startLeticheArt(enemy);return;}
+ if(enemy.name==="FEU FOLLETS"){startFeuArt(enemy);return;}
  enemy.evaded=false;
  if(enemy.name!=="KOOSHMA" || !enemy.teleportNext){
    enemy.stun=enemy.hit=0;
@@ -15010,6 +15012,55 @@ const leticheArts=[
  {name:"Tail Sweep",radius:114,tell:40,color:"#f0d77a",fx:"swampImpact"},
  {name:"Toxic Slash",radius:25,tell:33,color:"#b1f463",fx:"swampImpact",rush:true}
 ];
+// Feu Follets: one damageable core surrounded by restless spirits.
+function startFeuArt(e){
+ const rage=e.hp<=e.maxHp*.45;
+ if(rage&&!e.fever){e.fever=true;e.specialCdBase=Math.max(52,Math.round(e.specialCdBase*.76));msg("FEU FOLLETS · LOST SOULS UNBOUND");}
+ const type=(e.feuCycle||0)%3;e.feuCycle=(e.feuCycle||0)+1;
+ const tell=rage?39:49,marks=[];
+ const put=(x,y,rx,ry,at)=>marks.push({x:clamp(x,W*.065,W*.935),y:clamp(y,roadTop(),roadBottom()),rx,ry,at,hit:false});
+ if(type===0){
+   put(player.x,player.y,48,24,tell);
+   put(player.x-83,player.y+22,45,22,tell+20);
+   put(player.x+83,player.y-22,45,22,tell+40);
+   if(rage)put(player.x,player.y,60,29,tell+60);
+ }else if(type===1){
+   const lane=clamp(player.y,roadTop(),roadBottom());
+   put(W*.5,lane,W*.46,13,tell);
+   put(W*.5,lane+(lane>(roadTop()+roadBottom())/2?-42:42),W*.46,13,tell+24);
+ }else{
+   put(e.x,e.y,105,48,tell);
+   if(rage)put(e.x,e.y,145,64,tell+24);
+ }
+ e.art={feu:true,time:0,spec:{name:["Wandering Lights","Phantom Crossing","Soul Burst"][type],color:"#7fffe6"},marks};
+ e.vx=e.vy=0;e.route=null;state(e,"special");
+}
+function tickFeuArt(e){
+ const a=e.art;a.time++;
+ for(const m of a.marks){
+   if(m.hit||a.time<m.at)continue;
+   m.hit=true;
+   const inside=m.rx>W*.4?Math.abs(player.x-m.x)<=m.rx&&Math.abs(player.y-m.y)<=m.ry:Math.hypot((player.x-m.x)/m.rx,(player.y-m.y)/m.ry)<=1;
+   if(inside)damagePlayer(Math.round(e.damage*1.18),e);
+   effect("terror",m.x,m.y,6,22,{radius:Math.min(m.rx,100)});
+   camera(2,4);
+ }
+ if(a.time>=a.marks[a.marks.length-1].at+18){
+   e.art=null;e.locked=45;e.specialCd=e.specialCdBase;state(e,"idle");
+ }
+}
+function tickFeuMove(e){
+ if(e.stun>0){e.vx*=.72;e.vy*=.72;e.x+=e.vx;e.y+=e.vy;constrain(e);state(e,"hit");return;}
+ if(e.locked>0){e.vx=e.vy=0;state(e,"idle");return;}
+ if(specialReady(e)){startFeuArt(e);return;}
+ const dx=player.x-e.x,dy=player.y-e.y;
+ const direction=Math.abs(dx)<92?-Math.sign(dx||1):Math.abs(dx)>165?Math.sign(dx):0;
+ const edge=e.x<W*.12?1:e.x>W*.88?-1:direction;
+ e.vx=lerp(e.vx,edge*e.speed,.085);
+ e.vy=lerp(e.vy,clamp(dy*.021,-.85,.85),.08);
+ e.x+=e.vx;e.y+=e.vy;constrain(e);
+ e.facing=Math.sign(dx)||e.facing;state(e,"walk");
+}
 function startLeticheArt(e){
  const rage=e.hp<=e.maxHp*.4;
  if(rage&&!e.apex){e.apex=true;e.speed*=1.15;e.specialCdBase=Math.max(45,Math.round(e.specialCdBase*.72));msg("LETICHE · APEX INSTINCT");}
@@ -15081,6 +15132,7 @@ function fightMarker(x,y,rx,ry,color,label,lane=false){
 function drawFightMarker(e){
  if(e.art){
    const a=e.art,s=a.spec;
+   if(a.feu){for(const m of a.marks)if(!m.hit&&m.at-a.time<=49)fightMarker(m.x,m.y,m.rx,m.ry,s.color,s.name,m.rx>W*.4);return;}
    if(s.rush)fightMarker((a.x+a.end)/2,a.y,Math.abs(a.end-a.x)/2+16,s.radius,s.color,s.name,true);
    else fightMarker(a.x,a.y,s.radius,s.radius*.5,s.color,s.name);
  }else if(e.clanAction){
@@ -15439,7 +15491,8 @@ function updateEnemies(){
        if(!leader.dead&&!leader.dying&&leader.art?.partner===enemy&&!enemy.stun)return;
        enemy.linkedLeap=null;
      }
-     if(enemy.art){tickLegendArt(enemy);return}
+     if(enemy.art){if(enemy.art.feu)tickFeuArt(enemy);else tickLegendArt(enemy);return}
+     if(enemy.name==="FEU FOLLETS"){tickFeuMove(enemy);return;}
      if(enemy.earnedArt&&specialReady(enemy)&&enemy.stun<=0){startLegendArt(enemy);return}
      if(enemy.chosenKit&&!enemy.specialQueued){tickChosenDuel(enemy);return}
      if(tickClanStyle(enemy))return;
@@ -19276,6 +19329,41 @@ function drawLetiche(e){
  poly("#9f9d71",[[7,-80],[35,-80],[31,-73],[11,-73]]);for(let i=0;i<4;i++)poly("#d8d9bd",[[13+i*5,-80],[15+i*5,-75],[17+i*5,-80]]);
  g.shadowColor="#a4ff76";g.shadowBlur=e.apex?12:6;g.fillStyle="#caff8b";g.fillRect(8,-89,6,3);g.strokeStyle=e.apex?"#e6ff83":"#7cdb80";g.lineWidth=2;g.beginPath();g.moveTo(-8,-68);g.lineTo(2,-58);g.lineTo(-8,-48);g.stroke();g.restore();
 }
+// Spectral flames use layered light and flowing trails rather than a humanoid model.
+function drawFeuFollets(e){
+ const g=ctx,scale=depth(e.y),t=fxTick*.045,bob=Math.sin(t)*5;
+ const active=!!e.art,rest=e.locked>0,hot=e.fever,colors=hot?["#ffbc84","#ff6c58","#fcf1ad"]:["#b9fff1","#28cbb3","#eaffbf"];
+ g.save();g.translate(e.x,e.y);g.scale(scale,scale);
+ const glow=g.createRadialGradient(0,-51+bob,4,0,-51+bob,78);
+ glow.addColorStop(0,hot?"#ff884d38":"#59ffcd36");glow.addColorStop(1,"#00000000");
+ g.fillStyle=glow;g.fillRect(-80,-131+bob,160,160);
+ function flame(x,y,r,phase,core=false){
+   g.save();g.translate(x,y);g.rotate(.20*Math.sin(t*1.5+phase));
+   const flicker=1+.13*Math.sin(t*3+phase);
+   for(let i=0;i<3;i++){
+     const q=1-i*.24;
+     g.beginPath();g.moveTo(-r*q*.73,0);
+     g.bezierCurveTo(-r*q*1.2,-r*q*.7,-r*q*.2,-r*q*1.25,r*q*.25,-r*q*2.35*flicker);
+     g.bezierCurveTo(r*q*.18,-r*q*1.15,r*q*1.2,-r*q*.65,r*q*.76,0);
+     g.quadraticCurveTo(0,r*q*.77,-r*q*.73,0);
+     g.fillStyle=i===0?(hot?"#bd402978":"#167d907a"):i===1?colors[1]:colors[0];
+     g.shadowColor=colors[1];g.shadowBlur=i===0?22:9;g.fill();
+   }
+   if(core){g.shadowBlur=12;g.fillStyle="#ffffdb";g.beginPath();g.ellipse(0,-r*.12,r*.30,r*.43,0,0,Math.PI*2);g.fill();}
+   g.restore();
+ }
+ // Three circling spirits in depth order; the central core is always visible and hittable.
+ const orbit=rest?20:active?52:40;
+ for(let i=0;i<3;i++){
+   const a=t*(hot?1.6:1)+i*2*Math.PI/3;
+   const x=Math.cos(a)*orbit,y=-55+bob+Math.sin(a)*20;
+   g.lineWidth=2.5;g.strokeStyle=hot?"#ff975655":"#6df6d888";g.beginPath();
+   g.moveTo(x,y+3);g.quadraticCurveTo(x-Math.sin(a)*18,y+24,x-Math.sin(a)*38,y+37);g.stroke();
+   flame(x,y,10+(hot?2:0),i*2);
+ }
+ flame(0,-44+bob,rest?19:24,0,true);
+ g.restore();
+}
 function drawEnemyBody(enemy,skipShadow=false){
  if(enemy.windLift>fxTick){
    const lift=enemy.windLift;enemy.windLift=0;
@@ -19318,6 +19406,7 @@ function drawEnemyBody(enemy,skipShadow=false){
    paintEmber(ctx,enemy.x,enemy.y,h,enemy.facing,enemy.state==="walk",2*Math.PI*(enemy.stride||0),
      kit?.attack||(striking?{age:t,duration:1,move:emberMoves.light}:null),!!(kit?.fire||kit?.ignite),fxTick,!!kit?.ignite,1);
  }else if(enemy.name==="LETICHE"){drawLetiche(enemy);}
+ else if(enemy.name==="FEU FOLLETS"){drawFeuFollets(enemy);}
  else if(enemy.name==="KOOSHMA"){drawKooshma(enemy);}
  else if(drawFoeStride(enemy)){
    // Continue below to draw the standard health bar.
