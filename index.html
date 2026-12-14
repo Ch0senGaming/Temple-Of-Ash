@@ -5535,7 +5535,7 @@ function burstEnergy(){
  return Math.max(20,35-(upgrades.thunderBurst-1)*1.5);
 }
 function acceptsCombatInput(){
- return gameStarted && !chapterTitleTicks && !paused && !gameOver && !respawning && !bossIntroActive &&
+ return gameStarted && !chapterTitleTicks && !legendIntro && !ritualFilm && !paused && !gameOver && !respawning && !bossIntroActive &&
         pierState!=="scene" && boxPhase!=="film" && !opening && !calling && !nightmare && !(assistFrame>0 && assistFrame<assistEnd);
 }
 function queueAction(action){
@@ -5872,7 +5872,7 @@ id
 }
  
 function openPause(){
- if(chapterTitleTicks||casino&&(casinoScene||$("casinoBrief").style.display==="flex"||$("sparYield").style.display==="flex"))return;
+ if(chapterTitleTicks||legendIntro||ritualFilm||casino&&(casinoScene||$("casinoBrief").style.display==="flex"||$("sparYield").style.display==="flex"))return;
  if(pierState==="scene"||boxPhase==="film"||opening||calling||(assistFrame>0&&assistFrame<assistEnd))return;
  
  if(
@@ -9642,7 +9642,7 @@ const casinoOrder = ["river-landing", "mooring-posts", "ferry-steps", "baggage-q
 function roomAt(stage=wave){return casinoOrder[stage-41]}
 function roomStage(id){return 41+casinoOrder.indexOf(id)}
 let chapelFrame=null;
-let ritualFilm=0,voidEnding=0;
+let ritualFilm=0,voidEnding=0,legendIntro=null;
 let casinoScene=0,sceneExtras=[],casinoDoor=false;
 function rememberCasino(){
  duelLoadout={...chapterLoadout(),roomId:roomAt()};
@@ -9676,13 +9676,13 @@ function duelInvitation(){
  $("sparTitle").textContent=isLevi()?"Chosen offers a hand":"Levi offers a hand";
  paused=true;clearInput();hideGameUI();$("casinoBrief").style.display="flex";$("casinoBegin").focus();
 }
-$("casinoSkip").onclick=()=>{if(casinoScene)duelInvitation()};
+$("casinoSkip").onclick=()=>{if(legendIntro)finishLegendIntro();else if(casinoScene)duelInvitation()};
 $("casinoBegin").onclick=()=>{
  if(!casino||roomAt()!=="levi-duel"||$("casinoBrief").style.display!=="flex")return;
  $("casinoBrief").style.display="none";paused=false;showGameUI();clearInput();ensureAudio();spawnTrainingRival();
 };
 function casinoRound(){
- sparWon=false;casinoScene=0;ritualFilm=voidEnding=0;casinoDoor=false;sceneExtras=[];$("casinoSkip").hidden=true;
+ sparWon=false;casinoScene=0;legendIntro=null;ritualFilm=voidEnding=0;casinoDoor=false;sceneExtras=[];$("casinoSkip").hidden=true;
  for(const key of Object.keys(upgrades))upgrades[key]=duelLoadout.ranks[key];
  emberLevel=duelLoadout.form;infernoTime=duelLoadout.formTime;infernoRest=duelLoadout.formRest;
  player.maxHp=getActiveCharacter().baseHp+vitHp[upgrades.vitality]-100;
@@ -9716,6 +9716,7 @@ function enterCasinoRoom(arrived=false){
  if(chapterTitleTicks){
    hideGameUI();$("chapterMarquee").hidden=false;
  }else if(roomAt()==="casino-doors"){ritualFilm=1;hideGameUI();clearInput();}
+ else if(boss&&Object.hasOwn(legendIntros,cast))startLegendIntro(enemies[0]);
  else receiveSpark(wave,"casinoRoom");
 }
 function reachCasinoDoor(){
@@ -9773,6 +9774,91 @@ function spawnTrainingRival(){
    Object.assign(rival,{name:"CHOSEN",trainingPartner:true,chosenKit:{attack:null,index:0,wait:34,queue:[]}});
  }
  enemies=[rival];$("enemyText").textContent="TRAINING DUEL";msg("LEVI • A WARRIOR’S RESOLVE");pickmsg(isLevi()?"Watch his blades. Move between the arcs.":"Watch his staff. Step out of the wind lane.");
+}
+// Story-only introductions: the same battle instance resumes after the film or Skip.
+const legendIntros={
+ "LETICHE":{title:"LETICHE",sub:"THE BAYOU ASSASSIN",kind:"stalker",color:"#a5e66a",length:270,lines:["SPARK: Something is moving beneath the water.","The Clan's binding marks flare. A predator emerges.","Stay out of its path. Don't let it corner you."]},
+ "FEU FOLLETS":{title:"FEU FOLLETS",sub:"THE LOST SOULS",kind:"spirits",color:"#a68aff",length:290,lines:["SPARK: Those lights are souls, not reflections.","The trapped lights converge around a cursed binding.","Break the spell. Watch where the flames gather."]},
+ "HONEY ISLAND SWAMP MONSTER":{title:"HONEY ISLAND SWAMP MONSTER",sub:"THE BAYOU TITAN",kind:"titan",color:"#e5ae65",length:310,lines:["SPARK: The last seal is under enormous pressure.","The chains strain as the Titan breaks through.","Keep moving. Strike when it needs to recover."]}
+};
+function startLegendIntro(boss){
+ const spec=legendIntros[boss.name];if(!spec)return;
+ legendIntro={boss,spec,time:0};player.vx=player.vy=0;clearInput();hideGameUI();
+ $("bossHud").style.display="none";$("casinoSkip").hidden=false;
+}
+function finishLegendIntro(){
+ if(!legendIntro)return;
+ const {boss}=legendIntro;legendIntro=null;$("casinoSkip").hidden=true;
+ if(!casino||!enemies.includes(boss))return;
+ boss.x=W*.76;boss.y=clamp(H*.73,roadTop(),roadBottom());boss.entering=false;boss.facing=-1;
+ boss.vx=boss.vy=0;boss.state="idle";boss.frame=0;boss.ft=0;initSteps(boss);
+ boss.attackCd=Math.max(boss.attackCd,35);boss.specialCd=Math.max(boss.specialCd,65);
+ player.x=W*.23;player.y=boss.y;player.facing=1;player.vx=player.vy=0;player.inv=Math.max(player.inv,45);initSteps(player);
+ clearInput();showGameUI();receiveSpark(wave,"casinoRoom");
+}
+function tickLegendIntro(){
+ if(!legendIntro||document.hidden)return;
+ const a=legendIntro,t=++a.time;
+ if(t===32)tone(a.spec.kind==="spirits"?330:72,.5,.065,"triangle");
+ if(t===112)combatFoley(a.spec.kind==="titan"?"heavy":"finish");
+ if(t===162)sfx("boss");
+ if(t>=a.spec.length)finishLegendIntro();
+}
+function drawLegendIntro(){
+ const {boss,spec,time:t}=legendIntro,g=ctx;
+ const cx=W*.74,cy=clamp(H*.73,roadTop(),roadBottom()),unit=Math.min(W/600,H/380),radius=68*Math.max(.62,unit);
+ const calm=typeof impactReduced==="function"&&impactReduced();
+ const ramp=(a,b)=>clamp((t-a)/(b-a),0,1);
+ const reveal=ramp(83,153),titleAlpha=ramp(150,172)*(1-ramp(spec.length-22,spec.length));
+ const pulse=calm?.5:.5+.5*Math.sin(t*.12);
+ g.save();drawCasino();
+ g.fillStyle="rgba(4,5,12,.50)";g.fillRect(0,0,W,H);
+ const glow=g.createRadialGradient(cx,cy-30,2,cx,cy-30,Math.max(W*.42,150));
+ glow.addColorStop(0,spec.kind==="spirits"?"#6d32c94f":spec.kind==="titan"?"#a46b323f":"#427d3b3d");glow.addColorStop(1,"#00000000");
+ g.fillStyle=glow;g.fillRect(0,0,W,H);
+ // Binding seal and unique environmental motion.
+ g.save();g.translate(cx,cy);g.strokeStyle=spec.color;g.lineWidth=2;g.globalAlpha=.35+.3*pulse;
+ for(const n of [1,.77]){g.beginPath();g.ellipse(0,0,radius*n,radius*n*.34,0,0,Math.PI*2);g.stroke();}
+ for(let i=0;i<8;i++){const a=i*Math.PI/4;g.beginPath();g.moveTo(Math.cos(a)*radius,Math.sin(a)*radius*.34);g.lineTo(Math.cos(a+2.35)*radius*.75,Math.sin(a+2.35)*radius*.26);g.stroke();}
+ g.restore();
+ if(spec.kind==="stalker"){
+   for(let i=0;i<7;i++){const q=(t*.016+i/7)%1;g.globalAlpha=(1-q)*.43;g.strokeStyle="#8fb5a4";g.lineWidth=1.5;g.beginPath();g.ellipse(cx,cy,12+q*radius*1.75,4+q*radius*.48,0,0,Math.PI*2);g.stroke();}
+   g.globalAlpha=1;
+   if(t>28&&t<115){g.shadowColor="#a6ff65";g.shadowBlur=9;g.fillStyle="#ccff82";for(const i of [-1,1]){g.beginPath();g.ellipse(cx+radius*.25+i*5,cy-26,3,1.5,0,0,7);g.fill();}g.shadowBlur=0;}
+ }else if(spec.kind==="spirits"){
+   for(let i=0;i<8;i++){const a=i*Math.PI/4+t*.035,r=radius*(1.6-.75*reveal),x=cx+Math.cos(a)*r,y=cy-35+Math.sin(a)*r*.52;
+     const f=g.createRadialGradient(x,y,0,x,y,16);f.addColorStop(0,"#eaf5ff");f.addColorStop(.27,"#41bdff");f.addColorStop(.6,"#a344f777");f.addColorStop(1,"#7831ee00");g.fillStyle=f;g.fillRect(x-16,y-16,32,32);
+     g.strokeStyle="#8867fb88";g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x-Math.sin(a)*22,y+22,x-Math.sin(a)*40,y+12);g.stroke();
+   }
+ }else{
+   g.strokeStyle="#c39872";g.lineWidth=3;g.globalAlpha=1-ramp(110,151);
+   for(let i=0;i<7;i++){const x=cx-radius*.9+i*radius*.3;g.beginPath();g.ellipse(x,cy-45+Math.sin(i*.8)*14,8,4,.65,0,7);g.stroke();}
+   g.globalAlpha=1;
+   if(t>105&&t<155){const u=ramp(105,155);g.strokeStyle="#d0a276";g.globalAlpha=1-u;
+     for(let i=0;i<9;i++){const a=i*Math.PI*2/9;g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+Math.cos(a)*radius*u*.7,cy+Math.sin(a)*radius*u*.22);g.lineTo(cx+Math.cos(a+.12)*radius*u*1.5,cy+Math.sin(a+.12)*radius*u*.48);g.stroke();}
+     g.globalAlpha=1;
+   }
+ }
+ // Hero advances, then braces as the summoning completes.
+ const hx=W*(.23+.15*ramp(25,85)-.15*ramp(106,146));
+ if(isLevi())paintLevi(g,hx,cy,fighterWorldHeight(cy),1,t>25&&t<85,t*.22,null,1);
+ else if(emberActive())paintEmber(g,hx,cy,fighterWorldHeight(cy),1,t>25&&t<85,t*.22,null,false,t);
+ else paintChosenPose(g,t>25&&t<85?3:0,hx,cy,fighterWorldHeight(cy));
+ if(reveal>0){
+   g.save();g.globalAlpha=reveal;
+   const pose={...boss,x:cx+(spec.kind==="stalker"?radius*.4*(1-reveal):0),y:cy+(spec.kind==="titan"?20*(1-reveal):0),facing:-1,entering:false,state:"idle",frame:0,hit:0};
+   // These use the current combat renderer; finished atlases will automatically appear here.
+   drawEnemy(pose);g.restore();
+ }
+ // Letterbox, readable title and caption (fit even in landscape mobile).
+ const bar=Math.max(28,H*.11);g.fillStyle="#04050be8";g.fillRect(0,0,W,bar);g.fillRect(0,H-bar,W,bar);
+ g.textAlign="center";g.textBaseline="middle";
+ function fitted(label,y,size,color,weight="bold"){g.font=weight+" "+size+"px Arial";const w=g.measureText(label).width;if(w>W*.90)g.font=weight+" "+Math.floor(size*W*.90/w)+"px Arial";g.fillStyle=color;g.fillText(label,W*.5,y);}
+ fitted("CHAPTER II  /  THE SUMMONED LEGENDS",bar*.48,Math.max(10,Math.min(14,H*.035)),spec.color);
+ if(titleAlpha>0){g.save();g.globalAlpha=titleAlpha;g.shadowColor="#000";g.shadowBlur=8;
+   fitted(spec.title,H*.23,Math.min(38,H*.085), "#fff4e0");fitted(spec.sub,H*.23+Math.min(28,H*.068),Math.min(18,H*.044),spec.color);g.restore();}
+ fitted(spec.lines[t<83?0:t<158?1:2],H-bar*.5,Math.max(12,Math.min(18,H*.043)),"#f0e9df","normal");
+ g.restore();
 }
 function drawRitualFilm(){
  drawCasino();const t=ritualFilm,x=W*.72,y=H*.73,r=Math.min(72,W*.17),pulse=.5+.5*Math.sin(t*.16);
@@ -13175,7 +13261,7 @@ $("continueStory").onclick=()=>{
 function chooseMode(){
  cheatRun=false;cheatStart=null;
  cheatBossRewarded=cheatShopPending=cheatShopOpen=false;
- casinoScene=0;ritualFilm=voidEnding=0;$("sparYield").style.display="none";$("casinoSkip").hidden=true;$("casinoBrief").style.display="none";casino=false; $("casinoReport").style.display="none"; chapterTitleTicks=0;$("chapterMarquee").hidden=true;
+ casinoScene=0;legendIntro=null;ritualFilm=voidEnding=0;$("sparYield").style.display="none";$("casinoSkip").hidden=true;$("casinoBrief").style.display="none";casino=false; $("casinoReport").style.display="none"; chapterTitleTicks=0;$("chapterMarquee").hidden=true;
  $("shockHint").hidden=true;
  picking=false;$("roster").style.display="none";
  choosing=true;paused=true;gameStarted=false;++spawnId;
@@ -21306,6 +21392,7 @@ UPDATE
 ========================================================= */
  
 function update(){
+ if(legendIntro){tickLegendIntro();return}
  if(voidEnding){tickVoidEnding();return}
  if(ritualFilm){tickRitualFilm();return}
  if(chapterTitleTicks){
@@ -21465,6 +21552,7 @@ DRAW
 ========================================================= */
  
 function draw(){
+ if(legendIntro){drawLegendIntro();return}
  if(voidEnding){drawVoidEnding();return}
  if(ritualFilm){drawRitualFilm();return}
  if(chapterTitleTicks&&chapelFrame){
