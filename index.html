@@ -12993,6 +12993,7 @@ let radioOn=!!readNum("chosenSparkRadio",1),calling=false,padReady=false;
 let story=false,choosing=false,chapterWon=false,radioAction="",bridgeHeard=false;
 // A checkpoint represents the first instant in a new district, before its enemies spawn.
 let cheatRun=false, cheatStart=null;
+let cheatBossRewarded=false, cheatShopPending=false, cheatShopOpen=false;
 const checkpointKey = "chosenPowerSurge.story.checkpoint.v1";
 const emberUnlockKey="chosenPowerSurge.chapter1.emberFreed";
 let emberUnlocked=readNum(emberUnlockKey,0)===1;
@@ -13007,6 +13008,7 @@ function saveEmberUnlock(){
 function launchCheat(target){
  const {stage,hero,rank}=target;
  cheatRun=true;cheatStart={...target};
+ cheatBossRewarded=cheatShopPending=cheatShopOpen=false;
  const ranks=Object.fromEntries(Object.keys(upgrades).map(key=>[key,key==="vitality"?Math.min(5,rank-1):key==="speed"?Math.min(9,rank):rank]));
  const hp=characterDefinitions[hero].baseHp+vitHp[ranks.vitality]-100;
  const energy=characterDefinitions[hero].baseEnergy;
@@ -13161,6 +13163,7 @@ $("continueStory").onclick=()=>{
 
 function chooseMode(){
  cheatRun=false;cheatStart=null;
+ cheatBossRewarded=cheatShopPending=cheatShopOpen=false;
  casinoScene=0;ritualFilm=voidEnding=0;$("sparYield").style.display="none";$("casinoSkip").hidden=true;$("casinoBrief").style.display="none";casino=false; $("casinoReport").style.display="none"; chapterTitleTicks=0;$("chapterMarquee").hidden=true;
  $("shockHint").hidden=true;
  picking=false;$("roster").style.display="none";
@@ -15998,6 +16001,9 @@ function drawShock(){
 function finishClearedWave(){
  if(manualAir)return;
  if (enemies.length || pending || gameOver || respawning || bossIntroActive || paused) return;
+ if(cheatRun&&cheatShopPending){
+   cheatShopPending=false;cheatShopOpen=true;openShop();return;
+ }
  if(casino){casinoProgress();return}
  if(crossing){
    crossBlock();
@@ -16668,6 +16674,22 @@ function updatePickups(){
 KILLS
 ========================================================= */
  
+// One testing-only reward per launch, including the final friendly duel.
+function awardCheatBossReward(){
+ if(!cheatRun||cheatBossRewarded)return;
+ cheatBossRewarded=true;cheatShopPending=true;
+ // From base ranks this covers all five abilities, both core stats, full vitality and Ember's Inferno to rank 5.
+ let required=0;
+ for(const key of Object.keys(upgrades)){
+   for(let l=upgrades[key];l<5;l++){
+     required+=key==='vitality'?vitCost[l+1]:entries[key][4]?Math.floor(240+l*125+Math.pow(l,1.45)*23):Math.floor(220*Math.pow(1.42,l-1));
+   }
+ }
+ if(emberActive())for(let l=emberLevel;l<5;l++)required+=300+l*150;
+ const bonus=Math.max(50000,required);
+ voltage+=bonus;earned+=bonus;
+ pickmsg('CHEAT BONUS · +'+bonus.toLocaleString()+' VOLTAGE');
+}
 function kill(
 enemy,
 ability=
@@ -16724,6 +16746,7 @@ ability=
  }
  
  if(enemy.windDuel||enemy.trainingPartner){
+   awardCheatBossReward();
    sparWon=true;if(!cheatRun){leviUnlocked=true;writeNum(leviKey,1);}
    effects=effects.filter(f=>f.owner!==enemy);
    return;
@@ -16744,6 +16767,7 @@ ability=
    enemy.boss
  ){
  
+   awardCheatBossReward();
    spawnBossVoltageBolts(
      enemy
    );
@@ -17564,6 +17588,8 @@ $("continueButton").onclick=
  
  ensureAudio();
  
+ // The test shop is extra: continue the current encounter's normal route, loot and cinematics.
+ if(cheatShopOpen){cheatShopOpen=false;return;}
  if(casino){wave++;enterCasinoRoom(true);return}
  advanceRoute();
  
