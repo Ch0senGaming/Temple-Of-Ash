@@ -3764,15 +3764,135 @@ let sfxGain=null;
 let musicGain=null;
 let musicSource=null;
 
+// Original boss score: eight-bar motifs, synthesized instruments and a separate music bus.
+// All volume and mute controls remain shared with the existing stage music.
+const bossThemes={
+ "MARDI GRAS":{bpm:142,root:48,chords:[0,3,5,6,0,3,7,6],mel:[0,3,7,10,null,6,5,3,0,null,3,5,6,10,7,null],lead:"brass",beat:"secondline"},
+ "ROUXGAROUX":{bpm:132,root:40,chords:[0,0,3,1,0,5,3,1],mel:[0,null,0,7,6,null,3,1,0,0,null,3,6,5,1,null],lead:"growl",beat:"tribal"},
+ "KOOSHMA":{bpm:82,root:45,chords:[0,8,1,6,0,3,8,1],mel:[12,null,13,null,7,null,null,6,12,null,15,null,13,null,7,null],lead:"bell",beat:"heartbeat"},
+ "LETICHE":{bpm:154,root:43,chords:[0,1,5,3,0,1,6,5],mel:[0,1,null,7,6,5,3,null,0,7,1,0,6,null,5,3],lead:"strings",beat:"hunt"},
+ "FEU FOLLETS":{bpm:112,root:46,chords:[0,5,3,8,0,6,5,1],mel:[7,10,14,null,13,10,6,null,5,8,12,15,14,null,10,7],lead:"haunt",beat:"swing"},
+ "HONEY ISLAND SWAMP MONSTER":{bpm:86,root:36,chords:[0,0,1,3,0,6,3,1],mel:[0,null,null,7,0,null,1,null,0,null,6,null,3,1,null,null],lead:"horn",beat:"siege"},
+ "LEVI":{bpm:148,root:50,chords:[0,5,7,3,0,8,5,7],mel:[0,3,7,12,10,7,5,null,3,5,7,10,12,15,14,10],lead:"hero",beat:"duel"},
+ "EMBER":{bpm:126,root:45,chords:[0,3,8,5,0,6,3,7],mel:[0,7,3,null,10,7,5,3,0,3,8,null,7,6,3,null],lead:"strings",beat:"hunt"}
+};
+let bossScoreBus=null,bossScoreTrack=null,bossScoreKey=null,bossScoreStep=0,bossScoreNext=0,bossScoreHot=false,bossScoreNoise=null,bossScoreMix=null,bossScoreFailed=false;
+function bossScoreTarget(){
+ if(!gameStarted||gameOver||choosing||document.hidden||voidEnding)return null;
+ const live=enemies.filter(e=>e.boss&&!e.dead&&!e.dying&&e.hp>0);
+ // Keep one stable theme in multi-boss encounters until its owner falls.
+ const boss=legendIntro?.boss||live.find(e=>bossThemeKey(e)===bossScoreKey)||live.find(e=>bossThemes[bossThemeKey(e)]);
+ if(boss){const key=bossThemeKey(boss);if(!bossThemes[key])return null;const cutoff=key==="LETICHE"?.4:key==="FEU FOLLETS"?.45:key==="HONEY ISLAND SWAMP MONSTER"?.35:key==="LEVI"?.55:.4;
+   return {key,hot:boss.hp<=boss.maxHp*cutoff};
+ }
+ if(casino&&(casinoScene||$("casinoBrief").style.display==="flex"))return {key:"LEVI",hot:false};
+ return null;
+}
+function bossThemeKey(e){return e.windDuel||e.trainingPartner?"LEVI":e.name==="CHOSEN"?"EMBER":e.name;}
+function bossScoreRoute(){
+ if(!audioCtx||bossScoreBus||bossScoreFailed)return;
+ bossScoreBus=audioCtx.createGain();bossScoreBus.gain.value=0;
+ // A compressor keeps simultaneous instruments from overwhelming effects.
+ const comp=audioCtx.createDynamicsCompressor();comp.threshold.value=-18;comp.ratio.value=3;
+ bossScoreBus.connect(comp);comp.connect(audioCtx.destination);
+}
+function bossScoreApplyMix(level){
+ const active=!!bossScoreKey&&!!bossScoreBus&&!bossScoreFailed,stage=active?0:level;
+ const now=audioCtx?.currentTime||0, key=[level,active,!!musicGain].join("/");
+ if(key===bossScoreMix)return;bossScoreMix=key;
+ if(bossScoreBus)bossScoreBus.gain.setTargetAtTime(active?level:0,now,level===0?.012:.16);
+ if(musicGain){musicGain.gain.cancelScheduledValues(now);musicGain.gain.setTargetAtTime(stage,now,level===0?.012:.16);}
+ else{try{music.volume=stage;music.muted=stage===0;}catch(error){}}
+}
+function bossScoreSwitch(key){
+ if(key===bossScoreKey)return;
+ const now=audioCtx.currentTime,old=bossScoreTrack;
+ if(old){old.gain.setTargetAtTime(.0001,now,.08);setTimeout(()=>{try{old.disconnect()}catch{}},650);}
+ bossScoreKey=key;bossScoreTrack=null;bossScoreStep=0;bossScoreNext=now+.055;
+ if(key){bossScoreTrack=audioCtx.createGain();bossScoreTrack.gain.value=.0001;bossScoreTrack.connect(bossScoreBus);bossScoreTrack.gain.setTargetAtTime(1,now,.12);}
+ bossScoreMix=null;bossScoreApplyMix(quickMuted||musicMuted?0:clamp(musicVol,0,1));
+}
+const scoreHz=n=>440*Math.pow(2,(n-69)/12);
+function scoreNote(note,time,dur,amp,type="triangle",cutoff=2000,detune=0){
+ if(!bossScoreTrack||amp<=0)return;
+ const ac=audioCtx,osc=ac.createOscillator(),filter=ac.createBiquadFilter(),env=ac.createGain();
+ osc.type=type;osc.frequency.value=scoreHz(note);osc.detune.value=detune;filter.type="lowpass";filter.frequency.value=cutoff;
+ env.gain.setValueAtTime(.0001,time);env.gain.linearRampToValueAtTime(amp,time+Math.min(.027,dur*.25));env.gain.exponentialRampToValueAtTime(.0001,time+dur);
+ osc.connect(filter);filter.connect(env);env.connect(bossScoreTrack);
+ osc.onended=()=>{osc.disconnect();filter.disconnect();env.disconnect()};osc.start(time);osc.stop(time+dur+.015);
+}
+function scoreDrum(kind,time,amp){
+ if(!bossScoreTrack)return;
+ const ac=audioCtx,env=ac.createGain();let src,filter,dur;
+ if(kind==="kick"||kind==="tom"){
+   dur=kind==="kick"?.22:.16;src=ac.createOscillator();src.type="sine";src.frequency.setValueAtTime(kind==="kick"?116:174,time);src.frequency.exponentialRampToValueAtTime(kind==="kick"?40:76,time+dur);
+ }else{
+   dur=kind==="hat"?.06:kind==="chain"?.13:.15;
+   if(!bossScoreNoise){bossScoreNoise=ac.createBuffer(1,Math.ceil(ac.sampleRate*.35),ac.sampleRate);let d=bossScoreNoise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;}
+   src=ac.createBufferSource();src.buffer=bossScoreNoise;filter=ac.createBiquadFilter();filter.type="bandpass";filter.frequency.value=kind==="hat"?7100:kind==="chain"?2900:1500;filter.Q.value=kind==="chain"?7:1;src.connect(filter);
+ }
+ env.gain.setValueAtTime(amp,time);env.gain.exponentialRampToValueAtTime(.0001,time+dur);(filter||src).connect(env);env.connect(bossScoreTrack);
+ src.onended=()=>{src.disconnect();if(filter)filter.disconnect();env.disconnect()};src.start(time);src.stop(time+dur);
+}
+function scoreStep(theme,index,time,dt,hot){
+ const i=index%16,bar=Math.floor(index/16)%theme.chords.length,root=theme.root+theme.chords[bar],strong=i%4===0,lead=theme.mel[i];
+ const v=hot?1.12:1,beat=theme.beat;
+ if(i===0||i===8){for(const n of [0,7,12])scoreNote(root+n,time,dt*7.4,.018*v,"triangle",650);}
+ const bassSteps=beat==="heartbeat"?[0,8]:beat==="siege"?[0,6,8,14]:beat==="swing"?[0,3,6,8,11,14]:[0,4,6,8,12,14];
+ if(bassSteps.includes(i))scoreNote(root-12+(i===6||i===14?7:0),time,dt*1.75,.105*v,"triangle",430);
+ if(lead!==null){
+   const timbre=theme.lead,n=root+12+lead;
+   const opts={brass:["sawtooth",1450,.064,1.5],growl:["sawtooth",490,.067,1.7],bell:["sine",2500,.07,3.4],strings:["sawtooth",1120,.046,1.5],haunt:["triangle",1950,.058,2.4],horn:["sawtooth",740,.066,2.9],hero:["triangle",1750,.075,1.7]}[timbre];
+   const at=time+(beat==="swing"&&i%2?dt*.22:0);
+   scoreNote(n,at,dt*opts[3],opts[2]*v,opts[0],opts[1]);
+   if(timbre==="brass"||timbre==="horn"||timbre==="hero")scoreNote(n-12,at,dt*1.5,.024*v,"triangle",1200);
+   if(timbre==="bell"||timbre==="haunt")scoreNote(n+12,at+dt*.15,dt*2,.023*v,"sine",3400);
+   if(hot&&i%2===0)scoreNote(n+7,time,dt*1.25,.025,"triangle",1600);
+ }
+ const kick=beat==="heartbeat"?[0,2,8,10]:beat==="siege"?[0,7,8,14]:beat==="secondline"?[0,3,6,8,11,14]:[0,6,8,12];
+ if(kick.includes(i))scoreDrum("kick",time,.21*v);
+ if((beat==="tribal"||beat==="hunt")&&[2,5,10,13].includes(i))scoreDrum("tom",time,.11*v);
+ if(beat!=="heartbeat"&&[4,12].includes(i))scoreDrum("snare",time,.095*v);
+ if(beat==="siege"&&[3,11].includes(i))scoreDrum("chain",time,.09*v);
+ if(beat!=="heartbeat"&&(i%2===0||hot))scoreDrum("hat",time,.034*v);
+ if(hot&&strong)scoreDrum("tom",time,.065);
+}
+function updateBossScore(){
+ if(!audioCtx||audioCtx.state!=="running"||bossScoreFailed)return;
+ try{
+   bossScoreRoute();
+   const target=bossScoreTarget();bossScoreSwitch(target?.key||null);bossScoreHot=!!target?.hot;
+   if(!bossScoreKey)return;
+   const theme=bossThemes[bossScoreKey],now=audioCtx.currentTime;
+   // Keep the playhead bounded if a phone suspends the page; never queue a backlog.
+   if(bossScoreNext<now-.25)bossScoreNext=now+.025;
+   let steps=0;
+   while(bossScoreNext<now+.16&&steps++<6){
+     const dt=60/(theme.bpm*(bossScoreHot?1.07:1))/4;
+     scoreStep(theme,bossScoreStep++,bossScoreNext,dt,bossScoreHot);bossScoreNext+=dt;
+   }
+ }catch(error){
+   bossScoreFailed=true;try{bossScoreTrack?.disconnect();bossScoreBus?.disconnect()}catch{}
+   bossScoreKey=null;bossScoreMix=null;bossScoreApplyMix(quickMuted||musicMuted?0:clamp(musicVol,0,1));
+ }
+}
+function bossSignature(name){
+ if(!combatReady())return;
+ const hit=(dur,vol,f0,f1,type="triangle",delay=0)=>combatLayer(dur,vol,f0,f1,1,delay,type,.018);
+ const noise=(dur,vol,f0,f1,q=1,delay=0)=>combatLayer(dur,vol,f0,f1,q,delay,"bandpass",.025);
+ if(name==="LETICHE"){noise(.21,.15,2300,450,2);hit(.26,.10,175,57);}
+ else if(name==="FEU FOLLETS"){hit(.42,.085,640,390,"sine");hit(.36,.05,960,450,"sine",.08);noise(.26,.10,1500,3800,2,.04);}
+ else if(name==="HONEY ISLAND SWAMP MONSTER"){hit(.39,.19,90,30,"sine");noise(.24,.13,2600,820,4);hit(.20,.06,1700,980,"triangle",.05);}
+ else if(name==="MARDI GRAS"){hit(.17,.075,370,290);hit(.22,.07,494,247,"triangle",.08);}
+ else if(name==="ROUXGAROUX"){noise(.30,.19,730,130,.9);hit(.31,.10,125,40);}
+ else if(name==="KOOSHMA"){hit(.55,.08,330,110,"sine");noise(.42,.09,680,1800,2);}
+ else if(name==="LEVI"||name==="CHOSEN"){noise(.19,.12,900,4000,.7);hit(.13,.045,620,920);}
+}
+
 function refreshAudio(){
  const musicLevel=quickMuted||musicMuted?0:clamp(musicVol,0,1);
  const effectsLevel=quickMuted||sfxMuted?0:clamp(sfxVol,0,1);
- if(audioCtx&&musicGain){
-   // iOS Safari may ignore HTMLMediaElement.volume. Web Audio gain is independent.
-   musicGain.gain.setValueAtTime(musicLevel,audioCtx.currentTime);
- }else{
-   try{music.volume=musicLevel;music.muted=musicLevel===0;}catch(error){}
- }
+ bossScoreApplyMix(musicLevel);
  if(audioCtx&&sfxGain)sfxGain.gain.setValueAtTime(effectsLevel,audioCtx.currentTime);
 }
 
@@ -4244,6 +4364,7 @@ document.addEventListener(
    ){
  
      music.pause();
+     if(audioCtx&&bossScoreKey)bossScoreSwitch(null);
  
    }else{
      ensureAudio();
@@ -9801,7 +9922,7 @@ function tickLegendIntro(){
  const a=legendIntro,t=++a.time;
  if(t===32)tone(a.spec.kind==="spirits"?330:72,.5,.065,"triangle");
  if(t===112)combatFoley(a.spec.kind==="titan"?"heavy":"finish");
- if(t===162)sfx("boss");
+ if(t===162){sfx("boss");bossSignature(a.boss.name);}
  if(t>=a.spec.length)finishLegendIntro();
 }
 function drawLegendIntro(){
@@ -14623,6 +14744,7 @@ enemy
  if(enemy.name==="LETICHE"){startLeticheArt(enemy);return;}
  if(enemy.name==="FEU FOLLETS"){startFeuArt(enemy);return;}
  if(enemy.name==="HONEY ISLAND SWAMP MONSTER"){startTitanArt(enemy);return;}
+ bossSignature(enemy.name);
  enemy.evaded=false;
  if(enemy.name!=="KOOSHMA" || !enemy.teleportNext){
    enemy.stun=enemy.hit=0;
@@ -15102,6 +15224,7 @@ const leticheArts=[
 ];
 // Feu Follets: one damageable core surrounded by restless spirits.
 function startFeuArt(e){
+ bossSignature(e.name);
  const rage=e.hp<=e.maxHp*.45;
  if(rage&&!e.fever){e.fever=true;e.specialCdBase=Math.max(52,Math.round(e.specialCdBase*.76));msg("FEU FOLLETS · LOST SOULS UNBOUND");}
  const type=(e.feuCycle||0)%3;e.feuCycle=(e.feuCycle||0)+1;
@@ -15151,6 +15274,7 @@ function tickFeuMove(e){
 }
 // Titan: heavy telegraphs followed by a stagger-vulnerable recovery window.
 function startTitanArt(e,force=null){
+ bossSignature(e.name);
  const rage=e.hp<=e.maxHp*.35;
  if(rage&&!e.titanRage){e.titanRage=true;e.speed*=1.16;e.specialCdBase=Math.max(55,Math.round(e.specialCdBase*.73));msg("BAYOU TITAN · PRIMAL FURY");}
  const type=force??((e.titanCycle||0)%3);
@@ -15196,6 +15320,7 @@ function tickTitanMove(e){
  tickFoeStride(e,e.vx,e.vy);
 }
 function startLeticheArt(e){
+ bossSignature(e.name);
  const rage=e.hp<=e.maxHp*.4;
  if(rage&&!e.apex){e.apex=true;e.speed*=1.15;e.specialCdBase=Math.max(45,Math.round(e.specialCdBase*.72));msg("LETICHE · APEX INSTINCT");}
  const spec=leticheArts[(e.leticheCycle||0)%leticheArts.length];e.leticheCycle=(e.leticheCycle||0)+1;
@@ -15205,6 +15330,7 @@ function startLeticheArt(e){
  state(e,"special");
 }
 function startLegendArt(e){
+ bossSignature(e.name);
  const art=legendArts[e.name],targeted=e.name==="KOOSHMA";
  e.route=null;e.vx=e.vy=0;e.facing=Math.sign(player.x-e.x)||e.facing;
  const end=clamp(e.x+e.facing*220,W*.025,W*.975);
@@ -21740,6 +21866,7 @@ now
  
  }
  
+ updateBossScore();
  if ($("shop").style.display==="flex") previewShop(now);
  else if (gameStarted && (updates > 0 || delta >= 14)) draw();
  
