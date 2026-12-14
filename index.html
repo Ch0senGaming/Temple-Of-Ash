@@ -3801,7 +3801,7 @@ function bossScoreApplyMix(level){
  const now=audioCtx?.currentTime||0, key=[level,active,!!musicGain].join("/");
  if(key===bossScoreMix)return;bossScoreMix=key;
  if(bossScoreBus)bossScoreBus.gain.setTargetAtTime(active?level:0,now,level===0?.012:.16);
- if(musicGain){musicGain.gain.cancelScheduledValues(now);musicGain.gain.setTargetAtTime(stage,now,level===0?.012:.16);}
+ if(musicGain){musicGain.gain.cancelScheduledValues(now);if(active||level===0)musicGain.gain.setValueAtTime(0,now);else musicGain.gain.setTargetAtTime(stage,now,.16);}
  else{try{music.volume=stage;music.muted=stage===0;}catch(error){}}
 }
 function bossScoreSwitch(key){
