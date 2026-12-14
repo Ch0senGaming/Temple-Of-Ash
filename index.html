@@ -7925,7 +7925,7 @@ secondary=
  false
 ){
  
- if(enemy.duel?.dodge>0||chosenDodging(enemy))return;
+ if(enemy.duel?.dodge>0||enemy.rivalEvade>0||chosenDodging(enemy))return;
  const multiplier=
    evolvedBossMultiplier(
      enemy,
@@ -8024,7 +8024,7 @@ options=null
      ){
  
        if(forward && dx*forward < -10)return;
-       if(chosenDodging(enemy))return;
+       if(enemy.rivalEvade>0||enemy.duel?.dodge>0||chosenDodging(enemy))return;
        if(enemy.clanAction?.kind==="guard"){
          if(lightStrike && (player.x-enemy.x)*enemy.facing>=0){
            effect("hit",enemy.x+enemy.facing*13,enemy.y-42,1,8);pickmsg("GUARD · BREAK WITH HEAVY");return;
@@ -8039,6 +8039,7 @@ options=null
          secondary
        );
  
+       if(enemy.hp>=beforeHp)return;
        if(enemy.hp<beforeHp&&(!contact||enemy.boss&&!contact.boss))contact={x:enemy.x,y:options?.hitY?options.hitY(enemy):enemy.y-40,boss:enemy.boss};
        if(!armored(enemy)){
        enemy.hit=
@@ -9443,11 +9444,11 @@ function casinoCall(){
 const casinoRooms = {
  "river-landing": {"name": "River landing", "line": "All twelve from the chapel are safe. Jules is here with me. He recognized the skiff on camera. See the man lifting that chalk crate? That’s one of the men who took him.", "cast": "runner standard runner", "scenery": 0},
  "delivery-ramp": {"name": "Delivery ramp", "line": "I’ve got the courier on the ramp camera. Wait. Those beads behind him are still rolling. Mardi Gras followed you from Bourbon!", "cast": "guard runner standard runner", "scenery": 1},
- "casino-doors": {"name": "Casino doors", "line": "He came straight through the revolving door. These legends are relentless. Get him away from the guests!", "cast": "MARDI GRAS", "scenery": 2},
+ "casino-doors": {"name": "Casino doors", "line": "Now we know. The Voodoo Clan is summoning Louisiana myths and legends, then binding them to obey. They just called Mardi Gras back through that seal. Break their control!", "cast": "MARDI GRAS", "scenery": 2},
  "gaming-floor": {"name": "Gaming floor", "line": "The courier just passed the roulette wheel. Hang on, I’m backing up the footage. That guard had keys on his belt until a man with a staff went by.", "cast": "runner guard standard runner guard", "scenery": 3},
  "cashiers-cage": {"name": "Cashier’s cage", "line": "Jules sent me a photo of the cashier’s ledger. Same names as the chapel list. The guard with the carbon copy is heading downstairs.", "cast": "guard guard runner standard", "scenery": 4},
  "service-hall": {"name": "Service hall", "line": "I can hear claws on the other side of that fire door. Look at the gouges by the hinge. Rougaroux left marks like those at the dock. Back up!", "cast": "ROUXGAROUX", "scenery": 5},
- "counting-room": {"name": "Counting room", "line": "The counting tables draw power from the chapel circuit. Look at the ledger. Those marks beside the creatures’ names are restraints. Cut the feed and we might set them free.", "cast": "runner guard standard guard runner", "scenery": 6},
+ "counting-room": {"name": "Counting room", "line": "The ledger confirms it: each ritual calls a legend into our world. The markings are bindings that force them to obey. Three more names are in this ledger. We need to stop the next ritual before it finishes.", "cast": "runner guard standard guard runner", "scenery": 6},
  "vault-stairs": {"name": "Vault stairs", "line": "The lights went out, but the stairwell mic is still picking up someone counting. Jules just pulled my headset off. He heard that voice in the crypt. Whatever it asks you, stay quiet.", "cast": "guard runner runner guard", "scenery": 7},
  "vault-antechamber": {"name": "Vault antechamber", "line": "Kooshma came down the wire with you. Keep him here until Jules gets the ledger out.", "cast": "KOOSHMA", "scenery": 8},
  "levi-duel": {"name": "Private salon", "line": "", "cast": "", "scenery": 9}
@@ -9638,6 +9639,7 @@ const casinoOrder = ["river-landing", "mooring-posts", "ferry-steps", "baggage-q
 function roomAt(stage=wave){return casinoOrder[stage-41]}
 function roomStage(id){return 41+casinoOrder.indexOf(id)}
 let chapelFrame=null;
+let ritualFilm=0,voidEnding=0;
 let casinoScene=0,sceneExtras=[],casinoDoor=false;
 function rememberCasino(){
  duelLoadout={...chapterLoadout(),roomId:roomAt()};
@@ -9677,7 +9679,7 @@ $("casinoBegin").onclick=()=>{
  $("casinoBrief").style.display="none";paused=false;showGameUI();clearInput();ensureAudio();spawnTrainingRival();
 };
 function casinoRound(){
- sparWon=false;casinoScene=0;casinoDoor=false;sceneExtras=[];$("casinoSkip").hidden=true;
+ sparWon=false;casinoScene=0;ritualFilm=voidEnding=0;casinoDoor=false;sceneExtras=[];$("casinoSkip").hidden=true;
  for(const key of Object.keys(upgrades))upgrades[key]=duelLoadout.ranks[key];
  emberLevel=duelLoadout.form;infernoTime=duelLoadout.formTime;infernoRest=duelLoadout.formRest;
  player.maxHp=getActiveCharacter().baseHp+vitHp[upgrades.vitality]-100;
@@ -9689,7 +9691,7 @@ function casinoRound(){
 function enterCasinoRoom(arrived=false){
  crossing=false;scrollX=0;$("routeCue").hidden=true;
  casinoDoor=false;wavePending=false;pending=0;enemies=[];effects=[];pickups=[];clearInput();
- player.x=arrived?clamp(player.x,W*.16,W*.82):W*.23;if(!arrived)player.y=H*.73;player.vx=player.vy=0;player.facing=1;initSteps(player);
+ player.x=arrived?clamp(player.x,W*.025,W*.82):W*.23;if(!arrived)player.y=H*.73;player.vx=player.vy=0;player.facing=1;initSteps(player);
  const saved=rememberCasino();
  if(saved&&chapterTitleTicks)eraseCheckpoint();
  if(roomAt()==="levi-duel"){
@@ -9710,7 +9712,8 @@ function enterCasinoRoom(arrived=false){
  $("enemyText").textContent=name.toUpperCase();msg(name.toUpperCase());
  if(chapterTitleTicks){
    hideGameUI();$("chapterMarquee").hidden=false;
- }else receiveSpark(wave,"casinoRoom");
+ }else if(roomAt()==="casino-doors"){ritualFilm=1;hideGameUI();clearInput();}
+ else receiveSpark(wave,"casinoRoom");
 }
 function reachCasinoDoor(){
  if(pickups.some(p=>p.type==="bossBolt")){if(!wavePending){pickmsg("Collect the voltage bolts to follow the Clan.");wavePending=true}return}
@@ -9759,15 +9762,56 @@ $("sparLeave").onclick=chooseMode;
 function spawnTrainingRival(){
  player.hp=player.maxHp;player.energy=player.maxEnergy;player.inv=Math.max(player.inv,35);
  const rival=isLevi()?makeBoss("CHOSEN",false,1):makeVoodoo(true);
- const hp=Math.round(460*(1+(upgrades.power-1)*.085)+(upgrades.thunderBurst-1)*18);
+ const hp=Math.round(950*(1+Math.min(35,upgrades.power-1)*.12)+(upgrades.thunderBurst-1)*35);
  Object.assign(rival,{name:"LEVI",boss:true,home:false,entering:false,tier:1,x:W*.74,y:player.y,
-   facing:-1,hp,maxHp:hp,windDuel:{attack:null,wait:34,beat:0,phase:0}});
+   facing:-1,hp,maxHp:hp,speed:Math.max(3.4,rival.speed*1.3),damage:Math.max(19,rival.damage||0),windDuel:{attack:null,wait:20,beat:0,phase:0}});
  if(isLevi()){
    delete rival.windDuel;
    Object.assign(rival,{name:"CHOSEN",trainingPartner:true,chosenKit:{attack:null,index:0,wait:34,queue:[]}});
  }
  enemies=[rival];$("enemyText").textContent="TRAINING DUEL";msg("LEVI • A WARRIOR’S RESOLVE");pickmsg(isLevi()?"Watch his blades. Move between the arcs.":"Watch his staff. Step out of the wind lane.");
 }
+function drawRitualFilm(){
+ drawCasino();const t=ritualFilm,x=W*.72,y=H*.73,r=Math.min(72,W*.17),pulse=.5+.5*Math.sin(t*.16);
+ ctx.save();ctx.fillStyle="rgba(7,3,15,.44)";ctx.fillRect(0,0,W,H);
+ ctx.save();ctx.translate(x,y);ctx.strokeStyle="#ba5cff";ctx.lineWidth=3;ctx.shadowColor="#ab37ff";ctx.shadowBlur=12;
+ for(let j=0;j<2;j++){ctx.beginPath();ctx.ellipse(0,0,r-j*10,(r-j*10)*.35,0,0,Math.PI*2);ctx.stroke();}
+ for(let j=0;j<7;j++){const a=j*Math.PI*2/7+t*.015;ctx.beginPath();ctx.moveTo(Math.cos(a)*r,Math.sin(a)*r*.35);ctx.lineTo(Math.cos(a+2.7)*r*.8,Math.sin(a+2.7)*r*.29);ctx.stroke();}
+ for(let j=0;j<12;j++){const u=(t*.015+j*.083)%1;ctx.globalAlpha=(1-u)*.5;ctx.fillStyle="#9c46d4";ctx.beginPath();ctx.ellipse(Math.sin(j*2.4+t*.04)*r*.7,-u*110,5+u*18,8+u*18,0,0,Math.PI*2);ctx.fill();}
+ ctx.restore();
+ for(let j=0;j<3;j++){ctx.save();ctx.globalAlpha=1-clamp((t-107)/25,0,1);const px=x+Math.cos(j*2.1+1)*r,py=y+Math.sin(j*2.1+1)*r*.36; if(img.voodoo.naturalWidth)ctx.drawImage(img.voodoo,0,0,BASIC_W,BASIC_H,px-30,py-60,60,60);ctx.restore();}
+ const approach=clamp((t-25)/48,0,1),recoil=clamp((t-78)/22,0,1),hx=W*.18+(W*.34)*approach-W*.14*Math.sin(recoil*Math.PI/2),hy=y;
+ if(isLevi())paintLevi(ctx,hx,hy,fighterWorldHeight(hy),1,t>25&&t<73,t*.3,null,1);
+ else if(emberActive())paintEmber(ctx,hx,hy,fighterWorldHeight(hy),1,t>25&&t<73,t*.3,null,false);
+ else {ctx.save();paintChosenPose(ctx,t>25&&t<73?3:0,hx,hy,fighterWorldHeight(hy));ctx.restore();}
+ if(t>=75&&t<110){ctx.globalAlpha=(1-(t-75)/35)*.75;ctx.strokeStyle="#e4a3ff";ctx.lineWidth=5;ctx.beginPath();ctx.ellipse(x,y,r+(t-75)*2,r*.4+(t-75)*.7,0,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1;}
+ if(t>=105&&enemies[0]){const e=enemies[0],old=[e.x,e.y,e.entering];e.x=x;e.y=y;e.entering=false;ctx.save();ctx.globalAlpha=clamp((t-105)/27,0,1);drawEnemy(e);ctx.restore();[e.x,e.y,e.entering]=old;}
+ ctx.fillStyle="#000b";ctx.fillRect(0,H*.86,W,H*.14);ctx.textAlign="center";ctx.fillStyle="#fff";ctx.font="bold "+Math.max(12,Math.min(20,W/31))+"px Arial";
+ ctx.fillText(t<50?"SPARK: They’re summoning a legend!":t<105?"Stop the ritual!": "The binding is complete. Break the Clan’s hold.",W*.5,H*.925);
+ ctx.restore();
+}
+function tickRitualFilm(){
+ if(document.hidden)return;
+ ritualFilm++;if(ritualFilm===76)combatFoley("finish");if(ritualFilm===110)sfx("boss");
+ if(ritualFilm>=190){ritualFilm=0;clearInput();showGameUI();receiveSpark(wave,"casinoRoom");}
+}
+function tickVoidEnding(){
+ if(document.hidden)return;
+ voidEnding++;if(voidEnding===112)combatFoley("heavy");if(voidEnding===154)combatFoley("finish");
+ if(voidEnding>=255){voidEnding=0;$("casinoReport").style.display="flex";$("casinoModes").focus();}
+}
+function drawVoidEnding(){
+ const t=voidEnding,cx=W*.5,cy=H*.48,font=Math.min(46,W/13);
+ ctx.save();ctx.fillStyle="#000";ctx.fillRect(0,0,W,H);ctx.textAlign="center";ctx.textBaseline="middle";ctx.font="bold "+font+"px Arial";
+ const alpha=clamp((t-15)/34,0,1)*(1-clamp((t-116)/38,0,1)),split=clamp((t-112)/33,0,1)*W*.13;
+ if(alpha>0){
+  for(const side of [-1,1]){ctx.save();ctx.globalAlpha=alpha;ctx.beginPath();if(side<0){ctx.moveTo(0,0);ctx.lineTo(W,0);ctx.lineTo(W,cy-H*.14);ctx.lineTo(0,cy+H*.14);}else{ctx.moveTo(0,cy+H*.14);ctx.lineTo(W,cy-H*.14);ctx.lineTo(W,H);ctx.lineTo(0,H);}ctx.closePath();ctx.clip();ctx.fillStyle="#eee";ctx.fillText("TO BE CONTINUED",cx+side*split,cy+side*split*.15);ctx.restore();}
+ }
+ if(t>=110&&t<143){const u=(t-110)/33;ctx.globalAlpha=Math.sin(Math.PI*u);ctx.strokeStyle="#bd65ff";ctx.shadowColor="#8f24ff";ctx.shadowBlur=24;ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(W*.12,cy+H*.115);ctx.quadraticCurveTo(W*.54,cy+.02*H,W*.88,cy-H*.115);ctx.stroke();ctx.globalAlpha=1;}
+ if(t>=151){const a=clamp((t-151)/28,0,1)*(1-clamp((t-226)/29,0,1)),gap=Math.min(28,W*.057);ctx.globalAlpha=a;ctx.shadowColor="#9b35ff";ctx.shadowBlur=22;ctx.fillStyle="#b54cff";for(const side of [-1,1]){const x=cx+side*gap;ctx.beginPath();ctx.moveTo(x-12,cy-3);ctx.lineTo(x+12,cy+side*5);ctx.quadraticCurveTo(x,cy+9,x-12,cy-3);ctx.fill();}}
+ ctx.restore();
+}
+
 function casinoProgress(){
  if(roomAt()!=="levi-duel"){reachCasinoDoor();return}
  if(!sparWon)return;
@@ -9778,7 +9822,7 @@ function casinoProgress(){
    " Levi opens his hands. “That’s the part I needed to learn. I can stop a friend and still let go.” Spark keys the radio. “Jules has the ledger. Somebody tore out the last page. Get back to the landing before the courier leaves.” "+
    (saved?"Levi is playable in Story and Survival.":"Levi joins your roster for this session. Device storage is unavailable.");
  if(isLevi())$("casinoResult").textContent="Levi catches the flat of Chosen’s blade and eases it to the carpet. Chosen grins. “That’s the move you needed at the pier.” Spark cuts in. “Jules has the ledger. Meet me at the landing.”";
- $("boutResult").textContent=isLevi()?"Chosen yields":"Levi yields";$("casinoReport").style.display="flex";$("casinoModes").focus();
+ $("boutResult").textContent=isLevi()?"Chosen yields":"Levi yields";voidEnding=1;
 }
 const windPalette=["#93f5bc","#75dfdf","#78c7ff","#9eaaff","#b398ff","#e89dea","#ffbca4","#f7d16e","#fff9e9","#ffe7a0"];
 const windForms={
@@ -10052,7 +10096,7 @@ function updateWindDuel(e){
      if(a.key==="special"&&a.rank===10)vortexPair(e,10);
      tone(a.key==="heavy"?294:659,.14,.045,"sine");
    }
-   if(a.age>=a.duration){d.attack=null;d.wait=a.key==="special"?44:a.key==="sweep"?26:12}
+   if(a.age>=a.duration){d.attack=null;d.wait=a.key==="special"?28:a.key==="sweep"?15:7}
    return;
  }
  const dx=player.x-e.x,dy=player.y-e.y;
@@ -10064,7 +10108,7 @@ function updateWindDuel(e){
  if(Math.abs(dx)>145&&key!=="special")key="dash";
  const reach=key==="dash"?Infinity:(key==="light"?112:windMoves[key].reach)*.88;
  if(d.wait>0||Math.abs(dx)>reach||Math.abs(dy)>35){
-   const target=Math.abs(dx)>64?e.facing*(advanced?5.8:4.75):0;
+   const target=Math.abs(dx)>64?e.facing*(advanced?7.1:5.9):0;
    e.vx=lerp(e.vx,target,.24);e.vy=lerp(e.vy,clamp(dy*.14,-3.2,3.2),.24);
    const x=e.x,y=e.y;
    e.x+=e.vx;e.y+=e.vy;constrain(e);
@@ -10072,7 +10116,7 @@ function updateWindDuel(e){
    if(d.wait>0)d.wait--;return;
  }
  d.beat++;e.vx=e.vy=0;
- const impact={light:13,sweep:21,dash:24,special:36,crescent:22,reel:26,rising:24,wake:21,lance:19}[key];
+ const impact={light:10,sweep:17,dash:20,special:29,crescent:18,reel:21,rising:20,wake:17,lance:15}[key];
  d.attack={key,rank:advanced?10:5,age:0,impact,duration:impact+(key==="light"?8:16),
    startX:e.x,startY:e.y,goalX:clamp(player.x-e.facing*24,W*.025,W*.975),goalY:player.y};
 }
@@ -13079,7 +13123,7 @@ $("continueStory").onclick=()=>{
 };
 
 function chooseMode(){
- casinoScene=0;$("sparYield").style.display="none";$("casinoSkip").hidden=true;$("casinoBrief").style.display="none";casino=false; $("casinoReport").style.display="none"; chapterTitleTicks=0;$("chapterMarquee").hidden=true;
+ casinoScene=0;ritualFilm=voidEnding=0;$("sparYield").style.display="none";$("casinoSkip").hidden=true;$("casinoBrief").style.display="none";casino=false; $("casinoReport").style.display="none"; chapterTitleTicks=0;$("chapterMarquee").hidden=true;
  $("shockHint").hidden=true;
  picking=false;$("roster").style.display="none";
  choosing=true;paused=true;gameStarted=false;++spawnId;
@@ -13856,7 +13900,7 @@ source=
  
  if(manualAir)finishManualAir(8);
  player.hp-=
-   amount;
+   source&&(source.rescueTarget||source.trainingPartner||source.windDuel)?Math.max(1,Math.round(amount*1.28)):amount;
  
  player.inv=
    28;
@@ -14406,7 +14450,7 @@ let bossRest=0;
 function tracking(e){
  return !e.dead && !e.dying && e.specialQueued && (e.name!=="KOOSHMA" || e.sleepCast);
 }
-function armored(e){return !!e.windDuel?.attack||!!(e.art||e.chosenKit?.attack)||tracking(e)||nightmare?.boss===e||!!(e.duel&&(e.duel.dodge||e.duel.ignite||e.duel.attack))}
+function armored(e){return !!(e.rescueTarget||e.trainingPartner||e.windDuel)||!!(e.art||e.chosenKit?.attack)||tracking(e)||nightmare?.boss===e||!!(e.duel&&(e.duel.dodge||e.duel.ignite||e.duel.attack))}
 function dodgeTarget(){
  return enemies.find(e=>tracking(e)&&!e.evaded&&e.specialWindup<=DODGE_WINDOW);
 }
@@ -15046,7 +15090,7 @@ function tickChosenDuel(e){
    if(a.state==="dash"&&a.age>=5&&a.age<=12&&!a.hit&&Math.abs(player.y-e.y)<27&&player.x>=Math.min(oldX,e.x)-18&&player.x<=Math.max(oldX,e.x)+18){
      a.hit=true;damagePlayer(Math.round(e.damage*power),e);
    }
-   if(a.age>=a.duration){k.attack=null;k.wait=k.queue.length?5:24;state(e,"idle")}
+   if(a.age>=a.duration){k.attack=null;k.wait=k.queue.length?3:13;state(e,"idle")}
    return;
  }
  if(e.locked||e.stun>0)return;
@@ -15070,10 +15114,30 @@ function tickChosenDuel(e){
  if(combo||move==="special"||move==="dash")pickmsg("CHOSEN · "+chosenAttacks[move][0].toUpperCase());
 }
 
+function tickRivalEvade(e){
+ if(!(e.windDuel||e.trainingPartner||e.rescueTarget))return false;
+ e.stun=0;
+ if(e.rivalEvadeCd>0)e.rivalEvadeCd--;
+ if(e.rivalEvade>0){
+   e.rivalEvade--;e.x+=e.rivalEvadeX||0;e.y+=e.rivalEvadeY||0;constrain(e);
+   if(!e.rivalEvade)state(e,"idle");return true;
+ }
+ if(respawning||gameOver||e.entering||e.dying||e.dead||e.specialQueued||e.art||e.windDuel?.attack||e.chosenKit?.attack||e.duel?.attack||e.duel?.ignite||e.rivalEvadeCd>0)return false;
+ const m=windStrike||emberStrike||combatMotion||activeFinish;
+ if(!m||m.age<1||m.age>=(m.impact||8)||Math.abs(e.x-player.x)>170||Math.abs(e.y-player.y)>55)return false;
+ const chance=e.windDuel?.44:e.trainingPartner?.34:.29;
+ if(Math.random()>chance)return false;
+ e.rivalEvade=8;e.rivalEvadeCd=e.windDuel?64:86;
+ e.rivalEvadeX=(Math.sign(e.x-player.x)||1)*(e.windDuel?6:4);
+ const side=e.y>H*.72?-1:1;e.rivalEvadeY=side*5.5;
+ state(e,"dash");effect("dodgeFlash",e.x,e.y-35,1,12);combatFoley(e.windDuel?"windSwing":e.duel?"fire":"slash");return true;
+}
+
 function updateEnemies(){
  
  enemies.forEach(
    enemy=>{
+     if(!enemy.dead&&!enemy.dying&&tickRivalEvade(enemy))return;
      if(enemy.windDuel){if(!enemy.dead)updateWindDuel(enemy);return}
      if(nightmare?.boss===enemy)return;
      if(respawning||enemy.dead||enemy.dying||gameOver){
@@ -15731,7 +15795,7 @@ let clearFrames = 0;
 let emberReleased=false;
 let boxPhase="idle", boxFrame=0, boxPadHeld=false;
 const boxDuration=246;
-sparkLines.powerBox=["Bourbon Street","Chosen, that mark’s still drawing current. Give it a little of yours. I want to see where it goes."];
+sparkLines.powerBox=["Bourbon Street","That binding mark is still drawing current. Destroy it with your elemental power. I want to see where the signal goes."];
 function boxPosition(){
  return {x:W*.67,y:roadTop()+9,scale:Math.min(W/365,H/400,1.18)};
 }
@@ -15758,7 +15822,7 @@ function startShock(){
  if(boxPhase!=="approach" || !withinBoxReach() || paused || calling || !gameStarted || gameOver)return;
  boxPhase="film";boxFrame=0;
  $("shockHint").hidden=true;$("shockScene").hidden=false;
- $("shockCaption").textContent="Corrupted circuit";
+ $("shockCaption").textContent=emberActive()?"Burn away the binding mark":isLevi()?"Sever the binding mark":"Discharge the corrupted circuit";
  $("shockSkip").focus({preventScroll:true});
  hideGameUI();clearInput();boxPadHeld=boxPadDown();
  const b=boxPosition();
@@ -15779,7 +15843,9 @@ function tickShock(){
  const pressed=boxPadDown();
  if(pressed&&!boxPadHeld){finishShock();return}
  boxPadHeld=pressed;boxFrame++;
- if(boxFrame===37)tone(740,.18,.05,"sawtooth");
+ if(boxFrame===37){if(emberActive())combatFoley("fire",1);else if(isLevi())combatFoley("windPower",1);else tone(740,.18,.05,"sawtooth");}
+ if(isLevi()&&[53,72].includes(boxFrame))combatFoley("windSwing",1);
+ if(emberActive()&&boxFrame===76)combatFoley("fireHit",1);
  if([113,132,151].includes(boxFrame))tone(260+boxFrame*2,.1,.035,"triangle");
  if(boxFrame===113)$("shockCaption").textContent=districtName(district(wave))+" · Power restored";
  if(boxFrame===160)$("shockCaption").textContent=wave===3?"Outgoing signal → Lantern Pier":"Circuit isolated · Street power online";
@@ -15787,6 +15853,36 @@ function tickShock(){
 }
 $("shockBtn").onclick=startShock;
 $("shockSkip").onclick=finishShock;
+
+function drawElementBoxMark(g,mark,t,element){
+ const fire=element==="fire",p=clamp((t-(fire?30:45))/(fire?65:34),0,1);
+ g.save();g.lineCap="round";g.lineJoin="round";
+ for(let i=1;i<mark.length;i++){
+   if(!mark[i]||!mark[i-1])continue;
+   const [x,y]=mark[i-1],[u,v]=mark[i],threshold=i/mark.length;
+   if(p<threshold){g.strokeStyle="#ff68ed";g.lineWidth=3;g.beginPath();g.moveTo(x,y);g.lineTo(u,v);g.stroke();}
+   else if(p<1){
+     const q=clamp((p-threshold)*2.6,0,1);g.globalAlpha=(1-q)*.85;
+     g.strokeStyle=fire?"#ff8c2f":"#baffdf";g.lineWidth=2;
+     g.beginPath();g.moveTo(x+(fire?0:q*28),y-q*20);g.lineTo(u+(fire?0:q*38),v-q*20);g.stroke();g.globalAlpha=1;
+   }
+ }
+ if(fire&&t>=29&&t<104){
+   const fade=clamp((104-t)/18,0,1),front=-65+p*40;
+   for(let j=0;j<9;j++){
+     const x=-29+j*5.8,y=front+Math.sin(j*2+t*.13)*8,h=(12+8*Math.sin(j*2.4+t*.2))*fade;
+     flame(g,x,y,h,4,"#ff5e18",Math.sin(j+t*.1)*6);flame(g,x,y,h*.66,2,"#ffdf7a",2);
+     g.fillStyle="#ffd477";g.fillRect(x+Math.sin(j*4+t*.16)*10,y-12-(t+j*7)%23,1.6,1.6);
+   }
+ }else if(!fire&&t>=43&&t<92){
+   for(let j=0;j<3;j++){const q=clamp((t-43-j*8)/22,0,1);if(q<=0||q>=1)continue;
+     g.globalAlpha=Math.sin(q*Math.PI);g.strokeStyle="#9efbce";g.lineWidth=4;
+     g.beginPath();g.moveTo(-49+q*30,-78+j*15);g.quadraticCurveTo(5,-48+j*10,39+q*20,-28+j*8);g.stroke();
+     g.strokeStyle="#effff8";g.lineWidth=1.3;g.stroke();
+   }
+ }
+ g.restore();
+}
 
 function renderCabinet(incoming=false){
  const b=boxPosition(),t=boxFrame;
@@ -15801,7 +15897,7 @@ function renderCabinet(incoming=false){
  rect(19,-82,6,6,clean||charge===1?"#70ffb2":"#ff586b");
  for(const x of [-33,28])for(const y of [-88,-11])rect(x,y,2,2,"#c1cbd3");
  for(let i=0;i<3;i++)rect(-28,-20+4*i,30,2,"#0e1822");
- if(!clean){
+ if(!clean&&(!film||!emberActive()&&!isLevi())){
    ctx.lineCap="round";ctx.lineJoin="round";
    for(let i=1;i<mark.length;i++){
      if(!mark[i]||!mark[i-1])continue;
@@ -15817,6 +15913,7 @@ function renderCabinet(incoming=false){
      }
    }
  }
+ if(film&&(emberActive()||isLevi()))drawElementBoxMark(ctx,mark,t,emberActive()?"fire":"wind");
  if(boxPhase==="approach"){
    ctx.fillStyle="#a2f6ff";ctx.shadowBlur=5;ctx.shadowColor="#2edaff";
    const y=-106+Math.sin(fxTick*.08)*3;
@@ -15854,8 +15951,8 @@ function drawShock(){
  const oy=clamp(H*.49-zoom*(b.y-53*b.scale),H*(1-zoom),0)*focus;
  ctx.save();ctx.translate(ox,oy);ctx.scale(zoom,zoom);drawStage();renderBoxStreet();
  player.frame=Math.min(7,Math.floor(t/8));shadow(player);
- if(isLevi())paintLevi(ctx,player.x,player.y,fighterWorldHeight(player.y),1,false,0,{key:"light",age:Math.min(t,18),duration:26},1);
- else if(emberActive())paintEmber(ctx,player.x,player.y,fighterWorldHeight(player.y),1,false,0,{move:emberMoves.light,age:Math.min(t,90),duration:100},t>26&&t<110);
+ if(isLevi()){const age=t-24;paintLevi(ctx,player.x,player.y,fighterWorldHeight(player.y),1,false,0,age>=0&&age<57?{key:"crescent",age:age%29,duration:29,impact:12}:null,1);}
+ else if(emberActive()){const age=t-15;paintEmber(ctx,player.x,player.y,fighterWorldHeight(player.y),1,false,0,age>=0&&age<87?{move:emberMoves.special,rank:1,age:age%29,duration:29,impact:9}:null,t>26&&t<104);}
  else drawAtlas(img.chosen,player,animBase,1.18);
  ctx.restore();
 }
@@ -19018,7 +19115,7 @@ function tickDuelEmber(e){
      e.x+=e.vx;e.y+=e.vy;constrain(e);e.vx*=.82;e.vy*=.82;
    }
    if(++a.age===a.impact)emberImpact(a,e);
-   if(a.age>=a.duration){k.attack=null;k.wait=k.phrase.length?(k.fire?2:5):(k.fire?8:22);state(e,"idle")}
+   if(a.age>=a.duration){k.attack=null;k.wait=k.phrase.length?(k.fire?2:3):(k.fire?5:13);state(e,"idle")}
    return;
  }
  if(specialReady(e)&&!k.fire&&!k.phrase.length){
@@ -19055,7 +19152,8 @@ function startEmberFight(){
  const ember=makeBoss(captiveName(),false,1);ember.rescueTarget=true;
  if(ember.name==="CHOSEN")ember.chosenKit={attack:null,index:0,wait:24,queue:[]};
  if(ember.name==="EMBER")ember.duel={fire:0,rest:0,ignite:0,energy:100,dodge:0,wait:24,phrase:[],pattern:0,attack:null};
- ember.hp=ember.maxHp=Math.round(ember.maxHp*.68);
+ ember.hp=ember.maxHp=Math.round(ember.maxHp*1.15*(1+Math.min(30,upgrades.power-1)*.065));
+ ember.speed*=1.22;
  enemies.push(ember);$("enemyText").textContent="BREAK THE HOLD";
  player.inv=Math.max(player.inv,75);msg(captiveName()+" · BREAK THE HOLD");
 }
@@ -20951,6 +21049,8 @@ UPDATE
 ========================================================= */
  
 function update(){
+ if(voidEnding){tickVoidEnding();return}
+ if(ritualFilm){tickRitualFilm();return}
  if(chapterTitleTicks){
    if(!document.hidden&&!--chapterTitleTicks){
      chapelFrame=null;$("chapterMarquee").hidden=true;showGameUI();clearInput();
@@ -21108,6 +21208,8 @@ DRAW
 ========================================================= */
  
 function draw(){
+ if(voidEnding){drawVoidEnding();return}
+ if(ritualFilm){drawRitualFilm();return}
  if(chapterTitleTicks&&chapelFrame){
    const t=1-chapterTitleTicks/144;
    drawCasino();ctx.save();ctx.globalAlpha=1-clamp((t-.15)/.6,0,1);
