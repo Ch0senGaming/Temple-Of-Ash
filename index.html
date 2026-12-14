@@ -15227,7 +15227,8 @@ const leticheArts=[
 function startFeuArt(e){
  bossSignature(e.name);
  const rage=e.hp<=e.maxHp*.45;
- if(rage&&!e.fever){e.fever=true;e.specialCdBase=Math.max(52,Math.round(e.specialCdBase*.76));msg("FEU FOLLETS · LOST SOULS UNBOUND");}
+ const transform=rage&&!e.fever;
+ if(transform){e.fever=true;e.specialCdBase=Math.max(52,Math.round(e.specialCdBase*.76));msg("FEU FOLLETS · LOST SOULS UNBOUND");}
  const type=(e.feuCycle||0)%3;e.feuCycle=(e.feuCycle||0)+1;
  const tell=rage?39:49,marks=[];
  const put=(x,y,rx,ry,at)=>marks.push({x:clamp(x,W*.065,W*.935),y:clamp(y,roadTop(),roadBottom()),rx,ry,at,hit:false});
@@ -15244,7 +15245,7 @@ function startFeuArt(e){
    put(e.x,e.y,105,48,tell);
    if(rage)put(e.x,e.y,145,64,tell+24);
  }
- e.art={feu:true,time:0,spec:{name:["Wandering Lights","Phantom Crossing","Soul Burst"][type],color:"#7fffe6"},marks};
+ e.art={feu:true,transform,type,time:0,spec:{name:["Wandering Lights","Phantom Crossing","Soul Burst"][type],color:"#7fffe6"},marks};
  e.vx=e.vy=0;e.route=null;state(e,"special");
 }
 function tickFeuArt(e){
@@ -15277,13 +15278,14 @@ function tickFeuMove(e){
 function startTitanArt(e,force=null){
  bossSignature(e.name);
  const rage=e.hp<=e.maxHp*.35;
- if(rage&&!e.titanRage){e.titanRage=true;e.speed*=1.16;e.specialCdBase=Math.max(55,Math.round(e.specialCdBase*.73));msg("BAYOU TITAN · PRIMAL FURY");}
+ const transform=rage&&!e.titanRage;
+ if(transform){e.titanRage=true;e.speed*=1.16;e.specialCdBase=Math.max(55,Math.round(e.specialCdBase*.73));msg("BAYOU TITAN · PRIMAL FURY");}
  const type=force??((e.titanCycle||0)%3);
  if(force===null)e.titanCycle=(e.titanCycle||0)+1;
  const tell=rage?38:52,marks=[];
  const put=(x,y,rx,ry,at,lane=false)=>marks.push({x:clamp(x,W*.025,W*.975),y:clamp(y,roadTop(),roadBottom()),rx,ry,at,lane,hit:false});
  e.facing=Math.sign(player.x-e.x)||e.facing||1;
- const a={titan:true,type,time:0,tell,marks,fromX:e.x,fromY:e.y,hit:false,spec:{name:["Earthshaker","Bayou Bulldozer","Quake Breaker","Crushing Fist"][type],color:rage?"#ff955c":"#e7c078"}};
+ const a={titan:true,transform,type,time:0,tell,marks,fromX:e.x,fromY:e.y,hit:false,spec:{name:["Earthshaker","Bayou Bulldozer","Quake Breaker","Crushing Fist"][type],color:rage?"#ff955c":"#e7c078"}};
  if(type===0)put(e.x,e.y,122,52,tell);
  if(type===1){a.end=clamp(e.x+e.facing*300,W*.025,W*.975);a.y=e.y;put((e.x+a.end)/2,e.y,Math.abs(a.end-e.x)/2+23,25,tell,true);}
  if(type===2){put(player.x,player.y,65,29,tell);put(player.x+85*e.facing,player.y,73,34,tell+23);if(rage)put(player.x-85*e.facing,player.y,79,37,tell+46);}
@@ -17052,7 +17054,7 @@ ability=
      enemy.name===
      "MARDI GRAS" ||
      enemy.name===
-     "ROUXGAROUX" || enemy.name==="LETICHE"
+     "ROUXGAROUX" || Object.hasOwn(legendIntros,enemy.name)
    )
  ){
  
@@ -19579,7 +19581,7 @@ function drawEnemy(enemy){
 // Temporary articulated combat silhouette; final atlas can replace this independently.
 // Full official atlas: 8 x 8 at 192 px. Earlier eight-pose atlas is a fallback.
 const leticheAtlas=new Image(),leticheFullAtlas=new Image();
-leticheAtlas.src="./letiche-atlas.png";
+leticheFullAtlas.onerror=()=>{leticheAtlas.src="./letiche-atlas.png";};
 leticheFullAtlas.src="./letiche-64.png";
 const leticheAnimations={idle:[0,6],crouch:[6,4],sprint:[10,8],slash:[18,6],lunge:[24,6],tail:[30,8],hit:[38,4],defeat:[42,6],roll:[48,8],apex:[56,8]};
 function leticheRange(key,progress){
@@ -19650,7 +19652,60 @@ function drawLetiche(e){
  g.shadowColor="#a4ff76";g.shadowBlur=e.apex?12:6;g.fillStyle="#caff8b";g.fillRect(8,-89,6,3);g.strokeStyle=e.apex?"#e6ff83":"#7cdb80";g.lineWidth=2;g.beginPath();g.moveTo(-8,-68);g.lineTo(2,-58);g.lineTo(-8,-48);g.stroke();g.restore();
 }
 // Spectral flames use layered light and flowing trails rather than a humanoid model.
+// Official 8x8 sheets share a 320px cell and a (160,312) floor anchor.
+const spiritSheet=new Image(),titanSheet=new Image();
+spiritSheet.src="./assets/Feu-Follets.png";
+titanSheet.src="./assets/Honey-Island-Swamp-Monster.png";
+function casinoBossFrame(e,spirit,clock){
+ const clip=(first,count,p)=>first+clamp(Math.floor(p*count),0,count-1);
+ if(e.dead||e.dying||e.state==="defeat")return clip(42,6,1-(e.deathTimer??0)/58);
+ const a=e.art;
+ if(a?.feu||a?.titan){
+   const t=a.time,tell=a.marks[0].at;
+   const intro=Math.min(20,tell-11);
+   if(a.transform&&t<intro)return clip(56,8,t/intro);
+   if(spirit){
+     // Each cast releases on its own floor warning.
+     const mark=a.marks.find(m=>m.at+8>t)||a.marks[a.marks.length-1];
+     const delta=t-mark.at;
+     if(delta< -14)return clip(6,4,t/Math.max(1,tell-14));
+     if(a.type===0)return clip(18,6,(delta+12)/20);
+     if(a.type===1)return clip(24,6,(delta+14)/22);
+     return clip(a.marks.length>1?48:30,8,(delta+14)/30);
+   }
+   const delta=t-tell;
+   if(a.type===1)return delta<0?clip(6,4,t/tell):clip(10,8,delta/18);
+   if(a.type===2){
+     if(delta<0)return clip(48,7,t/tell);
+     return delta<8?55:clip(30,8,((delta-8)%23)/23);
+   }
+   if(delta< -18)return clip(6,4,t/Math.max(1,tell-18));
+   return a.type===3?clip(18,6,(delta+18)/26):clip(24,6,(delta+18)/21);
+ }
+ if(e.hit>0||e.state==="hit")return clip(38,4,1-Math.max(e.hit||0,e.stun||0)/12);
+ if(e.titanRecovery>0)return clip(6,4,e.titanRecovery/24);
+ if(e.locked>0)return clip(6,4,e.locked/45);
+ if(e.entering||e.state==="walk"&&Math.hypot(e.vx,e.vy)>.2)
+   return spirit?10+Math.floor(clock*13/60)%8:clip(10,8,e.stride||0);
+ return Math.floor(clock*7/60)%6;
+}
+function drawCasinoBoss(e,spirit){
+ const sheet=spirit?spiritSheet:titanSheet;
+ if(!sheet.complete||sheet.naturalWidth!==2560||sheet.naturalHeight!==2560)return false;
+ const clock=legendIntro?.time??fxTick,f=casinoBossFrame(e,spirit,clock);
+ const scale=fighterWorldHeight(e.y)*(spirit?1.17:1.45)/266;
+ const hover=spirit&&!e.dying?8+4*Math.sin(clock*.06):0;
+ ctx.save();
+ ctx.translate(e.x,e.y-hover*depth(e.y));
+ ctx.scale(e.facing<0?-scale:scale,scale);
+ ctx.imageSmoothingEnabled=true;
+ if((e.fever||e.titanRage)&&!e.dying){ctx.shadowColor=spirit?"#bb73ff":"#ff812b";ctx.shadowBlur=10;}
+ ctx.drawImage(sheet,(f%8)*320,Math.floor(f/8)*320,320,320,-160,-312,320,320);
+ ctx.restore();
+ return true;
+}
 function drawFeuFollets(e){
+ if(drawCasinoBoss(e,true))return;
  const g=ctx,scale=depth(e.y),t=fxTick*.045,bob=Math.sin(t)*5;
  const active=!!e.art,rest=e.locked>0,hot=e.fever,colors=hot?["#ffbc84","#ff6c58","#fcf1ad"]:["#b9fff1","#28cbb3","#eaffbf"];
  g.save();g.translate(e.x,e.y);g.scale(scale,scale);
@@ -19728,13 +19783,14 @@ function drawEnemyBody(enemy,skipShadow=false){
  }else if(enemy.name==="LETICHE"){drawLetiche(enemy);}
  else if(enemy.name==="FEU FOLLETS"){drawFeuFollets(enemy);}
  else if(enemy.name==="HONEY ISLAND SWAMP MONSTER"){
-   // Existing atlas is a stand-in, not the official character design.
-   ctx.save();ctx.filter=enemy.titanRage?"sepia(.45) saturate(1.25)":"sepia(.36) saturate(.78)";
-   const pose={...enemy,state:enemy.art?"attack":enemy.titanRecovery?"idle":enemy.state};
-   const seq=rouxSequences[pose.state]||rouxSequences.idle;
-   pose.frame=enemy.art?Math.min(seq.length-1,Math.floor(enemy.art.time/Math.max(1,enemy.art.tell)*seq.length)):pose.state==="walk"?Math.floor((enemy.stride||0)*seq.length):Math.floor(fxTick/12)%seq.length;
-   if(!drawRouxAtlas(img.roux,pose,size*1.35))drawAtlas(img.voodoo,{...pose,frame:0},animBase,size*1.35);
-   ctx.restore();
+   if(!drawCasinoBoss(enemy,false)){
+     ctx.save();ctx.filter=enemy.titanRage?"sepia(.45) saturate(1.25)":"sepia(.36) saturate(.78)";
+     const pose={...enemy,state:enemy.art?"attack":enemy.titanRecovery?"idle":enemy.state};
+     const seq=rouxSequences[pose.state]||rouxSequences.idle;
+     pose.frame=enemy.art?Math.min(seq.length-1,Math.floor(enemy.art.time/Math.max(1,enemy.art.tell)*seq.length)):pose.state==="walk"?Math.floor((enemy.stride||0)*seq.length):Math.floor(fxTick/12)%seq.length;
+     if(!drawRouxAtlas(img.roux,pose,size*1.35))drawAtlas(img.voodoo,{...pose,frame:0},animBase,size*1.35);
+     ctx.restore();
+   }
  }
  else if(enemy.name==="KOOSHMA"){drawKooshma(enemy);}
  else if(drawFoeStride(enemy)){
