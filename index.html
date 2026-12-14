@@ -1721,6 +1721,24 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
  #playerPanel{width:150px}
  #buttons,#joystick{transform:scale(.77)}
 }
+/* Keep the tap area larger than the cue in the cinematic title strip. */
+#casinoSkip{position:fixed;top:max(12px,env(safe-area-inset-top));right:12px;z-index:42;padding:12px}
+#casinoSkip.bossCue{
+ top:max(0px,env(safe-area-inset-top),calc(5.5dvh - 22px));
+ right:max(5px,env(safe-area-inset-right));height:44px;min-width:56px;
+ padding:0 6px;border:0;background:transparent;box-shadow:none;
+ color:rgba(245,243,255,.76);font:700 10px/1 Arial,sans-serif;
+ letter-spacing:1px;text-transform:uppercase;text-shadow:0 1px 3px #000;
+ touch-action:manipulation;cursor:pointer;
+}
+#casinoSkip.bossCue:not([hidden]){display:flex;align-items:center;justify-content:center;gap:4px}
+#casinoSkip.bossCue::after{
+ content:"";width:11px;height:10px;background:var(--cue-color);
+ clip-path:polygon(0 0,50% 50%,50% 0,100% 50%,50% 100%,50% 50%,0 100%);
+}
+#casinoSkip.bossCue:is(:active,:focus-visible){color:white;background:#ffffff14;border-radius:6px}
+#casinoSkip.bossCue:focus-visible{outline:1px solid var(--cue-color)}
+@media (max-height:360px){#casinoSkip.bossCue{padding-bottom:9px}}
 </style>
 </head>
  
@@ -1774,7 +1792,7 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
 <p><b>Levi</b><br><span id="duelMemory"></span></p>
 <p id="duelAnswer"></p><button id="casinoBegin">Spar with Levi →</button></div></div>
 <div class="overlay" id="casinoReport" role="dialog" aria-modal="true" aria-labelledby="boutResult"><div class="card chapter"><small>CRESCENT CASINO</small><h2 id="boutResult">Levi yields</h2><p id="casinoResult"></p><button id="casinoModes">Choose a mode →</button></div></div>
-<button hidden id="casinoSkip" style="position:fixed;top:max(12px,env(safe-area-inset-top));right:12px;z-index:42;padding:12px">Skip scene →</button>
+<button hidden id="casinoSkip" aria-label="Skip scene">Skip scene →</button>
 <button hidden id="filmSkip">Skip intro ›</button>
 <div hidden id="sparkLayer" role="dialog" aria-modal="true" aria-labelledby="speaker" aria-describedby="sparkText"><section class="sparkBox">
  <header><strong id="speaker">SPARK</strong><span>RADIO LINK</span><button hidden id="callSkip">Skip intro ›</button></header>
@@ -9613,6 +9631,7 @@ const forms={
  levi:["TEMPEST","#87ffd7","#008b77","SPEED  +30%    /    ENERGY REGEN"]
 };
 function resetHeroForms(){
+ bossSkipCue(null);
  if(heroFilm)$("casinoSkip").hidden=true;
  heroFilm=null;surgeTime=surgeRest=0;formRequested=false;
 }
@@ -15937,7 +15956,18 @@ function activeLegendScene(){
  if(!gameStarted||gameOver||respawning)return null;
  return enemies.find(e=>e.legendScene&&!e.dead);
 }
+function bossSkipCue(boss){
+ const button=$("casinoSkip");
+ button.classList.toggle("bossCue",!!boss);
+ button.textContent=boss?"Skip":"Skip scene →";
+ if(boss){
+   const kind=legendIntros[boss.name]?.kind;
+   button.style.setProperty("--cue-color",originalPhases[boss.name]?.color||
+     (kind==="stalker"?"#8fffd4":kind==="spirits"?"#cbacff":"#ffbb68"));
+ }
+}
 function startLegendScene(e,defeat){
+ bossSkipCue(e);
  // Hold the battlefield, play the transformation, then preview the warning.
  const s=e.legendScene={t:0,defeat,duration:defeat?108:180};
  if(!defeat){
@@ -15950,6 +15980,7 @@ function startLegendScene(e,defeat){
  $("dodgeCue").hidden=true;$("message").style.opacity=0;messageTimer=0;
 }
 function finishLegendScene(e){
+ bossSkipCue(null);
  if(e.legendScene.defeat){e.deathTimer=1;resetCinematicImpact();}
  e.legendScene=null;clearInput();$("casinoSkip").hidden=true;showGameUI();
 }
