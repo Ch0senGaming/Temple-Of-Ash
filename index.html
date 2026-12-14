@@ -1689,7 +1689,7 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
  <button id="storyStart"><strong id="storyStartLabel">Story →</strong>Beyond Bourbon Street → Crescent Casino</button>
  <button id="endlessStart"><strong>Survival →</strong>Endless waves · Local leaderboard</button>
  <button id="radioNote"></button>
- <button id="recoverEmber" type="button">Restore Ember unlock</button>
+ <button id="recoverEmber" type="button">Cheat Code</button>
  <small id="restoreNotice" role="status"></small>
  </div>
 </div>
@@ -5950,6 +5950,7 @@ $("resumeButton").onclick=
  
 $("restartButton").onclick=
 ()=>{
+ if(cheatRun&&cheatStart){launchCheat(cheatStart);return;}
  if((story||casino)&&!approveNewStory())return;
  if(casino){casino=false;story=true;rosterChoice=activeCharacterId}
  
@@ -9418,6 +9419,7 @@ function lastChapterLoadout(){
  try{return decodeCasino(localStorage.getItem(chapterTwoKey))}catch{return null}
 }
 function storeCasino(save){
+ if(cheatRun)return true;
  try{
    const previous=localStorage.getItem(chapterTwoKey);
    if(previous!==null&&!decodeCasino(previous))return false;
@@ -9427,6 +9429,7 @@ function storeCasino(save){
  }catch{return false}
 }
 function clearCampaignSaves(){
+ if(cheatRun)return true;
  try{
    if(lastChapterLoadout())localStorage.removeItem(chapterTwoKey);
    return eraseCheckpoint();
@@ -9820,7 +9823,7 @@ function casinoProgress(){
  const saved=readNum(leviKey,0)===1;
  $("casinoResult").textContent=(emberActive()?"Ember catches the staff in a loop of chain.":"Chosen catches the staff between his blades.")+
    " Levi opens his hands. “That’s the part I needed to learn. I can stop a friend and still let go.” Spark keys the radio. “Jules has the ledger. Somebody tore out the last page. Get back to the landing before the courier leaves.” "+
-   (saved?"Levi is playable in Story and Survival.":"Levi joins your roster for this session. Device storage is unavailable.");
+   (cheatRun?"Test complete. Your normal roster and checkpoint are unchanged.":saved?"Levi is playable in Story and Survival.":"Levi joins your roster for this session. Device storage is unavailable.");
  if(isLevi())$("casinoResult").textContent="Levi catches the flat of Chosen’s blade and eases it to the carpet. Chosen grins. “That’s the move you needed at the pier.” Spark cuts in. “Jules has the ledger. Meet me at the landing.”";
  $("boutResult").textContent=isLevi()?"Chosen yields":"Levi yields";voidEnding=1;
 }
@@ -12989,25 +12992,57 @@ const heardSpark=new Set();
 let radioOn=!!readNum("chosenSparkRadio",1),calling=false,padReady=false;
 let story=false,choosing=false,chapterWon=false,radioAction="",bridgeHeard=false;
 // A checkpoint represents the first instant in a new district, before its enemies spawn.
+let cheatRun=false, cheatStart=null;
 const checkpointKey = "chosenPowerSurge.story.checkpoint.v1";
 const emberUnlockKey="chosenPowerSurge.chapter1.emberFreed";
 let emberUnlocked=readNum(emberUnlockKey,0)===1;
 let rescuedFighter=false;
 function saveEmberUnlock(){
+ if(cheatRun)return false;
  emberUnlocked=true;
  writeNum(emberUnlockKey,1);
  return readNum(emberUnlockKey,0)===1;
 }
-$("recoverEmber").onclick=()=>{
- const code=window.prompt("Enter your Ember recovery code.");
- if(code===null)return;
- if(code.trim().toUpperCase()!=="JULES-EMBER-40"){
-   $("restoreNotice").textContent="Code didn’t match. Check the spelling and try again.";
-   return;
+// Test runs use real story entry points, but never write campaign or roster progress.
+function launchCheat(target){
+ const {stage,hero,rank}=target;
+ cheatRun=true;cheatStart={...target};
+ const ranks=Object.fromEntries(Object.keys(upgrades).map(key=>[key,key==="vitality"?Math.min(5,rank-1):key==="speed"?Math.min(9,rank):rank]));
+ const hp=characterDefinitions[hero].baseHp+vitHp[ranks.vitality]-100;
+ const energy=characterDefinitions[hero].baseEnergy;
+ const stats={score:0,voltage:0,earned:0,kills:0,lives:3,hp,energy};
+ $("gameOver").style.display="none";$("pauseMenu").style.display="none";$("leaderboard").style.display="none";
+ $("restoreNotice").textContent="";
+ rosterChoice=hero;
+ if(stage>=41){
+   startCasino({hero,ranks,form:rank,saveVersion:2,roomId:casinoOrder[stage-41],formTime:0,formRest:0,...stats,nextExtraLifeScore:50000},stage===41);
+ }else{
+   casino=false;choosing=picking=false;story=gameStarted=true;
+   $("mode").style.display="none";$("roster").style.display="none";
+   const data={version:1,wave:stage,fighter:hero,...stats,nextLife:50000,upgrades:ranks,formLevel:rank,formTime:0,formRest:0,heard:[],block:Math.floor((stage-1)/3),seed:0,nextCross:stage+2,visits:Object.fromEntries(Object.keys(turf).map(name=>[name,0]))};
+   ensureAudio();resetRun(false,data);
  }
- const saved=saveEmberUnlock();
- $("restoreNotice").textContent=saved?"Ember restored. Choose Story or Survival.":"Ember is playable now. Storage is unavailable. Keep your recovery code.";
- $("recoverEmber").hidden=saved;syncCheckpointMenu();
+ pickmsg("CHEAT TEST · Wave "+stage+" · No progress saved");
+}
+$("recoverEmber").onclick=()=>{
+ if(!choosing||picking)return;
+ const code=window.prompt("CHEAT CODE • TEST MODE\nCHAPTER-1 or CHAPTER-2\nSURGE-24 (any wave 1–"+(40+casinoOrder.length)+")\nSURGE-80-LEVI (choose fighter)\nSURGE-80-EMBER-5 (optional upgrade rank 1–10)\nExisting Ember recovery code still works.");
+ if(code===null)return;
+ const input=code.trim().toUpperCase();
+ if(input==="JULES-EMBER-40"){
+   const saved=saveEmberUnlock();
+   $("restoreNotice").textContent=saved?"Ember restored. Choose Story or Survival.":"Ember is playable now. Storage unavailable.";
+   syncCheckpointMenu();return;
+ }
+ const chapter=/^CHAPTER-([12])$/.exec(input);
+ const match=/^SURGE-([0-9]+)(?:-(CHOSEN|EMBER|LEVI))?(?:-([0-9]+))?$/.exec(input);
+ const stage=chapter?(chapter[1]==="1"?1:41):match?Number(match[1]):0;
+ const hero=match?.[2]?.toLowerCase()||"chosen";
+ const rank=match?.[3]?Number(match[3]):Math.min(5,1+Math.floor((stage-1)/15));
+ if(!Number.isInteger(stage)||stage<1||stage>40+casinoOrder.length||!Number.isInteger(rank)||rank<1||rank>10){
+   $("restoreNotice").textContent="Invalid code. Try SURGE-24 or CHAPTER-2.";return;
+ }
+ launchCheat({stage,hero,rank});
 };
 const captiveName=()=>activeCharacterId==="chosen"?"EMBER":"CHOSEN";
 const checkpointPlaces=Object.fromEntries(Array.from({length:39},(_,i)=>[i+2,districtName(district(i+2))]));
@@ -13049,7 +13084,7 @@ function readCheckpoint(){
 function syncCheckpointMenu(){
  const checkpoint=readCheckpoint();
  const button=$("continueStory");
- $("recoverEmber").hidden=readNum(emberUnlockKey,0)===1;
+ $("recoverEmber").hidden=false;
  const later=checkpoint?null:lastChapterLoadout();
  button.hidden=!checkpoint&&!later;
  if(later)$("checkpointLocation").textContent=characterDefinitions[later.hero].name+" · Chapter 2 · Wave "+roomStage(later.roomId)+" · "+casinoRooms[later.roomId].name;
@@ -13060,6 +13095,7 @@ function syncCheckpointMenu(){
  return checkpoint||later;
 }
 function writeCheckpoint(){
+ if(cheatRun)return;
  if(!story || !checkpointPlaces[wave])return;
  const data={
    version:1, wave, fighter:activeCharacterId, hp:player.hp, energy:player.energy,
@@ -13077,6 +13113,7 @@ function writeCheckpoint(){
  }
 }
 function eraseCheckpoint(){
+ if(cheatRun)return true;
  try{localStorage.removeItem(checkpointKey);return true}
  catch{return false}
 }
@@ -13110,8 +13147,8 @@ function restoreCheckpoint(data){
    }
  }
  spawnWave();
- msg(checkpointPlaces[wave].toUpperCase());
- pickmsg("Story resumed · Wave "+wave);
+ msg((checkpointPlaces[wave]||districtName(district(wave))).toUpperCase());
+ pickmsg((cheatRun?"Cheat test · Wave ":"Story resumed · Wave ")+wave);
 }
 $("continueStory").onclick=()=>{
  if(!choosing||picking)return;
@@ -13123,6 +13160,7 @@ $("continueStory").onclick=()=>{
 };
 
 function chooseMode(){
+ cheatRun=false;cheatStart=null;
  casinoScene=0;ritualFilm=voidEnding=0;$("sparYield").style.display="none";$("casinoSkip").hidden=true;$("casinoBrief").style.display="none";casino=false; $("casinoReport").style.display="none"; chapterTitleTicks=0;$("chapterMarquee").hidden=true;
  $("shockHint").hidden=true;
  picking=false;$("roster").style.display="none";
@@ -13985,7 +14023,7 @@ function handlePlayerDown(){
  
  if(casino&&roomAt()==="levi-duel"&&enemies.some(e=>(e.windDuel||e.trainingPartner)&&!e.dead)){yieldSpar();return}
  lives--;
- if(lives>0&&(story||casino)){
+ if(!cheatRun&&lives>0&&(story||casino)){
    // Replaying this room restores its entry loot and enemies with the lives remaining.
    const saved=casino?lastChapterLoadout():readCheckpoint();
    if(casino&&saved)storeCasino({...saved,lives});
@@ -16686,7 +16724,7 @@ ability=
  }
  
  if(enemy.windDuel||enemy.trainingPartner){
-   sparWon=true;leviUnlocked=true;writeNum(leviKey,1);
+   sparWon=true;if(!cheatRun){leviUnlocked=true;writeNum(leviKey,1);}
    effects=effects.filter(f=>f.owner!==enemy);
    return;
  }
@@ -17568,7 +17606,7 @@ function endGame(){
  $("bossCinema").style.display=
    "none";
  
- if(!story&&!casino){saveRun();
+ if(!cheatRun&&!story&&!casino){saveRun();
  
  if(
    wave>
@@ -17628,6 +17666,7 @@ function endGame(){
  
 $("playAgainButton").onclick=
 ()=>{
+ if(cheatRun&&cheatStart){launchCheat(cheatStart);return;}
  if((story||casino)&&!approveNewStory())return;
  if(casino){casino=false;story=true;rosterChoice=activeCharacterId}
  
@@ -17773,7 +17812,7 @@ function resetRun(withOpening=false,checkpoint=null){
    );
  
  rosterChoice=checkpoint?.fighter||rosterChoice;
- activeCharacterId=casino?duelLoadout.hero:rosterChoice==="levi"&&leviUnlocked?"levi":rosterChoice==="ember"&&emberUnlocked?"ember":"chosen";
+ activeCharacterId=casino?duelLoadout.hero:rosterChoice==="levi"&&(leviUnlocked||cheatRun)?"levi":rosterChoice==="ember"&&(emberUnlocked||cheatRun)?"ember":"chosen";
  $("shockVerb").textContent=emberActive()?"🔥 Burn mark":"⚡ Shock";
  
  const character=
