@@ -5656,7 +5656,7 @@ function burstEnergy(){
  return Math.max(20,35-(upgrades.thunderBurst-1)*1.5);
 }
 function acceptsCombatInput(){
- return gameStarted && !chapterTitleTicks && !legendIntro && !ritualFilm && !paused && !gameOver && !respawning && !bossIntroActive &&
+ return gameStarted && !activeLegendScene() && !chapterTitleTicks && !legendIntro && !ritualFilm && !paused && !gameOver && !respawning && !bossIntroActive &&
         pierState!=="scene" && boxPhase!=="film" && !opening && !calling && !nightmare && !(assistFrame>0 && assistFrame<assistEnd);
 }
 function queueAction(action){
@@ -15314,7 +15314,13 @@ function activeLegendScene(){
  return enemies.find(e=>e.legendScene&&!e.dead);
 }
 function startLegendScene(e,defeat){
- e.legendScene={t:0,defeat,duration:defeat?108:86};
+ // Hold the last battlefield frame, showcase all eight poses, then preview the warning.
+ const s=e.legendScene={t:0,defeat,duration:defeat?108:180};
+ if(!defeat){
+   s.still=document.createElement("canvas");
+   s.still.width=W;s.still.height=H;
+   s.still.getContext("2d").drawImage(canvas,0,0,W,H);
+ }
  if(e.art)e.art.transform=false;
  clearInput();hideGameUI();$("bossHud").style.display="none";$("casinoSkip").hidden=false;
  $("dodgeCue").hidden=true;$("message").style.opacity=0;messageTimer=0;
@@ -15326,14 +15332,33 @@ function finishLegendScene(e){
 function tickLegendScene(e){
  if(document.hidden||paused)return;
  const s=e.legendScene;
- if(++s.t===39)legendSound(legendIntros[e.name].kind,s.defeat?"break":"rise");
+ if(++s.t===(s.defeat?39:86))legendSound(legendIntros[e.name].kind,s.defeat?"break":"rise");
  if(s.t>=s.duration)finishLegendScene(e);
 }
 function drawLegendScene(e){
- const {t,defeat,duration}=e.legendScene,g=ctx,spec=legendIntros[e.name],kind=spec.kind;
- const u=clamp((t-38)/45,0,1),focus=Math.min(1,t/14,(duration-t)/14),calm=impactReduced();
- const cx=W*.5,cy=H*.72,h=Math.min(H*.39,154),r=h*.69;
+ const s=e.legendScene,{defeat}=s,g=ctx,spec=legendIntros[e.name],kind=spec.kind;
+ const t=defeat?s.t:s.t-24,burst=defeat?38:62;
+ const u=clamp((t-burst)/45,0,1),focus=clamp(Math.min(t/14,((defeat?s.duration:126)-t)/14),0,1),calm=impactReduced();
+ const cx=W*.5,cy=H*(defeat?.72:.79);
+ // Keep even the tallest rage pose below the title and above the hint.
+ const h=defeat?Math.min(H*.39,154):Math.min(H*(kind==="titan"?.25:.28),160),r=h*.69;
  const color=kind==="stalker"?"#8fffd4":kind==="spirits"?"#cbacff":"#ffbb68";
+ if(!defeat&&(t<0||t>=126)){
+   // Render the warning once. No animation, effect or attack timer advances here.
+   if(t>=126&&!s.preview){
+     drawArena(true);
+     s.still.getContext("2d").drawImage(canvas,0,0,s.still.width,s.still.height);
+     s.preview=true;
+   }
+   g.save();g.drawImage(s.still,0,0,W,H);
+   const bar=Math.max(36,H*.13);
+   g.fillStyle=t<0?"#08061566":"#08061500";g.fillRect(0,0,W,H);
+   g.fillStyle="#06050ef2";g.fillRect(0,0,W,bar);
+   g.fillStyle=color;g.fillRect(0,bar-2,W,2);
+   g.textAlign="center";g.textBaseline="middle";g.font="900 "+Math.min(21,bar*.41)+"px Arial";
+   g.fillText(t<0?"PHASE 2  •  POWERING UP":"PHASE 2  •  "+e.art.spec.name.toUpperCase(),cx,bar*.5,W*.55);
+   g.restore();return;
+ }
  const titles={stalker:"APEX INSTINCT",spirits:"LOST SOULS UNBOUND",titan:"PRIMAL FURY"};
  const hints={stalker:"Leave the charge lane. Counter after the roll.",spirits:"Keep moving until the last wandering light locks on.",titan:"Dodge the slam. Strike when the gold ring appears."};
  const endings={stalker:"The water goes still.",spirits:"The lost souls are free.",titan:"The last seal crumbles."};
@@ -15349,11 +15374,11 @@ function drawLegendScene(e){
    g.beginPath();g.arc(0,0,r,0,Math.PI/4);g.moveTo(r,0);g.lineTo(-r*.52,r*.52);g.stroke();g.restore();
  }
  g.restore();
- if(t>=38&&u<1)paintLegendBurst({kind,x:0,y:0,rx:r,ry:r*.36},u);
+ if(t>=burst&&u<1)paintLegendBurst({kind,x:0,y:0,rx:r,ry:r*.36},u);
  g.save();const scale=h/fighterWorldHeight(e.y);
  g.scale(scale,scale);g.translate(-e.x,-e.y);
  if(defeat)g.globalAlpha=1-clamp((t-67)/32,0,1);
- const pose={...e,hit:0,art:null,sceneFrame:defeat?42+Math.min(5,Math.floor(t/12)):56+Math.min(7,Math.floor(t/9))};
+ const pose={...e,hit:0,art:null,sceneFrame:defeat?42+Math.min(5,Math.floor(t/12)):56+Math.min(7,Math.floor(t/12))};
  if(kind==="stalker")drawLetiche(pose);
  else if(kind==="spirits")drawFeuFollets(pose);
  else if(!drawCasinoBoss(pose,false))drawEnemy(pose);
@@ -15366,7 +15391,11 @@ function drawLegendScene(e){
  const bar=Math.max(29,H*.11);
  g.save();g.fillStyle="#06050ef2";g.fillRect(0,0,W,bar);g.fillRect(0,H-bar,W,bar);
  g.textAlign="center";g.textBaseline="middle";g.fillStyle=color;g.font="bold 13px Arial";
- g.fillText(spec.title,cx,bar*.5,W*.6);
+ g.fillText(defeat?spec.title:spec.title+"  /  PHASE 2",cx,bar*.5,W*.58);
+ if(!defeat){
+   g.fillStyle=color;g.font="bold "+Math.min(15,H*.036)+"px Arial";
+   g.fillText(t<burst?"POWERING UP":"POWER-UP COMPLETE",cx,H*.292,W*.72);
+ }
  g.fillStyle="#fff4de";g.font="900 "+Math.min(33,H*.075)+"px Arial";
  g.fillText(defeat?(t<39?"THE CLAN’S SEAL":"BINDING BROKEN"):titles[kind],cx,H*.208,W*.91);
  g.font="bold "+Math.min(17,bar*.43)+"px Arial";g.fillStyle=color;
@@ -22011,7 +22040,9 @@ function draw(){
  if(pierState==="scene"){drawPierScene();return}
  if(boxPhase==="film"){drawShock();return}
  if(opening){drawOpening();return}
- 
+ drawArena(false);
+}
+function drawArena(frozen){
  ctx.save();
  
  if(
@@ -22019,13 +22050,13 @@ function draw(){
    0
  ){
  
-   if(!impactReduced())ctx.translate(
+   if(!frozen&&!impactReduced())ctx.translate(
      rnd(-cameraStrength,cameraStrength),rnd(-cameraStrength*.55,cameraStrength*.55)
    );
  
  }
  
- if(impactKick&&!impactReduced()){
+ if(!frozen&&impactKick&&!impactReduced()){
    const k=impactKick.strength*(1-impactKick.age/10);
    ctx.translate(-impactKick.facing*k,Math.sin(impactKick.age*.8)*k*.25);
  }
@@ -22096,7 +22127,7 @@ function draw(){
    */
  
    drawAnkleGrip();
-   drawTelegraphs();enemies.forEach(drawBeads);drawDodgeCue();
+   drawTelegraphs();enemies.forEach(drawBeads);if(!frozen)drawDodgeCue();
  
  }
  
@@ -22106,7 +22137,7 @@ function draw(){
    gameStarted
  ){
  
-   updateHud();
+   if(!frozen)updateHud();
  
  }
  
