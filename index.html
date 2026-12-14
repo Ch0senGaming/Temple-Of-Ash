@@ -16366,8 +16366,173 @@ function bossSkipCue(boss){
  }
 }
 // The action stays in world coordinates. Only the render poses move during the hold.
-const finishNames={chosen:"THUNDERCLAP",ember:"INFERNO BREAK",levi:"TEMPEST FALL"};
-function beginBossFinish(s){
+const bossFinales={
+ "MARDI GRAS":{cue:"masks",chosen:"MASK BREAKER",ember:"CARNIVAL PYRE",levi:"MASQUERADE GALE"},
+ ROUXGAROUX:{cue:"moon",chosen:"SPLIT THE MOON",ember:"SOLAR ECLIPSE",levi:"LUNAR SHEAR"},
+ KOOSHMA:{cue:"dream",chosen:"DAYBREAK",ember:"NIGHTMARE PYRE",levi:"VEIL RENDER"},
+ LETICHE:{cue:"flood",chosen:"LIVE CURRENT",ember:"FLASH BOIL",levi:"WATERSPOUT"},
+ "FEU FOLLETS":{cue:"souls",chosen:"GUIDING SPARK",ember:"ETERNAL FLAME",levi:"SPIRIT ASCENT"},
+ "HONEY ISLAND SWAMP MONSTER":{cue:"fault",chosen:"FAULT LINE",ember:"MOLTEN CORE",levi:"SKYFALL"}
+};
+function finaleSound(cue,t){
+ if(t!==42&&t!==101)return;
+ const release=t===101;
+ if(cue==="masks"){
+   [784,988,1175].forEach((n,i)=>combatLayer(.19,.039,release?n*1.5:n,n,1,i*.055,"triangle",.005));
+ }else if(cue==="moon"){
+   combatLayer(.55,.095,release?360:110,release?55:315,1,0,"sine",.09);
+ }else if(cue==="dream"){
+   combatLayer(.49,.16,release?3700:450,release?90:1800,3,0,"bandpass",.04);
+ }else if(release)legendSound(cue==="fault"?"titan":cue==="souls"?"spirits":"stalker","release");
+}
+// Render around the world-space contact point, never scaling the camera.
+function bossBackdrop(f){
+ const {g,cue,x,y,h,r,cy,t,calm,fire,wind,tint,ramp,streak}=f;
+ const tau=Math.PI*2,clock=calm?0:t,u=ramp(78,134),charge=ramp(6,42);
+ const alpha=ramp(3,23)*(1-ramp(122,148));
+ if(!alpha)return;
+ const turn=wind?1:fire?-1:0;
+ function line(ax,ay,bx,by,color,w){
+   g.beginPath();g.moveTo(ax,ay);g.lineTo(bx,by);g.strokeStyle=color;g.lineWidth=w;g.stroke();
+ }
+ function orb(a,b,k,c){
+   g.save();roomGlow(g,a,b,k*2.8,c,alpha*.67);g.restore();
+   g.fillStyle=c;g.beginPath();g.arc(a,b,k,0,tau);g.fill();
+   g.fillStyle="#fffbe7";g.beginPath();g.arc(a,b,k*.45,0,tau);g.fill();
+ }
+ g.save();g.globalAlpha=alpha;
+ if(cue==="masks"){
+   // The decoys form a crown, then scatter along the finishing attack.
+   const spread=calm?0:u;
+   for(let i=0;i<5;i++){
+     const a=(i-2)*.7+(wind?spread*3:0);
+     const d=r*(1.8-.45*charge+spread*(wind?1:1.7));
+     const mx=x+Math.sin(a)*d,my=cy-Math.cos(a)*d+spread*h*(fire?-1:1.2*spread);
+     const snap=ramp(18+i*11,30+i*11);
+     if(!turn&&snap>0&&snap<1)streak(()=>{g.moveTo(x,cy);g.lineTo(mx,my)},alpha*Math.sin(snap*Math.PI),2);
+     g.save();g.translate(mx,my);g.rotate(a*.42+spread*(i%2?5:-5));
+     const k=r/62;
+     for(const side of [-1,1]){
+       g.save();g.translate(side*spread*17,side*spread*8);g.beginPath();g.rect(side<0?-33:0,-28,33,56);g.clip();
+       drawMask(0,0,k);g.restore();
+     }
+     if(fire&&u>0)flame(g,0,0,35*u,10,tint,4);
+     g.restore();
+   }
+   if(t>78&&!calm)carnivalShower(x,y-h*2.2,r*4,h*2.4,t,48);
+ }else if(cue==="moon"){
+   const R=Math.min(h*.69,H*.155),mx=clamp(x,R+6,W-R-6),my=Math.max(H*.12+R,y-h*1.76);
+   g.save();roomGlow(g,mx,my,R*1.65,"#eb233e",alpha*.52);g.restore();
+   g.save();g.translate(mx,my);g.rotate(wind?.13:fire?0:-.63);
+   if(fire){
+     drawMoon(0,0,R);
+     g.fillStyle="#10071c";g.beginPath();g.arc(-R*1.95*(1-ramp(20,87)),0,R*.95,0,tau);g.fill();
+     g.strokeStyle=tint;g.lineWidth=3+u*4;g.beginPath();g.arc(0,0,R*1.03,-1.57,-1.57+charge*tau);g.stroke();
+     if(!calm)for(let i=0;i<18;i++){g.rotate(tau/18);flame(g,0,-R,9+26*u,6,tint,5)}
+   }else{
+     for(const side of [-1,1]){
+       g.save();g.translate(side*R*u*.5,side*u*R*(wind?.28:.7));
+       g.beginPath();g.rect(-R-2,side<0?-R-2:0,2*R+4,R+2);g.clip();drawMoon(0,0,R);g.restore();
+     }
+     if(t>51)streak(()=>{g.moveTo(-R*1.3,0);g.lineTo(R*lerp(-1.3,1.3,ramp(51,78)),0)},alpha*(1-u),3);
+   }
+   g.restore();
+   if(!calm)for(let i=0;i<3;i++){
+     const p=ramp(20+i*10,54+i*10);
+     if(p>0&&p<1)streak(()=>{g.moveTo(mx-R+i*13,my+R*.1);g.quadraticCurveTo(mx,my+R,x+r*(i-1)*.35,cy)},alpha*Math.sin(Math.PI*p)*.7,2,"#ff475b");
+   }
+ }else if(cue==="dream"){
+   const close=ramp(61,113),q=r*(1.48-.93*close);
+   g.save();g.translate(x,cy);g.rotate(clock*.017*turn);
+   g.fillStyle="#040211";g.strokeStyle="#ac60ff";g.lineWidth=2;
+   g.beginPath();g.ellipse(0,0,q,q*1.25,0,0,tau);g.fill();g.stroke();
+   for(let i=0;i<6;i++){
+     const a=tau*i/6+clock*.013;
+     const mx=Math.cos(a)*q, my=Math.sin(a)*q*1.25;
+     g.fillStyle="#100720";g.beginPath();g.arc(mx,my,r*.37,0,tau);g.fill();
+     nightmareEyes(mx,my,.42*(1-close));
+   }
+   if(fire)for(let j=0;j<12;j++){g.rotate(tau/12);flame(g,0,-q,28*charge,6,tint,4)}
+   g.restore();
+   if(t>70){
+     const open=ramp(70,97);
+     for(let j=0;j<(wind?3:1);j++){
+       const a=(wind?j*.72:fire?.72:0)+turn*u;
+       streak(()=>{g.moveTo(x-Math.sin(a)*q,cy-Math.cos(a)*q);g.lineTo(x+Math.sin(a)*q,cy+Math.cos(a)*q)},alpha*open,4+open*5);
+     }
+   }
+ }else if(cue==="flood"){
+   const water=charge*(1-ramp(110,147));
+   g.save();g.translate(x,y);g.scale(1,.27);
+   roomGlow(g,0,0,3*r,"#168993",water*.72);
+   g.globalAlpha=alpha;
+   for(let i=0;i<4;i++){
+     const p=(i/4+clock*.013)%1;
+     g.strokeStyle=i%2?"#a4fff9":"#44c8db";g.lineWidth=3*(1-p);
+     g.beginPath();g.arc(0,0,r*(.4+p*2)*water,0,tau);g.stroke();
+   }
+   g.restore();
+   for(let i=0;i<14;i++){
+     const p=(clock*.023+i*.618)%1,b=i%2?1:-1;
+     const dx=b*r*(.57+p*1.13),dy=-Math.sin(p*Math.PI)*h*water*(.45+u*1.3);
+     if(fire&&t>48){
+       g.save();roomGlow(g,x+dx*.81,y-p*2*h,r*(.3+p*.72),"#fff6df",alpha*(1-p)*.87);g.restore();
+     }else if(wind){
+       orb(x+Math.cos(i+clock*.19)*r*(.42+p),y-2*h*p*water,3,"#75e6ff");
+     }else{
+       orb(x+dx,y+dy,2+i%3,"#76e5ef");
+       if(u>0&&i<6)streak(()=>{g.moveTo(x,y);g.lineTo(x+dx*.53,y+dy*.27);g.lineTo(x+dx,y+dy*.5)},alpha*.86,2);
+     }
+   }
+   if(t>82)paintLegendBurst({kind:"stalker",x,y,rx:r*1.8,ry:r*.36},ramp(82,143));
+ }else if(cue==="souls"){
+   for(let i=0;i<7;i++){
+     const a=tau*i/7+clock*.022,release=ramp(75+i*2,139+i);
+     const d=r*(1.42-.84*ramp(38,74)+release*(wind?.51:1.27));
+     const ox=x+Math.cos(a+turn*release*3)*d,oy=cy+Math.sin(a)*d*.74-release*(wind?H*.56:h*1.75);
+     const c=fire?"#ffb355":wind?"#8cffe4":"#85cdff";
+     if(!turn&&release<.7)line(x,cy,ox,oy,tint,1.6);
+     g.save();g.translate(ox,oy);g.rotate(Math.cos(a)*.46);
+     flame(g,0,0,18+12*release,8,c,5*Math.sin(clock*.15+i));
+     orb(0,-5,5,c);g.restore();
+     if(release>0){
+       for(const side of [-1,1]){
+         g.strokeStyle="#fffbee";g.lineWidth=2;g.beginPath();g.moveTo(ox,oy-4);
+         g.quadraticCurveTo(ox+side*6,oy-10,ox+side*14,oy-7+Math.sin(clock*.3+i)*6);g.stroke();
+       }
+     }
+   }
+ }else if(cue==="fault"){
+   // Two anchoring chains snap at contact. The cracks follow the hero's element.
+   const snap=ramp(78,111);
+   for(const side of [-1,1]){
+     const ax=x+side*r*1.87;
+     for(let j=0;j<12;j++){
+       const p=j/11,drop=snap*snap*(1-p);
+       const xx=lerp(x+side*r*.48,ax,p)+side*drop*r;
+       const yy=lerp(cy-h*.21,y,p)+drop*h*.8;
+       g.save();g.translate(xx,yy);g.rotate(side*.61+snap*j*.33);
+       g.strokeStyle="#241932";g.lineWidth=5;g.beginPath();g.ellipse(0,0,j%2?3:5,9,0,0,tau);g.stroke();
+       g.strokeStyle=fire?tint:"#ffe397";g.lineWidth=2;g.stroke();g.restore();
+     }
+   }
+   if(t>74){
+     const p=ramp(74,101);
+     for(let j=0;j<8;j++){
+       const a=tau*j/8+.2,dx=Math.cos(a)*r*2.6*p,dy=Math.sin(a)*r*.68*p;
+       streak(()=>{g.moveTo(x,y);g.lineTo(x+dx*.53+9,y+dy*.29);g.lineTo(x+dx*.72-4,y+dy*.78);g.lineTo(x+dx,y+dy)},alpha,fire?5:2.4);
+       if(fire)flame(g,x+dx,y+dy,48*p,9,tint,7);
+       if(!calm){
+         g.save();g.translate(x+dx,y+dy-Math.sin(p*Math.PI*.9+u*.3)*h*(wind?1.3:.44));
+         g.rotate(a+u*4);g.fillStyle="#6c493a";g.strokeStyle="#ffcc82";g.fillRect(-7,-6,14,13);g.strokeRect(-7,-6,14,13);g.restore();
+       }
+     }
+   }
+ }
+ g.restore();
+}
+function beginBossFinish(s,e){
+ s.finale=bossFinales[e.name];
  s.hero=activeCharacterId;
  s.form=!!(emberActive()?infernoTime:surgeTime);
  s.rank=clamp(Math.round(emberActive()&&s.form?emberLevel:upgrades.power)||1,1,10);
@@ -16377,6 +16542,7 @@ function beginBossFinish(s){
 }
 function scoreBossFinish(s){
  const t=s.t;
+ finaleSound(s.finale.cue,t);
  if(t===12)combatFoley(s.hero==="ember"?"chainSwing":s.hero==="levi"?"windPower":"zap",s.rank);
  if(s.hero==="chosen"&&[23,38,53].includes(t))combatFoley("slash");
  if(s.hero==="ember"&&t===34)combatFoley("chainDrag");
@@ -16398,14 +16564,16 @@ function paintFinishHero(g,s,x,y,face,h){
    formEnergy(g,hero,calm?54:t,h,calm);g.restore();
  }
  if(hero==="ember"){
-   const cast=t>=8&&t<88?{move:emberMoves.heavy,age:t-8,impact:57,duration:80,rank,bound:t>=12&&t<82}:null;
+   const move=emberMoves[({masks:"AHA",moon:"HAA",dream:"AAH",flood:"heavy",souls:"special",fault:"HAH"})[s.finale.cue]];
+   const cast=t>=8&&t<88?{move,age:t-8,impact:57,duration:80,rank,bound:t>=12&&t<82}:null;
    if(cast?.bound&&chainAtlas.naturalWidth){
      const {pts,thrust,liftY}=emberChainPose(cast,h,rank);
      hand=[x+face*(thrust+pts[0][0])*h/100,y+(liftY+pts[0][1])*h/100];
    }
    paintEmber(g,x,y,h,face,false,0,cast,form,t,false,rank,rank);
  }else if(hero==="levi"){
-   const swing=t>=34&&t<106?{key:"heavy",age:t-34,impact:44,duration:72}:null;
+   const key=({masks:"sweep",moon:"lance",dream:"lance",flood:"sweep",souls:"heavy",fault:"heavy"})[s.finale.cue];
+   const swing=t>=34&&t<106?{key,age:t-34,impact:44,duration:72}:null;
    paintLevi(g,x,y,h,face,false,0,swing,rank);
  }else{
    g.translate(x,y);g.scale(face,1);
@@ -16430,11 +16598,16 @@ function drawBossFinish(e,s){
  const seal=ramp(95,139),fade=1-ramp(119,144);
  const face=Math.sign(x-player.x)||player.facing||1;
  const reach=Math.min(h*1.02,W*.26),fire=hero==="ember",wind=hero==="levi";
- const lift=calm||hero==="chosen"?0:Math.min(h*.88,Math.max(0,y-1.65*h-H*.13))*ease(ramp(29,63))*(1-ramp(78,96)**2);
+ const {cue}=s.finale;
+ const arc={masks:.68,moon:.96,dream:.48,flood:.66,souls:1.04,fault:wind?1.15:.31}[cue];
+ const rise=cue==="fault"?ease(ramp(44,76)):ease(ramp(29,63));
+ const lift=calm?0:Math.min(h*(fire||wind?arc:cue==="flood"?.38:0),Math.max(0,y-1.65*h-H*.13))*rise*(1-ramp(78,96)**2);
  const cy=y-lift-h*.58,r=h*(.62+.009*rank+(form?.15:0));
  const spec=originalPhases[e.name]||legendIntros[e.name];
  const accent=spec.color,kind=spec.kind;
  const sweep=calm?0:Math.sin(ramp(15,60)*Math.PI*3)**2;
+ const flight=calm?0:Math.sin(Math.PI*ramp(26,78));
+ const scaleY=Math.min(h,H*.24);
  const gap=Math.min(W*.23,h*.96);
  const side=x-face*gap<ph*.2||x-face*gap>W-ph*.2?-face:face;
  const base=Math.abs(x-player.x)<gap?lerp(player.x,x-side*gap,hold):player.x;
@@ -16443,6 +16616,13 @@ function drawBossFinish(e,s){
    const dash=ease(ramp(12,20))*(1-ease(ramp(55,69)));
    px=lerp(base,clamp(x+side*reach*(2*sweep-1),ph*.22,W-ph*.22),dash);
    py=lerp(py,y,dash);
+   if(cue==="moon"||cue==="souls")py-=flight*scaleY*(cue==="moon"?1.23:.61);
+   if(cue==="fault")py-=Math.sin(Math.PI*ramp(44,78))*scaleY;
+   if(cue==="masks")py-=sweep*dash*scaleY*.48;
+ }else if(!calm){
+   if(cue==="flood"&&wind)py-=flight*scaleY*.48;
+   if(cue==="moon"&&fire)py-=flight*scaleY*.74;
+   if(cue==="fault"&&fire)px=clamp(px-side*flight*ph*.42,ph*.18,W-ph*.18);
  }
  g.save();drawArena(true,e);
  g.fillStyle="rgba(4,5,18,"+hold*.49+")";g.fillRect(0,0,W,H);
@@ -16456,6 +16636,7 @@ function drawBossFinish(e,s){
    g.restore();
  }
  g.save();roomGlow(g,x,cy,r*1.75,tint,.33*hold);g.restore();
+ bossBackdrop({g,cue,x,y,h,r,cy,t,calm,fire,wind,tint,ramp,streak});
  g.save();g.globalAlpha=fade;shadow(e,foeSize(e));g.restore();
  // Leave the broken binding at the original ground contact, even during a launch.
  g.save();g.translate(x,y);g.scale(1,.34);g.lineWidth=2;
@@ -16476,11 +16657,30 @@ function drawBossFinish(e,s){
    sceneFrame:t>=78?42+Math.min(5,Math.floor(6*fall)):38+Math.min(3,Math.floor(t/20))};
  if(t<144){
    g.save();g.globalAlpha=fade;g.translate(0,-lift);
+   if(cue==="dream"||cue==="souls"){
+     const dissolve=1-ease(ramp(87,133));
+     if(!calm){
+       g.translate(x,y-h*.58);g.rotate((1-dissolve)*(wind?2.1:0));
+       g.scale(Math.max(.02,dissolve),Math.max(.02,cue==="dream"?Math.sqrt(dissolve):dissolve));
+       g.translate(-x,-y+h*.58);
+     }
+     g.globalAlpha*=dissolve;
+   }
+   if(cue==="flood"){
+     g.beginPath();g.rect(0,0,W,y+lift+2);g.clip();
+     if(!calm){
+       g.translate(x,y-h*.44+h*.9*ease(ramp(94,134)));
+       g.rotate(face*Math.PI*2*ease(ramp(42,94)));
+       g.translate(-x,-y+h*.44);
+     }
+   }
+   if(cue==="fault"&&!calm)g.translate(0,h*.12*Math.sin(Math.PI*ramp(94,107)));
+   if(cue==="moon"&&!calm){g.translate(x,y);g.rotate(face*.28*Math.sin(Math.PI*ramp(78,124)));g.translate(-x,-y)}
    if(e.name==="KOOSHMA")drawOriginalPose(pose,t,0,0,23*fall);
    else drawEnemyBody(pose,true);
    g.restore();
  }
- g.save();shadow({x:px,y:py},1.08);g.restore();
+ g.save();shadow({x:px,y:player.y},1.08);g.restore();
  const hand=paintFinishHero(g,s,px,py,Math.sign(x-px)||face,ph);
  if(fire&&t>=12&&t<82){
    const palette=emberFlame(rank),wrap=ramp(12,39);
@@ -16514,7 +16714,15 @@ function drawBossFinish(e,s){
      const u=ramp(60,76),tx=px-face*ph*.23,ty=py-ph*.78;
      streak(()=>{g.moveTo(tx-face*ph*.39*(1-u),ty-ph*.45*(1-u));g.lineTo(tx,ty)},1-u,2);
    }
-   if(t>=74&&t<98){
+   if(t>=74&&t<103&&["masks","souls","dream"].includes(cue)){
+     const count=cue==="dream"?1:cue==="souls"?7:5;
+     for(let i=0;i<count;i++){
+       const a=cue==="masks"?(i-2)*.7:i*2*Math.PI/7;
+       const dx=cue==="dream"?0:Math.sin(a)*r*1.49;
+       const dy=cue==="dream"?-Math.min(H*.45,h*2.2):-Math.cos(a)*r*1.45;
+       streak(()=>{g.moveTo(x,cy);g.lineTo(x+dx*.57+9,cy+dy*.33);g.lineTo(x+dx*.42,cy+dy*.58);g.lineTo(x+dx,cy+dy)},1-ramp(78,103),cue==="dream"?10:2.6);
+     }
+   }else if(t>=74&&t<98){
      for(let i=0;i<(form?4:2);i++)streak(()=>{
        g.moveTo(x,cy);for(let j=1;j<=13;j++)
          g.lineTo(x+r*(Math.sin(j*8.67+i*7+(calm?0:Math.floor(t/4)))*.27+j*(i-1)*.04),cy*(1-j/13));
@@ -16524,7 +16732,24 @@ function drawBossFinish(e,s){
  if(t>=78&&t<126){
    const u=ramp(78,126),radius=r*(.25+1.45*Math.sqrt(u));
    g.save();roomGlow(g,x,cy,radius*1.4,fire?"#ff8622":tint,(1-u)*.92);g.restore();
-   streak(()=>g.ellipse(x,cy,radius,radius*(wind?.38:.78),wind?-.24:0,0,Math.PI*2),1-u,4*(1-u)+1);
+   if(cue==="dream"){
+     for(let j=0;j<3;j++){
+       const rr=r*(1-u)*(1.45-j*.28);
+       streak(()=>g.ellipse(x,cy,rr,rr*.62,j+u*(calm?0:wind?5:2),0,Math.PI*1.6),1-u,3);
+     }
+   }else if(cue==="fault"||cue==="flood"){
+     const splash=cue==="flood";
+     streak(()=>g.ellipse(x,y,radius*1.36,radius*.29,0,0,Math.PI*2),1-u,4,splash?"#57dfed":tint);
+     if(splash&&!calm)for(let j=0;j<9;j++){
+       const b=j%2?1:-1,dx=b*(.35+j*.19)*radius;
+       const top=y-4*u*(1-u)*h*(.72+.16*(j%4));
+       streak(()=>{g.moveTo(x,y);g.quadraticCurveTo(x+dx*.67,top,x+dx,lerp(top,y,u))},(1-u)*.7,2,"#87eeff");
+     }
+   }else if(cue==="moon"){
+     streak(()=>{g.moveTo(x-radius,cy+radius*.42);g.quadraticCurveTo(x,cy-radius*.55,x+radius,cy-radius*.36)},1-u,6);
+   }else if(cue==="souls"){
+     for(const b of [-1,1])streak(()=>{g.moveTo(x,cy);g.bezierCurveTo(x+b*radius,cy+radius*.14,x+b*r*.44,cy-radius,x+b*r,cy-radius*1.5)},1-u,3);
+   }else streak(()=>g.ellipse(x,cy,radius,radius*(wind?.38:.78),wind?-.24:0,0,Math.PI*2),1-u,4*(1-u)+1);
    if(!calm)for(let j=0;j<18+rank+(form?14:0);j++){
      const a=j*2.4,d=radius*(.6+(j%7)*.13);
      g.save();g.translate(x+Math.cos(a)*d,cy+Math.sin(a)*d*.77);g.globalAlpha=1-u;
@@ -16533,20 +16758,16 @@ function drawBossFinish(e,s){
      g.restore();
    }
  }
- if(t>=95&&seal<1){
+ if(t>=95&&seal<1&&kind==="titan"){
    g.save();g.globalAlpha=1-seal;
-   if(kind)paintLegendBurst({kind,x,y,rx:r,ry:r*.36},seal);
-   else if(e.name==="MARDI GRAS")carnivalShower(x,y-1.8*r,2*r,2*r,t,28);
-   else if(e.name==="ROUXGAROUX")drawMoon(x,y-r*1.6,r*.36*(1-seal));
-   else nightmareEyes(x,cy,.44*(1-seal));
-   g.restore();
+   paintLegendBurst({kind,x,y,rx:r,ry:r*.36},seal);g.restore();
  }
  const bar=clamp(H*.075,26,48);
  g.globalAlpha=hold;g.fillStyle="#050617d9";g.fillRect(0,0,W,bar);
  g.textAlign="center";g.textBaseline="middle";g.fillStyle=t<95?tint:accent;
  g.font="900 "+clamp(bar*.45,12,19)+"px Arial";
  const ending=spec.end||({stalker:"THE WATER GOES STILL",spirits:"THE LOST SOULS ARE FREE",titan:"THE LAST SEAL CRUMBLES"})[kind];
- g.fillText(t<95?(form?forms[hero][0]:hero.toUpperCase())+"  ✦  "+finishNames[hero]:ending,W*.5,bar*.52,W*.59);
+ g.fillText(t<95?(form?forms[hero][0]:hero.toUpperCase())+"  ✦  "+s.finale[hero]:ending,W*.5,bar*.52,W*.59);
  g.restore();
 }
 
@@ -16554,7 +16775,7 @@ function startLegendScene(e,defeat){
  bossSkipCue(e);
  // Hold the battlefield, play the transformation, then preview the warning.
  const s=e.legendScene={t:0,defeat,duration:defeat?150:180};
- if(defeat)beginBossFinish(s);
+ if(defeat)beginBossFinish(s,e);
  else{
    s.still=document.createElement("canvas");
    s.still.width=W;s.still.height=H;
