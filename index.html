@@ -11197,22 +11197,62 @@ function paintCasinoInterior(g,stage,w,h){
    });
  }
 }
-function casinoEvidence(g,id,w,h){
- const x=w*.72,y=h*.48,k=Math.min(w/420,h/720,1.55);
- g.save();g.translate(x,y);g.scale(k,k);
- if(id==="slot-gallery"||id==="west-corridor"){
-   g.lineCap="round";
-   for(const [color,width] of [["#140d1e",8],["#8b718c",2]]){
-     g.strokeStyle=color;g.lineWidth=width;g.beginPath();g.moveTo(-70,27);
-     g.quadraticCurveTo(-9,25,35,-39);g.quadraticCurveTo(19,4,-58,28);g.stroke();
+// Keep the clues on the same scrolling plane as the object carrying them.
+function casinoEvidence(g,stage,geo,x,ready){
+ const id=roomAt(stage),{edge,left,width}=geo;
+ const guards=id==="blackjack-row",camera=id==="camera-booth",west=id==="west-corridor";
+ if(!guards&&!camera&&!west&&id!=="slot-gallery")return;
+ const t=impactReduced()?4:fxTick/60;
+ const wall=ready?x*.88:x;
+ const anchor=ready?left+width*(guards?.20:camera?.5:west?.33:.56):W*.5;
+ const k=Math.min(W/360,H/480,1.6);
+ function fallen(px,py,flip){
+   if(!img.voodoo.naturalWidth)return;
+   g.save();g.translate(px,py);g.scale(flip,1);
+   g.fillStyle="#070314dc";g.beginPath();g.ellipse(0,3,48,8,0,0,7);g.fill();
+   g.rotate(1.51);g.drawImage(img.voodoo,0,0,BASIC_W,BASIC_H,-62,-48,124,99);g.restore();
+ }
+ g.save();
+ if(guards){
+   g.translate(wall+clamp(anchor,90*k,W-90*k),edge-18*k);g.scale(k,k);
+   fallen(-36,-5,1);fallen(34,2,-1);
+ }else if(camera){
+   g.translate(wall+anchor,edge*.54);g.scale(k,k);
+   g.fillStyle="#090b19";g.fillRect(-85,-49,170,98);
+   g.strokeStyle="#708aa2";g.strokeRect(-83,-47,166,94);
+   const phase=t%9,snow=phase<3;
+   g.fillStyle="#172736";g.fillRect(-79,-43,158,86);
+   if(snow){
+     const frame=Math.floor(t*8);
+     for(let i=0;i<42;i++){
+       g.fillStyle=["#33475c","#688294","#a6b3bf"][(frame+i)%3];
+       g.fillRect(-79+(i*17+frame*13)%42,-42+i*2,69+(i*23+frame)%47,2);
+     }
+   }else{
+     g.strokeStyle="#5a7a91";g.strokeRect(-36,-32,72,37);
+     for(let i=-2;i<=2;i++){g.beginPath();g.moveTo(i*18,5);g.lineTo(i*48,42);g.stroke()}
+     if(phase<7){g.save();g.scale(.75,.75);fallen(0,18,1);g.restore()}
+     else if(img.voodoo.naturalWidth)g.drawImage(img.voodoo,0,0,BASIC_W,BASIC_H,-39,-35,78,62);
    }
- }else if(id==="camera-booth"){
-   g.fillStyle="#282735";g.fillRect(-57,-45,91,54);g.fillStyle="#829ca1";g.fillRect(-53,-41,83,44);
-   for(let i=0;i<20;i++){g.fillStyle=i%3?"#374c56":"#a8afb6";g.fillRect(-52+(i*13)%24,-40+i*2,54+(i*17)%22,2)}
-   g.fillStyle="#ecebd4";g.font="bold 9px monospace";g.fillText("CAM 06", -24,-1);
- }else if(id==="blackjack-row"&&img.voodoo.naturalWidth){
-   for(let i=0;i<2;i++){g.save();g.translate(-80+i*61,h*.075/k);g.rotate(i?1.43:-1.46);g.globalAlpha=.74;
-     g.drawImage(img.voodoo,0,0,BASIC_W,BASIC_H,-40,-50,80,64);g.restore()}
+   g.fillStyle="#030a17dd";g.fillRect(-79,-43,158,15);
+   g.fillStyle="#d3fbff";g.font="bold 11px monospace";g.textAlign="left";
+   g.fillText("CAM 06", -73,-32);
+   g.fillText("02:17:"+String(phase>=7?Math.floor(phase)+4:snow?12:Math.floor(phase)+12),17,-32);
+ }else{
+   g.translate(wall+anchor,edge*.66);g.scale(k,k);
+   // A tapered wound in the metal, with smoke rising from the curve.
+   g.beginPath();g.moveTo(-77,39);g.quadraticCurveTo(20,23,68,-61);
+   g.quadraticCurveTo(32,32,-77,39);
+   g.shadowColor="#ac46ff";g.shadowBlur=9;g.lineWidth=2;
+   g.strokeStyle="#daacff";g.stroke();g.fillStyle="#090414";g.fill();g.shadowBlur=0;
+   for(let i=0;i<(west?18:8);i++){
+     const u=(i*7%19)/19,a=(t*.45+i*.38197)%1;
+     const px=-77+194*u-49*u*u+Math.sin(i+t*3+a*5)*a*17;
+     const py=39-32*u-68*u*u-a*(west?87:46),r=7+17*a;
+     const smoke=g.createRadialGradient(px,py,0,px,py,r);
+     smoke.addColorStop(0,"#050211");smoke.addColorStop(.55,"#150a23dc");smoke.addColorStop(1,"#863beb00");
+     g.globalAlpha=(1-a)*.93;g.fillStyle=smoke;g.fillRect(px-r,py-r,r*2,r*2);
+   }
  }
  g.restore();
 }
@@ -11314,7 +11354,7 @@ function paintCrescent(g,stage,sheet,geo){
  const sz=clamp(H*.016,9,14);
  g.textAlign="center";g.font="bold "+sz+"px Georgia,serif";g.fillStyle=trim+"bb";
  g.fillText("✦   "+casinoRooms[roomAt(stage)].name.toUpperCase()+"   ✦",W*.5,edge+depth*.765,W*.47);
- casinoEvidence(g,roomAt(stage),W,H);
+
 }
 function casinoLight(g,stage,geo,x){
  const {scene,edge,width,left,color}=geo;
@@ -11375,16 +11415,20 @@ function drawCasino(){
      const g=c.getContext("2d");
      if(!g){paintCasinoInterior(ctx,stage,W,H);return}
      if(ready)paintCrescent(g,stage,sheet,geo);
-     else{paintCasinoInterior(g,stage,W,H);casinoEvidence(g,roomAt(stage),W,H)}
+     else{paintCasinoInterior(g,stage,W,H)}
      if(casinoPlates.size>=3)casinoPlates.delete(casinoPlates.keys().next().value);
      casinoPlates.set(key,c);
    }
    const c=casinoPlates.get(key),dest=Math.round(x);
-   if(!ready){ctx.drawImage(c,dest,0,W,H);return}
+
    ctx.save();ctx.beginPath();ctx.rect(dest,0,W,H);ctx.clip();
+   if(!ready)ctx.drawImage(c,dest,0,W,H);
+   else{
    ctx.drawImage(c,pad+Math.round(x*.12),0,W,geo.edge,dest,0,W,geo.edge);
    ctx.drawImage(c,pad,geo.edge,W,H-geo.edge,dest,geo.edge,W,H-geo.edge);
-   casinoLight(ctx,stage,geo,x);ctx.restore();
+   casinoLight(ctx,stage,geo,x);
+   }
+   casinoEvidence(ctx,stage,geo,x,ready);ctx.restore();
  }
  plate(wave,-offset);
  if(crossing&&roomAt(wave+1)){
@@ -11398,13 +11442,7 @@ function drawCasino(){
    ctx.fillStyle="#392e35";ctx.fillRect(join-6,0,12,H*.55);ctx.fillStyle="#b58e61";ctx.fillRect(join-3,0,2,H*.55);
    ctx.restore();
  }
- if(roomAt()==="west-corridor"){
-   const t=performance.now()/1100,x=W*.72-offset,y=H*.48;
-   ctx.save();
-   for(let i=0;i<5;i++){const age=(t*.25+i/5)%1;
-     ctx.fillStyle="rgba(24,15,32,"+(.28*(1-age))+")";ctx.beginPath();ctx.ellipse(x+Math.sin(t+i)*7,y-age*46,4+age*10,6+age*12,0,0,7);ctx.fill()}
-   ctx.restore();
- }
+
 }
 
 function emberControls(){
