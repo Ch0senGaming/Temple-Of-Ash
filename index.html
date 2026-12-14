@@ -3902,7 +3902,7 @@ function bossScoreTarget(){
  const live=enemies.filter(e=>e.boss&&!e.dead&&!e.dying&&e.hp>0);
  // Keep one stable theme in multi-boss encounters until its owner falls.
  const scene=activeLegendScene();
- const boss=legendIntro?.boss||(scene&&!scene.dying?scene:null)||live.find(e=>bossThemeKey(e)===bossScoreKey)||live.find(e=>bossThemes[bossThemeKey(e)]);
+ const boss=legendIntro?.boss||scene||live.find(e=>bossThemeKey(e)===bossScoreKey)||live.find(e=>bossThemes[bossThemeKey(e)]);
  if(boss){const key=bossThemeKey(boss);if(!bossThemes[key])return null;const cutoff=(Object.hasOwn(legendIntros,key)||Object.hasOwn(originalPhases,key)) ? legendPhaseTwoRatio : (key==="LEVI" ? .55 : .4);
    return {key,hot:boss.hp<=boss.maxHp*cutoff};
  }
@@ -3918,9 +3918,9 @@ function bossScoreRoute(){
  bossScoreBus.connect(comp);comp.connect(audioCtx.destination);
 }
 function bossScoreApplyMix(level){
- const active=!!bossScoreKey&&!!bossScoreBus&&!bossScoreFailed,stage=(active||voidEnding)?0:level;
- const scene=activeLegendScene();
- const silent=scene?.name==="KOOSHMA"&&!scene.legendScene.defeat&&scene.legendScene.t<64;
+ const scene=activeLegendScene(),film=scene?.legendScene;
+ const silent=film?.defeat?(film.t>=59&&film.t<96):scene?.name==="KOOSHMA"&&film.t<64;
+ const active=!!bossScoreKey&&!!bossScoreBus&&!bossScoreFailed,stage=(active||voidEnding||silent)?0:level;
  const now=audioCtx?.currentTime||0, key=[level,active,!!musicGain,silent,!!voidEnding].join("/");
  if(key===bossScoreMix)return;bossScoreMix=key;
  if(bossScoreBus){
@@ -11916,9 +11916,9 @@ function drawChainCast(g,strike,h,fireRank,power,clock){
  const action=emberFlame(strike.rank??power),fire=fireRank?emberFlame(fireRank):action;
  g.save();g.translate(thrust,liftY);
  const tile=combatTile(pose,fireRank);
- if(endX<handX)flamingChain(g,pts,action,clock,fire);
+ if(!strike.bound&&endX<handX)flamingChain(g,pts,action,clock,fire);
  g.drawImage(tile,-hip*unit,-floor*unit,362*unit,362*unit);
- if(endX>=handX)flamingChain(g,pts,action,clock,fire);
+ if(!strike.bound&&endX>=handX)flamingChain(g,pts,action,clock,fire);
  g.restore();
 }
 
@@ -16226,24 +16226,24 @@ function drawOriginalAttack(e){
    g.restore();
  }
 }
-function drawOriginalScene(e,t,defeat){
+function drawOriginalScene(e,t){
  const g=ctx,phase=originalPhases[e.name],wolf=e.name==="ROUXGAROUX",ghost=e.name==="KOOSHMA";
  const x=W*.5,y=H*.795,calm=impactReduced(),bar=Math.max(32,H*.11);
- const age=ghost&&!defeat?t-40:t;
+ const age=ghost?t-40:t;
  g.save();g.fillStyle="#040308";g.fillRect(0,0,W,H);
  if(age<0){
    g.globalAlpha=clamp((t-9)/14,0,1);nightmareEyes(x,H*.48,Math.min(2,H/220));g.restore();return;
  }
- const rise=clamp(age/(ghost?44:64),0,1),fall=defeat?clamp((t-16)/63,0,1):0;
- const power=defeat?1-fall:rise;
+ const rise=clamp(age/(ghost?44:64),0,1);
+ const power=rise;
  const glow=g.createRadialGradient(x,H*.57,4,x,H*.57,H*.61);
  glow.addColorStop(0,phase.color+"88");glow.addColorStop(1,"#04030800");g.fillStyle=glow;g.fillRect(0,0,W,H);
  if(wolf)drawMoon(x,H*.51,H*(.095+.14*power));
  if(!ghost&&!wolf)carnivalShower(x,bar,W,H-bar*2,calm?12:t,78);
  for(let i=0;i<8;i++){
-   const a=i*Math.PI/4+(calm?0:age*.014),r=H*(.39+fall*.32);
-   const px=x+Math.cos(a)*r,py=H*.55+Math.sin(a)*r*.55+fall*H*.35;
-   g.save();g.globalAlpha=1-fall;
+   const a=i*Math.PI/4+(calm?0:age*.014),r=H*.39;
+   const px=x+Math.cos(a)*r,py=H*.55+Math.sin(a)*r*.55;
+   g.save();
    if(ghost)nightmareEyes(px,py,.36+power*.14);
    else if(!wolf)drawMask(px,py,.55+power*.22);
    else{g.fillStyle="#ffa777";g.fillRect(px,py,3,7);}
@@ -16252,25 +16252,15 @@ function drawOriginalScene(e,t,defeat){
  g.save();g.translate(x,y);
  const scale=H*.407/(fighterWorldHeight(e.y)*(ghost?1.26:1.19));
  g.scale(scale,scale);g.translate(-e.x,-e.y);
- g.globalAlpha=1-clamp((t-64)/36,0,1)*(defeat?1:0);
- if(defeat&&!ghost&&t>=24){
-   const pose={...e,state:"defeat",frame:Math.min(7,Math.floor((t-24)/8))};
-   if(wolf)drawRouxAtlas(img.roux,pose,foeSize(e));else drawBossAtlas(img.mardi,pose,foeSize(e));
- }else drawOriginalPose(e,age,power,0,defeat?fall*17:Math.sin(rise*Math.PI*2)*6,ghost?power*9:0);
+ drawOriginalPose(e,age,power,0,Math.sin(rise*Math.PI*2)*6,ghost?power*9:0);
  g.restore();
- if(defeat&&t>34){
-   const u=(t-34)/74;
-   g.globalAlpha=1-u;g.fillStyle=phase.color;
-   for(let i=0;i<35;i++)g.fillRect(x+Math.cos(i*2.4)*H*u*.49,y-u*H*(.25+i%7*.07),3,6);
-   g.globalAlpha=1;
- }
  g.fillStyle="#05040cf2";g.fillRect(0,0,W,bar);g.fillRect(0,H-bar,W,bar);
  g.textAlign="center";g.textBaseline="middle";g.fillStyle=phase.color;g.font="bold 14px Arial";
- g.fillText((wolf?"ROUGAROUX":e.name)+(defeat?"":"  /  PHASE 2"),x,bar*.5,W*.56);
+ g.fillText((wolf?"ROUGAROUX":e.name)+"  /  PHASE 2",x,bar*.5,W*.56);
  g.fillStyle="#fff4dd";g.font="900 "+Math.min(35,H*.074)+"px Arial";
- g.fillText(defeat?phase.end:phase.title,x,H*.214,W*.88);
+ g.fillText(phase.title,x,H*.214,W*.88);
  g.font="bold "+Math.min(17,bar*.41)+"px Arial";g.fillStyle=phase.color;
- g.fillText(defeat?(ghost?"The shadows release their grip.":wolf?"The beast falls.":"The masks hit the floor."):phase.hint,x,H-bar*.5,W*.91);
+ g.fillText(phase.hint,x,H-bar*.5,W*.91);
  g.restore();
 }
 
@@ -16375,11 +16365,197 @@ function bossSkipCue(boss){
      (kind==="stalker"?"#8fffd4":kind==="spirits"?"#cbacff":"#ffbb68"));
  }
 }
+// The action stays in world coordinates. Only the render poses move during the hold.
+const finishNames={chosen:"THUNDERCLAP",ember:"INFERNO BREAK",levi:"TEMPEST FALL"};
+function beginBossFinish(s){
+ s.hero=activeCharacterId;
+ s.form=!!(emberActive()?infernoTime:surgeTime);
+ s.rank=clamp(Math.round(emberActive()&&s.form?emberLevel:upgrades.power)||1,1,10);
+ s.tint=isLevi()?windTint(s.rank):emberActive()?emberFlame(s.rank).glow:col(s.rank).glow;
+ s.calm=impactReduced();
+ resetCinematicImpact();refreshAudio();
+}
+function scoreBossFinish(s){
+ const t=s.t;
+ if(t===12)combatFoley(s.hero==="ember"?"chainSwing":s.hero==="levi"?"windPower":"zap",s.rank);
+ if(s.hero==="chosen"&&[23,38,53].includes(t))combatFoley("slash");
+ if(s.hero==="ember"&&t===34)combatFoley("chainDrag");
+ if(s.hero==="levi"&&t===46)combatFoley("windHeavy");
+ if(t===59)refreshAudio();
+ if(t===70&&s.hero==="chosen")combatFoley("bladeHit",s.rank);
+ if(t===78){
+   combatFoley({chosen:"electricHit",levi:"staffHeavyHit",ember:"fire"}[s.hero],s.rank);
+   combatFoley("finish");
+ }
+ if(t===96){legendSound(null,"break");refreshAudio()}
+}
+function paintFinishHero(g,s,x,y,face,h){
+ const {hero,form,rank,calm}=s,t=finishClock(s.t);
+ let hand;
+ g.save();
+ if(form){
+   g.save();g.translate(x,y-h*.5);g.globalCompositeOperation="lighter";
+   formEnergy(g,hero,calm?54:t,h,calm);g.restore();
+ }
+ if(hero==="ember"){
+   const cast=t>=8&&t<88?{move:emberMoves.heavy,age:t-8,impact:57,duration:80,rank,bound:t>=12&&t<82}:null;
+   if(cast?.bound&&chainAtlas.naturalWidth){
+     const {pts,thrust,liftY}=emberChainPose(cast,h,rank);
+     hand=[x+face*(thrust+pts[0][0])*h/100,y+(liftY+pts[0][1])*h/100];
+   }
+   paintEmber(g,x,y,h,face,false,0,cast,form,t,false,rank,rank);
+ }else if(hero==="levi"){
+   const swing=t>=34&&t<106?{key:"heavy",age:t-34,impact:44,duration:72}:null;
+   paintLevi(g,x,y,h,face,false,0,swing,rank);
+ }else{
+   g.translate(x,y);g.scale(face,1);
+   if(motionSheet.naturalWidth&&t>=13&&t<74){
+     const n=Math.floor((t-13)/15),pose=n>=3?11:strikePose("light",((t-13)%15)/15,n===1);
+     const k=h/170;
+     g.drawImage(motionSheet,pose%4*256,Math.floor(pose/4)*232,256,232,-128*k,-214*k,256*k,232*k);
+   }else if(chosenArt.naturalWidth)paintChosenPose(g,0,0,0,h);
+   else drawAtlas(img.chosen,{...player,x:0,y:0,state:"idle",frame:0,facing:1},animBase,1.18);
+ }
+ g.restore();return hand;
+}
+// Hold the strike for a few beats without slowing the simulation or music clock.
+function finishClock(t){
+ return t<78?t:t<88?78+(t-78)*.2:t<104?80+(t-88)*1.5:t;
+}
+function drawBossFinish(e,s){
+ const g=ctx,{hero,tint,calm,rank,form}=s,t=finishClock(s.t);
+ const x=e.x,y=e.y,h=fighterWorldHeight(y),ph=fighterWorldHeight(player.y);
+ const ramp=(a,b)=>clamp((t-a)/(b-a),0,1),ease=u=>u*u*(3-2*u);
+ const end=ease(ramp(125,150)),hold=ease(ramp(0,14))*(1-end);
+ const seal=ramp(95,139),fade=1-ramp(119,144);
+ const face=Math.sign(x-player.x)||player.facing||1;
+ const reach=Math.min(h*1.02,W*.26),fire=hero==="ember",wind=hero==="levi";
+ const lift=calm||hero==="chosen"?0:Math.min(h*.88,Math.max(0,y-1.65*h-H*.13))*ease(ramp(29,63))*(1-ramp(78,96)**2);
+ const cy=y-lift-h*.58,r=h*(.62+.009*rank+(form?.15:0));
+ const spec=originalPhases[e.name]||legendIntros[e.name];
+ const accent=spec.color,kind=spec.kind;
+ const sweep=calm?0:Math.sin(ramp(15,60)*Math.PI*3)**2;
+ const gap=Math.min(W*.23,h*.96);
+ const side=x-face*gap<ph*.2||x-face*gap>W-ph*.2?-face:face;
+ const base=Math.abs(x-player.x)<gap?lerp(player.x,x-side*gap,hold):player.x;
+ let px=base,py=player.y;
+ if(!fire&&!wind&&!calm){
+   const dash=ease(ramp(12,20))*(1-ease(ramp(55,69)));
+   px=lerp(base,clamp(x+side*reach*(2*sweep-1),ph*.22,W-ph*.22),dash);
+   py=lerp(py,y,dash);
+ }
+ g.save();drawArena(true,e);
+ g.fillStyle="rgba(4,5,18,"+hold*.49+")";g.fillRect(0,0,W,H);
+ g.lineCap="round";g.lineJoin="round";
+ function streak(path,alpha,width,color=tint){
+   g.save();g.globalCompositeOperation="lighter";g.strokeStyle=color;
+   for(const [w,a] of [[width*3,.22],[width,.84],[width*.36,1]]){
+     g.globalAlpha=alpha*a;g.lineWidth=w;if(a===1)g.strokeStyle="#fff";
+     g.beginPath();path();g.stroke();
+   }
+   g.restore();
+ }
+ g.save();roomGlow(g,x,cy,r*1.75,tint,.33*hold);g.restore();
+ g.save();g.globalAlpha=fade;shadow(e,foeSize(e));g.restore();
+ // Leave the broken binding at the original ground contact, even during a launch.
+ g.save();g.translate(x,y);g.scale(1,.34);g.lineWidth=2;
+ for(let i=0;i<8;i++){
+   g.save();g.rotate(i*Math.PI/4);g.translate(r*seal,0);g.rotate(seal*1.7);
+   g.globalAlpha=(1-seal)*hold;g.strokeStyle=accent;
+   g.beginPath();g.arc(0,0,r,0,Math.PI/4);g.moveTo(r,0);g.lineTo(-r*.52,r*.52);g.stroke();g.restore();
+ }
+ g.restore();
+ if(wind&&t>9&&t<94){
+   g.save();g.translate(x,y);g.scale(r/31,-(cy-y-h*.75)/64);
+   g.globalAlpha=ramp(9,38)*(1-ramp(76,94))*.78;
+   paintVortex(g,0,0,calm?0:t,tint);g.restore();
+ }
+ const fall=ramp(81,138);
+ const pose={...e,art:null,hit:0,windLift:0,cane:null,legendScene:null,dying:t>=78,state:t>=78?"defeat":"hit",
+   deathTimer:58*(1-fall),frame:t>=78?Math.min(7,Math.floor(8*fall)):0,
+   sceneFrame:t>=78?42+Math.min(5,Math.floor(6*fall)):38+Math.min(3,Math.floor(t/20))};
+ if(t<144){
+   g.save();g.globalAlpha=fade;g.translate(0,-lift);
+   if(e.name==="KOOSHMA")drawOriginalPose(pose,t,0,0,23*fall);
+   else drawEnemyBody(pose,true);
+   g.restore();
+ }
+ g.save();shadow({x:px,y:py},1.08);g.restore();
+ const hand=paintFinishHero(g,s,px,py,Math.sign(x-px)||face,ph);
+ if(fire&&t>=12&&t<82){
+   const palette=emberFlame(rank),wrap=ramp(12,39);
+   const grip=hand||[px+side*.22*ph,py-ph*.52];
+   const chain=[grip,[lerp(grip[0],x-side*r*.56,wrap),lerp(grip[1],cy+h*.18,wrap)]];
+   for(let i=0;i<2;i++){
+     const path=i?[]:chain;
+     for(let n=0;n<=12;n++){
+       const u=n/12*wrap;
+       path.push([x+side*r*(u-.5)*1.12,cy+(.5-u)*h*.36*(i?-1:1)+Math.sin(Math.PI*u)*h*.06]);
+     }
+     if(wrap>.94)flamingChain(g,path,palette,calm?0:t,palette);
+     else if(!i)flamingChain(g,chain.slice(0,2),palette,calm?0:t,palette);
+   }
+ }
+ if(wind&&t>=18&&t<91){
+   for(let i=0;i<7;i++){
+     const u=(i/7+(calm?0:t*.013))%1,ry=y-u*(h*1.25+lift);
+     streak(()=>g.ellipse(x,ry,r*(.27+.96*u),r*.16,-.18,0,Math.PI*1.08),
+       ramp(18,40)*(1-ramp(75,91))*(1-u*.65),2.6);
+   }
+   if(t>=69)streak(()=>{g.moveTo(px,py-ph*.58);g.quadraticCurveTo(x,cy-h,x+face*r,cy+r*.45)},1-ramp(78,91),6);
+ }
+ if(!fire&&!wind){
+   for(let i=0;i<3;i++){
+     const age=t-(19+i*15);if(age<0||age>=20)continue;
+     const sign=i===1?-1:1;
+     streak(()=>{g.moveTo(x-r*1.55,cy+sign*r*.8);g.quadraticCurveTo(x,cy+r*.17,x+r*1.55,cy-sign*r*.8)},1-age/20,4);
+   }
+   if(t>=60&&t<76){
+     const u=ramp(60,76),tx=px-face*ph*.23,ty=py-ph*.78;
+     streak(()=>{g.moveTo(tx-face*ph*.39*(1-u),ty-ph*.45*(1-u));g.lineTo(tx,ty)},1-u,2);
+   }
+   if(t>=74&&t<98){
+     for(let i=0;i<(form?4:2);i++)streak(()=>{
+       g.moveTo(x,cy);for(let j=1;j<=13;j++)
+         g.lineTo(x+r*(Math.sin(j*8.67+i*7+(calm?0:Math.floor(t/4)))*.27+j*(i-1)*.04),cy*(1-j/13));
+     },1-ramp(78,98),i?2:6);
+   }
+ }
+ if(t>=78&&t<126){
+   const u=ramp(78,126),radius=r*(.25+1.45*Math.sqrt(u));
+   g.save();roomGlow(g,x,cy,radius*1.4,fire?"#ff8622":tint,(1-u)*.92);g.restore();
+   streak(()=>g.ellipse(x,cy,radius,radius*(wind?.38:.78),wind?-.24:0,0,Math.PI*2),1-u,4*(1-u)+1);
+   if(!calm)for(let j=0;j<18+rank+(form?14:0);j++){
+     const a=j*2.4,d=radius*(.6+(j%7)*.13);
+     g.save();g.translate(x+Math.cos(a)*d,cy+Math.sin(a)*d*.77);g.globalAlpha=1-u;
+     if(fire)flame(g,0,0,12+j%5*5,5,j%2?tint:"#ffd762",Math.sin(j)*6);
+     else{g.rotate(a);g.fillStyle=j%3?tint:"#fff";g.fillRect(0,0,r*.22,2)}
+     g.restore();
+   }
+ }
+ if(t>=95&&seal<1){
+   g.save();g.globalAlpha=1-seal;
+   if(kind)paintLegendBurst({kind,x,y,rx:r,ry:r*.36},seal);
+   else if(e.name==="MARDI GRAS")carnivalShower(x,y-1.8*r,2*r,2*r,t,28);
+   else if(e.name==="ROUXGAROUX")drawMoon(x,y-r*1.6,r*.36*(1-seal));
+   else nightmareEyes(x,cy,.44*(1-seal));
+   g.restore();
+ }
+ const bar=clamp(H*.075,26,48);
+ g.globalAlpha=hold;g.fillStyle="#050617d9";g.fillRect(0,0,W,bar);
+ g.textAlign="center";g.textBaseline="middle";g.fillStyle=t<95?tint:accent;
+ g.font="900 "+clamp(bar*.45,12,19)+"px Arial";
+ const ending=spec.end||({stalker:"THE WATER GOES STILL",spirits:"THE LOST SOULS ARE FREE",titan:"THE LAST SEAL CRUMBLES"})[kind];
+ g.fillText(t<95?(form?forms[hero][0]:hero.toUpperCase())+"  ✦  "+finishNames[hero]:ending,W*.5,bar*.52,W*.59);
+ g.restore();
+}
+
 function startLegendScene(e,defeat){
  bossSkipCue(e);
  // Hold the battlefield, play the transformation, then preview the warning.
- const s=e.legendScene={t:0,defeat,duration:defeat?108:180};
- if(!defeat){
+ const s=e.legendScene={t:0,defeat,duration:defeat?150:180};
+ if(defeat)beginBossFinish(s);
+ else{
    s.still=document.createElement("canvas");
    s.still.width=W;s.still.height=H;
    s.still.getContext("2d").drawImage(canvas,0,0,W,H);
@@ -16391,29 +16567,29 @@ function startLegendScene(e,defeat){
 function finishLegendScene(e){
  bossSkipCue(null);
  if(e.legendScene.defeat){e.deathTimer=1;resetCinematicImpact();}
- e.legendScene=null;clearInput();$("casinoSkip").hidden=true;showGameUI();
+ e.legendScene=null;refreshAudio();clearInput();$("casinoSkip").hidden=true;showGameUI();
 }
 function tickLegendScene(e){
  if(document.hidden||paused)return;
  const s=e.legendScene;
  s.t++;
- if(s.t===(s.defeat?39:86)){
-   if(originalPhases[e.name]){
-     if(s.defeat)legendSound(null,"break");
-     else bossSignature(e.name);
-   }else legendSound(legendIntros[e.name].kind,s.defeat?"break":"rise");
+ if(s.defeat)scoreBossFinish(s);
+ else if(s.t===86){
+   if(originalPhases[e.name])bossSignature(e.name);
+   else legendSound(legendIntros[e.name].kind,"rise");
  }
  if(s.t>=s.duration)finishLegendScene(e);
 }
 function drawLegendScene(e){
- const s=e.legendScene,{defeat}=s,g=ctx,spec=legendIntros[e.name]||originalPhases[e.name],kind=spec.kind;
- const t=defeat?s.t:s.t-24,burst=defeat?38:62;
- const u=clamp((t-burst)/45,0,1),focus=clamp(Math.min(t/14,((defeat?s.duration:126)-t)/14),0,1),calm=impactReduced();
- const cx=W*.5,cy=H*(defeat?.72:.79);
+ if(e.legendScene.defeat)return drawBossFinish(e,e.legendScene);
+ const s=e.legendScene,g=ctx,spec=legendIntros[e.name]||originalPhases[e.name],kind=spec.kind;
+ const t=s.t-24,burst=62;
+ const u=clamp((t-burst)/45,0,1),focus=clamp(Math.min(t/14,(126-t)/14),0,1),calm=impactReduced();
+ const cx=W*.5,cy=H*.79;
  // Keep even the tallest rage pose below the title and above the hint.
- const h=defeat?Math.min(H*.39,154):Math.min(H*(kind==="titan"?.25:.28),160),r=h*.69;
+ const h=Math.min(H*(kind==="titan"?.25:.28),160),r=h*.69;
  const color=kind==="stalker"?"#8fffd4":kind==="spirits"?"#cbacff":"#ffbb68";
- if(!defeat&&(t<0||t>=126)){
+ if(t<0||t>=126){
    // Render the warning once. No animation, effect or attack timer advances here.
    if(t>=126&&!s.preview){
      drawArena(true);
@@ -16429,48 +16605,39 @@ function drawLegendScene(e){
    g.fillText(t<0?"PHASE 2  •  POWERING UP":"PHASE 2  •  "+e.art.spec.name.toUpperCase(),cx,bar*.5,W*.55);
    g.restore();return;
  }
- if(originalPhases[e.name]){drawOriginalScene(e,t,defeat);return;}
+ if(originalPhases[e.name]){drawOriginalScene(e,t);return;}
  const titles={stalker:"APEX INSTINCT",spirits:"LOST SOULS UNBOUND",titan:"PRIMAL FURY"};
  const hints={stalker:"Leave the charge lane. Counter after the roll.",spirits:"Keep moving until the last wandering light locks on.",titan:"Dodge the slam. Strike when the gold ring appears."};
- const endings={stalker:"The water goes still.",spirits:"The lost souls are free.",titan:"The last seal crumbles."};
  g.save();drawStage();g.fillStyle="#080615ad";g.fillRect(0,0,W,H);
  g.translate(cx,cy);if(!calm)g.scale(.93+focus*.12,.93+focus*.12);
  const glow=g.createRadialGradient(0,-h*.46,2,0,-h*.46,h*1.31);
  glow.addColorStop(0,color+"ad");glow.addColorStop(1,color+"00");g.fillStyle=glow;g.fillRect(-h*1.4,-h*2,h*2.8,h*3);
  // The same eight-point seal seen in the summon splits into individual fragments.
- g.save();g.scale(1,.34);g.lineWidth=3;g.strokeStyle=defeat?"#de99ff":color;
+ g.save();g.scale(1,.34);g.lineWidth=3;g.strokeStyle=color;
  for(let i=0;i<8;i++){
    g.save();g.rotate(i*Math.PI/4+(calm?0:t*.012));
-   if(defeat){g.translate(r*u*1.4,0);g.rotate(u*1.8);g.globalAlpha=1-u;}
    g.beginPath();g.arc(0,0,r,0,Math.PI/4);g.moveTo(r,0);g.lineTo(-r*.52,r*.52);g.stroke();g.restore();
  }
  g.restore();
  if(t>=burst&&u<1)paintLegendBurst({kind,x:0,y:0,rx:r,ry:r*.36},u);
  g.save();const scale=h/fighterWorldHeight(e.y);
  g.scale(scale,scale);g.translate(-e.x,-e.y);
- if(defeat)g.globalAlpha=1-clamp((t-67)/32,0,1);
- const pose={...e,hit:0,art:null,sceneFrame:defeat?42+Math.min(5,Math.floor(t/12)):56+Math.min(7,Math.floor(t/12))};
+ const pose={...e,hit:0,art:null,sceneFrame:56+Math.min(7,Math.floor(t/12))};
  if(kind==="stalker")drawLetiche(pose);
  else if(kind==="spirits")drawFeuFollets(pose);
  else if(!drawCasinoBoss(pose,false))drawEnemy(pose);
  g.restore();
- if(defeat&&t>=38){
-   g.fillStyle="#ffe6ff";g.globalAlpha=1-u;
-   for(let i=0;i<22;i++)g.fillRect(Math.cos(i*5)*r*(.25+u),-u*h*(.5+i%5*.34),3,5);
- }
  g.restore();
  const bar=Math.max(29,H*.11);
  g.save();g.fillStyle="#06050ef2";g.fillRect(0,0,W,bar);g.fillRect(0,H-bar,W,bar);
  g.textAlign="center";g.textBaseline="middle";g.fillStyle=color;g.font="bold 13px Arial";
- g.fillText(defeat?spec.title:spec.title+"  /  PHASE 2",cx,bar*.5,W*.58);
- if(!defeat){
-   g.fillStyle=color;g.font="bold "+Math.min(15,H*.036)+"px Arial";
-   g.fillText(t<burst?"POWERING UP":"POWER-UP COMPLETE",cx,H*.292,W*.72);
- }
+ g.fillText(spec.title+"  /  PHASE 2",cx,bar*.5,W*.58);
+ g.fillStyle=color;g.font="bold "+Math.min(15,H*.036)+"px Arial";
+ g.fillText(t<burst?"POWERING UP":"POWER-UP COMPLETE",cx,H*.292,W*.72);
  g.fillStyle="#fff4de";g.font="900 "+Math.min(33,H*.075)+"px Arial";
- g.fillText(defeat?(t<39?"THE CLAN’S SEAL":"BINDING BROKEN"):titles[kind],cx,H*.208,W*.91);
+ g.fillText(titles[kind],cx,H*.208,W*.91);
  g.font="bold "+Math.min(17,bar*.43)+"px Arial";g.fillStyle=color;
- g.fillText(defeat?endings[kind]:hints[kind],cx,H-bar*.5,W*.93);g.restore();
+ g.fillText(hints[kind],cx,H-bar*.5,W*.93);g.restore();
 }
 
 // Letiche's attacks share the original boss telegraph and damage pipeline.
@@ -18464,6 +18631,7 @@ ability=
      enemy.rescueTarget?enemy.name+" IS FREE!":enemy.name+" DEFEATED!"
    );
  
+   if(enemy.dying)return; // The wide finisher owns the impact, sound and release.
    requestCinematicImpact("boss",enemy.x,enemy.y-45,player.facing,emberActive()?(infernoTime?emberLevel:emberStrike?.rank||clamp(upgrades.power,1,10)):isLevi()?windRank(windStrike?.key):ability?upgrades[ability]||1:1,emberActive()?"fire":isLevi()?"wind":"electric");
    combatFoley("finish");
    effect(
@@ -20551,6 +20719,7 @@ function startEmberFight(){
  player.inv=Math.max(player.inv,75);msg(captiveName()+" · BREAK THE HOLD");
 }
 function drawEnemy(enemy){
+ if(enemy.releaseShown&&enemy.dying&&!enemy.legendScene)return;
  if(enemy.manualLift&&manualAir===enemy.manualLift){
    const height=manualAirHeight(manualAir)*depth(enemy.y);
    if(height>0){shadow(enemy,foeSize(enemy));ctx.save();ctx.translate(0,-height);drawEnemyBody(enemy,true);ctx.restore();return;}
@@ -22843,7 +23012,7 @@ function draw(){
  if(opening){drawOpening();return}
  drawArena(false);
 }
-function drawArena(frozen){
+function drawArena(frozen,finishing=null){
  ctx.save();
  
  if(
@@ -22875,6 +23044,13 @@ function drawArena(frozen){
    gameStarted
  ){
  
+   if(finishing){
+     for(const actor of enemies){
+       if(actor===finishing||actor.dead)continue;
+       ctx.save();drawEnemy(actor);ctx.restore();
+     }
+     ctx.restore();return;
+   }
    drawOriginalField();
    if(casino)enemies.forEach(legendFloor);
    const actors=[
