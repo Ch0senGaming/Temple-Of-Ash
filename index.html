@@ -10029,8 +10029,85 @@ function tickRitualFilm(){
 function tickVoidEnding(){
  if(document.hidden)return;
  voidEnding++;if(voidEnding===112)combatFoley("heavy");if(voidEnding===154)combatFoley("finish");
- if(voidEnding>=255){voidEnding=0;$("casinoReport").style.display="flex";$("casinoModes").focus();}
+ if(voidEnding>=315){voidEnding=0;$("casinoReport").style.display="flex";$("casinoModes").focus();}
 }
+const clanBindingMark=[[-27,-64],[-5,-26],[19,-64],null,[-25,-49],[-5,-59],[18,-49],[-5,-39],[-25,-49],null,[-5,-49],[-5,-46]];
+function drawReaperEyes(g,cx,cy,t,calm){
+ const entry=clamp((t-151)/24,0,1),fade=1-clamp((t-286)/29,0,1);
+ const open=calm?1:1-(1-entry)**3;
+ const size=Math.min(W/414,H/208)*(calm?1:.95+.08*clamp((t-151)/135,0,1));
+ const pulse=calm?0:Math.sin((t-174)*.092);
+ g.save();g.translate(cx,cy);g.scale(size,size);
+ for(const side of [-1,1]){
+   g.save();g.scale(side,1);
+   g.globalAlpha=entry*fade;
+   const light=g.createRadialGradient(91,0,10,91,0,99);
+   light.addColorStop(0,"#8c0f70b3");light.addColorStop(.64,"#73085141");light.addColorStop(1,"#46003700");
+   g.fillStyle=light;g.fillRect(-8,-99,198,198);
+   // The outer corner rises above the iris while the inner corner stays low.
+   g.beginPath();g.moveTo(19,26);
+   g.bezierCurveTo(59,8-19*open,109,-9-36*open,183,-52);
+   g.bezierCurveTo(146,-25+48*open,117,4+45*open,70,15+23*open);
+   g.quadraticCurveTo(40,16+17*open,19,26);g.closePath();
+   g.shadowBlur=14;g.shadowColor="#db087a";g.strokeStyle="#b81967";g.lineWidth=2;g.stroke();g.shadowBlur=0;
+   g.save();g.clip();
+   const base=g.createLinearGradient(90,-45,106,42);
+   for(const [p,c] of [[0,"#0c000e"],[.45,"#510a35"],[.78,"#ce3670"],[1,"#50062f"]])base.addColorStop(p,c);
+   g.fillStyle=base;g.fillRect(0,-64,195,128);
+   g.translate(91,0);
+   const iris=g.createRadialGradient(0,0,0,0,0,51);
+   for(const [p,c] of [[0,"#190021"],[.37,"#580245"],[.53,"#ff1396"],[.69,"#bb08d2"],[.82,"#6b035f"],[.93,"#250023"],[1,"#07000b"]])iris.addColorStop(p,c);
+   g.fillStyle=iris;g.strokeStyle="#0b000e";g.lineWidth=4;
+   g.beginPath();g.arc(0,0,50,0,Math.PI*2);g.fill();g.stroke();
+   // Fixed angular spacing keeps the iris fibers stable as the eyelid opens.
+   for(let i=0;i<124;i++){
+     const a=i*2.39996,r=21+8*Math.sin(i*73),end=36+10*Math.cos(i*41);
+     g.beginPath();g.moveTo(r*Math.cos(a),r*Math.sin(a));
+     g.lineTo(end*Math.cos(a+.016),end*Math.sin(a+.016));
+     g.lineTo((r+6)*Math.cos(a+.06),(r+6)*Math.sin(a+.06));
+     g.fillStyle=["#ff92f28c","#27002ac9","#ff176cbb","#660049a8","#ff5deb96"][i%5];g.fill();
+   }
+   for(let i=0;i<16;i++){
+     const a=i*Math.PI/8;
+     g.beginPath();g.arc(0,0,43+i%3,a,a+.19);
+     g.lineWidth=i%3===0?1.7:.7;g.strokeStyle=i%2?"#e733c4":"#9229d1";g.stroke();
+   }
+   g.fillStyle="#1a001de0";g.beginPath();g.arc(0,0,21,0,7);g.fill();
+   const shade=g.createLinearGradient(-8,-30,5,16);
+   shade.addColorStop(0,"#060008de");shade.addColorStop(1,"#27002200");
+   g.fillStyle=shade;g.fillRect(-80,-58,180,108);
+   // Project the power-box seal upright in both irises.
+   g.save();g.scale(side,1);g.translate(0,5);g.scale(.84,.84);
+   g.beginPath();let pen=false;
+   for(const pt of clanBindingMark){
+     if(!pt){pen=false;continue}
+     const x=pt[0]+5,y=pt[1]+45;
+     if(pen)g.lineTo(x,y);else g.moveTo(x,y);
+     pen=true;
+   }
+   g.lineJoin="miter";g.lineCap="round";g.shadowColor="#ff149d";g.shadowBlur=8+2*pulse;
+   for(const [w,c] of [[5,"#740448"],[3.6,"#ff54c0"],[1.95,"#fff5ff"]]){
+     g.lineWidth=w;g.strokeStyle=c;g.stroke();
+   }
+   g.restore();
+   g.fillStyle="#fff5ff";g.shadowBlur=5;g.shadowColor="#ff9cfc";
+   for(const [x,y,r] of [[31,-18,4.4],[37,-12,1.8],[-30,17,1.9],[-26,21,.9],[14,30,1.2]]){
+     g.beginPath();g.ellipse(x,y,r*1.24,r,-.54,0,7);g.fill();
+   }
+   g.restore();
+   // Dark ink along the upper lid, with a tapered violet rim.
+   g.beginPath();g.moveTo(14,29);g.bezierCurveTo(59,8-19*open,109,-9-36*open,190,-54);
+   g.quadraticCurveTo(137,-56-12*open,14,29);g.fillStyle="#020003";g.fill();
+   g.beginPath();g.moveTo(22,24);g.bezierCurveTo(59,8-19*open,109,-9-36*open,183,-52);
+   g.lineWidth=1.4;g.strokeStyle="#fa208ac9";g.stroke();
+   const glint=g.createLinearGradient(4,0,202,0);
+   glint.addColorStop(0,"#ff16bb00");glint.addColorStop(.6,"#ff1cb552");glint.addColorStop(.74,"#ffbdfbcb");glint.addColorStop(1,"#ff16bb00");
+   g.fillStyle=glint;g.beginPath();g.moveTo(4,11);g.lineTo(151,-9);g.lineTo(202,-13);g.lineTo(128,-3);g.fill();
+   g.restore();
+ }
+ g.restore();
+}
+
 // Share one curved cut between the lettering, blade and smoke emitters.
 function drawVoidEnding(){
  const g=ctx,t=voidEnding,cx=W/2,cy=H*.48,unit=Math.min(W/420,H/360,1.55);
@@ -10088,24 +10165,7 @@ function drawVoidEnding(){
      g.restore();
    }
  }
- if(t>=151){
-   const open=clamp((t-151)/22,0,1),a=open*(1-clamp((t-226)/29,0,1));
-   g.save();g.globalAlpha=a;g.translate(cx,cy);g.scale(unit,unit);
-   // Mirror a single angular brow. Both inner corners point down toward the center.
-   for(const side of [-1,1]){
-     g.save();g.scale(side,1);
-     const h=calm?1:.22+.78*open;
-     g.beginPath();g.moveTo(8,6);g.lineTo(32,-4);g.lineTo(50,-12);
-     g.quadraticCurveTo(39,-5+13*h,26,1+6*h);g.lineTo(15,6+2*h);g.closePath();
-     const iris=g.createLinearGradient(10,5,50,-12);
-     iris.addColorStop(0,"#9224fa");iris.addColorStop(.48,"#db8bff");iris.addColorStop(1,"#8421dc");
-     g.shadowColor="#9626ff";g.shadowBlur=16;g.fillStyle=iris;g.fill();
-     g.clip();g.shadowBlur=5;g.fillStyle="#ffeaff";
-     g.beginPath();g.moveTo(28,-5);g.lineTo(29.5,0);g.lineTo(27,7);g.lineTo(26,1);g.fill();
-     g.restore();
-   }
-   g.restore();
- }
+ if(t>=151)drawReaperEyes(g,cx,cy,t,calm);
  g.restore();
 }
 
@@ -16832,7 +16892,7 @@ function renderCabinet(incoming=false){
  const b=boxPosition(),t=boxFrame;
  const film=!incoming&&boxPhase==="film",clean=!incoming&&boxPhase==="clear";
  const charge=film?clamp((t-27)/64,0,1):0;
- const mark=[[-27,-64],[-5,-26],[19,-64],null,[-25,-49],[-5,-59],[18,-49],[-5,-39],[-25,-49],null,[-5,-49],[-5,-46]];
+ const mark=clanBindingMark;
  ctx.save();ctx.translate(b.x,b.y);ctx.scale(b.scale,b.scale);
  function rect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(x,y,w,h)}
  rect(-42,-98,84,98,"#101a25");rect(-38,-95,76,92,"#607184");rect(-35,-91,67,84,"#233445");
