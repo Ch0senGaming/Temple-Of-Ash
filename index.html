@@ -7590,7 +7590,7 @@ const foeStyles={
  "MARDI GRAS":[1,77,6,-.07],"ROUXGAROUX":[2,86,5,.035],"KOOSHMA":[0,82,4,.05]
 };
 const foeStyle=e=>foeStyles[e.name||e.classType]||foeStyles.standard;
-const foeSize=e=>e.name==="MARDI GRAS"?1.18:e.name==="ROUXGAROUX"?1.24:e.boss?1.20:(fighterHeight/82)*(e.elite?1.08:1);
+const foeSize=e=>e.name==="HONEY ISLAND SWAMP MONSTER"?1.42:e.name==="MARDI GRAS"?1.18:e.name==="ROUXGAROUX"?1.24:e.boss?1.20:(fighterHeight/82)*(e.elite?1.08:1);
 const foeTiles=[];
 function tickFoeStride(e,dx,dy){
  if(e.state!=="walk" || e.dying || e.dead || e.specialQueued || e.attackCommitted)return;
@@ -9614,10 +9614,10 @@ Object.assign(casinoRooms,{
   "line": ""
  },
  "seal-chamber": {
-  "name": "Seal chamber",
-  "cast": "guard runner standard runner guard standard",
+  "name": "Seal chamber · Honey Island Swamp Monster",
+  "cast": "HONEY ISLAND SWAMP MONSTER",
   "scenery": 8,
-  "line": ""
+  "line": "That last seal is holding something enormous. The Honey Island Swamp Monster. Don’t trade blows with it. Dodge, then strike while it recovers."
  },
  "west-corridor": {
   "name": "West corridor",
@@ -9702,7 +9702,7 @@ function enterCasinoRoom(arrived=false){
    $("casinoSkip").hidden=false;return;
  }
  const {name,cast}=casinoRooms[roomAt()];
- const boss=bossNames.includes(cast)||["LETICHE","FEU FOLLETS"].includes(cast);
+ const boss=bossNames.includes(cast)||["LETICHE","FEU FOLLETS","HONEY ISLAND SWAMP MONSTER"].includes(cast);
  enemies=boss?[makeBoss(cast,false,1)]:cast.split(" ").map((kind,i)=>makeVoodoo(i===2,kind));
  // Casino squads use chapter difficulty. Upgrades still buy their full advantage.
  const pressure=clamp((wave-41)/39,0,1);
@@ -12110,6 +12110,7 @@ side=
  
  if(name==="LETICHE"){hp=950;damage=20;speed=2.1;attackCd=42;specialCd=100;}
  if(name==="FEU FOLLETS"){hp=820;damage=18;speed=1.7;attackCd=55;specialCd=105;}
+ if(name==="HONEY ISLAND SWAMP MONSTER"){hp=1370;damage=24;speed=1.18;attackCd=68;specialCd=112;}
 
  /*
    Early balance remains friendly.
@@ -12357,7 +12358,7 @@ side=
      35
    );
  
- const home=["LETICHE","FEU FOLLETS"].includes(name)?false:homeBoss(name);
+ const home=["LETICHE","FEU FOLLETS","HONEY ISLAND SWAMP MONSTER"].includes(name)?false:homeBoss(name);
  if(home){hp=Math.round(hp*1.15);damage=Math.round(damage*1.10);}
  return{
    home,beadCd:46,bead:null,
@@ -14501,7 +14502,7 @@ let bossRest=0;
 function tracking(e){
  return !e.dead && !e.dying && e.specialQueued && (e.name!=="KOOSHMA" || e.sleepCast);
 }
-function armored(e){return !!(e.rescueTarget||e.trainingPartner||e.windDuel)||!!(e.art||e.chosenKit?.attack)||tracking(e)||nightmare?.boss===e||!!(e.duel&&(e.duel.dodge||e.duel.ignite||e.duel.attack))}
+function armored(e){return (e.name==="HONEY ISLAND SWAMP MONSTER"&&!e.titanRecovery)||!!(e.rescueTarget||e.trainingPartner||e.windDuel)||!!(e.art||e.chosenKit?.attack)||tracking(e)||nightmare?.boss===e||!!(e.duel&&(e.duel.dodge||e.duel.ignite||e.duel.attack))}
 function dodgeTarget(){
  return enemies.find(e=>tracking(e)&&!e.evaded&&e.specialWindup<=DODGE_WINDOW);
 }
@@ -14535,6 +14536,7 @@ enemy
 ){
  if(enemy.name==="LETICHE"){startLeticheArt(enemy);return;}
  if(enemy.name==="FEU FOLLETS"){startFeuArt(enemy);return;}
+ if(enemy.name==="HONEY ISLAND SWAMP MONSTER"){startTitanArt(enemy);return;}
  enemy.evaded=false;
  if(enemy.name!=="KOOSHMA" || !enemy.teleportNext){
    enemy.stun=enemy.hit=0;
@@ -15061,6 +15063,52 @@ function tickFeuMove(e){
  e.x+=e.vx;e.y+=e.vy;constrain(e);
  e.facing=Math.sign(dx)||e.facing;state(e,"walk");
 }
+// Titan: heavy telegraphs followed by a stagger-vulnerable recovery window.
+function startTitanArt(e,force=null){
+ const rage=e.hp<=e.maxHp*.35;
+ if(rage&&!e.titanRage){e.titanRage=true;e.speed*=1.16;e.specialCdBase=Math.max(55,Math.round(e.specialCdBase*.73));msg("BAYOU TITAN · PRIMAL FURY");}
+ const type=force??((e.titanCycle||0)%3);
+ if(force===null)e.titanCycle=(e.titanCycle||0)+1;
+ const tell=rage?38:52,marks=[];
+ const put=(x,y,rx,ry,at,lane=false)=>marks.push({x:clamp(x,W*.025,W*.975),y:clamp(y,roadTop(),roadBottom()),rx,ry,at,lane,hit:false});
+ e.facing=Math.sign(player.x-e.x)||e.facing||1;
+ const a={titan:true,type,time:0,tell,marks,fromX:e.x,fromY:e.y,hit:false,spec:{name:["Earthshaker","Bayou Bulldozer","Quake Breaker","Crushing Fist"][type],color:rage?"#ff955c":"#e7c078"}};
+ if(type===0)put(e.x,e.y,122,52,tell);
+ if(type===1){a.end=clamp(e.x+e.facing*300,W*.025,W*.975);a.y=e.y;put((e.x+a.end)/2,e.y,Math.abs(a.end-e.x)/2+23,25,tell,true);}
+ if(type===2){put(player.x,player.y,65,29,tell);put(player.x+85*e.facing,player.y,73,34,tell+23);if(rage)put(player.x-85*e.facing,player.y,79,37,tell+46);}
+ if(type===3){a.tell=rage?19:25;put(e.x+e.facing*43,e.y,57,27,a.tell);}
+ e.titanRecovery=0;e.art=a;e.vx=e.vy=0;e.route=null;state(e,"special");
+}
+function tickTitanArt(e){
+ const a=e.art;a.time++;
+ if(a.type===1&&a.time>=a.tell&&a.time<a.tell+18){
+   const prev=e.x;e.x=lerp(a.fromX,a.end,clamp((a.time-a.tell+1)/18,0,1));constrain(e);
+   if(!a.hit&&Math.abs(player.y-a.y)<=25&&player.x>=Math.min(prev,e.x)-23&&player.x<=Math.max(prev,e.x)+23){a.hit=true;damagePlayer(Math.round(e.damage*1.42),e);}
+ }
+ for(const m of a.marks){
+   if(m.hit||a.time<m.at)continue;
+   m.hit=true;if(a.type===1)continue;
+   if(Math.hypot((player.x-m.x)/m.rx,(player.y-m.y)/m.ry)<=1)damagePlayer(Math.round(e.damage*(a.type===3?1:1.42)),e);
+   effect("swampImpact",m.x,m.y,7,28,{radius:m.rx});camera(4,9);
+ }
+ const end=a.type===1?a.tell+18:a.marks[a.marks.length-1].at+8;
+ if(a.time<end)return;
+ if(a.type===1){effect("swampImpact",e.x,e.y,7,25,{radius:65});camera(4,8);}
+ e.art=null;e.titanRecovery=a.type===3?24:e.titanRage?48:65;
+ e.locked=e.titanRecovery;e.specialCd=e.specialCdBase;e.attackCd=e.attackCdBase;state(e,"idle");
+}
+function tickTitanMove(e){
+ if(e.titanRecovery>0){e.titanRecovery--;e.vx*=.65;e.vy*=.65;e.x+=e.vx;e.y+=e.vy;constrain(e);state(e,e.stun>0?"hit":"idle");return;}
+ if(e.stun>0||e.locked>0){e.vx=e.vy=0;state(e,"idle");return;}
+ if(specialReady(e)){startTitanArt(e);return;}
+ const dx=player.x-e.x,dy=player.y-e.y;
+ if(Math.abs(dx)<75&&Math.abs(dy)<30&&e.attackCd<=0){startTitanArt(e,3);return;}
+ e.facing=Math.sign(dx)||e.facing;
+ e.vx=lerp(e.vx,Math.abs(dx)>60?Math.sign(dx)*e.speed:0,.1);
+ e.vy=lerp(e.vy,Math.abs(dy)>16?Math.sign(dy)*e.speed*.55:0,.1);
+ e.x+=e.vx;e.y+=e.vy;constrain(e);state(e,Math.hypot(e.vx,e.vy)>.2?"walk":"idle");
+ tickFoeStride(e,e.vx,e.vy);
+}
 function startLeticheArt(e){
  const rage=e.hp<=e.maxHp*.4;
  if(rage&&!e.apex){e.apex=true;e.speed*=1.15;e.specialCdBase=Math.max(45,Math.round(e.specialCdBase*.72));msg("LETICHE · APEX INSTINCT");}
@@ -15133,6 +15181,7 @@ function drawFightMarker(e){
  if(e.art){
    const a=e.art,s=a.spec;
    if(a.feu){for(const m of a.marks)if(!m.hit&&m.at-a.time<=49)fightMarker(m.x,m.y,m.rx,m.ry,s.color,s.name,m.rx>W*.4);return;}
+   if(a.titan){for(const m of a.marks)if(!m.hit&&m.at-a.time<=52)fightMarker(m.x,m.y,m.rx,m.ry,s.color,s.name,m.lane);return;}
    if(s.rush)fightMarker((a.x+a.end)/2,a.y,Math.abs(a.end-a.x)/2+16,s.radius,s.color,s.name,true);
    else fightMarker(a.x,a.y,s.radius,s.radius*.5,s.color,s.name);
  }else if(e.clanAction){
@@ -15491,8 +15540,9 @@ function updateEnemies(){
        if(!leader.dead&&!leader.dying&&leader.art?.partner===enemy&&!enemy.stun)return;
        enemy.linkedLeap=null;
      }
-     if(enemy.art){if(enemy.art.feu)tickFeuArt(enemy);else tickLegendArt(enemy);return}
+     if(enemy.art){if(enemy.art.feu)tickFeuArt(enemy);else if(enemy.art.titan)tickTitanArt(enemy);else tickLegendArt(enemy);return}
      if(enemy.name==="FEU FOLLETS"){tickFeuMove(enemy);return;}
+     if(enemy.name==="HONEY ISLAND SWAMP MONSTER"){tickTitanMove(enemy);return;}
      if(enemy.earnedArt&&specialReady(enemy)&&enemy.stun<=0){startLegendArt(enemy);return}
      if(enemy.chosenKit&&!enemy.specialQueued){tickChosenDuel(enemy);return}
      if(tickClanStyle(enemy))return;
@@ -19407,6 +19457,15 @@ function drawEnemyBody(enemy,skipShadow=false){
      kit?.attack||(striking?{age:t,duration:1,move:emberMoves.light}:null),!!(kit?.fire||kit?.ignite),fxTick,!!kit?.ignite,1);
  }else if(enemy.name==="LETICHE"){drawLetiche(enemy);}
  else if(enemy.name==="FEU FOLLETS"){drawFeuFollets(enemy);}
+ else if(enemy.name==="HONEY ISLAND SWAMP MONSTER"){
+   // Existing atlas is a stand-in, not the official character design.
+   ctx.save();ctx.filter=enemy.titanRage?"sepia(.45) saturate(1.25)":"sepia(.36) saturate(.78)";
+   const pose={...enemy,state:enemy.art?"attack":enemy.titanRecovery?"idle":enemy.state};
+   const seq=rouxSequences[pose.state]||rouxSequences.idle;
+   pose.frame=enemy.art?Math.min(seq.length-1,Math.floor(enemy.art.time/Math.max(1,enemy.art.tell)*seq.length)):pose.state==="walk"?Math.floor((enemy.stride||0)*seq.length):Math.floor(fxTick/12)%seq.length;
+   if(!drawRouxAtlas(img.roux,pose,size*1.35))drawAtlas(img.voodoo,{...pose,frame:0},animBase,size*1.35);
+   ctx.restore();
+ }
  else if(enemy.name==="KOOSHMA"){drawKooshma(enemy);}
  else if(drawFoeStride(enemy)){
    // Continue below to draw the standard health bar.
