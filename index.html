@@ -5719,7 +5719,7 @@ function burstEnergy(){
  return Math.max(20,35-(upgrades.thunderBurst-1)*1.5);
 }
 function acceptsCombatInput(){
- return gameStarted && !activeLegendScene() && !chapterTitleTicks && !legendIntro && !ritualFilm && !paused && !gameOver && !respawning && !bossIntroActive &&
+ return gameStarted && !heroFilm && !activeLegendScene() && !chapterTitleTicks && !legendIntro && !ritualFilm && !paused && !gameOver && !respawning && !bossIntroActive &&
         pierState!=="scene" && boxPhase!=="film" && !opening && !calling && !nightmare && !(assistFrame>0 && assistFrame<assistEnd);
 }
 function queueAction(action){
@@ -6056,6 +6056,7 @@ id
 }
  
 function openPause(){
+ if(heroFilm)return;
  if(activeLegendScene()||chapterTitleTicks||legendIntro||ritualFilm||casino&&(casinoScene||$("casinoBrief").style.display==="flex"||$("sparYield").style.display==="flex"))return;
  if(pierState==="scene"||boxPhase==="film"||opening||calling||(assistFrame>0&&assistFrame<assistEnd))return;
  
@@ -7892,13 +7893,12 @@ COMBAT HELPERS
 ========================================================= */
  
 function atkMult(){
- 
- return 1+
+ return (surgeTime&&activeCharacterId==="chosen"?1.25:1)*(1+
  (
    upgrades.power-
    1
  )*
- .14;
+ .14);
  
 }
  
@@ -9538,8 +9538,108 @@ function endInferno(){
    player.energy=Math.min(player.energy,player.maxEnergy);
  }
 }
+const formTrial=new URLSearchParams(location.search).get("forms")==="all";
+let heroFilm=null,surgeTime=0,surgeRest=0;
+const forms={
+ chosen:["OVERLOAD","#3de4ff","#164fe1","ATTACK  +25%"],
+ ember:["INFERNO","#ffac32","#e72c12","INFERNO MOVESET"],
+ levi:["TEMPEST","#87ffd7","#008b77","SPEED  +30%    /    ENERGY REGEN"]
+};
+function resetTrial(){
+ if(heroFilm)$("casinoSkip").hidden=true;
+ heroFilm=null;surgeTime=surgeRest=0;formRequested=false;
+}
+function igniteEmber(){
+ infernoTime=60*formSeconds(emberLevel);player.maxEnergy=160;player.energy=160;
+ comboSequence=[];comboSequenceTimer=0;pickmsg("INFERNO MODE");emberBattleCry();camera(3,7);
+ emitElementEvolution("fire","ignite",emberLevel,145);
+}
+function formSound(id,burst){
+ const freq=id==="chosen"?740:id==="ember"?165:440;
+ tone(freq*(burst?1:.5),burst?.32:.17,.045,id==="chosen"?"square":"sine");
+ combatFoley(id==="chosen"?"electricHit":id==="ember"?"fire":"windPower",burst?3:1);
+}
+function finishHeroFilm(){
+ const {id,frame}=heroFilm;
+ heroFilm=null;$("casinoSkip").hidden=true;showGameUI();clearInput();
+ if(frame<36)formSound(id,true);
+ if(id==="ember")igniteEmber();
+ else{surgeTime=600;pickmsg(forms[id][0]);}
+ emberControls();
+}
+function formEnergy(g,id,t,s,calm){
+ const [,light,dark]=forms[id],tau=Math.PI*2;
+ g.save();g.scale(s,s);g.lineCap="round";
+ for(let i=0;i<12;i++){
+   const a=i*tau/12,u=(i*.38197+t*.012)%1;
+   g.beginPath();g.strokeStyle=i%3?light:"#fff";g.fillStyle=i%2?dark:light;
+   g.lineWidth=.008;g.globalAlpha=.55+.25*Math.sin(i+t*.09);
+   if(id==="chosen"){
+     const b=a+t*.014;
+     for(let j=0;j<9;j++){
+       const r=.29+j*.06,q=b+Math.sin(i*23+j*11+t*.37)*.15;
+       g.lineTo(Math.cos(q)*r,Math.sin(q)*r);
+     }
+     g.stroke();
+   }else if(id==="ember"){
+     const x=Math.cos(a)*.43,y=.54-u*.5;
+     g.globalAlpha*=1-u;g.moveTo(x-.14,y);
+     g.bezierCurveTo(x+.08,y-.25,x-.14,y-.31,x+.07,y-.8);
+     g.bezierCurveTo(x+.02,y-.38,x+.32,y-.16,x-.14,y);g.fill();
+   }else{
+     g.globalAlpha*=Math.sin(u*Math.PI);
+     g.lineWidth=.004+.019*u;
+     g.ellipse(0,.54-u*1.14,.68-u*.29,.13,-.24,a+t*.08,a+t*.08+3.9);g.stroke();
+   }
+ }
+ g.restore();
+}
+function paintHeroFilm(g,w,h,id,frame,calm,rank){
+ const [name,light,dark,perk]=forms[id],t=calm?54:frame;
+ const hit=t>=36,wide=w>h*1.25,unit=Math.min(h,w),x=wide?w*.29:w*.5,y=wide?h*.52:h*.37;
+ const size=Math.min(h*(wide?.72:.54),w*.65)*(hit?1+.18*Math.exp(-(t-36)/8):.82+t*.003);
+ g.save();g.fillStyle="#030510";g.fillRect(0,0,w,h);
+ g.save();g.translate(x,y);
+ const glow=g.createRadialGradient(0,0,0,0,0,size*1.14);
+ glow.addColorStop(0,hit?"white":light);glow.addColorStop(.32,dark);glow.addColorStop(1,"#03051000");
+ g.fillStyle=glow;g.fillRect(-x,-y,w,h);
+ for(let i=0;i<105;i++){
+   g.save();g.rotate(i*2.4);
+   const u=(i*.791+t*.011)%1,r=size*(hit?.28+u*1.6:1.3-u);
+   g.fillStyle=i%3?light:"white";g.globalAlpha=(1-u)*.63;
+   g.beginPath();g.moveTo(r,0);g.lineTo(r+size*(i%4?.065:1.5),-size*.006);g.lineTo(r+size*.05,size*.003);g.fill();g.restore();
+ }
+ formEnergy(g,id,t,size*(hit?1:.72),calm);
+ g.shadowColor=light;g.shadowBlur=unit*.027;
+ if(id==="chosen")paintChosenPose(g,hit?7:t>23?6:0,0,size*.5,size);
+ else if(id==="levi")allyPose(g,0,hit?1:0,0,size*.5,size);
+ else{
+   const tile=emberCell(+hit,hit?rank:0);
+   if(tile)g.drawImage(tile,-(hit?115.5:138)*size/233,-.556*size,256*size/233,256*size/233);
+ }
+ g.shadowBlur=0;
+ if(hit){
+   g.globalAlpha=.84;g.strokeStyle=light;g.lineWidth=size*.009;
+   for(let j=0;j<3;j++){
+     g.beginPath();g.ellipse(0,size*(.41+j*.044),size*(.44+j*.07),size*.064,-.08,t*.08+j,t*.08+j+4.7);g.stroke();
+   }
+ }
+ g.restore();
+ const width=w*(wide?.46:.88),font=Math.min(width/6.2,h*.151);
+ g.translate(w*(wide?.731:.5),h*(wide?.506:.795));g.textAlign="center";g.textBaseline="middle";
+ g.font="bold "+font*.31+"px Arial, sans-serif";g.fillStyle=light;
+ g.fillText(id.toUpperCase().split("").join("  "),0,-font*.99);
+ g.globalAlpha=hit?Math.min(1,(t-36)/6):.35;
+ g.font="italic 900 "+font+"px Arial, sans-serif";g.fillStyle="white";g.shadowColor=dark;g.shadowBlur=font*.28;
+ g.fillText(name,0,0,width);g.shadowBlur=0;
+ g.fillStyle=light;g.fillRect(-width*.46,font*.63,width*.92,font*.025);
+ g.font="bold "+font*.259+"px Arial, sans-serif";g.fillText(hit?perk:"P O W E R   S U R G E",0,font*1.08,width);
+ g.restore();
+ if(!calm&&frame>=36&&frame<44){g.save();g.globalAlpha=(44-frame)*.066;g.fillStyle=light;g.fillRect(0,0,w,h);g.restore();}
+}
+
 function askInferno(){
- if(emberActive()&&acceptsCombatInput())formRequested=true;
+ if((emberActive()||formTrial)&&acceptsCombatInput())formRequested=true;
 }
 $("infernoBtn").addEventListener("pointerdown",e=>{e.preventDefault();askInferno()});
 
@@ -9548,15 +9648,17 @@ function tickForm(){
  try{padDown=!!Array.from(navigator.getGamepads?.()||[]).find(Boolean)?.buttons[9]?.pressed}catch{}
  if(padDown&&!formPadHeld)askInferno();
  formPadHeld=padDown;
+ if(surgeRest>0)surgeRest--;
+ if(surgeTime>0&&!--surgeTime)surgeRest=3600;
  if(infernoRest>0)infernoRest--;
  if(infernoTime>0&&--infernoTime===0){endInferno();infernoRest=60*formCooldown(emberLevel);}
  if(formRequested){
    formRequested=false;
-   if(!infernoRest&&!infernoTime){
-     infernoTime=60*formSeconds(emberLevel);player.maxEnergy=160;player.energy=160;
-     comboSequence=[];comboSequenceTimer=0;pickmsg("INFERNO MODE");emberBattleCry();camera(3,7);
-     emitElementEvolution("fire","ignite",emberLevel,145);
-   }
+   if(!formTrial){if(!infernoRest&&!infernoTime)igniteEmber();return;}
+   if(emberActive()?(infernoTime||infernoRest):(surgeTime||surgeRest))return;
+   heroFilm={id:activeCharacterId,frame:0,calm:impactReduced()};
+   hideGameUI();clearInput();$("bossHud").style.display="none";$("casinoSkip").hidden=false;
+   formSound(heroFilm.id,false);
  }
 }
 let emberHudKey="";
@@ -9867,7 +9969,7 @@ function duelInvitation(){
  $("sparTitle").textContent=isLevi()?"Chosen offers a hand":"Levi offers a hand";
  paused=true;clearInput();hideGameUI();$("casinoBrief").style.display="flex";$("casinoBegin").focus();
 }
-$("casinoSkip").onclick=()=>{const scene=activeLegendScene();if(scene)finishLegendScene(scene);else if(legendIntro)finishLegendIntro();else if(casinoScene)duelInvitation()};
+$("casinoSkip").onclick=()=>{if(heroFilm){finishHeroFilm();return;}const scene=activeLegendScene();if(scene)finishLegendScene(scene);else if(legendIntro)finishLegendIntro();else if(casinoScene)duelInvitation()};
 $("casinoBegin").onclick=()=>{
  if(!casino||roomAt()!=="levi-duel"||$("casinoBrief").style.display!=="flex")return;
  $("casinoBrief").style.display="none";paused=false;showGameUI();clearInput();ensureAudio();spawnTrainingRival();
@@ -11044,10 +11146,19 @@ function drawCasino(){
 
 function emberControls(){
  const ember=emberActive();
- const hudKey=[isLevi(),ember,Math.ceil(infernoTime/60),Math.ceil(infernoRest/60)].join("/");
+ const hudKey=[isLevi(),ember,Math.ceil(surgeTime/60),Math.ceil(surgeRest/60),Math.ceil(infernoTime/60),Math.ceil(infernoRest/60)].join("/");
  if(hudKey===emberHudKey)return;
  emberHudKey=hudKey;
- $("infernoBtn").hidden=!ember;
+ const button=$("infernoBtn");
+ button.hidden=!ember&&!formTrial;
+ if(formTrial){
+   const [name,color]=forms[activeCharacterId];
+   button.style.color=color;button.style.borderColor=color;button.style.background="#091120";
+   if(!ember){
+     button.disabled=!!(surgeTime||surgeRest);
+     button.textContent=surgeTime?name+" "+Math.ceil(surgeTime/60)+"s":surgeRest?"WAIT "+Math.ceil(surgeRest/60)+"s":name;
+   }
+ }
  $("emberMoves").hidden=!ember;
  $("movesPage").classList.toggle("emberKit",ember||isLevi());
  $("leviMoves").hidden=!isLevi();
@@ -11119,7 +11230,7 @@ function emberImpact(strike,owner=player){
  if(owner===player&&key.length===3&&key===key.toUpperCase())pickmsg(name.toUpperCase());
 }
 function emberCombat(dx,dy){
- tickForm();
+ if(!formTrial)tickForm();
  if(emberStrike){
    emberStrike.age++;
    emitEmberChainTrail(emberStrike);
@@ -11646,7 +11757,7 @@ function updatePlayer(){
  
  const maxSpeed=
    getActiveCharacter()
-     .moveSpeed;
+     .moveSpeed*(surgeTime&&isLevi()?1.3:1);
  
  let targetX=
    ix*
@@ -11769,7 +11880,7 @@ function updatePlayer(){
    Math.min(
      player.maxEnergy,
      player.energy+
-     (emberActive()&&infernoTime?1.4:.15)
+     (emberActive()&&infernoTime?1.4:surgeTime&&isLevi()?.55:.15)
    );
  if(manualAirCooldown>0)manualAirCooldown--;
  if(manualAir){
@@ -13582,6 +13693,7 @@ $("continueStory").onclick=()=>{
 };
 
 function chooseMode(){
+ if(formTrial)resetTrial();
  stopVoidCue();
  cheatRun=false;cheatStart=null;
  cheatBossRewarded=cheatShopPending=cheatShopOpen=false;
@@ -14432,6 +14544,7 @@ function handlePlayerDown(){
  chosenDashTrail.length=0;
  combatMotion=null;
  windStrike=null;
+ if(surgeTime){surgeTime=0;surgeRest=3600;}
  if(emberActive()){if(infernoTime)infernoRest=60*formCooldown(emberLevel);endInferno();emberStrike=null;formRequested=false;}
  finishNight();
  
@@ -18728,6 +18841,7 @@ $("playAgainButton").onclick=
 };
  
 function resetRun(withOpening=false,checkpoint=null){
+ if(formTrial)resetTrial();
  stopVoidCue();
  resetCinematicImpact();resetEmberVisuals();resetLeviVisuals();
  finishManualAir(0);manualAirCooldown=0;
@@ -20074,6 +20188,11 @@ function drawPlayer(){
    player,
    1.08
  );
+ if(formTrial&&(surgeTime||emberActive()&&infernoTime)&&!respawning){
+   const height=fighterWorldHeight(player.y),still=impactReduced();
+   ctx.save();ctx.translate(player.x,player.y-height*.5);ctx.globalCompositeOperation="lighter";
+   formEnergy(ctx,activeCharacterId,still?54:fxTick,height,still);ctx.restore();
+ }
  if(!isLevi()&&!emberActive()&&chosenDashTrail.length&&!respawning&&
    !(assistFrame>0&&assistFrame<assistEnd))drawChosenDashTrail(ctx,player,fxTick);
  if(emberActive()&&!respawning&&!(assistFrame>0&&assistFrame<assistEnd))drawEmberGhosts(ctx);
@@ -22314,6 +22433,12 @@ UPDATE
 ========================================================= */
  
 function update(){
+ if(heroFilm){
+   if(document.hidden||paused)return;
+   if(++heroFilm.frame===36)formSound(heroFilm.id,true);
+   if(heroFilm.frame>=120)finishHeroFilm();
+   return;
+ }
  const scene=activeLegendScene();
  if(scene){tickLegendScene(scene);return}
  if(legendIntro){tickLegendIntro();return}
@@ -22347,6 +22472,9 @@ function update(){
  
  if(!bossIntroActive&&!respawning&&!nightmare&&tickCinematicImpact()){
    resolveInput();captureActionBuffers();return;
+ }
+ if(formTrial&&acceptsCombatInput()){
+   tickForm();if(heroFilm)return;
  }
  if(
    cameraShake>
@@ -22483,6 +22611,7 @@ DRAW
 ========================================================= */
  
 function draw(){
+ if(heroFilm){paintHeroFilm(ctx,W,H,heroFilm.id,heroFilm.frame,heroFilm.calm,emberLevel);return;}
  const scene=activeLegendScene();
  if(scene){drawLegendScene(scene);return}
  if(legendIntro){drawLegendIntro();return}
