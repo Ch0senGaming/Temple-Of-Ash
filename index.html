@@ -10031,16 +10031,82 @@ function tickVoidEnding(){
  voidEnding++;if(voidEnding===112)combatFoley("heavy");if(voidEnding===154)combatFoley("finish");
  if(voidEnding>=255){voidEnding=0;$("casinoReport").style.display="flex";$("casinoModes").focus();}
 }
+// Share one curved cut between the lettering, blade and smoke emitters.
 function drawVoidEnding(){
- const t=voidEnding,cx=W*.5,cy=H*.48,font=Math.min(46,W/13);
- ctx.save();ctx.fillStyle="#000";ctx.fillRect(0,0,W,H);ctx.textAlign="center";ctx.textBaseline="middle";ctx.font="bold "+font+"px Arial";
- const alpha=clamp((t-15)/34,0,1)*(1-clamp((t-116)/38,0,1)),split=clamp((t-112)/33,0,1)*W*.13;
- if(alpha>0){
-  for(const side of [-1,1]){ctx.save();ctx.globalAlpha=alpha;ctx.beginPath();if(side<0){ctx.moveTo(0,0);ctx.lineTo(W,0);ctx.lineTo(W,cy-H*.14);ctx.lineTo(0,cy+H*.14);}else{ctx.moveTo(0,cy+H*.14);ctx.lineTo(W,cy-H*.14);ctx.lineTo(W,H);ctx.lineTo(0,H);}ctx.closePath();ctx.clip();ctx.fillStyle="#eee";ctx.fillText("TO BE CONTINUED",cx+side*split,cy+side*split*.15);ctx.restore();}
+ const g=ctx,t=voidEnding,cx=W/2,cy=H*.48,unit=Math.min(W/420,H/360,1.55);
+ const calm=impactReduced(),rise=Math.min(H*.17,W*.22),bow=rise*.34;
+ const x=u=>W*u,y=u=>cy+rise*(1-2*u)+bow*(2*u-1)**2;
+ const cut=t-110,front=clamp(cut/10,0,1);
+ g.save();g.fillStyle="#000";g.fillRect(0,0,W,H);
+ g.textAlign="center";g.textBaseline="middle";g.font="bold "+Math.min(46,W/13)+"px Arial";
+ const fade=clamp((t-15)/34,0,1)*(1-clamp((t-116)/38,0,1));
+ const split=clamp((t-115)/31,0,1)*(calm?.25:1);
+ if(fade>0){
+   for(const side of [-1,1]){
+     g.save();g.globalAlpha=fade;
+     g.translate(side*split*W*.12,side*split*unit*17);
+     g.beginPath();g.moveTo(0,y(0));g.quadraticCurveTo(cx,cy-bow,W,y(1));
+     g.lineTo(W,side<0?0:H);g.lineTo(0,side<0?0:H);g.closePath();g.clip();
+     g.fillStyle="#eee";g.fillText("TO BE CONTINUED",cx,cy);g.restore();
+   }
  }
- if(t>=110&&t<143){const u=(t-110)/33;ctx.globalAlpha=Math.sin(Math.PI*u);ctx.strokeStyle="#bd65ff";ctx.shadowColor="#8f24ff";ctx.shadowBlur=24;ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(W*.12,cy+H*.115);ctx.quadraticCurveTo(W*.54,cy+.02*H,W*.88,cy-H*.115);ctx.stroke();ctx.globalAlpha=1;}
- if(t>=151){const a=clamp((t-151)/28,0,1)*(1-clamp((t-226)/29,0,1)),gap=Math.min(28,W*.057);ctx.globalAlpha=a;ctx.shadowColor="#9b35ff";ctx.shadowBlur=22;ctx.fillStyle="#b54cff";for(const side of [-1,1]){const x=cx+side*gap;ctx.beginPath();ctx.moveTo(x-12,cy-3);ctx.lineTo(x+12,cy+side*5);ctx.quadraticCurveTo(x,cy+9,x-12,cy-3);ctx.fill();}}
- ctx.restore();
+ if(cut>=0&&cut<98){
+   // Stagger each plume behind the blade tip. A violet rim keeps black smoke visible on black.
+   const count=calm?14:34;
+   for(let i=0;i<count;i++){
+     const u=.03+.94*i/(count-1),age=(cut-u*10)/(59+24*Math.sin(i*7.1)**2);
+     if(age<=0||age>=1)continue;
+     const dir=i%2?1:-1,phase=i*2.4+age*5;
+     const r=unit*(10+11*Math.sin(i*17)**2+age*31);
+     const drift=(calm?.18:1)*age*unit;
+     const px=x(u)+Math.sin(phase)*drift*29,py=y(u)+drift*(dir*32-43+23*Math.cos(phase));
+     const swirl=Math.sin(phase)*.58-.38;
+     g.save();g.globalAlpha=Math.sin(Math.PI*Math.sqrt(age))*.82;
+     g.translate(px,py);g.rotate(swirl);g.scale(1.65,.52+.32*Math.cos(i*4.7)**2);g.translate(-px,-py);
+     const mist=g.createRadialGradient(px,py,0,px,py,r);
+     mist.addColorStop(0,i%3?"#57248ad9":"#10091e");mist.addColorStop(.38,"#3b1866ab");
+     mist.addColorStop(.62,"#4c238465");mist.addColorStop(1,"#39115600");
+     g.fillStyle=mist;g.fillRect(px-r,py-r,r*2,r*2);
+     g.beginPath();g.moveTo(px-r*.8,py);
+     g.bezierCurveTo(px+r*.3,py+r*.3*dir,px+r*.68,py-dir*r,px+r*.12,py-dir*r*.38);
+     g.quadraticCurveTo(px+r*.38,py-dir*r*.15,px-r*.8,py);
+     g.fillStyle="#080310ac";g.fill();g.restore();
+   }
+   if(cut<43){
+     const a=clamp(1-(cut-10)/33,0,1);
+     g.save();g.globalAlpha=a;
+     for(const [width,color] of [[14,"#040109"],[6,"#9532ea"],[1.8,"#f5dfff"]]){
+       g.beginPath();
+       for(const side of [1,-1])for(let i=0;i<=36;i++){
+         const v=side===1?i/36:1-i/36,u=front*v;
+         const half=width*unit*Math.sin(v*Math.PI)*.5;
+         g.lineTo(x(u),y(u)+side*half);
+       }
+       g.closePath();g.shadowColor="#9f44ff";g.shadowBlur=width===6?18:0;
+       g.fillStyle=color;g.fill();
+     }
+     g.restore();
+   }
+ }
+ if(t>=151){
+   const open=clamp((t-151)/22,0,1),a=open*(1-clamp((t-226)/29,0,1));
+   g.save();g.globalAlpha=a;g.translate(cx,cy);g.scale(unit,unit);
+   // Mirror a single angular brow. Both inner corners point down toward the center.
+   for(const side of [-1,1]){
+     g.save();g.scale(side,1);
+     const h=calm?1:.22+.78*open;
+     g.beginPath();g.moveTo(8,6);g.lineTo(32,-4);g.lineTo(50,-12);
+     g.quadraticCurveTo(39,-5+13*h,26,1+6*h);g.lineTo(15,6+2*h);g.closePath();
+     const iris=g.createLinearGradient(10,5,50,-12);
+     iris.addColorStop(0,"#9224fa");iris.addColorStop(.48,"#db8bff");iris.addColorStop(1,"#8421dc");
+     g.shadowColor="#9626ff";g.shadowBlur=16;g.fillStyle=iris;g.fill();
+     g.clip();g.shadowBlur=5;g.fillStyle="#ffeaff";
+     g.beginPath();g.moveTo(28,-5);g.lineTo(29.5,0);g.lineTo(27,7);g.lineTo(26,1);g.fill();
+     g.restore();
+   }
+   g.restore();
+ }
+ g.restore();
 }
 
 function casinoProgress(){
