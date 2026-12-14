@@ -4894,7 +4894,18 @@ function advanceRoute(){
  if(routeDue()){startCrossing();return;}
  wave++;writeCheckpoint();spawnWave();
 }
-let travelLength=blockLength;
+let travelLength=blockLength,streetStart=0;
+function streetSpan(){return Math.round(clamp(H*1.5,W*.62,W*2.48))}
+function streetDistance(){return Math.max(blockLength,Math.ceil(streetSpan()/0.86))}
+function onStreetRun(){return crossing&&!casino&&district(wave)==="Bourbon"&&district(wave+1)==="Bourbon"}
+// Ease into the pan from the actual departure point. The runner gains
+// screen space as the road passes, and reversing retraces the same path.
+function streetCamera(){
+ const from=streetStart*W,to=travelLength+W*.72;
+ const p=clamp((player.x-from)/(to-from),0,1);
+ const lead=Math.min(.075,Math.max(0,.72-streetStart)*W*.12/travelLength);
+ return travelLength*(p-lead*Math.sin(p*Math.PI*2));
+}
 let peak=0;
 function startCrossing(){
  assistFrame=0;
@@ -4906,13 +4917,19 @@ function startCrossing(){
  clearInput();
  player.vx=player.vy=0;
  crossing=true;
+ if(onStreetRun()){
+   travelLength=streetDistance();streetStart=clamp(player.x/W,.025,.9);
+ }
  $("routeCue").hidden=false;
  $("enemyText").textContent="BLOCK CLEAR";
 }
 function crossBlock(){
+ if(onStreetRun())scrollX=streetCamera();
+ else{
  const wanted=clamp(player.x-W*.46,0,travelLength);
  scrollX+=clamp(wanted-scrollX,-8,8);
  scrollX=clamp(scrollX,Math.max(0,player.x-W*.975),Math.min(travelLength,player.x-W*.025));
+ }
  $("routeFill").style.width=(100*scrollX/travelLength)+"%";
  if(connector()){
  peak=Math.max(peak,scrollX/travelLength);
@@ -5038,6 +5055,7 @@ function reflowStreet(oldW,oldH){
  if(!gameStarted)return;
  const oldSpan=oldW+(crossing?travelLength:0);
  if(crossing&&casino)travelLength=W;
+ if(onStreetRun())travelLength=streetDistance();
  const sx=(W+(crossing?travelLength:0))/oldSpan,sy=H/oldH;
  for(const actor of [player,...enemies]){
    actor.x*=sx;actor.y*=sy;
@@ -5049,7 +5067,7 @@ function reflowStreet(oldW,oldH){
    if(Number.isFinite(effect.x))effect.x*=sx;
    if(Number.isFinite(effect.y))effect.y*=sy;
  }
- if(crossing)scrollX=clamp(player.x-W*.46,0,travelLength);
+ if(crossing)scrollX=onStreetRun()?streetCamera():clamp(player.x-W*.46,0,travelLength);
 }
 function groundDrop(item){
  item.x=clamp(item.x,W*.025,W*.975+(crossing?travelLength:0));
@@ -6874,7 +6892,7 @@ function stepChosen(dx,dy){
  if(!d) return;
  gait.run += (Math.min(1,d/getActiveCharacter().moveSpeed)-gait.run)*.24;
  gait.lane += (dy/.67/d - gait.lane)*.16;
- const next=gait.phase+Math.min(5,d)/(fighterHeight*depth(player.y));
+ const next=gait.phase+Math.min(onStreetRun()?9:5,d)/(fighterHeight*depth(player.y));
  if(Math.floor(next*2)!==Math.floor(gait.phase*2)){
    const reach=(19-4*gait.run)*(1-.63*gait.lane*gait.lane)*depth(player.y)*1.18;
    effect("footstep",player.x+player.facing*reach,player.y+2+6*gait.lane,1,16,{size:11*depth(player.y)});
@@ -11847,7 +11865,7 @@ function updatePlayer(){
  
  let targetX=
    ix*
-   maxSpeed;
+   maxSpeed*(onStreetRun()?Math.min(1.5,travelLength/blockLength):1);
  
  let targetY=
    iy*
@@ -17069,7 +17087,7 @@ let boxPhase="idle", boxFrame=0, boxPadHeld=false;
 const boxDuration=246;
 sparkLines.powerBox=["Bourbon Street","That binding mark is still drawing current. Destroy it with your elemental power. I want to see where the signal goes."];
 function boxPosition(){
- return {x:W*.67,y:roadTop()+9,scale:Math.min(W/365,H/400,1.18)};
+ return {x:W*(district(wave)==="Bourbon"?.41:.67),y:roadTop()+9,scale:Math.min(W/365,H/400,1.18)};
 }
 function withinBoxReach(){
  const b=boxPosition();
@@ -17199,7 +17217,7 @@ function renderBoxStreet(incoming=false){
  ctx.save();
  // Cable and lamp posts are in world coordinates while Chosen leaves this block.
  ctx.strokeStyle="#182234";ctx.lineWidth=2;ctx.beginPath();
- ctx.moveTo(b.x,b.y-89*s);ctx.lineTo(b.x,y-7);ctx.lineTo(W+8,y-7);ctx.stroke();
+ ctx.moveTo(b.x,b.y-89*s);ctx.lineTo(b.x,y-7);ctx.lineTo(district(wave)==="Bourbon"?-8:W+8,y-7);ctx.stroke();
  for(let j=0;j<3;j++){
    const x=W*(district(wave)==="Bourbon"?[.1,.28,.9][j]:.16+.33*j),lit=clean||t>=113+19*j;
    ctx.fillStyle="#0c1122";ctx.fillRect(x-2*s,y,4*s,roadTop()-y);ctx.fillRect(x-8*s,y-13*s,16*s,18*s);
@@ -18943,6 +18961,7 @@ $("playAgainButton").onclick=
 };
  
 function resetRun(withOpening=false,checkpoint=null){
+ paradeThrow=null;paradeWait=78;paradeTurn=0;
  resetHeroForms();
  stopVoidCue();
  resetCinematicImpact();resetEmberVisuals();resetLeviVisuals();
@@ -19304,7 +19323,7 @@ function landmarks(c,w,h,swamp,part,rand){
  c.restore();
 }
 function drawRegion(zone,index){
- if(zone==="Bourbon")return drawStreet(index*blockLength);
+ if(zone==="Bourbon")return drawStreet(index*streetDistance());
  const part=Number(zone.slice(-1)),swamp=zone.startsWith("Swamp");
  drawHome(swamp?"Swamp":"Graveyard",part);
  if(!part)trailGate(swamp);
@@ -19534,13 +19553,127 @@ function drawStage(){
    guestPortals(here);
    return;
  }
- if(here==="Bourbon"&&there===here){drawStreet(blockIndex*blockLength+scrollX);return}
+ if(here==="Bourbon"&&there===here){drawStreet(blockIndex*streetDistance()+scrollX);return}
  drawPassage(here,there);
 }
 
 // One full storefront per block. Keep the sign in the middle on tall phones.
+// The positions are fractions of the actual balcony rails in each panorama.
+const balconySeats=[
+ [[.342,.488],[.391,.488],[.64,.49],[.679,.49]],
+ [[.317,.422],[.354,.425],[.653,.427],[.689,.433]],
+ [[.36,.386],[.408,.386],[.59,.386],[.642,.386]]
+];
+const paradeColors=["#ffda50","#65ffbd","#d19aff"];
+let paradeThrow=null,paradeWait=78,paradeTurn=0;
+function streetFront(i){
+ const idx=(Math.abs(i)-1+streetSeed)%8;
+ if(i===0)return 0;
+ return [2,4,5,6].includes(idx)?1:2;
+}
+function seatPosition(i,seat,x){
+ const span=streetSpan(),line=Math.round(H*.51),front=streetFront(i);
+ const [u,v]=balconySeats[front][seat],idx=(Math.abs(i)-1+streetSeed)%8;
+ const flip=i!==0&&([1,4,6,7].includes(idx)!==(i<0));
+ return {x:x+span*(flip?1-u:u),y:line*v,s:clamp(Math.min(line/210,span/590),.8,2.35)};
+}
+function drawRevelers(g,i,x,time){
+ for(let seat=0;seat<4;seat++){
+   const p=seatPosition(i,seat,x),n=(seat+Math.abs(i))%4;
+   if(p.x<-30||p.x>W+30)continue;
+   const tossing=paradeThrow?.block===i&&paradeThrow.seat===seat;
+   const age=tossing?paradeThrow.age:0,reach=tossing?clamp((age-9)/7,0,1)*clamp((30-age)/10,0,1):0;
+   const skin=["#b5633e","#ffb675","#814335","#d88759"][n],top=["#9955e6","#10ae8a","#d34968","#e59e28"][n];
+   const bob=impactReduced()?0:Math.sin(time*2.6+seat*5+i)*.9;
+   g.save();g.translate(p.x,p.y);g.scale(p.s*(p.x>W/2?-1:1),p.s);
+   function box(x,y,w,h,c){g.fillStyle=c;g.fillRect(x,y,w,h)}
+   function dot(x,y,r,c){g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
+   function arm(x,y,u,v){
+     g.lineCap="round";g.beginPath();g.moveTo(x,y);g.lineTo(u,v);
+     g.strokeStyle="#1b1025";g.lineWidth=4;g.stroke();g.strokeStyle=skin;g.lineWidth=2.4;g.stroke();
+     dot(u,v,1.4,skin);
+   }
+   g.save();g.translate(0,bob);
+   const wave=Math.sin(time*3+n*2);
+   arm(-4,-8,-7+wave*1.6,-14+wave*2);
+   const handX=7+reach*4,handY=-14-wave*2+reach*9;
+   arm(4,-8,handX,handY);
+   if(!tossing||age<15)for(let j=0;j<8;j++)dot(handX+1.4*Math.sin(j*.8),handY+3-3*Math.cos(j*.8),.65,paradeColors[(j+n)%3]);
+   box(-5,-10,10,12,"#170e29");box(-4,-10,8,11,top);box(-4,-10,1,9,"#ffe6bd88");
+   box(2,-9,2,9,"#20053569");box(-6,-10,3,3,top);box(3,-10,3,3,top);
+   box(-2,-4,1,3,"#fff4a470");box(-4,-2,8,2,"#22164977");
+   if(n===0||n===2)dot(0,-15,5.4,"#201129");
+   box(-2,-12,4,4,skin);dot(0,-14,3.8,skin);box(-3,-17,6,1,"#291529");
+   if(n===1||n===3){box(-4,-20,8,4,top);box(-4,-18,8,1,"#ffe484");box(-6,-17,12,1.6,"#281731")}
+   else for(let j=-2;j<=2;j++)dot(j*1.85,-17+Math.abs(j)*.74,2,"#291835");
+   if(n%2===0){box(-4,-15.5,8,2.4,paradeColors[n]);dot(0,-16,1,"#ffe667")}
+   box(-2,-15,1,1,"#210d20");box(1,-15,1,1,"#210d20");box(-1,-12.8,2,.75,"#ffe9cf");
+   for(let j=-3;j<=3;j++)dot(j,-6-j*j*.36,.72,paradeColors[(n+3+j)%3]);
+   g.restore();
+   box(-7,-1,14,2.5,"#100f23");box(-7,-1,14,.65,"#ffc972");
+   for(let j=-6;j<=6;j+=3)box(j,1,1,4,"#151329");
+   g.restore();
+ }
+}
+function crowdTarget(e){
+ return e.classType&&!e.boss&&!e.duel&&!e.rescueTarget&&!e.trainingPartner&&!e.windDuel&&
+   !e.dead&&!e.dying&&!e.entering&&e.hp>1&&e.x>0&&e.x<W;
+}
+function tickParade(){
+ if(casino||crossing||district(wave)!=="Bourbon"||respawning||gameOver||nightmare||bossIntroActive){
+   paradeThrow=null;return;
+ }
+ const a=paradeThrow;
+ if(a){
+   if(a.block!==blockIndex||!enemies.includes(a.foe)||(a.age<57&&!crowdTarget(a.foe))){paradeThrow=null;return}
+   if(++a.age===57){
+     const e=a.foe;
+     e.hp=Math.max(1,e.hp-Math.ceil(e.maxHp*.08));
+     e.hit=Math.max(e.hit||0,5);
+   }
+   if(a.age>=74)paradeThrow=null;
+   return;
+ }
+ const targets=enemies.filter(crowdTarget);
+ if(!targets.length||--paradeWait>0)return;
+ const seats=[0,2,1,3].filter(k=>{
+   const x=seatPosition(blockIndex,k,(W-streetSpan())/2).x;return x>14&&x<W-14;
+ });
+ if(!seats.length)return;
+ const seat=seats[paradeTurn%seats.length],foe=targets[paradeTurn%targets.length];
+ paradeThrow={seat,foe,age:0,block:blockIndex};paradeTurn++;paradeWait=230;
+}
+function drawParadeThrow(g){
+ const a=paradeThrow;if(!a||a.age<15||crossing||casino)return;
+ const p=seatPosition(a.block,a.seat,Math.round((W-streetSpan())/2));
+ const t=clamp((a.age-15)/42,0,1),burst=Math.max(0,(a.age-57)/17);
+ const x=lerp(p.x+(p.x>W/2?-10:10)*p.s,a.foe.x,t);
+ const y=lerp(p.y-7*p.s,a.foe.y-fighterWorldHeight(a.foe.y)*.57,t)-Math.min(H*.105,65)*4*t*(1-t);
+ g.save();g.translate(x,y);g.globalAlpha=1-burst;
+ g.rotate(t*4);g.strokeStyle="#2a123d";g.lineWidth=1;
+ for(let j=0;j<18;j++){
+   const angle=j*Math.PI/9,u=Math.cos(angle)*(8+burst*34),v=Math.sin(angle)*(13+burst*30);
+   g.beginPath();g.arc(u,v,2.25,0,7);g.fillStyle=paradeColors[Math.floor(j/6)];g.fill();g.stroke();
+   g.fillStyle="#fffbdc";g.fillRect(u-.8,v-1.2,1.2,1.2);
+ }
+ g.restore();
+}
+function paintStreetLines(g,world,curb){
+ const lane=H-curb,y=curb+lane*.48,h=clamp(lane*.013,2,5);
+ g.save();
+ g.fillStyle="#e1e7ff4a";g.fillRect(0,curb+lane*.077,W,h*.6);g.fillRect(0,curb+lane*.884,W,h*.75);
+ for(let x=-(world%144);x<W;x+=144){
+   g.fillStyle="#fdd06499";g.fillRect(x,y,86,h);
+   g.fillStyle="#ffe8a880";g.fillRect(x,y,86,.7);
+   g.fillStyle="#1b173273";
+   for(let j=0;j<7;j++)g.fillRect(x+((j*31)%80),y+(j%3)*h*.22,2+j%4,h*.48);
+   g.fillStyle="#ffdf8d69";g.fillRect(x+113,y-1,4,h+2);
+ }
+ g.restore();
+}
+
 function drawStreet(world){
- const g=ctx,position=world/blockLength,span=Math.round(clamp(H*1.5,W*.62,W*2.48));
+ const g=ctx,position=world/streetDistance(),span=streetSpan();
  const line=Math.round(H*.51),curb=Math.floor(roadTop()),time=impactReduced()?0:fxTick*.025;
  const start=Math.floor(position-W/(2*span)+.5);
  g.save();g.imageSmoothingEnabled=true;
@@ -19553,7 +19686,7 @@ function drawStreet(world){
    const x=Math.round(W/2+(i-position-.5)*span);
    if(x>=W)break;
    const opening=i===0,idx=(Math.abs(i)-1+streetSeed)%8;
-   const theatre=[2,4,5,6].includes(idx);
+   const theatre=streetFront(i)===1;
    const front=opening?img.stage:theatre?img.theatre:img.quarter;
    const art=front.naturalWidth?front:img.stage;
    if(!art.naturalWidth)continue;
@@ -19583,6 +19716,7 @@ function drawStreet(world){
      }
      g.restore();
    }
+   if(gameStarted&&art===front)drawRevelers(g,i,x,time);
    const tint=opening?"#ff2892":venue(Math.abs(i))[3];
    const glow=g.createRadialGradient(center,line*.53,0,center,line*.53,span*.185);
    glow.addColorStop(0,tint+"36");glow.addColorStop(1,tint+"00");
@@ -19599,6 +19733,7 @@ function drawStreet(world){
  g.fillStyle="#c6baff55";g.fillRect(0,curb-3,W,1);
  g.fillStyle="#09071c77";
  for(let x=-(world%58);x<W;x+=58)g.fillRect(x,line,1,curb-line);
+ paintStreetLines(g,world,curb);
  // Rain streaks, slivers of reflected light and tiny expanding puddle rings.
  for(let k=0;k<5;k++){
    const px=((W*(.13+k*.189)-world)%W+W)%W,py=curb+(H-curb)*(.19+.14*k);
@@ -22223,6 +22358,7 @@ function update(){
  }
  
  updateEnemies();
+ tickParade();
  if(!respawning&&!gameOver&&!nightmare){
    for(const e of enemies){
      if(!e.boss||e.dead||!(originalPhases[e.name]||(casino&&Object.hasOwn(legendIntros,e.name))))continue;
@@ -22382,6 +22518,7 @@ function drawArena(frozen){
    );
  
    drawPickups();
+   drawParadeThrow(ctx);
  
    drawEffects();
    drawCinematicImpact(ctx);
