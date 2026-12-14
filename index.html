@@ -1659,6 +1659,68 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
 .staffGuide{display:grid;gap:18px}.staffMove{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px;border-bottom:1px solid #31433f;padding:9px 0}
 .staffMove strong{font-size:14px}.staffMove p,.staffControls p{grid-column:1/-1;font-size:13px;line-height:1.4;color:#c8d6d0;margin:4px 0 0}.staffKeys{white-space:nowrap;color:#86a99b}.staffKeys kbd{display:inline-block;min-width:20px;text-align:center;background:#16392f;border-radius:4px;color:#dbffec;font: bold 12px/21px system-ui}.staffControls{margin-top:15px}.staffControls summary{padding:10px 0;color:#bddfcf;font-weight:bold}.staffControls p{margin-bottom:8px}
 @media(min-width:660px){.staffGuide{grid-template-columns:1fr 1fr}}
+/* Keep the combat lane clear on wide screens, including Safari with tabs open. */
+@media (orientation:landscape){
+ #hud{
+   --edgeTop:max(4px,env(safe-area-inset-top));
+   --edgeLeft:max(6px,env(safe-area-inset-left));
+   --edgeRight:max(6px,env(safe-area-inset-right));
+   --noticeY:calc(var(--edgeTop) + 49px);
+ }
+ #topHud{
+   top:var(--edgeTop);left:var(--edgeLeft);right:var(--edgeRight);
+   display:grid;grid-template-columns:1fr auto 1fr;gap:4px;
+ }
+ #topHud .panel{padding:3px 6px;border-radius:7px;background:#030812c9;box-shadow:0 1px 4px #0005}
+ #playerPanel{
+   width:clamp(164px,23vw,224px);display:grid;
+   grid-template-columns:36px 1fr auto;align-items:center;gap:1px 4px;
+   font-variant-numeric:tabular-nums;line-height:12px;
+ }
+ .playerName{grid-column:1/3;font-size:11px;letter-spacing:.4px;white-space:nowrap}
+ .lives{grid-column:3;text-align:right;font-size:10px;letter-spacing:0;margin:0;white-space:nowrap}
+ .statRow{display:contents}
+ .statRow>span{font-size:9px;white-space:nowrap}
+ .statRow>span+span{grid-column:3;text-align:right}
+ #playerPanel .bar{grid-column:2;height:5px;margin:0}
+ #hpBarOuter{grid-row:2}
+ #playerPanel .bar:last-child{grid-row:3}
+ #dangerText.active{position:absolute;left:0;top:100%;margin:2px 0;background:#15030de6;padding:2px 4px;border-radius:4px}
+ #centerPanel,#scorePanel{font-size:10px;line-height:12px;min-width:0}
+ #centerPanel{max-width:27vw}
+ #scorePanel{justify-self:end;margin-right:90px;white-space:nowrap}
+ #pauseButton,#quickMuteButton{
+   top:max(4px,env(safe-area-inset-top));width:42px;height:42px;
+   font-size:16px;padding:0;border-radius:9px;
+ }
+ #pauseButton{right:max(6px,env(safe-area-inset-right))}
+ #quickMuteButton{right:calc(max(6px,env(safe-area-inset-right)) + 45px)}
+ #bossHud[style*="display: block"]{display:flex!important;gap:8px;width:65vw;max-width:840px}
+ .bossRow{flex:1;min-width:0;margin:0}
+ .bossName{font-size:9px;letter-spacing:0;line-height:11px}
+ .bossBarOuter{height:6px;margin-top:1px}
+ #hud:has(#bossHud[style*="display: block"]){--noticeY:calc(var(--edgeTop) + 83px)}
+ #message,#pickupMessage{width:65%;line-height:1.12;text-wrap:balance;text-shadow:0 1px 3px black,0 0 5px #000}
+ #message{top:var(--noticeY);font-size:clamp(13px,4.3vh,21px)}
+ #pickupMessage{top:calc(var(--noticeY) + clamp(18px,5.2vh,26px));font-size:clamp(10px,3vh,13px)}
+ #dodgeCue,#routeCue{font-size:11px;padding:4px 7px}
+ #overloadIndicator{top:auto;bottom:max(5px,env(safe-area-inset-bottom));padding:3px 5px;font-size:9px}
+ #infernoBtn{bottom:2px;right:calc(100% - 24px);min-height:50px;min-width:94px;white-space:nowrap;font-size:12px}
+ #buttons{bottom:max(9px,env(safe-area-inset-bottom));right:max(18px,env(safe-area-inset-right))}
+ #joystick{bottom:max(9px,env(safe-area-inset-bottom))}
+}
+@media (orientation:landscape) and (max-height:540px){
+ #buttons,#joystick{transform:scale(.84);transform-origin:bottom right}
+ #joystick{transform-origin:bottom left}
+ .gameButton,#joystick{background-color:#040b16a6}
+ #pcControlTip{display:none}
+}
+@media (orientation:landscape) and (max-width:600px){
+ #topHud{grid-template-columns:auto 1fr auto}
+ #centerPanel{justify-self:center;max-width:21vw}
+ #playerPanel{width:150px}
+ #buttons,#joystick{transform:scale(.77)}
+}
 </style>
 </head>
  
@@ -2005,7 +2067,7 @@ PC HELP
 ======================================================= -->
  
 <div id="pcControlTip">
- MOVE: WASD / ARROWS • LIGHT: J/Z • HEAVY: K/X • POWER: L/C • DASH: SHIFT/SPACE • CONTROLLER SUPPORTED
+ MOVE: WASD / ARROWS • LIGHT: J/Z • HEAVY: K/X • POWER: L/C • DASH: SHIFT/SPACE • F: TRANSFORM • CONTROLLER SUPPORTED
 </div>
  
 <!-- =======================================================
@@ -9538,14 +9600,14 @@ function endInferno(){
    player.energy=Math.min(player.energy,player.maxEnergy);
  }
 }
-const formTrial=new URLSearchParams(location.search).get("forms")==="all";
+
 let heroFilm=null,surgeTime=0,surgeRest=0;
 const forms={
  chosen:["OVERLOAD","#3de4ff","#164fe1","ATTACK  +25%"],
  ember:["INFERNO","#ffac32","#e72c12","INFERNO MOVESET"],
  levi:["TEMPEST","#87ffd7","#008b77","SPEED  +30%    /    ENERGY REGEN"]
 };
-function resetTrial(){
+function resetHeroForms(){
  if(heroFilm)$("casinoSkip").hidden=true;
  heroFilm=null;surgeTime=surgeRest=0;formRequested=false;
 }
@@ -9639,7 +9701,7 @@ function paintHeroFilm(g,w,h,id,frame,calm,rank){
 }
 
 function askInferno(){
- if((emberActive()||formTrial)&&acceptsCombatInput())formRequested=true;
+ if(acceptsCombatInput())formRequested=true;
 }
 $("infernoBtn").addEventListener("pointerdown",e=>{e.preventDefault();askInferno()});
 
@@ -9654,7 +9716,6 @@ function tickForm(){
  if(infernoTime>0&&--infernoTime===0){endInferno();infernoRest=60*formCooldown(emberLevel);}
  if(formRequested){
    formRequested=false;
-   if(!formTrial){if(!infernoRest&&!infernoTime)igniteEmber();return;}
    if(emberActive()?(infernoTime||infernoRest):(surgeTime||surgeRest))return;
    heroFilm={id:activeCharacterId,frame:0,calm:impactReduced()};
    hideGameUI();clearInput();$("bossHud").style.display="none";$("casinoSkip").hidden=false;
@@ -11150,15 +11211,13 @@ function emberControls(){
  if(hudKey===emberHudKey)return;
  emberHudKey=hudKey;
  const button=$("infernoBtn");
- button.hidden=!ember&&!formTrial;
- if(formTrial){
+ button.hidden=false;
    const [name,color]=forms[activeCharacterId];
    button.style.color=color;button.style.borderColor=color;button.style.background="#091120";
    if(!ember){
      button.disabled=!!(surgeTime||surgeRest);
      button.textContent=surgeTime?name+" "+Math.ceil(surgeTime/60)+"s":surgeRest?"WAIT "+Math.ceil(surgeRest/60)+"s":name;
    }
- }
  $("emberMoves").hidden=!ember;
  $("movesPage").classList.toggle("emberKit",ember||isLevi());
  $("leviMoves").hidden=!isLevi();
@@ -11230,7 +11289,6 @@ function emberImpact(strike,owner=player){
  if(owner===player&&key.length===3&&key===key.toUpperCase())pickmsg(name.toUpperCase());
 }
 function emberCombat(dx,dy){
- if(!formTrial)tickForm();
  if(emberStrike){
    emberStrike.age++;
    emitEmberChainTrail(emberStrike);
@@ -13693,7 +13751,7 @@ $("continueStory").onclick=()=>{
 };
 
 function chooseMode(){
- if(formTrial)resetTrial();
+ resetHeroForms();
  stopVoidCue();
  cheatRun=false;cheatStart=null;
  cheatBossRewarded=cheatShopPending=cheatShopOpen=false;
@@ -18841,7 +18899,7 @@ $("playAgainButton").onclick=
 };
  
 function resetRun(withOpening=false,checkpoint=null){
- if(formTrial)resetTrial();
+ resetHeroForms();
  stopVoidCue();
  resetCinematicImpact();resetEmberVisuals();resetLeviVisuals();
  finishManualAir(0);manualAirCooldown=0;
@@ -20188,7 +20246,7 @@ function drawPlayer(){
    player,
    1.08
  );
- if(formTrial&&(surgeTime||emberActive()&&infernoTime)&&!respawning){
+ if((surgeTime||emberActive()&&infernoTime)&&!respawning){
    const height=fighterWorldHeight(player.y),still=impactReduced();
    ctx.save();ctx.translate(player.x,player.y-height*.5);ctx.globalCompositeOperation="lighter";
    formEnergy(ctx,activeCharacterId,still?54:fxTick,height,still);ctx.restore();
@@ -22473,7 +22531,7 @@ function update(){
  if(!bossIntroActive&&!respawning&&!nightmare&&tickCinematicImpact()){
    resolveInput();captureActionBuffers();return;
  }
- if(formTrial&&acceptsCombatInput()){
+ if(acceptsCombatInput()){
    tickForm();if(heroFilm)return;
  }
  if(
