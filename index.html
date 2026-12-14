@@ -3766,6 +3766,7 @@ let musicSource=null;
 
 // Original boss score: eight-bar motifs, synthesized instruments and a separate music bus.
 // All volume and mute controls remain shared with the existing stage music.
+const legendPhaseTwoRatio=0.5;
 const bossThemes={
  "MARDI GRAS":{bpm:142,root:48,chords:[0,3,5,6,0,3,7,6],mel:[0,3,7,10,null,6,5,3,0,null,3,5,6,10,7,null],lead:"brass",beat:"secondline"},
  "ROUXGAROUX":{bpm:132,root:40,chords:[0,0,3,1,0,5,3,1],mel:[0,null,0,7,6,null,3,1,0,0,null,3,6,5,1,null],lead:"growl",beat:"tribal"},
@@ -3782,7 +3783,7 @@ function bossScoreTarget(){
  const live=enemies.filter(e=>e.boss&&!e.dead&&!e.dying&&e.hp>0);
  // Keep one stable theme in multi-boss encounters until its owner falls.
  const boss=legendIntro?.boss||live.find(e=>bossThemeKey(e)===bossScoreKey)||live.find(e=>bossThemes[bossThemeKey(e)]);
- if(boss){const key=bossThemeKey(boss);if(!bossThemes[key])return null;const cutoff=key==="LETICHE"?.4:key==="FEU FOLLETS"?.45:key==="HONEY ISLAND SWAMP MONSTER"?.35:key==="LEVI"?.55:.4;
+ if(boss){const key=bossThemeKey(boss);if(!bossThemes[key])return null;const cutoff=Object.hasOwn(legendIntros,key) ? legendPhaseTwoRatio : (key==="LEVI" ? .55 : .4);
    return {key,hot:boss.hp<=boss.maxHp*cutoff};
  }
  if(casino&&(casinoScene||$("casinoBrief").style.display==="flex"))return {key:"LEVI",hot:false};
@@ -15412,7 +15413,7 @@ const leticheArts=[
 // Feu Follets: one damageable core surrounded by restless spirits.
 function startFeuArt(e){
  bossSignature(e.name);
- const rage=e.hp<=e.maxHp*.45;
+ const rage=e.hp<=e.maxHp*legendPhaseTwoRatio;
  const transform=rage&&!e.fever;
  if(transform){e.fever=true;e.specialCdBase=Math.max(52,Math.round(e.specialCdBase*.76));msg("FEU FOLLETS · LOST SOULS UNBOUND");}
  const type=(e.feuCycle||0)%3;e.feuCycle=(e.feuCycle||0)+1;
@@ -15468,7 +15469,7 @@ function tickFeuMove(e){
 // Titan: heavy telegraphs followed by a stagger-vulnerable recovery window.
 function startTitanArt(e,force=null){
  bossSignature(e.name);
- const rage=e.hp<=e.maxHp*.35;
+ const rage=e.hp<=e.maxHp*legendPhaseTwoRatio;
  const transform=rage&&!e.titanRage;
  if(transform){e.titanRage=true;e.speed*=1.16;e.specialCdBase=Math.max(55,Math.round(e.specialCdBase*.73));msg("BAYOU TITAN · PRIMAL FURY");}
  const type=force??((e.titanCycle||0)%3);
@@ -15519,7 +15520,7 @@ function tickTitanMove(e){
 }
 function startLeticheArt(e){
  bossSignature(e.name);
- const rage=e.hp<=e.maxHp*.4,transform=rage&&!e.apex;
+ const rage=e.hp<=e.maxHp*legendPhaseTwoRatio,transform=rage&&!e.apex;
  if(transform){e.apex=true;e.speed*=1.15;e.specialCdBase=Math.max(45,Math.round(e.specialCdBase*.72));msg("LETICHE · APEX INSTINCT");}
  const spec=leticheArts[(e.leticheCycle||0)%leticheArts.length];e.leticheCycle=(e.leticheCycle||0)+1;
  const art={...spec,tell:rage?Math.max(25,spec.tell-7):spec.tell};
@@ -15962,9 +15963,9 @@ function updateEnemies(){
      if(enemy.art){if(enemy.art.feu)tickFeuArt(enemy);else if(enemy.art.titan)tickTitanArt(enemy);else tickLegendArt(enemy);return}
      // Queue the first rage move at the next safe opening without cutting off recovery.
      if(casino&&enemy.boss&&!enemy.attackCommitted&&!enemy.locked&&!enemy.stun&&
-        ((enemy.name==="LETICHE"&&!enemy.apex&&enemy.hp<=enemy.maxHp*.4)||
-         (enemy.name==="FEU FOLLETS"&&!enemy.fever&&enemy.hp<=enemy.maxHp*.45)||
-         (enemy.name==="HONEY ISLAND SWAMP MONSTER"&&!enemy.titanRage&&!enemy.titanRecovery&&enemy.hp<=enemy.maxHp*.35))){
+        ((enemy.name==="LETICHE"&&!enemy.apex&&enemy.hp<=enemy.maxHp*legendPhaseTwoRatio)||
+         (enemy.name==="FEU FOLLETS"&&!enemy.fever&&enemy.hp<=enemy.maxHp*legendPhaseTwoRatio)||
+         (enemy.name==="HONEY ISLAND SWAMP MONSTER"&&!enemy.titanRage&&!enemy.titanRecovery&&enemy.hp<=enemy.maxHp*legendPhaseTwoRatio))){
        enemy.specialCd=0;
      }
      if(enemy.name==="FEU FOLLETS"){tickFeuMove(enemy);return;}
