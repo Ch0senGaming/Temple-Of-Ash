@@ -13030,6 +13030,13 @@ function launchCheat(target){
 }
 $("recoverEmber").onclick=()=>{
  if(!choosing||picking)return;
+ $("restoreNotice").textContent="";
+ const pin=window.prompt("Developer access — enter your 4-digit PIN.");
+ if(pin===null)return;
+ if(pin.trim()!=="7474"){
+   $("restoreNotice").textContent="Access denied.";
+   return;
+ }
  const code=window.prompt("CHEAT CODE • TEST MODE\nCHAPTER-1 or CHAPTER-2\nSURGE-24 (any wave 1–"+(40+casinoOrder.length)+")\nSURGE-80-LEVI (choose fighter)\nSURGE-80-EMBER-5 (optional upgrade rank 1–10)\nExisting Ember recovery code still works.");
  if(code===null)return;
  const input=code.trim().toUpperCase();
