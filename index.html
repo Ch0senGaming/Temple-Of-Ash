@@ -10136,6 +10136,7 @@ function reachCasinoDoor(){
  scrollX=streetCamera();
  $("routeFill").style.width=(100*scrollX/travelLength)+"%";
  if(scrollX<travelLength||input.x<=.05)return;
+ if(roomAt()==="slot-gallery")bankJackpot();
  player.x-=travelLength;resetLeviVisuals();scrollX=0;crossing=casinoDoor=false;$("routeCue").hidden=true;initSteps(player);
  if(["cashiers-cage","return-pipe","steel-gallery"].includes(roomAt())){openShop();return}
  wave++;enterCasinoRoom(true);
@@ -11458,6 +11459,60 @@ function watchSlotPush(e){
  if(casino&&!crossing&&roomAt()==="slot-gallery"&&e.y<=H*.78)
    casinoPushes.set(e,{x:e.x,until:fxTick+16});
 }
+// Roll once per confirmed knockback, independently of the spark effect limit.
+const jackpotChance=.07,jackpotValue=50,jackpotCount=5;
+function rollJackpot(pos,x){
+ if(Math.random()>=jackpotChance)return;
+ const step=Math.min(42,W*.15),spread=(jackpotCount-1)*step;
+ const start=clamp(x-spread/2,W*.08,W*.92-spread);
+ for(let i=0;i<jackpotCount;i++){
+   pickups.push({type:"jackpot",pos,index:i,x:start+i*step,y:H*(.68+.045*(i%2)),
+     delay:26+i*3,life:Infinity,bob:i});
+ }
+ pickmsg("JACKPOT!  ⚡ "+jackpotCount*jackpotValue+" VOLTAGE");
+ tone(659,.13,.04);
+}
+function creditJackpot(amount){
+ voltage+=amount;earned+=amount;
+ pickmsg("JACKPOT  ⚡ +"+amount+" VOLTAGE");
+}
+function bankJackpot(){
+ const remaining=pickups.filter(p=>p.type==="jackpot").length;
+ if(!remaining)return;
+ pickups=pickups.filter(p=>p.type!=="jackpot");
+ creditJackpot(remaining*jackpotValue);
+}
+function drawJackpot(p){
+ const {left,width,edge}=casinoGeometry(wave);
+ const origin=left+p.pos*width,calm=impactReduced();
+ const t=calm?1:clamp(1-p.delay/26,0,1);
+ const x=lerp(origin,p.x,t),y=lerp(edge*.59,p.y-12,t)-Math.sin(t*Math.PI)*Math.min(48,H*.09);
+ const r=clamp(H*.025,8,13);
+ ctx.save();
+ if(!p.index&&p.delay> -54){
+   ctx.save();ctx.translate(origin,edge*.55);
+   const scale=Math.min(width*.062/52,edge*.19/32);
+   ctx.scale(scale,scale);ctx.globalAlpha=clamp((54+p.delay)/12,0,1);
+   ctx.fillStyle="#481334";ctx.fillRect(-26,-16,52,32);
+   ctx.strokeStyle="#fff29c";ctx.lineWidth=2;ctx.strokeRect(-26,-16,52,32);
+   ctx.font="900 24px Arial";ctx.fillStyle="#ffda51";ctx.textAlign="center";ctx.fillText("777",0,8);
+   ctx.restore();
+ }
+ if(p.delay<=26){
+   if(t===1){
+     ctx.fillStyle="#120723bb";ctx.beginPath();ctx.ellipse(p.x,p.y,r,3,0,0,7);ctx.fill();
+   }
+   ctx.translate(x,y+(calm?0:2*Math.sin(p.bob)));
+   ctx.shadowColor="#ffaf1e";ctx.shadowBlur=9;
+   ctx.fillStyle="#ffb924";ctx.strokeStyle="#fff6ae";ctx.lineWidth=1.6;
+   ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.fill();ctx.stroke();
+   ctx.shadowBlur=0;ctx.scale(r/10,r/10);
+   ctx.fillStyle="#721e12";ctx.beginPath();ctx.moveTo(3,-8);ctx.lineTo(-6,1);ctx.lineTo(-1,1);
+   ctx.lineTo(-3,8);ctx.lineTo(6,-2);ctx.lineTo(1,-2);ctx.closePath();ctx.fill();
+ }
+ ctx.restore();
+}
+
 function tickRoomReactions(){
  if(!casinoPushes.size&&!shorts.length)return;
  if(!casino||crossing||roomAt()!=="slot-gallery"){resetRoomReactions();return}
@@ -11478,6 +11533,7 @@ function tickRoomReactions(){
    }
    if(nearest===null)continue;
    casinoPushes.delete(e);
+   rollJackpot(nearest,left+width*nearest);
    if(shorts.length<4&&!shorts.some(s=>s.pos===nearest))
      shorts.push({pos:nearest,tick:fxTick,dir:Math.sign(dx)});
  }
@@ -18125,12 +18181,22 @@ enemy
 }
  
 function updatePickups(){
+ let jackpotCollected=0;
  const movingSoon=pickups.length>0&&routeDue();
  
  pickups.forEach(
    pickup=>{
  
      groundDrop(pickup);
+     if(pickup.type==="jackpot"){
+       pickup.delay--;pickup.bob+=.055;
+       if(pickup.delay===26&&pickup.index)tone([659,830,988,1319,1661][pickup.index],.14,.035);
+       if(pickup.delay>0)return;
+       if(!nightmare&&!respawning&&!bossIntroActive&&dist(player,pickup)<42){
+         pickup.life=0;jackpotCollected+=jackpotValue;
+       }
+       return;
+     }
      if (pickup.type === "bossBolt") {
        if (!shouldShop(wave) && !movingSoon) pickup.life--;
      } else if(!crossing && !(movingSoon && !enemies.length && !pending))pickup.life--;
@@ -18245,6 +18311,7 @@ function updatePickups(){
    }
  );
  
+ if(jackpotCollected){creditJackpot(jackpotCollected);sfx("pickup")}
  pickups=
    pickups.filter(
      pickup=>
@@ -21019,6 +21086,7 @@ function drawPickups(){
  pickups.forEach(
    pickup=>{
  
+     if(pickup.type==="jackpot"){drawJackpot(pickup);return}
      const data=
        pickupTypes[
          pickup.type
