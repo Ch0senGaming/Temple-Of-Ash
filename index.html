@@ -8350,6 +8350,7 @@ options=null
            :
            20;
  
+       if(knockback>0)watchSlotPush(enemy);
        enemy.vx+=
          (
            Math.sign(
@@ -8442,6 +8443,10 @@ options=null
  
  }
  
+ if(contact&&!secondary&&casino){
+   const move=isLevi()?windStrike?.key:emberActive()?emberStrike?.key:player.state;
+   if(move==="heavy"||options?.heavy)strikeChandelier();
+ }
  if(contact){
    const rank=ability?upgrades[ability]||1:1;
    const sound=emberActive()?(infernoTime?"fireHit":"chainHit"):isLevi()?(windStrike?.key==="heavy"?"staffHeavyHit":"staffHit"):ability?"electricHit":damage>=25||player.state==="heavy"?"bladeHeavyHit":"bladeHit";
@@ -10092,7 +10097,7 @@ function casinoRound(){
  wave=roomStage(duelLoadout.roomId);enterCasinoRoom();
 }
 function enterCasinoRoom(arrived=false){
- prepareCrescent(wave);paradeThrow=null;paradeWait=78;
+ resetRoomReactions();prepareCrescent(wave);paradeThrow=null;paradeWait=78;
  crossing=false;scrollX=0;$("routeCue").hidden=true;
  casinoDoor=false;wavePending=false;pending=0;enemies=[];effects=[];pickups=[];clearInput();
  player.x=arrived?clamp(player.x,W*.025,W*.82):W*.23;if(!arrived)player.y=H*.73;player.vx=player.vy=0;player.facing=1;initSteps(player);
@@ -10608,6 +10613,7 @@ function updateWindForm(f){
    if(target.hp<before){combatContactSound("staffHit",f.level);if(isLevi())windImpactAt("finisher",target.x,target.y-35,f.facing,f.level);}
    if(!armored(target)){
      target.stun=Math.max(target.stun,f.key==="rising"?28:9);
+     if(m.knock>0&&target.hp<before)watchSlotPush(target);
      target.vx+=(Math.sign(dx)||f.facing)*m.knock*(target.boss?.3:.7);
      if(f.key==="rising")target.windLift=fxTick+24;
    }
@@ -11438,6 +11444,114 @@ function casinoPlate(stage){
  }
  return {stage,geo,sheet,ready,c:casinoPlates.get(key)};
 }
+// Positions are normalized to the painted elevations, including mirrored wings.
+const slotCenters=[.041,.126,.21,.412,.5,.588,.79,.874,.959];
+const casinoPushes=new Map(),shorts=[];
+let chandelierTick=-100;
+function resetRoomReactions(){
+ casinoPushes.clear();shorts.length=0;chandelierTick=-100;
+}
+function strikeChandelier(){
+ if(casino&&!crossing&&[3,4,15].includes(crescentViews[roomAt()]?.[0]))chandelierTick=fxTick;
+}
+function watchSlotPush(e){
+ if(casino&&!crossing&&roomAt()==="slot-gallery"&&e.y<=H*.78)
+   casinoPushes.set(e,{x:e.x,until:fxTick+16});
+}
+function tickRoomReactions(){
+ if(!casinoPushes.size&&!shorts.length)return;
+ if(!casino||crossing||roomAt()!=="slot-gallery"){resetRoomReactions();return}
+ for(let i=shorts.length-1;i>=0;i--)if(fxTick-shorts[i].tick>=42)shorts.splice(i,1);
+ if(!casinoPushes.size)return;
+ const {left,width}=casinoGeometry(wave);
+ for(const [e,start] of casinoPushes){
+   if(e.dead||fxTick>start.until||e.y>H*.78||!enemies.includes(e)){casinoPushes.delete(e);continue}
+   const dx=e.x-start.x;
+   if(Math.abs(dx)<8)continue;
+   // Sweep from the original hit to the displaced enemy so fast launches still connect.
+   const reach=Math.min(23,width*.036);
+   let nearest=null,dist=Infinity;
+   for(let wing=-1;wing<=1;wing++)for(const u of slotCenters){
+     const pos=wing+(wing?1-u:u),x=left+width*pos,d=(x-start.x)*Math.sign(dx);
+     if(x<0||x>W||d< -reach||d>Math.abs(dx)+reach||Math.abs(d)>dist)continue;
+     nearest=pos;dist=Math.abs(d);
+   }
+   if(nearest===null)continue;
+   casinoPushes.delete(e);
+   if(shorts.length<4&&!shorts.some(s=>s.pos===nearest))
+     shorts.push({pos:nearest,tick:fxTick,dir:Math.sign(dx)});
+ }
+}
+function roomGlow(g,x,y,r,color,opacity){
+ const light=g.createRadialGradient(x,y,0,x,y,r);
+ light.addColorStop(0,color);light.addColorStop(1,color+"00");
+ g.globalAlpha=opacity;g.fillStyle=light;g.fillRect(x-r,y-r,2*r,2*r);
+}
+function drawRoomReactions(room){
+ if(!room.ready||crossing)return;
+ const g=ctx,{left,width,edge,pad,scene}=room.geo;
+ const age=fxTick-chandelierTick;
+ if(!ritualFilm&&!legendIntro&&!shorts.length&&age>=78)return;
+ const calm=impactReduced();
+ g.save();
+ if(scene===5&&shorts.length){
+   const k=Math.min(width/850,edge/280,1.3);
+   for(const s of shorts){
+     const t=(fxTick-s.tick)/42,x=left+s.pos*width,y=edge*.59;
+     g.globalAlpha=.72*(1-t);g.fillStyle="#130c27";
+     g.fillRect(x-width*.031,edge*.49,width*.062,edge*.2);
+     g.globalCompositeOperation="lighter";
+     roomGlow(g,x,y,k*60,"#62cfff",.78*(1-t));
+     g.save();g.translate(x,edge);g.scale(1,.38);
+     roomGlow(g,0,0,70*k,"#ffaa45",.48*(1-t));g.restore();
+     if(!calm)for(let j=0;j<18;j++){
+       const u=t*(1.1+(j%5)*.21);if(u>=1)continue;
+       const vx=Math.sin(j*4.3)*110+s.dir*18,vy=-48-(j*37%112);
+       const tail=Math.max(0,u-.093);
+       g.globalAlpha=1-u*u;g.strokeStyle=["#fffad0","#ffa735","#76edff"][j%3];g.lineWidth=Math.max(1.25,k*(j%2+1.35));
+       g.beginPath();g.moveTo(x+k*vx*tail,y+k*tail*(vy+145*tail));
+       g.lineTo(x+k*vx*u,y+k*u*(vy+145*u));g.stroke();
+     }
+     g.globalCompositeOperation="source-over";
+   }
+ }
+ if(age>=0&&age<78&&[3,4,15].includes(scene)){
+   const decay=(1-age/78)**2;
+   const lamps=scene===3?[.5]:scene===4?[.203,.797]:[.079,.921];
+   for(const u of lamps){
+     const x=left+width*u,r=width*(scene===3?.086:.056),h=edge*(scene===3?.235:.265);
+     if(x+r<0||x-r>W)continue;
+     g.save();g.translate(x,0);
+     if(!calm){
+       // Rotate the painted fixture about its ceiling mount, keeping the balcony still.
+       const swing=Math.sin(age*.24)*.13*decay;
+       g.rotate(swing);g.beginPath();g.moveTo(-r,0);g.lineTo(r,0);
+       g.lineTo(r*.73,h*.69);g.lineTo(0,h);g.lineTo(-r*.73,h*.69);g.closePath();g.clip();
+       g.drawImage(room.c,pad+x-r,0,2*r,h,-r,0,2*r,h);
+     }
+     g.globalCompositeOperation="lighter";
+     roomGlow(g,0,h*.58,h*.98,"#ffc662",.52*decay);
+     g.restore();
+   }
+ }
+ if(ritualFilm||legendIntro){
+   const t=ritualFilm||legendIntro.time,peak=ritualFilm?110:162;
+   const ramp=clamp(t/32,0,1)*clamp((peak+54-t)/42,0,1);
+   const dip=beat=>Math.max(0,1-Math.abs(t-beat)/10);
+   const flicker=calm?0:Math.max(dip(32),dip(ritualFilm?76:112),dip(peak));
+   const tint=legendIntro?.spec.color||"#bf62ff";
+   g.globalAlpha=ramp*(.23+.5*flicker);g.fillStyle="#070415";g.fillRect(0,0,W,edge);
+   g.globalCompositeOperation="lighter";
+   for(const u of [.17,.5,.83]){
+     const x=left+width*u;
+     roomGlow(g,x,edge*.39,edge*.52,tint,ramp*(.38-.31*flicker));
+     g.save();g.translate(x,edge);g.scale(1,.33);
+     roomGlow(g,0,0,edge*.45,tint,ramp*(.32-.27*flicker));g.restore();
+   }
+ }
+ g.restore();
+}
+
 function drawCasino(){
  const a=casinoPlate(wave),b=crossing&&roomAt(wave+1)?casinoPlate(wave+1):null;
  if(!a){paintCasinoInterior(ctx,wave,W,H);return}
@@ -11455,6 +11569,7 @@ function drawCasino(){
    ctx.drawImage(room.c,0,y,W+2*pad,H-y,x-pad,y,W+2*pad,H-y);
  }
  layer(a,-offset);if(b)layer(b,distance-offset);
+ drawRoomReactions(a);
  function detail(room,x,opacity){
    if(opacity<=0)return;
    ctx.save();ctx.globalAlpha=opacity;
@@ -11514,6 +11629,7 @@ function tickFireShot(f){
      e.x<Math.min(last,f.x)-16||e.x>Math.max(last,f.x)+16)continue;
    f.targets.add(e);const hpBefore=e.hp;applyAbilityDamage(e,f.damage);
    if(e.hp<hpBefore){
+     if(f.shape==="pierce")strikeChandelier();
      combatContactSound("fireHit",f.rank||1);
      if(emberActive()&&fxTick-lastEmberProjectileImpact>=8){
        lastEmberProjectileImpact=fxTick;
@@ -12542,7 +12658,7 @@ function updatePlayer(){
      emitKatanaTrail("heavy",facing);
      emitElementEvolution("electric","heavy",upgrades.power,106,facing);
      sfx("heavy");
-     const hits=hitEnemies(106,29,18);
+     const hits=hitEnemies(106,29,18,null,.45,false,false,0,{heavy:true});
      if(hits)camera(3,5);
    });
  
@@ -22575,6 +22691,7 @@ function update(){
  }
  
  updateEnemies();
+ tickRoomReactions();
  tickParade();
  if(!respawning&&!gameOver&&!nightmare){
    for(const e of enemies){
