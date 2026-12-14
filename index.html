@@ -5067,7 +5067,7 @@ function reflowStreet(oldW,oldH){
    if(Number.isFinite(effect.x))effect.x*=sx;
    if(Number.isFinite(effect.y))effect.y*=sy;
  }
- if(crossing)scrollX=onStreetRun()?streetCamera():clamp(player.x-W*.46,0,travelLength);
+ if(crossing)scrollX=(casino||onStreetRun())?streetCamera():clamp(player.x-W*.46,0,travelLength);
 }
 function groundDrop(item){
  item.x=clamp(item.x,W*.025,W*.975+(crossing?travelLength:0));
@@ -10092,6 +10092,7 @@ function casinoRound(){
  wave=roomStage(duelLoadout.roomId);enterCasinoRoom();
 }
 function enterCasinoRoom(arrived=false){
+ prepareCrescent(wave);paradeThrow=null;paradeWait=78;
  crossing=false;scrollX=0;$("routeCue").hidden=true;
  casinoDoor=false;wavePending=false;pending=0;enemies=[];effects=[];pickups=[];clearInput();
  player.x=arrived?clamp(player.x,W*.025,W*.82):W*.23;if(!arrived)player.y=H*.73;player.vx=player.vy=0;player.facing=1;initSteps(player);
@@ -10122,14 +10123,12 @@ function enterCasinoRoom(arrived=false){
 function reachCasinoDoor(){
  if(pickups.some(p=>p.type==="bossBolt")){if(!wavePending){pickmsg("Collect the voltage bolts to follow the Clan.");wavePending=true}return}
  if(!casinoDoor){
-   casinoDoor=crossing=true;travelLength=W;scrollX=0;
+   casinoDoor=crossing=true;travelLength=W;scrollX=0;streetStart=clamp(player.x/W,.025,.975);
    $("routeFill").style.width="0%";
    $("routeName").textContent=casinoRooms[roomAt(wave+1)].name+" • GO →";
    $("enemyText").textContent="AREA CLEAR";$("routeCue").hidden=false;
  }
- const wanted=clamp(player.x-W*.46,0,travelLength);
- scrollX+=clamp(wanted-scrollX,-8,8);
- scrollX=clamp(scrollX,Math.max(0,player.x-W*.975),Math.min(travelLength,player.x-W*.025));
+ scrollX=streetCamera();
  $("routeFill").style.width=(100*scrollX/travelLength)+"%";
  if(scrollX<travelLength||input.x<=.05)return;
  player.x-=travelLength;resetLeviVisuals();scrollX=0;crossing=casinoDoor=false;$("routeCue").hidden=true;initSteps(player);
@@ -11217,18 +11216,175 @@ function casinoEvidence(g,id,w,h){
  }
  g.restore();
 }
+// Each frame is a 3:1 elevation. Compose the floor and lights independently
+// so that a fighter's feet stay registered to the same plane across a doorway.
+const crescentViews={
+ "river-landing":[0,.67],"mooring-posts":[0,.32],"ferry-steps":[0,.79],"baggage-quay":[1,.22],
+ "delivery-ramp":[1,.66],"freight-lift":[1,.39],"receiving-dock":[1,.17],"marquee-walk":[2,.3],
+ "casino-doors":[2,.5],"coat-check":[3,.25],"chandelier-lobby":[3,.5],"velvet-rope":[3,.76],
+ "gaming-floor":[4,.5],"blackjack-row":[4,.23],"split-wheel":[4,.54],"slot-gallery":[5,.5],
+ "east-bar":[6,.29],"cashiers-cage":[7,.5],"chip-exchange":[7,.74],"back-office":[8,.25],
+ "security-shutters":[8,.56],"service-hall":[9,.5],"boiler-passage":[9,.23],"pump-bay":[10,.5],
+ "return-pipe":[10,.77],"counting-room":[11,.3],"coin-press":[11,.5],"sorting-belts":[11,.72],
+ "camera-booth":[8,.5],"ledger-archive":[8,.72],"vault-stairs":[12,.27],"half-landing":[12,.76],
+ "transfer-cage":[7,.33],"steel-gallery":[12,.64],"vault-antechamber":[12,.5],"seal-chamber":[13,.5],
+ "west-corridor":[13,.24],"salon-vestibule":[14,.23],"garden-passage":[14,.57],"levi-duel":[15,.5]
+};
+const crescentSheets=new Map();
+const crescentColors=["#ffad53","#71c9f7","#ffbf53","#ffda84","#ff7394","#59f8ff","#ffd671","#e6bc73",
+ "#66caff","#ff7d31","#47f6df","#ffd661","#819fff","#ed65ff","#75ffee","#7dcfff"];
+function loadCrescent(stage){
+ const view=crescentViews[roomAt(stage)];if(!view)return;
+ const group=view[0]>>2;
+ if(!crescentSheets.has(group)){
+   const sheet=new Image();
+   sheet.onload=()=>casinoPlates.clear();
+   sheet.src="assets/crescent-"+["river","floor","works","vault"][group]+".webp";
+   crescentSheets.set(group,sheet);
+ }
+ return crescentSheets.get(group);
+}
+function prepareCrescent(stage){
+ const keep=new Set();
+ for(const n of [stage,stage+1,stage+2]){
+   const sheet=loadCrescent(n);if(sheet)keep.add(sheet);
+ }
+ for(const [group,sheet] of crescentSheets)if(!keep.has(sheet))crescentSheets.delete(group);
+}
+function casinoGeometry(stage){
+ const [scene,focus]=crescentViews[roomAt(stage)],edge=Math.round(.54*H);
+ const pad=Math.ceil(W*.12),width=Math.round(Math.min(W*2.24,Math.max(edge*3,W*.66)));
+ const left=Math.round(clamp(W/2-focus*width,Math.min(0,W-width),Math.max(0,W-width)));
+ return {scene,edge,pad,width,left,color:crescentColors[scene]};
+}
+function paintCrescent(g,stage,sheet,geo){
+ const {scene,edge,pad,width,left,color}=geo;
+ const full=W+2*pad,sh=sheet.naturalHeight/4,sy=sh*(scene%4)+3;
+ g.save();g.imageSmoothingEnabled=true;g.translate(pad,0);
+ // Mirror only the side wings on ultrawide displays.
+ for(let k=-2;k<=2;k++){
+   const x=left+k*width;if(x+width<=-pad||x>=W+pad)continue;
+   g.save();g.translate(x+(k%2?width:0),0);if(k%2)g.scale(-1,1);
+   g.drawImage(sheet,0,sy,sheet.naturalWidth,sh-6,0,0,width+1,edge);
+   g.restore();
+ }
+ const shade=g.createLinearGradient(0,0,0,edge);
+ shade.addColorStop(0,"#03041799");shade.addColorStop(.38,"#07072226");
+ shade.addColorStop(.65,"#0c071d40");shade.addColorStop(1,"#09061ac9");
+ g.fillStyle=shade;g.fillRect(-pad,0,full,edge);
+ g.restore();
+ const industrial=scene>=8&&scene<=12,wood=scene<2;
+ const ground=g.createLinearGradient(0,edge,0,H);
+ ground.addColorStop(0,wood?"#3b2c3a":industrial?"#203044":scene>12?"#242041":"#3b1c36");
+ ground.addColorStop(1,"#080919");g.fillStyle=ground;g.fillRect(0,edge,full,H-edge);
+ // Stagger the reflection strips once per room rather than resampling every frame.
+ const strips=38,dy=(H-edge)/strips;
+ for(let j=0;j<strips;j++){
+   const t=j/strips;
+   g.globalAlpha=(1-t)*.23;
+   g.drawImage(g.canvas,pad+Math.sin(j*79)*2,edge*(.985-.77*t),W,edge*.013,pad,edge+j*dy,W,dy+1);
+ }
+ g.globalAlpha=1;g.translate(pad,0);
+ const depth=H-edge;
+ for(let row=0;row<8;row++){
+   const y=edge+depth*Math.pow(row/8,1.48),bottom=edge+depth*Math.pow((row+1)/8,1.48);
+   g.fillStyle="#07091c88";g.fillRect(0,y,W,1.4);
+   g.fillStyle="#dbd6ff24";g.fillRect(0,y+1,W,.8);
+   const size=wood?165:Math.max(58,W/8);
+   for(let x=wood?(row%3)*size/3:0;x<W;x+=size){
+     g.fillStyle="#04031269";g.fillRect(x,y,1,bottom-y);
+     if(industrial){g.fillStyle="#b4d3df45";g.fillRect(x+4,y+3,2,2)}
+   }
+ }
+ if(!wood&&!industrial){
+   g.fillStyle=scene>=13?"#061d314d":"#42072854";
+   g.fillRect(0,edge+.16*depth,W,.62*depth);
+ }
+ const trim=industrial?"#8ca6bb":wood?"#ba8b61":"#efc374";
+ for(const f of [.14,.8]){
+   const y=edge+f*depth;g.fillStyle=trim+"88";g.fillRect(0,y,W,1.5);
+   g.fillStyle=trim+"55";g.fillRect(0,y+5,W,1);
+   for(let x=0;x<W;x+=32){
+     g.save();g.translate(x+12,y+3);g.rotate(Math.PI*.25);
+     g.fillStyle=trim+"a0";g.fillRect(-2,-2,4,4);g.restore();
+   }
+ }
+ g.fillStyle="#080619";g.fillRect(0,edge-2,W,5);g.fillStyle=color+"ac";g.fillRect(0,edge,W,1);
+ // A brass floor inscription stays below the action.
+ const sz=clamp(H*.016,9,14);
+ g.textAlign="center";g.font="bold "+sz+"px Georgia,serif";g.fillStyle=trim+"bb";
+ g.fillText("✦   "+casinoRooms[roomAt(stage)].name.toUpperCase()+"   ✦",W*.5,edge+depth*.765,W*.47);
+ casinoEvidence(g,roomAt(stage),W,H);
+}
+function casinoLight(g,stage,geo,x){
+ const {scene,edge,width,left,color}=geo;
+ const t=impactReduced()?0:fxTick*.022;
+ g.save();g.translate(x*.88,0);
+ const cx=left+width*.5;
+ if(scene===3)drawRevelers(g,stage,0,t,true);
+ g.globalCompositeOperation="lighter";
+ if(scene===0||scene===10||scene===14){
+   for(let j=0;j<40;j++){
+     const y=edge*(.755+(j*31%19)/100);
+     g.fillStyle=scene===10?"#57f6e8":"#a4dcff";
+     g.globalAlpha=.21+.16*Math.sin(t*2+j);
+     g.fillRect((j*67+Math.sin(t+j)*5)%(W+80)-40,y,5+j%18,1);
+   }
+ }
+ if(scene===9||scene===10||scene===12||scene===13){
+   for(let j=0;j<12;j++){
+     const u=(j/12+t*.14)%1;
+     g.globalAlpha=.15*Math.sin(u*Math.PI);
+     const px=(j%2?W*.81:W*.19)+Math.sin(j*65+t)*W*.13,py=edge*(1-u*.38),r=12+u*34;
+     const mist=g.createRadialGradient(px,py,0,px,py,r);
+     mist.addColorStop(0,scene===9?"#ffdecf":color);mist.addColorStop(1,color+"00");
+     g.fillStyle=mist;g.fillRect(px-r,py-r,r*2,r*2);
+   }
+ }
+ const focus=scene===13||scene===4||scene===15||scene===2;
+ if(focus){
+   const py=edge*(scene===15?.27:.49),r=edge*.35;
+   const glow=g.createRadialGradient(cx,py,0,cx,py,r);
+   glow.addColorStop(0,color);glow.addColorStop(1,color+"00");
+   g.globalAlpha=.14+.06*Math.sin(t*1.7);g.fillStyle=glow;g.fillRect(cx-r,py-r,2*r,2*r);
+ }
+ for(let j=0;j<22;j++){
+   const a=(t*.06+j*.3819)%1,px=(j*131+stage*41)%W+5*Math.sin(t+j);
+   const py=edge*(.96-.73*a);
+   g.globalAlpha=Math.sin(a*Math.PI)*.69;g.fillStyle=color;
+   g.fillRect(px,py,j%3?1.4:2,2);
+ }
+ g.restore();
+}
+
+function casinoSeat(stage,seat){
+ const {left,width,edge}=casinoGeometry(stage);
+ return {x:left+width*[.39,.44,.56,.61][seat],y:edge*.366,s:clamp(edge/250,.72,1.8)};
+}
+function lobbyCrowd(){
+ return !crossing&&crescentViews[roomAt()]?.[0]===3&&!!crescentSheets.get(0)?.naturalWidth;
+}
 function drawCasino(){
  const offset=crossing?scrollX:0;
  function plate(stage,x){
-   const key=[W,H,stage].join("/");
+   const geo=casinoGeometry(stage),sheet=loadCrescent(stage);
+   const ready=!!sheet?.naturalWidth,pad=ready?geo.pad:0;
+   const key=[W,H,stage,ready].join("/");
    if(!casinoPlates.has(key)){
-     const c=document.createElement("canvas");c.width=W;c.height=H;
-     paintCasinoInterior(c.getContext("2d"),stage,W,H);
-     casinoEvidence(c.getContext("2d"),roomAt(stage),W,H);
+     const c=document.createElement("canvas");c.width=W+2*pad;c.height=H;
+     const g=c.getContext("2d");
+     if(!g){paintCasinoInterior(ctx,stage,W,H);return}
+     if(ready)paintCrescent(g,stage,sheet,geo);
+     else{paintCasinoInterior(g,stage,W,H);casinoEvidence(g,roomAt(stage),W,H)}
      if(casinoPlates.size>=3)casinoPlates.delete(casinoPlates.keys().next().value);
      casinoPlates.set(key,c);
    }
-   ctx.drawImage(casinoPlates.get(key),Math.round(x),0,W,H);
+   const c=casinoPlates.get(key),dest=Math.round(x);
+   if(!ready){ctx.drawImage(c,dest,0,W,H);return}
+   ctx.save();ctx.beginPath();ctx.rect(dest,0,W,H);ctx.clip();
+   ctx.drawImage(c,pad+Math.round(x*.12),0,W,geo.edge,dest,0,W,geo.edge);
+   ctx.drawImage(c,pad,geo.edge,W,H-geo.edge,dest,geo.edge,W,H-geo.edge);
+   casinoLight(ctx,stage,geo,x);ctx.restore();
  }
  plate(wave,-offset);
  if(crossing&&roomAt(wave+1)){
@@ -19577,9 +19733,9 @@ function seatPosition(i,seat,x){
  const flip=i!==0&&([1,4,6,7].includes(idx)!==(i<0));
  return {x:x+span*(flip?1-u:u),y:line*v,s:clamp(Math.min(line/210,span/590),.8,2.35)};
 }
-function drawRevelers(g,i,x,time){
+function drawRevelers(g,i,x,time,lobby=false){
  for(let seat=0;seat<4;seat++){
-   const p=seatPosition(i,seat,x),n=(seat+Math.abs(i))%4;
+   const p=lobby?casinoSeat(i,seat):seatPosition(i,seat,x),n=(seat+Math.abs(i))%4;
    if(p.x<-30||p.x>W+30)continue;
    const tossing=paradeThrow?.block===i&&paradeThrow.seat===seat;
    const age=tossing?paradeThrow.age:0,reach=tossing?clamp((age-9)/7,0,1)*clamp((30-age)/10,0,1):0;
@@ -19620,12 +19776,13 @@ function crowdTarget(e){
    !e.dead&&!e.dying&&!e.entering&&e.hp>1&&e.x>0&&e.x<W;
 }
 function tickParade(){
- if(casino||crossing||district(wave)!=="Bourbon"||respawning||gameOver||nightmare||bossIntroActive){
+ if((casino?!lobbyCrowd():crossing||district(wave)!=="Bourbon")||respawning||gameOver||nightmare||bossIntroActive){
    paradeThrow=null;return;
  }
+ const block=casino?wave:blockIndex;
  const a=paradeThrow;
  if(a){
-   if(a.block!==blockIndex||!enemies.includes(a.foe)||(a.age<57&&!crowdTarget(a.foe))){paradeThrow=null;return}
+   if(a.block!==block||!enemies.includes(a.foe)||(a.age<57&&!crowdTarget(a.foe))){paradeThrow=null;return}
    if(++a.age===57){
      const e=a.foe;
      e.hp=Math.max(1,e.hp-Math.ceil(e.maxHp*.08));
@@ -19637,15 +19794,15 @@ function tickParade(){
  const targets=enemies.filter(crowdTarget);
  if(!targets.length||--paradeWait>0)return;
  const seats=[0,2,1,3].filter(k=>{
-   const x=seatPosition(blockIndex,k,(W-streetSpan())/2).x;return x>14&&x<W-14;
+   const x=(casino?casinoSeat(wave,k):seatPosition(blockIndex,k,(W-streetSpan())/2)).x;return x>14&&x<W-14;
  });
  if(!seats.length)return;
  const seat=seats[paradeTurn%seats.length],foe=targets[paradeTurn%targets.length];
- paradeThrow={seat,foe,age:0,block:blockIndex};paradeTurn++;paradeWait=230;
+ paradeThrow={seat,foe,age:0,block};paradeTurn++;paradeWait=230;
 }
 function drawParadeThrow(g){
- const a=paradeThrow;if(!a||a.age<15||crossing||casino)return;
- const p=seatPosition(a.block,a.seat,Math.round((W-streetSpan())/2));
+ const a=paradeThrow;if(!a||a.age<15||crossing||(casino&&!lobbyCrowd()))return;
+ const p=casino?casinoSeat(wave,a.seat):seatPosition(a.block,a.seat,Math.round((W-streetSpan())/2));
  const t=clamp((a.age-15)/42,0,1),burst=Math.max(0,(a.age-57)/17);
  const x=lerp(p.x+(p.x>W/2?-10:10)*p.s,a.foe.x,t);
  const y=lerp(p.y-7*p.s,a.foe.y-fighterWorldHeight(a.foe.y)*.57,t)-Math.min(H*.105,65)*4*t*(1-t);
