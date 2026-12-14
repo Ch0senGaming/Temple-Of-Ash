@@ -5993,7 +5993,7 @@ id
 }
  
 function openPause(){
- if(chapterTitleTicks||legendIntro||ritualFilm||casino&&(casinoScene||$("casinoBrief").style.display==="flex"||$("sparYield").style.display==="flex"))return;
+ if(activeLegendScene()||chapterTitleTicks||legendIntro||ritualFilm||casino&&(casinoScene||$("casinoBrief").style.display==="flex"||$("sparYield").style.display==="flex"))return;
  if(pierState==="scene"||boxPhase==="film"||opening||calling||(assistFrame>0&&assistFrame<assistEnd))return;
  
  if(
@@ -8038,6 +8038,12 @@ secondary=
  
 }
  
+function legendDamageScale(e){
+ if(e.name==="HONEY ISLAND SWAMP MONSTER")return e.titanRecovery>0?1.35:.82;
+ if(e.name==="FEU FOLLETS")return e.locked>0?1.2:(e.art ? .9 : 1);
+ if(e.name==="LETICHE"&&e.locked>0&&e.leticheLastArt==="Death Roll")return 1.3;
+ return 1;
+}
 function applyAbilityDamage(
 enemy,
 damage,
@@ -8058,7 +8064,7 @@ secondary=
  enemy.hp-=
    damage*
    atkMult()*
-   multiplier;
+   multiplier*legendDamageScale(enemy);
  
 }
  
@@ -9797,7 +9803,7 @@ function duelInvitation(){
  $("sparTitle").textContent=isLevi()?"Chosen offers a hand":"Levi offers a hand";
  paused=true;clearInput();hideGameUI();$("casinoBrief").style.display="flex";$("casinoBegin").focus();
 }
-$("casinoSkip").onclick=()=>{if(legendIntro)finishLegendIntro();else if(casinoScene)duelInvitation()};
+$("casinoSkip").onclick=()=>{const scene=activeLegendScene();if(scene)finishLegendScene(scene);else if(legendIntro)finishLegendIntro();else if(casinoScene)duelInvitation()};
 $("casinoBegin").onclick=()=>{
  if(!casino||roomAt()!=="levi-duel"||$("casinoBrief").style.display!=="flex")return;
  $("casinoBrief").style.display="none";paused=false;showGameUI();clearInput();ensureAudio();spawnTrainingRival();
@@ -15216,6 +15222,157 @@ const legendArts={
  ROUXGAROUX:{name:"Bayou Rush",radius:25,tell:34,color:"#92e99b",fx:"swampImpact",rush:true},
  KOOSHMA:{name:"Grave Sigil",radius:70,tell:42,color:"#cc91ff",fx:"terror"}
 };
+// Casino effects are owned by the fighter, so retries discard every trail.
+function legendSound(kind,event){
+ if(!combatReady())return;
+ const tone=(d,v,a,b,delay=0,type="sine")=>combatLayer(d,v,a,b,1,delay,type,.009);
+ const hiss=(d,v,a,b,q=1,delay=0)=>combatLayer(d,v,a,b,q,delay,"bandpass",.018);
+ if(event==="break"){
+   hiss(.32,.16,3800,310,2);
+   [659,988,1318].forEach((n,i)=>tone(.48,.055,n,n*.98,i*.067));
+ }else if(kind==="titan"){
+   const step=event==="step";
+   tone(step?.19:.46,step?.085:.18,step?118:152,39);
+   hiss(.17,step?.06:.14,750,120);
+   if(!step){tone(.29,.085,225,65,.045,"triangle");hiss(.31,.10,4600,580,3,.08);}
+ }else if(kind==="spirits"){
+   // Offset breath bands under a pair of detuned vocal tones.
+   hiss(.46,.075,1100,3800,4);hiss(.39,.065,3100,720,3,.09);
+   for(const n of [518,527])tone(.45,.038,n,n*1.46,.03);
+ }else{
+   hiss(.29,.12,3600,670);hiss(.23,.085,740,260,3,.05);
+   for(let i=0;i<4;i++)tone(.14,.057,152-i*14,67-i*6,i*.058,"triangle");
+ }
+}
+function legendBurst(e,x,y,rx,ry,lane=false,trail=false){
+ const kind=legendIntros[e.name].kind;
+ const list=e.bursts??=[];
+ list.push({kind,x,y,rx,ry,lane,start:fxTick,life:trail?16:kind==="titan"?76:kind==="spirits"?28:34});
+ if(list.length>5)list.shift();
+ if(!trail)legendSound(kind,"impact");
+}
+function paintLegendBurst(b,p){
+ const {kind,x,y,rx,ry,lane}=b,g=ctx,calm=impactReduced();
+ g.save();g.translate(x,y);g.globalAlpha*=1-p*p;
+ const ring=(r,c,w)=>{
+   g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.ellipse(0,0,rx*r,ry*r,0,0,Math.PI*2);g.stroke();
+ };
+ if(kind==="titan"){
+   const spread=Math.min(1,p*9);
+   if(p<.26)ring(.38+2.6*p,"#ffe2a5",3*(1-p*3));
+   g.lineJoin="round";
+   for(let i=0;i<10;i++){
+     const a=i*2.4,r=spread*(.67+.33*Math.sin(i*23)**2),dx=rx*r*Math.cos(a),dy=ry*r*Math.sin(a);
+     g.beginPath();g.moveTo(0,0);g.lineTo(dx*.34,dy*.34);
+     g.lineTo(dx*.54+dy*.23,dy*.54-dx*.06);g.lineTo(dx,dy);
+     g.moveTo(dx*.34,dy*.34);g.lineTo(dx*.57-dy*.42,dy*.57+dx*.13);
+     g.strokeStyle="#211825";g.lineWidth=4;g.stroke();
+     g.strokeStyle=p<.19?"#ffdc8b":"#bf8045";g.lineWidth=1.3;g.stroke();
+     const u=p*2.6;
+     if(u<1&&!calm){
+       g.save();g.translate(dx*u,dy*u-(32+i%4*14)*4*u*(1-u));g.rotate(i+u*7);
+       g.fillStyle="#513635";g.fillRect(-4,-3,8,7);g.fillStyle="#ffd392";g.fillRect(-4,-3,8,2);g.restore();
+     }
+   }
+ }else if(kind==="stalker"){
+   ring(.3+.83*p,"#79e4e0",2);ring(.8+.45*p,"#cefff4",1);
+   for(let i=0;i<(calm?5:16);i++){
+     const a=i*2.4,dx=rx*Math.cos(a),dy=ry*Math.sin(a),h=(17+i%5*8)*4*p*(1-p);
+     g.beginPath();g.moveTo(dx*.34,dy*.34);g.quadraticCurveTo(dx*.5,dy*.5-h*.66,dx*(.5+p*.6),dy*p-h);
+     g.strokeStyle=i%2?"#56bab7":"#c2fff5";g.lineWidth=3*(1-p);g.stroke();
+   }
+ }else{
+   if(!lane)ring(1,"#ba91ff",2);
+   const n=lane?Math.min(32,Math.ceil(rx/13)):11;
+   for(let i=0;i<n;i++){
+     const a=i*2.4,dx=rx*(lane?(i+.5)*2/n-1:Math.cos(a)*.8),dy=ry*Math.sin(a)*.65;
+     const h=(34+17*Math.cos(a))*Math.sin(Math.PI*(.18+.82*p)),bend=9*Math.sin(a+6*p);
+     for(const k of [1,.55]){
+       g.beginPath();g.moveTo(dx-10*k,dy);g.quadraticCurveTo(dx-13*k,dy-h*k*.55,dx+bend,dy-h*k);
+       g.bezierCurveTo(dx+bend-4,dy-h*k*.42,dx+19*k,dy-h*k*.39,dx+8*k,dy);
+       g.fillStyle=k===1?"#914affb8":"#adefff";g.fill();
+     }
+   }
+ }
+ g.restore();
+}
+function legendFloor(e){
+ for(const b of e.bursts||[]){
+   const p=(fxTick-b.start)/b.life;
+   if(p>=0&&p<1)paintLegendBurst(b,p);
+ }
+ if(e.titanRecovery>0&&!e.dying){
+   ctx.save();ctx.strokeStyle="#ffe2a5";ctx.lineWidth=3;
+   ctx.beginPath();ctx.ellipse(e.x,e.y,50,13,0,0,Math.PI*2*e.titanRecovery/e.recoveryLength);ctx.stroke();
+   ctx.fillStyle="#fff3c4";ctx.font="bold 11px Arial";ctx.textAlign="center";ctx.fillText("EXPOSED",e.x,e.y-1.5*fighterWorldHeight(e.y));ctx.restore();
+ }
+}
+
+// Freeze the fight at the start of the first enraged move, before its warning counts down.
+function activeLegendScene(){
+ if(!casino||!gameStarted||gameOver||respawning)return null;
+ return enemies.find(e=>e.legendScene&&!e.dead);
+}
+function startLegendScene(e,defeat){
+ e.legendScene={t:0,defeat,duration:defeat?108:86};
+ if(e.art)e.art.transform=false;
+ clearInput();hideGameUI();$("bossHud").style.display="none";$("casinoSkip").hidden=false;
+ $("dodgeCue").hidden=true;$("message").style.opacity=0;messageTimer=0;
+}
+function finishLegendScene(e){
+ if(e.legendScene.defeat){e.deathTimer=1;resetCinematicImpact();}
+ e.legendScene=null;clearInput();$("casinoSkip").hidden=true;showGameUI();
+}
+function tickLegendScene(e){
+ if(document.hidden||paused)return;
+ const s=e.legendScene;
+ if(++s.t===39)legendSound(legendIntros[e.name].kind,s.defeat?"break":"rise");
+ if(s.t>=s.duration)finishLegendScene(e);
+}
+function drawLegendScene(e){
+ const {t,defeat,duration}=e.legendScene,g=ctx,spec=legendIntros[e.name],kind=spec.kind;
+ const u=clamp((t-38)/45,0,1),focus=Math.min(1,t/14,(duration-t)/14),calm=impactReduced();
+ const cx=W*.5,cy=H*.72,h=Math.min(H*.39,154),r=h*.69;
+ const color=kind==="stalker"?"#8fffd4":kind==="spirits"?"#cbacff":"#ffbb68";
+ const titles={stalker:"APEX INSTINCT",spirits:"LOST SOULS UNBOUND",titan:"PRIMAL FURY"};
+ const hints={stalker:"Leave the charge lane. Counter after the roll.",spirits:"Keep moving until the last wandering light locks on.",titan:"Dodge the slam. Strike when the gold ring appears."};
+ const endings={stalker:"The water goes still.",spirits:"The lost souls are free.",titan:"The last seal crumbles."};
+ g.save();drawStage();g.fillStyle="#080615ad";g.fillRect(0,0,W,H);
+ g.translate(cx,cy);if(!calm)g.scale(.93+focus*.12,.93+focus*.12);
+ const glow=g.createRadialGradient(0,-h*.46,2,0,-h*.46,h*1.31);
+ glow.addColorStop(0,color+"ad");glow.addColorStop(1,color+"00");g.fillStyle=glow;g.fillRect(-h*1.4,-h*2,h*2.8,h*3);
+ // The same eight-point seal seen in the summon splits into individual fragments.
+ g.save();g.scale(1,.34);g.lineWidth=3;g.strokeStyle=defeat?"#de99ff":color;
+ for(let i=0;i<8;i++){
+   g.save();g.rotate(i*Math.PI/4+(calm?0:t*.012));
+   if(defeat){g.translate(r*u*1.4,0);g.rotate(u*1.8);g.globalAlpha=1-u;}
+   g.beginPath();g.arc(0,0,r,0,Math.PI/4);g.moveTo(r,0);g.lineTo(-r*.52,r*.52);g.stroke();g.restore();
+ }
+ g.restore();
+ if(t>=38&&u<1)paintLegendBurst({kind,x:0,y:0,rx:r,ry:r*.36},u);
+ g.save();const scale=h/fighterWorldHeight(e.y);
+ g.scale(scale,scale);g.translate(-e.x,-e.y);
+ if(defeat)g.globalAlpha=1-clamp((t-67)/32,0,1);
+ const pose={...e,hit:0,art:null,sceneFrame:defeat?42+Math.min(5,Math.floor(t/12)):56+Math.min(7,Math.floor(t/9))};
+ if(kind==="stalker")drawLetiche(pose);
+ else if(kind==="spirits")drawFeuFollets(pose);
+ else if(!drawCasinoBoss(pose,false))drawEnemy(pose);
+ g.restore();
+ if(defeat&&t>=38){
+   g.fillStyle="#ffe6ff";g.globalAlpha=1-u;
+   for(let i=0;i<22;i++)g.fillRect(Math.cos(i*5)*r*(.25+u),-u*h*(.5+i%5*.34),3,5);
+ }
+ g.restore();
+ const bar=Math.max(29,H*.11);
+ g.save();g.fillStyle="#06050ef2";g.fillRect(0,0,W,bar);g.fillRect(0,H-bar,W,bar);
+ g.textAlign="center";g.textBaseline="middle";g.fillStyle=color;g.font="bold 13px Arial";
+ g.fillText(spec.title,cx,bar*.5,W*.6);
+ g.fillStyle="#fff4de";g.font="900 "+Math.min(33,H*.075)+"px Arial";
+ g.fillText(defeat?(t<39?"THE CLAN’S SEAL":"BINDING BROKEN"):titles[kind],cx,H*.208,W*.91);
+ g.font="bold "+Math.min(17,bar*.43)+"px Arial";g.fillStyle=color;
+ g.fillText(defeat?endings[kind]:hints[kind],cx,H-bar*.5,W*.93);g.restore();
+}
+
 // Letiche's attacks share the original boss telegraph and damage pipeline.
 const leticheArts=[
  {name:"Bayou Ambush",radius:68,tell:42,color:"#a9ff8b",fx:"swampImpact",target:true},
@@ -15236,7 +15393,7 @@ function startFeuArt(e){
    put(player.x,player.y,48,24,tell);
    put(player.x-83,player.y+22,45,22,tell+20);
    put(player.x+83,player.y-22,45,22,tell+40);
-   if(rage)put(player.x,player.y,60,29,tell+60);
+   if(rage){put(player.x,player.y,60,29,tell+60);marks[3].retarget=true;}
  }else if(type===1){
    const lane=clamp(player.y,roadTop(),roadBottom());
    put(W*.5,lane,W*.46,13,tell);
@@ -15250,16 +15407,21 @@ function startFeuArt(e){
 }
 function tickFeuArt(e){
  const a=e.art;a.time++;
+ // The final light locks 34 ticks before impact and stays put through the dodge.
+ const last=a.marks[a.marks.length-1];
+ if(last.retarget&&a.time===last.at-34){
+   last.x=clamp(player.x,W*.065,W*.935);last.y=clamp(player.y,roadTop(),roadBottom());
+ }
  for(const m of a.marks){
    if(m.hit||a.time<m.at)continue;
    m.hit=true;
    const inside=m.rx>W*.4?Math.abs(player.x-m.x)<=m.rx&&Math.abs(player.y-m.y)<=m.ry:Math.hypot((player.x-m.x)/m.rx,(player.y-m.y)/m.ry)<=1;
    if(inside)damagePlayer(Math.round(e.damage*1.18),e);
-   effect("terror",m.x,m.y,6,22,{radius:Math.min(m.rx,100)});
+   legendBurst(e,m.x,m.y,m.rx,m.ry,m.rx>W*.4);
    camera(2,4);
  }
  if(a.time>=a.marks[a.marks.length-1].at+18){
-   e.art=null;e.locked=45;e.specialCd=e.specialCdBase;state(e,"idle");
+   e.art=null;e.locked=e.fever?35:45;e.specialCd=e.specialCdBase;state(e,"idle");
  }
 }
 function tickFeuMove(e){
@@ -15302,13 +15464,13 @@ function tickTitanArt(e){
    if(m.hit||a.time<m.at)continue;
    m.hit=true;if(a.type===1)continue;
    if(Math.hypot((player.x-m.x)/m.rx,(player.y-m.y)/m.ry)<=1)damagePlayer(Math.round(e.damage*(a.type===3?1:1.42)),e);
-   effect("swampImpact",m.x,m.y,7,28,{radius:m.rx});camera(4,9);
+   legendBurst(e,m.x,m.y,m.rx,m.ry);camera(a.type===3?3:6,10);
  }
  const end=a.type===1?a.tell+18:a.marks[a.marks.length-1].at+8;
  if(a.time<end)return;
- if(a.type===1){effect("swampImpact",e.x,e.y,7,25,{radius:65});camera(4,8);}
+ if(a.type===1){legendBurst(e,e.x,e.y,65,28);camera(5,8);}
  e.art=null;e.titanRecovery=a.type===3?24:e.titanRage?48:65;
- e.locked=e.titanRecovery;e.specialCd=e.specialCdBase;e.attackCd=e.attackCdBase;state(e,"idle");
+ e.recoveryLength=e.locked=e.titanRecovery;e.specialCd=e.specialCdBase;e.attackCd=e.attackCdBase;state(e,"idle");
 }
 function tickTitanMove(e){
  if(e.titanRecovery>0){e.titanRecovery--;e.vx*=.65;e.vy*=.65;e.x+=e.vx;e.y+=e.vy;constrain(e);state(e,e.stun>0?"hit":"idle");return;}
@@ -15320,7 +15482,11 @@ function tickTitanMove(e){
  e.vx=lerp(e.vx,Math.abs(dx)>60?Math.sign(dx)*e.speed:0,.1);
  e.vy=lerp(e.vy,Math.abs(dy)>16?Math.sign(dy)*e.speed*.55:0,.1);
  e.x+=e.vx;e.y+=e.vy;constrain(e);state(e,Math.hypot(e.vx,e.vy)>.2?"walk":"idle");
+ const before=e.stride||0;
  tickFoeStride(e,e.vx,e.vy);
+ if(e.state==="walk"&&Math.floor(before*2)!==Math.floor(e.stride*2)&&fxTick>=(e.nextStomp||0)){
+   legendSound("titan","step");e.nextStomp=fxTick+17;
+ }
 }
 function startLeticheArt(e){
  bossSignature(e.name);
@@ -15368,6 +15534,9 @@ function tickLegendArt(e){
      effect("swampImpact",a.x,a.y,1,25,{radius:s.radius});
    }
  }
+ if(a.letiche&&s.rush&&a.time>=s.tell&&(a.time-s.tell)%5===0){
+   legendBurst(e,e.x,e.y,22,9,false,true);
+ }
  if(a.letiche&&s.target&&a.time>s.tell-12){const t=clamp((a.time-s.tell+12)/12,0,1);e.x=lerp(a.fromX,a.x,t);e.y=lerp(a.fromY,a.y,t);constrain(e);}
  if(a.time<s.tell)return;
  if(s.rush){
@@ -15380,8 +15549,9 @@ function tickLegendArt(e){
  }else if(Math.hypot((player.x-a.x)/s.radius,(player.y-a.y)/(s.radius*.50))<=1){
    damagePlayer(Math.round(e.damage*(a.partner?1.72:1.35)),e);
  }
- effect(s.fx,s.rush?e.x:a.x,a.y,8,22,{radius:s.radius});
- camera(2,5);if(a.letiche)e.leticheLastArt=s.name;e.art=null;e.locked=22;e.specialCd=e.specialCdBase;
+ if(a.letiche)legendBurst(e,s.rush?e.x:a.x,a.y,s.rush?48:s.radius,s.radius*.5);
+ else effect(s.fx,s.rush?e.x:a.x,a.y,8,22,{radius:s.radius});
+ camera(2,5);if(a.letiche)e.leticheLastArt=s.name;e.art=null;e.locked=a.letiche&&s.name==="Death Roll"?32:22;e.specialCd=e.specialCdBase;
  e.attackCd=Math.max(e.attackCd,22);state(e,"idle");
 }
 function fightMarker(x,y,rx,ry,color,label,lane=false){
@@ -15396,8 +15566,12 @@ function fightMarker(x,y,rx,ry,color,label,lane=false){
 function drawFightMarker(e){
  if(e.art){
    const a=e.art,s=a.spec;
-   if(a.feu){for(const m of a.marks)if(!m.hit&&m.at-a.time<=49)fightMarker(m.x,m.y,m.rx,m.ry,s.color,s.name,m.rx>W*.4);return;}
-   if(a.titan){for(const m of a.marks)if(!m.hit&&m.at-a.time<=52)fightMarker(m.x,m.y,m.rx,m.ry,s.color,s.name,m.lane);return;}
+   if(a.feu){
+     for(const m of a.marks)if(!m.hit&&m.at-a.time<=(m.retarget?34:49))
+       fightMarker(m.x,m.y,m.rx,m.ry,m.retarget?"#ffbf83":s.color,m.retarget?"LAST LIGHT":s.name,m.rx>W*.4);
+     return;
+   }
+   if(a.titan){for(const m of a.marks)if((!m.hit||m.lane)&&m.at-a.time<=52)fightMarker(m.x,m.y,m.rx,m.ry,s.color,s.name,m.lane);return;}
    if(s.rush)fightMarker((a.x+a.end)/2,a.y,Math.abs(a.end-a.x)/2+16,s.radius,s.color,s.name,true);
    else fightMarker(a.x,a.y,s.radius,s.radius*.5,s.color,s.name);
  }else if(e.clanAction){
@@ -15757,6 +15931,13 @@ function updateEnemies(){
        enemy.linkedLeap=null;
      }
      if(enemy.art){if(enemy.art.feu)tickFeuArt(enemy);else if(enemy.art.titan)tickTitanArt(enemy);else tickLegendArt(enemy);return}
+     // Queue the first rage move at the next safe opening without cutting off recovery.
+     if(casino&&enemy.boss&&!enemy.attackCommitted&&!enemy.locked&&!enemy.stun&&
+        ((enemy.name==="LETICHE"&&!enemy.apex&&enemy.hp<=enemy.maxHp*.4)||
+         (enemy.name==="FEU FOLLETS"&&!enemy.fever&&enemy.hp<=enemy.maxHp*.45)||
+         (enemy.name==="HONEY ISLAND SWAMP MONSTER"&&!enemy.titanRage&&!enemy.titanRecovery&&enemy.hp<=enemy.maxHp*.35))){
+       enemy.specialCd=0;
+     }
      if(enemy.name==="FEU FOLLETS"){tickFeuMove(enemy);return;}
      if(enemy.name==="HONEY ISLAND SWAMP MONSTER"){tickTitanMove(enemy);return;}
      if(enemy.earnedArt&&specialReady(enemy)&&enemy.stun<=0){startLegendArt(enemy);return}
@@ -19618,7 +19799,7 @@ function drawOfficialLetiche(e){
  const full=leticheFullAtlas.complete&&leticheFullAtlas.naturalWidth===1536&&leticheFullAtlas.naturalHeight===1536;
  const old=leticheAtlas.complete&&leticheAtlas.naturalWidth===1024&&leticheAtlas.naturalHeight===1024;
  if(!full&&!old)return false;
- const f=leticheFrame(e,legendIntro?.time??fxTick),g=ctx;
+ const f=e.sceneFrame??leticheFrame(e,legendIntro?.time??fxTick),g=ctx;
  g.save();g.translate(e.x,e.y);
  if(e.apex&&!e.dying){g.shadowColor="#90e75f";g.shadowBlur=9;}
  g.imageSmoothingEnabled=true;
@@ -19692,7 +19873,7 @@ function casinoBossFrame(e,spirit,clock){
 function drawCasinoBoss(e,spirit){
  const sheet=spirit?spiritSheet:titanSheet;
  if(!sheet.complete||sheet.naturalWidth!==2560||sheet.naturalHeight!==2560)return false;
- const clock=legendIntro?.time??fxTick,f=casinoBossFrame(e,spirit,clock);
+ const clock=legendIntro?.time??fxTick,f=e.sceneFrame??casinoBossFrame(e,spirit,clock);
  const scale=fighterWorldHeight(e.y)*(spirit?1.17:1.45)/266;
  const hover=spirit&&!e.dying?8+4*Math.sin(clock*.06):0;
  ctx.save();
@@ -21632,6 +21813,8 @@ UPDATE
 ========================================================= */
  
 function update(){
+ const scene=activeLegendScene();
+ if(scene){tickLegendScene(scene);return}
  if(legendIntro){tickLegendIntro();return}
  if(voidEnding){tickVoidEnding();return}
  if(ritualFilm){tickRitualFilm();return}
@@ -21749,6 +21932,13 @@ function update(){
  }
  
  updateEnemies();
+ if(casino&&!respawning&&!gameOver){
+   for(const e of enemies){
+     if(!e.boss||e.dead||!Object.hasOwn(legendIntros,e.name))continue;
+     if(e.dying&&!e.releaseShown){e.releaseShown=true;startLegendScene(e,true);return}
+     if(e.art?.transform&&e.hp>0){startLegendScene(e,false);return}
+   }
+ }
  if(story && wave===24 && !crossing && !respawning && !gameOver)tickPierFight();
  
  updatePickups();
@@ -21792,6 +21982,8 @@ DRAW
 ========================================================= */
  
 function draw(){
+ const scene=activeLegendScene();
+ if(scene){drawLegendScene(scene);return}
  if(legendIntro){drawLegendIntro();return}
  if(voidEnding){drawVoidEnding();return}
  if(ritualFilm){drawRitualFilm();return}
@@ -21851,6 +22043,7 @@ function draw(){
    gameStarted
  ){
  
+   if(casino)enemies.forEach(legendFloor);
    const actors=[
  
      ...enemies.map(
