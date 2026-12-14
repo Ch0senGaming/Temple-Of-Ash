@@ -4530,8 +4530,11 @@ const img={
  
 };
  
-img.stage.src=
- "assets/bourbon_stage.jpg";
+img.stage.onerror=()=>{img.stage.onerror=null;img.stage.src="assets/bourbon_stage.jpg"};
+img.stage.src="assets/bourbon.webp";
+img.theatre=new Image();img.quarter=new Image();
+img.theatre.src="assets/theatre.webp";
+img.quarter.src="assets/quarter.webp";
  
 img.chosen.src=
  "assets/chosen_atlas.png";
@@ -17198,8 +17201,11 @@ function renderBoxStreet(incoming=false){
  ctx.strokeStyle="#182234";ctx.lineWidth=2;ctx.beginPath();
  ctx.moveTo(b.x,b.y-89*s);ctx.lineTo(b.x,y-7);ctx.lineTo(W+8,y-7);ctx.stroke();
  for(let j=0;j<3;j++){
-   const x=W*(.16+.33*j),lit=clean||t>=113+19*j;
-   ctx.fillStyle="#16222e";ctx.fillRect(x-2*s,y,4*s,roadTop()-y);ctx.fillRect(x-8*s,y-13*s,16*s,18*s);
+   const x=W*(district(wave)==="Bourbon"?[.1,.28,.9][j]:.16+.33*j),lit=clean||t>=113+19*j;
+   ctx.fillStyle="#0c1122";ctx.fillRect(x-2*s,y,4*s,roadTop()-y);ctx.fillRect(x-8*s,y-13*s,16*s,18*s);
+   ctx.fillRect(x-5*s,roadTop()-15*s,10*s,15*s);ctx.fillRect(x-8*s,roadTop()-4*s,16*s,4*s);
+   ctx.beginPath();ctx.moveTo(x-11*s,y-13*s);ctx.lineTo(x,y-23*s);ctx.lineTo(x+11*s,y-13*s);ctx.fill();
+   ctx.fillStyle="#997456";ctx.fillRect(x-10*s,y-14*s,20*s,1.5*s);ctx.fillRect(x-5*s,roadTop()-15*s,10*s,2*s);
    ctx.shadowBlur=lit?18:0;ctx.shadowColor="#ffca7b";
    ctx.fillStyle=lit?"#ffdc8e":"#41525d";ctx.fillRect(x-5*s,y-10*s,10*s,12*s);ctx.shadowBlur=0;
  }
@@ -18958,7 +18964,7 @@ function resetRun(withOpening=false,checkpoint=null){
  opening=false;$("filmSkip").hidden=true;$("callSkip").hidden=true;
  heardSpark.clear();calling=false;$("sparkLayer").hidden=true;showGameUI();
  visits.clear();battles.clear();regionScreens.clear();
- blockIndex=0;streetSeed=Math.floor(Math.random()*8);facadeCache.clear();planCrossing(0);
+ blockIndex=0;streetSeed=Math.floor(Math.random()*8);planCrossing(0);
  crossing=false;scrollX=0;$("routeCue").hidden=true;
  bossRest=0;
  finishNight();
@@ -19198,133 +19204,6 @@ INTENTIONALLY PRESERVED FROM
 THE GOOD WORKING BUILD.
 ========================================================= */
  
-function drawReflection(
-x,
-y,
-color,
-width,
-height
-){
- 
- ctx.save();
- 
- const gradient=
-   ctx.createLinearGradient(
-     0,
-     y,
-     0,
-     y+
-     height
-   );
- 
- gradient.addColorStop(
-   0,
-   color
- );
- 
- gradient.addColorStop(
-   1,
-   "rgba(0,0,0,0)"
- );
- 
- ctx.globalAlpha=
-   .065;
- 
- ctx.fillStyle=
-   gradient;
- 
- ctx.beginPath();
- 
- ctx.moveTo(
-   x-
-   width*
-   .15,
-   y
- );
- 
- ctx.lineTo(
-   x+
-   width*
-   .15,
-   y
- );
- 
- ctx.lineTo(
-   x+
-   width*
-   .4,
-   y+
-   height
- );
- 
- ctx.lineTo(
-   x-
-   width*
-   .35,
-   y+
-   height
- );
- 
- ctx.closePath();
- 
- ctx.fill();
- 
- ctx.restore();
- 
-}
- 
-function drawPuddle(
-x,
-y,
-width,
-height
-){
- 
- ctx.save();
- 
- ctx.fillStyle=
-   "rgba(100,125,145,.06)";
- 
- ctx.beginPath();
- 
- ctx.ellipse(
-   x,
-   y,
-   width,
-   height,
-   -.08,
-   0,
-   Math.PI*
-   2
- );
- 
- ctx.fill();
- 
- ctx.strokeStyle=
-   "rgba(185,210,225,.08)";
- 
- ctx.beginPath();
- 
- ctx.ellipse(
-   x,
-   y,
-   width*
-   .85,
-   height*
-   .65,
-   -.08,
-   0,
-   Math.PI*
-   2
- );
- 
- ctx.stroke();
- 
- ctx.restore();
- 
-}
- 
-// Each crossing reveals a new venue in a continuous street panorama.
 const venues=[
  ["Blue Note","LIVE JAZZ","♫","#60ddff"],["Café Lune","COFFEE & BEIGNETS","☕","#ffc16b"],
  ["Crown Room","BRASS BAND","♛","#db80ff"],["Bayou Boil","CRAWFISH • BOUDIN","⚜","#ff7053"],
@@ -19332,93 +19211,6 @@ const venues=[
  ["The Parade","MASKS & BEADS","♢","#ffc75d"],["Midnight","PIANO BAR","♬","#a591ff"]
 ];
 function venue(i){return venues[(i-1+streetSeed)%venues.length]}
-let facadeCache=new Map();
-function facade(i){
- if(facadeCache.has(i))return facadeCache.get(i);
- const [name,tag,symbol,neon]=venue(i),v=(i-1+streetSeed)%8;
- const tile=document.createElement("canvas");tile.width=340;tile.height=290;
- const g=tile.getContext("2d");
- let seed=i*927+streetSeed;
- const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
- function box(x,y,w,h,color){g.fillStyle=color;g.fillRect(x,y,w,h)}
- function lettering(x,y,str,size,font,max){
-   g.font=font.replace("@",size+"px");g.textAlign="center";g.fillStyle=neon;
-   g.shadowBlur=11;g.shadowColor=neon;g.fillText(str,x,y,max);
-   g.shadowBlur=3;g.fillStyle="#fff6df";g.fillText(str,x,y,max);g.shadowBlur=0;
- }
- box(8,0,324,290,["#211a2e","#342026","#202036","#321929"][v%4]);
- for(let y=0;y<290;y+=6)for(let x=10+(y%12);x<320;x+=15)
-   box(x,y,14,5,rand()>.55?"#ffc8920a":"#0003");
- // Shuttered windows above wrought iron galleries.
- const n=3+v%2;
- for(let j=0;j<n;j++){
-   const x=34+j*276/n,a=276/n-20;
-   box(x-8,6,a+16,96,"#090c18");
-   for(let k=0;k<4;k++)for(let r=0;r<5;r++)
-     box(x+k*a/4,10+r*18,a/4-2,16,rand()<.24?"#241d26":["#934b29","#bc7032","#714038"][j%3]);
-   for(let k=0;k<19;k++)for(const side of [-12,a])box(x+side,12+4*k,10,3,"#27383a");
- }
- box(0,68,340,4,"#070c16");box(0,108,340,12,"#0b0b18");
- g.strokeStyle="#0a0c19";g.lineWidth=2;
- for(let x=6;x<340;x+=11){
-   box(x,68,2,40,"#090e19");g.beginPath();g.ellipse(x+6,87,5,10,0,0,7);g.stroke();
- }
- for(let x=8;x<338;x+=7){
-   const y=73+15*Math.abs(Math.sin(x*.029));
-   box(x,y,2,3,[neon,"#ffcf6d","#b083ff"][Math.floor(x/7)%3]);
- }
- for(let j=0;j<3;j++){
-   const x=32+j*96;
-   box(x-4,184,92,103,"#090b16");box(x,191,84,91,neon+"30");
-   for(let k=0;k<30;k++)box(x+rand()*76,193+rand()*70,rand()*8,rand()*17,rand()<.5?"#ffd58b46":"#130e1d88");
-   box(x+40,189,4,99,"#11111a");box(x,211,84,4,"#10111c");box(x,269,84,18,"#13111c");
- }
- for(const x of [6,321]){box(x,116,13,174,"#090d1a");box(x+3,118,2,170,neon+"60")}
- if(v%2)for(let x=18;x<318;x+=15)box(x,174,15,24,x%30<15?neon+"97":"#382137");
- const band=v%3===0?15:31;
- box(band,118,340-2*band,65,"#0c1020");
- for(const y of [120,179])box(band+4,y,332-2*band,2,neon);
- lettering(170,151,v%2?name:name.toUpperCase(),29,v%2?"italic bold @ Georgia":"bold @ Arial",244);
- lettering(170,172,tag,13,"bold @ Arial",244);
- const sign=v%2?265:73;
- box(sign-25,212,50,45,"#0c1020d9");lettering(sign,246,symbol,32,"bold @ Georgia",45);
- for(const x of [24,312]){
-   g.shadowBlur=13;g.shadowColor="#ffae43";box(x-4,198,8,14,"#ffd88e");g.shadowBlur=0;
-   box(x-6,196,12,3,"#120e19");box(x,198,1,15,"#532824");
- }
- box(0,0,340,6,"#0b0c14");box(5,5,330,1,neon);
- if([0,4,5].includes(v)){
-   const x=v===5?300:38, letters=v===5?"HOTEL":v===4?"SHOW":"JAZZ";
-   box(x-18,20,36,148,"#090d20");box(x-17,20,2,148,neon);box(x+15,20,2,148,neon);
-   [...letters].forEach((c,j)=>lettering(x,46+j*25,c,20,"bold @ Arial",26));
- }
- if(v===2||v===6){
-   for(let j=0;j<20;j++){
-     const x=18+j*15;
-     g.fillStyle=["#ac6cdb","#47bc8f","#ffc955"][j%3];g.beginPath();
-     g.moveTo(x,182);g.lineTo(x+12,182);g.lineTo(x+6,199);g.fill();
-   }
- }
- if(facadeCache.size>=5)facadeCache.delete(facadeCache.keys().next().value);
- facadeCache.set(i,tile);return tile;
-}
-function drawBoulevard(world){
- const pan=world*.78, step=blockLength*.78;
- // Tile without mirroring the lettering. Venue fronts cover joins.
- const span=step*2, start=W*.5-step;
- if(img.stage.complete&&img.stage.naturalWidth){
-   for(let x=start+Math.floor((pan-start)/span)*span-pan;x<W;x+=span)
-     ctx.drawImage(img.stage,0,0,img.stage.naturalWidth,img.stage.naturalHeight*.69,
-        Math.floor(x),0,Math.ceil(span)+1,H*.5);
- }
- for(let i=Math.max(1,Math.floor((pan-W/2)/step)-1);i*step-pan<W*.5+step;i++){
-   const width=305+((i+streetSeed)%3)*38;
-   const x=W*.5+i*step-pan-width/2+(i%2?0:((i%4?1:-1)*Math.min(132,W*.24)));
-   if(x+width<0||x>W)continue;
-   const h=H*[.45,.31,.49,.36,.42,.50,.33,.40][(i-1+streetSeed)%8];
-   ctx.drawImage(facade(i),x,H*.5-h,width,h);
- }
-}
 // Keep only the two screens currently being traversed.
 const regionScreens=new Map();
 function trailGate(swamp,parts=1){
@@ -19518,7 +19310,7 @@ function drawRegion(zone,index){
  if(!part)trailGate(swamp);
 }
 function regionScreen(zone,index){
- const key=[zone,index,W,H,img.stage.naturalWidth].join("/");
+ const key=[zone,index,W,H,img.stage.naturalWidth,img.theatre.naturalWidth,img.quarter.naturalWidth].join("/");
  if(regionScreens.has(key))return regionScreens.get(key);
  const screen=document.createElement("canvas");screen.width=W;screen.height=H;
  const previous=ctx;
@@ -19746,327 +19538,93 @@ function drawStage(){
  drawPassage(here,there);
 }
 
+// One full storefront per block. Keep the sign in the middle on tall phones.
 function drawStreet(world){
- ctx.fillStyle="#050912";ctx.fillRect(0,0,W,H);
- drawBoulevard(world);
- const sidewalkTop=
-   H*
-   .50;
- 
- const sidewalkBottom=
-   roadTop();
- 
- const sidewalk=
-   ctx.createLinearGradient(
-     0,
-     sidewalkTop,
-     0,
-     sidewalkBottom
-   );
- 
- sidewalk.addColorStop(
-   0,
-   "#484044"
- );
- 
- sidewalk.addColorStop(
-   1,
-   "#342f33"
- );
- 
- ctx.fillStyle=
-   sidewalk;
- 
- ctx.fillRect(
-   0,
-   sidewalkTop,
-   W,
-   sidewalkBottom-
-   sidewalkTop
- );
- 
- ctx.strokeStyle=
-   "rgba(220,210,205,.14)";
- 
- for(
-   let x=
-     -(world%48);
-   x<
-   W;
-   x+=
-   48
- ){
- 
-   ctx.beginPath();
- 
-   ctx.moveTo(
-     x,
-     sidewalkTop
-   );
- 
-   ctx.lineTo(
-     x+
-     3,
-     sidewalkBottom
-   );
- 
-   ctx.stroke();
- 
- }
- 
- ctx.fillStyle=
-   "#696064";
- 
- ctx.fillRect(
-   0,
-   roadTop()-
-   5,
-   W,
-   5
- );
- 
- ctx.fillStyle=
-   "#262124";
- 
- ctx.fillRect(
-   0,
-   roadTop(),
-   W,
-   5
- );
- 
- const street=
-   ctx.createLinearGradient(
-     0,
-     roadTop(),
-     0,
-     H
-   );
- 
- street.addColorStop(
-   0,
-   "#242126"
- );
- 
- street.addColorStop(
-   .45,
-   "#18171b"
- );
- 
- street.addColorStop(
-   1,
-   "#0e0e12"
- );
- 
- ctx.fillStyle=
-   street;
- 
- ctx.fillRect(
-   0,
-   roadTop()+
-   5,
-   W,
-   H-
-   roadTop()
- );
- 
- ctx.strokeStyle=
-   "rgba(180,170,165,.06)";
- 
- let row=
-   0;
- 
- for(
-   let y=
-     roadTop()+
-     16;
-   y<
-   H;
-   y+=
-   24
- ){
- 
-   ctx.beginPath();
- 
-   ctx.moveTo(
-     0,
-     y
-   );
- 
-   ctx.lineTo(
-     W,
-     y
-   );
- 
-   ctx.stroke();
- 
-   const spacing=
-     55;
- 
-   const offset=
-     row%
-     2
-       ?
-       spacing/
-       2
-       :
-       0;
- 
-   for(
-     let x=
-       -spacing+offset-(world%spacing);
-     x<
-     W+
-     spacing;
-     x+=
-     spacing
-   ){
- 
-     ctx.beginPath();
- 
-     ctx.moveTo(
-       x,
-       y
-     );
- 
-     ctx.lineTo(
-       x+
-       2,
-       y+
-       20
-     );
- 
-     ctx.stroke();
- 
+ const g=ctx,position=world/blockLength,span=Math.round(clamp(H*1.5,W*.62,W*2.48));
+ const line=Math.round(H*.51),curb=Math.floor(roadTop()),time=impactReduced()?0:fxTick*.025;
+ const start=Math.floor(position-W/(2*span)+.5);
+ g.save();g.imageSmoothingEnabled=true;
+ g.fillStyle="#090c21";g.fillRect(0,0,W,H);
+ const asphalt=g.createLinearGradient(0,line,0,H);
+ asphalt.addColorStop(0,"#333049");asphalt.addColorStop(.22,"#202039");
+ asphalt.addColorStop(.68,"#131527");asphalt.addColorStop(1,"#080c19");
+ g.fillStyle=asphalt;g.fillRect(0,line,W,H-line);
+ for(let i=start;;i++){
+   const x=Math.round(W/2+(i-position-.5)*span);
+   if(x>=W)break;
+   const opening=i===0,idx=(Math.abs(i)-1+streetSeed)%8;
+   const theatre=[2,4,5,6].includes(idx);
+   const front=opening?img.stage:theatre?img.theatre:img.quarter;
+   const art=front.naturalWidth?front:img.stage;
+   if(!art.naturalWidth)continue;
+   const flipped=!opening&&art!==img.stage&&([1,4,6,7].includes(idx)!==(i<0));
+   g.save();g.translate(x,0);
+   if(flipped){g.translate(span,0);g.scale(-1,1)}
+   g.drawImage(art,0,0,span+1,line);
+   // Broken strips reflect the actual windows in the rain-slick pavement.
+   g.save();g.translate(0,line);g.scale(1,-1);
+   const n=Math.min(56,Math.ceil((H-line)/4)),dy=(H-line)/n,sy=art.naturalHeight*.76/n;
+   for(let j=0;j<n;j++){
+     const f=j/n,shift=Math.sin(j*73+time*.76)*(2+f*6);
+     g.globalAlpha=(.228-.19*f)*(.78+.21*Math.cos(j*141));
+     g.drawImage(art,0,art.naturalHeight-(j+1)*sy,art.naturalWidth,sy,shift,-(j+1)*dy,span,dy+.45);
    }
- 
-   row++;
- 
+   g.restore();g.restore();
+   const center=x+span*.5;
+   if(!opening&&art!==img.stage){
+     const [title,tag,,neon]=venue(Math.abs(i));
+     const big=line>=280,sz=line*(big?.059:.079);
+     g.save();g.textAlign="center";g.textBaseline="middle";
+     g.font="900 "+sz+"px Georgia,serif";g.fillStyle=neon;g.shadowColor=neon;g.shadowBlur=sz*.32;
+     g.fillText(title.toUpperCase(),center,line*(big?.526:.55),span*(theatre?.218:.25));
+     if(big){
+       g.font="bold "+line*.028+"px Arial";g.fillStyle="#fff2ce";g.shadowBlur=0;
+       g.fillText(tag,center,line*.576,span*.20);
+     }
+     g.restore();
+   }
+   const tint=opening?"#ff2892":venue(Math.abs(i))[3];
+   const glow=g.createRadialGradient(center,line*.53,0,center,line*.53,span*.185);
+   glow.addColorStop(0,tint+"36");glow.addColorStop(1,tint+"00");
+   g.save();g.globalAlpha=.78+.2*Math.sin(time+i);
+   g.globalCompositeOperation="lighter";g.fillStyle=glow;g.fillRect(x,0,span,line);g.restore();
  }
- 
- for(let j=-1;j<=1;j++){
- ctx.save();ctx.translate(j*W-(world%W),0);
- drawPuddle(
-   W*
-   .21,
-   H*
-   .73,
-   47,
-   10
- );
- 
- drawPuddle(
-   W*
-   .47,
-   H*
-   .68,
-   36,
-   8
- );
- 
- drawPuddle(
-   W*
-   .74,
-   H*
-   .78,
-   50,
-   11
- );
- 
- drawReflection(
-   W*
-   .13,
-   roadTop()+
-   28,
-   "#ff3ab7",
-   36,
-   70
- );
- 
- drawReflection(
-   W*
-   .38,
-   roadTop()+
-   36,
-   "#f4b74b",
-   24,
-   55
- );
- 
- drawReflection(
-   W*
-   .69,
-   roadTop()+
-   28,
-   "#398cff",
-   35,
-   72
- );
- 
- drawReflection(
-   W*
-   .87,
-   roadTop()+
-   42,
-   "#b64bff",
-   27,
-   58
- );
- 
- ctx.restore();
+ // Shade the storefronts behind the silhouettes without dimming the fighters.
+ const shade=g.createLinearGradient(0,0,0,line);
+ shade.addColorStop(0,"#04072666");shade.addColorStop(.4,"#09082426");
+ shade.addColorStop(.6,"#0d0a291a");shade.addColorStop(.91,"#070920a6");shade.addColorStop(1,"#090d235e");
+ g.fillStyle=shade;g.fillRect(0,0,W,line);
+ g.fillStyle="#110e256b";g.fillRect(0,line,W,curb-line);
+ g.fillStyle="#070819";g.fillRect(0,curb-2,W,4);
+ g.fillStyle="#c6baff55";g.fillRect(0,curb-3,W,1);
+ g.fillStyle="#09071c77";
+ for(let x=-(world%58);x<W;x+=58)g.fillRect(x,line,1,curb-line);
+ // Rain streaks, slivers of reflected light and tiny expanding puddle rings.
+ for(let k=0;k<5;k++){
+   const px=((W*(.13+k*.189)-world)%W+W)%W,py=curb+(H-curb)*(.19+.14*k);
+   g.fillStyle="#080e255e";g.beginPath();g.ellipse(px,py,28+(k*17)%43,3+1.5*k,-.025,0,Math.PI*2);g.fill();
+   g.fillStyle=k%2?"#55cfff38":"#fa68da32";g.fillRect(px-21,py,33,1);g.fillRect(px-9,py+2,22,1);
  }
- const now=
-   performance.now();
- 
- ctx.strokeStyle=
-   "rgba(185,215,235,.09)";
- 
- for(
-   let i=
-     0;
-   i<
-   22;
-   i++
- ){
- 
-   const x=
-     (
-       i*
-       107+
-       now*
-       .09
-     )%
-     W;
- 
-   const y=
-     (
-       i*
-       71+
-       now*
-       .22
-     )%
-     H;
- 
-   ctx.beginPath();
- 
-   ctx.moveTo(
-     x,
-     y
-   );
- 
-   ctx.lineTo(
-     x-
-     2,
-     y+
-     10
-   );
- 
-   ctx.stroke();
- 
+ const offset=Math.floor(world);
+ for(let j=0;j<Math.ceil(W*.22);j++){
+   const x=((j*313-offset)%W+W)%W,y=curb+4+(j*71.9)%(H-curb);
+   g.fillStyle=["#ec74c328","#86d5ff24","#ffbf6526","#08081977"][j%4];
+   g.fillRect(x,y,2+j*17%24,1);
  }
- 
+ g.lineWidth=.75;g.strokeStyle="#accaff4a";g.beginPath();
+ for(let j=0;j<Math.ceil(W/17);j++){
+   const x=((j*191-offset+time*3)%W+W)%W,y=(j*73+time*106)%H;
+   g.moveTo(x,y);g.lineTo(x-1,y+4+j%5);
+ }
+ g.stroke();
+ for(let j=0;j<9;j++){
+   const u=(time*.55+j*.317)%1;
+   g.globalAlpha=(1-u)*.34;g.strokeStyle="#98cbff";g.beginPath();
+   g.ellipse(((j*227-offset)%W+W)%W,curb+(H-curb)*(.1+j*37%80/100),2+u*17,.6+u*3,0,0,Math.PI*2);g.stroke();
+ }
+ g.restore();
 }
- 
+
 /* =========================================================
 DRAW HELPERS
 ========================================================= */
@@ -20551,7 +20109,7 @@ function preloadLegends(){
 }
 for(const surface of new Set([canvas,displayCanvas])){
  surface.addEventListener("contextrestored",()=>{
-   foeTiles.length=0;facadeCache.clear();regionScreens.clear();casinoPlates.clear();
+   foeTiles.length=0;regionScreens.clear();casinoPlates.clear();
    landscape=null;resize();
  });
 }
