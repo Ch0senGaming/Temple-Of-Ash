@@ -8443,6 +8443,7 @@ options=null
  
  }
  
+ if(!secondary)hitEnvironment(range,vertical,forward,damage>=25||!!options?.heavy);
  if(contact&&!secondary&&casino){
    const move=isLevi()?windStrike?.key:emberActive()?emberStrike?.key:player.state;
    if(move==="heavy"||options?.heavy)strikeChandelier();
@@ -11455,7 +11456,78 @@ function resetRoomReactions(){
 function strikeChandelier(){
  if(casino&&!crossing&&[3,4,15].includes(crescentViews[roomAt()]?.[0]))chandelierTick=fxTick;
 }
+
+/* Environmental combat: transient arena props, never persisted in saves. */
+let envProps=[],envWave=null;
+const envPushes=new Map();
+function resetEnvironment(){envProps=[];envWave=null;envPushes.clear();}
+function ensureEnvironment(){
+ if(crossing||!gameStarted||nightmare)return;
+ const key=(casino?"casino":story?"story":"survival")+":"+wave;
+ if(envWave===key)return;
+ envWave=key;envPushes.clear();
+ envProps=[{u:.23,v:.35,kind:"crate",hp:2},{u:.77,v:.68,kind:casino?"table":"crate",hp:2}];
+}
+function envPosition(p){return {x:W*p.u,y:roadTop()+(roadBottom()-roadTop())*p.v};}
+function envColor(hero){return hero==="ember"?"#ff792e":hero==="levi"?"#b9ffdf":"#63cfff";}
+function damageProp(p,amount,hero){
+ if(p.hp<=0)return;
+ p.hp=Math.max(0,p.hp-amount);p.hero=hero;p.tick=fxTick;
+ if(p.hp)return;
+ const {x,y}=envPosition(p);
+ if(Math.random()<.18){
+   const pool=["beignets","daiquiri","boudin","crawfish"];
+   pickups.push({type:pool[Math.floor(Math.random()*pool.length)],x,y,bob:0,life:900});
+ }
+}
+function hitEnvironment(range,vertical,forward,heavy){
+ if(crossing||nightmare)return;
+ ensureEnvironment();
+ for(const p of envProps){
+   const {x,y}=envPosition(p),dx=x-player.x;
+   if(Math.abs(dx)<range&&Math.abs(y-player.y)<range*vertical&&(!forward||dx*forward>=-10))
+     damageProp(p,heavy?2:1,activeCharacterId);
+ }
+}
+function tickEnvironment(){
+ if(crossing||nightmare){envPushes.clear();return;}
+ ensureEnvironment();
+ for(const [e,s] of envPushes){
+   if(e.dead||e.dying||!enemies.includes(e)||fxTick>s.until){envPushes.delete(e);continue;}
+   if(Math.abs(e.x-s.x)<8)continue;
+   const p=envProps.find(p=>{const {x,y}=envPosition(p);return p.hp>0&&Math.abs(e.y-y)<30&&x>=Math.min(s.x,e.x)-14&&x<=Math.max(s.x,e.x)+14;});
+   if(!p)continue;
+   envPushes.delete(e);damageProp(p,2,s.hero);
+   e.hp-=e.boss?5:12;effect("hit",e.x,e.y-25,1,12);
+   if(e.hp<=0)kill(e);else e.stun=Math.max(e.stun||0,8);
+ }
+}
+function drawEnvironment(){
+ if(crossing||nightmare)return;
+ ensureEnvironment();
+ for(const p of envProps){
+   const {x,y}=envPosition(p),g=ctx;
+   g.save();g.translate(x,y);
+   g.fillStyle="#0006";g.beginPath();g.ellipse(0,0,25,7,0,0,Math.PI*2);g.fill();
+   if(p.hp>0){
+     g.fillStyle=p.kind==="table"?"#59372e":"#795135";g.fillRect(-20,-28,40,28);
+     g.strokeStyle="#c09260";g.lineWidth=2;g.strokeRect(-19,-27,38,26);
+     g.beginPath();g.moveTo(-18,-25);g.lineTo(18,-2);g.moveTo(18,-25);g.lineTo(-18,-2);g.stroke();
+     if(p.hp===1){g.strokeStyle="#302019";g.beginPath();g.moveTo(0,-28);g.lineTo(-5,-17);g.lineTo(6,-10);g.lineTo(1,0);g.stroke();}
+   }else{
+     g.fillStyle="#815638";for(let i=0;i<5;i++){g.save();g.translate((i-2)*9,-2+(i%2)*4);g.rotate(i*.7);g.fillRect(-6,-2,12,4);g.restore();}
+   }
+   const age=fxTick-(p.tick??-100);
+   if(age>=0&&age<24){
+     g.globalAlpha=1-age/24;g.strokeStyle=envColor(p.hero);g.lineWidth=2;
+     for(let i=0;i<6;i++){const ang=i*Math.PI/3,rad=8+age*.9;g.beginPath();g.moveTo(Math.cos(ang)*rad,-12+Math.sin(ang)*rad*.6);g.lineTo(Math.cos(ang)*(rad+8),-12+Math.sin(ang)*(rad+8)*.6);g.stroke();}
+   }
+   g.restore();
+ }
+}
+
 function watchSlotPush(e){
+ if(!crossing&&!nightmare&&!e.boss&&!envPushes.has(e))envPushes.set(e,{x:e.x,until:fxTick+16,hero:activeCharacterId});
  if(casino&&!crossing&&roomAt()==="slot-gallery"&&e.y<=H*.78)
    casinoPushes.set(e,{x:e.x,until:fxTick+16});
 }
@@ -11534,6 +11606,7 @@ function tickRoomReactions(){
    if(nearest===null)continue;
    casinoPushes.delete(e);
    rollJackpot(nearest,left+width*nearest);
+   if(!e.boss&&!e.dying&&!e.dead){e.hp-=10;effect("hit",e.x,e.y-25,1,12);if(e.hp<=0)kill(e);}
    if(shorts.length<4&&!shorts.some(s=>s.pos===nearest))
      shorts.push({pos:nearest,tick:fxTick,dir:Math.sign(dx)});
  }
@@ -18370,6 +18443,7 @@ enemy
 function dropPickup(
 enemy
 ){
+ if(!enemy.boss&&Math.random()<.35)return;
  
  const multiplier=
    dropMultiplier();
@@ -19749,6 +19823,7 @@ $("playAgainButton").onclick=
 };
  
 function resetRun(withOpening=false,checkpoint=null){
+ resetEnvironment();
  paradeThrow=null;paradeWait=78;paradeTurn=0;
  resetHeroForms();
  stopVoidCue();
@@ -23150,6 +23225,7 @@ function update(){
  
  updateEnemies();
  tickRoomReactions();
+ tickEnvironment();
  tickParade();
  if(!respawning&&!gameOver&&!nightmare){
    for(const e of enemies){
@@ -23273,6 +23349,7 @@ function drawArena(frozen,finishing=null){
      ctx.restore();return;
    }
    drawOriginalField();
+   drawEnvironment();
    if(casino)enemies.forEach(legendFloor);
    const actors=[
  
