@@ -5823,7 +5823,7 @@ function burstEnergy(){
  return Math.max(20,35-(upgrades.thunderBurst-1)*1.5);
 }
 function acceptsCombatInput(){
- return gameStarted && !heroFilm && !activeLegendScene() && !chapterTitleTicks && !legendIntro && !ritualFilm && !paused && !gameOver && !respawning && !bossIntroActive &&
+ return gameStarted && !passage && !heroFilm && !activeLegendScene() && !chapterTitleTicks && !legendIntro && !ritualFilm && !paused && !gameOver && !respawning && !bossIntroActive &&
         pierState!=="scene" && boxPhase!=="film" && !opening && !calling && !nightmare && !(assistFrame>0 && assistFrame<assistEnd);
 }
 function queueAction(action){
@@ -10097,6 +10097,7 @@ function casinoRound(){
  wave=roomStage(duelLoadout.roomId);enterCasinoRoom();
 }
 function enterCasinoRoom(arrived=false){
+ passage=null;wallDrift=0;
  resetRoomReactions();prepareCrescent(wave);paradeThrow=null;paradeWait=78;
  crossing=false;scrollX=0;$("routeCue").hidden=true;
  casinoDoor=false;wavePending=false;pending=0;enemies=[];effects=[];pickups=[];clearInput();
@@ -10126,21 +10127,61 @@ function enterCasinoRoom(arrived=false){
  else if(boss&&Object.hasOwn(legendIntros,cast))startLegendIntro(enemies[0]);
  else receiveSpark(wave,"casinoRoom");
 }
+// Stay on one continuous walkway until the route crosses a real threshold.
+let passage=null,railTravel=0,wallDrift=0;
+function hasThreshold(){
+ const here=crescentViews[roomAt()]?.[0],next=crescentViews[roomAt(wave+1)]?.[0];
+ return next!=null&&here!==next&&!(here===0&&next===1);
+}
+function gateGeometry(){
+ const {scene,edge}=casinoGeometry(wave);
+ const h=Math.min(edge*.69,W*(scene===2?.57:.43)),w=h*.77;
+ return {x:W*([2,12,13].includes(scene) ? .5 : .72),y:edge+H*.019,w,h};
+}
+function routeEase(n){n=clamp(n,0,1);return n*n*(3-2*n)}
 function reachCasinoDoor(){
  if(pickups.some(p=>p.type==="bossBolt")){if(!wavePending){pickmsg("Collect the voltage bolts to follow the Clan.");wavePending=true}return}
+ const door=hasThreshold();
  if(!casinoDoor){
-   casinoDoor=crossing=true;travelLength=casinoSpan();scrollX=0;streetStart=clamp(player.x/W,.025,.975);
+   casinoDoor=true;crossing=!door;travelLength=casinoSpan();scrollX=0;streetStart=clamp(player.x/W,.025,.975);
    $("routeFill").style.width="0%";
-   $("routeName").textContent=casinoRooms[roomAt(wave+1)].name+" • GO →";
+   $("routeName").textContent=(door?"ENTER  •  ":"")+casinoRooms[roomAt(wave+1)].name+(door?"  ↑":" • GO →");
    $("enemyText").textContent="AREA CLEAR";$("routeCue").hidden=false;
+ }
+ if(door){
+   const {x,y,w}=gateGeometry(),dx=x-player.x;
+   const near=Math.abs(dx)<w*.44+16;
+   $("routeFill").style.width=100*clamp(1-Math.hypot(dx,player.y-y)/(.62*W),0,1)+"%";
+   // Let players finish collecting loot. Walking up at the lit threshold commits.
+   if(!near||player.y>H*.635||input.y>-.12)return;
+   passage={t:0,u:player.x/W,v:player.y/H};
+   player.vx=player.vy=0;player.locked=0;windStrike=emberStrike=combatMotion=null;
+   $("routeCue").hidden=true;clearInput();combatFoley("foot");return;
  }
  scrollX=streetCamera();
  $("routeFill").style.width=(100*scrollX/travelLength)+"%";
  if(scrollX<travelLength||input.x<=.05)return;
+ railTravel+=travelLength/W;player.x-=travelLength;finishPassage();
+}
+function finishPassage(){
  if(roomAt()==="slot-gallery")bankJackpot();
- player.x-=travelLength;resetLeviVisuals();scrollX=0;crossing=casinoDoor=false;$("routeCue").hidden=true;initSteps(player);
+ passage=null;resetLeviVisuals();scrollX=0;crossing=casinoDoor=false;$("routeCue").hidden=true;initSteps(player);
  if(["cashiers-cage","return-pipe","steel-gallery"].includes(roomAt())){openShop();return}
  wave++;enterCasinoRoom(true);
+}
+function walkThrough(){
+ const {x,y}=gateGeometry(),t=++passage.t,walk=routeEase(t/38),arrive=routeEase((t-38)/44);
+ fxTick++;
+ const oldX=player.x,oldY=player.y;
+ player.x=lerp(lerp(passage.u*W,x,walk),W*.31,arrive);
+ player.y=lerp(lerp(passage.v*H,y-H*.036,walk),H*.71,arrive);
+ player.facing=t<=38&&passage.u*W>x?-1:1;
+ state(player,"walk");
+ const step=Math.hypot(player.x-oldX,(player.y-oldY)/.67);
+ gait.phase=(gait.phase+step/85)%1;gait.lane=-1+arrive;gait.run=.25;
+ leviStride=emberStride=gait.phase*Math.PI*2;player.frame=Math.floor(8*gait.phase);
+ if(t===8||t===30||t===59||t===76)sfx("foot");
+ if(t>=82){state(player,"idle");gait.lane=0;finishPassage()}
 }
 function drawCasinoScene(){
  drawCasino();
@@ -11344,36 +11385,52 @@ function paintCrescent(g,stage,sheet,geo){
    g.drawImage(g.canvas,2+Math.sin(j*79)*2,edge*(.985-.77*t),full-4,edge*.013,0,edge+j*dy,full,dy+1);
  }
  g.globalAlpha=1;g.translate(pad,0);
- const depth=H-edge;
- for(let row=0;row<8;row++){
-   const y=edge+depth*Math.pow(row/8,1.48),bottom=edge+depth*Math.pow((row+1)/8,1.48);
-   g.fillStyle="#07091c88";g.fillRect(-pad,y,full,1.4);
-   g.fillStyle="#dbd6ff24";g.fillRect(-pad,y+1,full,.8);
-   const size=wood?165:Math.max(58,W/8);
-   for(let x=(wood?(row%3)*size/3:0)-Math.ceil(pad/size)*size;x<W+pad;x+=size){
-     g.fillStyle="#04031269";g.fillRect(x,y,1,bottom-y);
-     if(industrial){g.fillStyle="#b4d3df45";g.fillRect(x+4,y+3,2,2)}
+ // Plank joints and tile seams converge toward the same vanishing point.
+ const depth=H-edge,trim=industrial?"#84b1c9":wood?"#c49164":"#eebf7d";
+ for(let row=0;row<10;row++){
+   const a=(row/10)**1.55,b=((row+1)/10)**1.55;
+   const y=edge+a*depth,base=edge+b*depth;
+   g.fillStyle=row%2?"#00001420":trim+"08";g.fillRect(-pad,y,full,base-y);
+   g.fillStyle="#060316a0";g.fillRect(-pad,y,full,1+a*1.7);
+   g.fillStyle=trim+"35";g.fillRect(-pad,y+1+a*1.7,full,.9);
+   const pitch=wood?155:Math.max(55,H*.14);
+   for(let j=-Math.ceil(full/pitch);j<=Math.ceil(full/pitch);j++){
+     const off=(j+(wood?row%3/3:0))*pitch;
+     const x=W/2+off*(.65+a),end=W/2+off*(.65+b);
+     g.strokeStyle="#07061394";g.beginPath();g.moveTo(x,y);g.lineTo(end,base);g.stroke();
+     if(wood||industrial){
+       g.fillStyle=trim+"58";g.fillRect(x+4,y+2,1.6,1.6);
+       if(wood)for(let k=0;k<5;k++){
+         const grain=(j*7+k*13+row*37)**2%91/100;
+         g.fillStyle=k%2?"#e8b98014":"#08061734";
+         g.fillRect(lerp(x,end,grain)+pitch*(k%3)*.13,y+(base-y)*grain,pitch*(.25+grain*.3),.9);
+       }
+     }
    }
  }
  if(!wood&&!industrial){
-   g.fillStyle=scene>=13?"#061d314d":"#42072854";
-   g.fillRect(-pad,edge+.16*depth,full,.62*depth);
- }
- const trim=industrial?"#8ca6bb":wood?"#ba8b61":"#efc374";
- for(const f of [.14,.8]){
-   const y=edge+f*depth;g.fillStyle=trim+"88";g.fillRect(-pad,y,full,1.5);
-   g.fillStyle=trim+"55";g.fillRect(-pad,y+5,full,1);
-   for(let x=-32*Math.ceil(pad/32);x<W+pad;x+=32){
-     g.save();g.translate(x+12,y+3);g.rotate(Math.PI*.25);
-     g.fillStyle=trim+"a0";g.fillRect(-2,-2,4,4);g.restore();
+   const runner=g.createLinearGradient(0,edge,0,H);
+   runner.addColorStop(0,scene>=13?"#071c42a8":"#76173988");runner.addColorStop(1,"#1b0a2ace");
+   g.fillStyle=runner;g.fillRect(-pad,edge+.09*depth,full,depth*.72);
+   for(const f of [.09,.81]){
+     const y=edge+f*depth;
+     g.fillStyle=trim+"99";g.fillRect(-pad,y,full,1.7);g.fillRect(-pad,y+6,full,.8);
+     for(let x=-pad;x<W+pad;x+=34){
+       g.save();g.translate(x,y+3);g.rotate(Math.PI/4);g.fillRect(-2,-2,4,4);g.restore();
+     }
    }
  }
- g.fillStyle="#080619";g.fillRect(-pad,edge-2,full,5);g.fillStyle=color+"ac";g.fillRect(-pad,edge,full,1);
- // A brass floor inscription stays below the action.
- const sz=clamp(H*.016,9,14);
- g.textAlign="center";g.font="bold "+sz+"px Georgia,serif";g.fillStyle=trim+"bb";
- g.fillText("✦   "+casinoRooms[roomAt(stage)].name.toUpperCase()+"   ✦",W*.5,edge+depth*.765,W*.47);
-
+ const contact=g.createLinearGradient(0,edge-9,0,edge+depth*.12);
+ contact.addColorStop(0,"#07041900");contact.addColorStop(.32,"#050417be");contact.addColorStop(1,"#07041900");
+ g.fillStyle=contact;g.fillRect(-pad,edge-9,full,depth*.12+9);
+ // Pools of light carry the palette of the architecture onto the playable lane.
+ for(let i=-1;i<5;i++){
+   const x=(i+.43)*W/3;
+   g.save();g.translate(x,edge);g.scale(.54,1);
+   const r=depth*.87,light=g.createRadialGradient(0,0,0,0,0,r);
+   light.addColorStop(0,color+"55");light.addColorStop(.52,color+"15");light.addColorStop(1,color+"00");
+   g.fillStyle=light;g.fillRect(-r,0,2*r,r);g.restore();
+ }
 }
 function casinoLight(g,stage,geo,x){
  const visibility=g.globalAlpha;
@@ -11458,7 +11515,7 @@ propSheet.src="assets/props.webp";
 const propSprites={
  crate:[40,17,345,386,46],barrel:[458,9,333,396,52],bin:[880,7,333,399,49],
  gold:[27,425,364,386,49],stone:[443,422,362,389,59],stump:[840,426,409,389,48],
- wheel:[3,857,409,381,69],chest:[420,873,410,342,48],lamp:[975,827,140,423,127]
+ wheel:[3,857,409,381,69],chest:[420,873,410,342,48]
 };
 const breakables=[],propPushes=new Map(),blasts=[];
 let propArea="",freeEnergy=0,fixtureHits=0;
@@ -11480,7 +11537,7 @@ function stageProps(count){
  let pair=casino?(scene>=11?["chest","barrel"]:scene===4?["wheel","chest"]:
    scene>=3&&scene<=7?["chest","crate"]:["barrel","crate"]):
    zone.startsWith("Graveyard")?["stone","crate"]:zone.startsWith("Swamp")?["stump","barrel"]:
-   [["crate","barrel"],["bin","lamp"],["barrel","bin"],["lamp","crate"]][blockIndex%4];
+   [["crate","barrel"],["bin","crate"],["barrel","bin"],["barrel","crate"]][blockIndex%4];
  const loot=supplyRoll(count),target=Math.random()<.5?0:1;
  if(Math.random()<.5)pair.reverse();
  function add(kind,u,v,item=null){
@@ -11492,9 +11549,13 @@ function stageProps(count){
    const kind=item==="free"?"gold":pair[i];
    let u=i?rnd(.72,.88):rnd(.12,.29);
    if(Math.abs(u*W-player.x)<60)u=i?(player.x>W*.78?.63:.91):(player.x<W*.25?.405:.095);
-   add(kind,u,kind==="lamp"?.568:i===target?rnd(.64,.72):rnd(.56,.62),item);
+   if(casino&&hasThreshold()){
+     const door=gateGeometry();
+     if(Math.abs(u*W-door.x)<door.w*.5+28)u=i?.92:.12;
+   }
+   add(kind,u,i===target?rnd(.64,.72):rnd(.56,.62),item);
  }
- if(!casino&&zone==="Bourbon")add(blockIndex%2?"window":"neon",story?.66:.5,.555);
+
  if(scene===5){
    for(let wing=-1;wing<=1;wing++)for(const center of slotCenters){
      const pos=wing+(wing?1-center:center);
@@ -11515,7 +11576,7 @@ function damageProp(p,power,hero=activeCharacterId,dir=player.facing){
  if(p.hp){combatFoley("foot");return}
  p.broken=fxTick;p.hero=hero;p.dir=dir||1;
  const x=propX(p),y=p.v*H;
- const glass=["neon","window","lamp","slot","crystal"].includes(p.kind);
+ const glass=["slot","crystal"].includes(p.kind);
  combatLayer(.19,.14,glass?6100:680,glass?1100:90,1,0,"bandpass",.004);
  if(glass)tone(1200,.11,.032,"triangle");
  blasts.push({x,y,r:p.kind==="crystal"?98:63});
@@ -11562,7 +11623,7 @@ function propFragments(g,p,x,y,start){
  const age=fxTick-p.broken,still=impactReduced();
  if(age<0||age>105)return;
  const wind=p.hero==="levi",fire=p.hero==="ember",spark=p.hero==="chosen";
- const chip=p.kind==="wheel",glass=["lamp","crystal","slot","window","neon"].includes(p.kind);
+ const chip=p.kind==="wheel",glass=["crystal","slot"].includes(p.kind);
  const stone=p.kind==="stone"||p.kind==="bin";
  const colors=chip?["#df294c","#52dc96","#ffce55"]:glass?["#9beeff","#eee3ff","#61a0de"]:
    stone?["#6a6d83","#b2b9ce","#4c5066"]:["#623123","#e6a84b","#9c5127"];
@@ -11604,23 +11665,11 @@ function drawProp(p){
  g.translate(x,y);
  const wobble=fxTick-p.hit;
  if(wobble<8&&!impactReduced())g.rotate(.08*Math.sin(wobble*1.4));
- if(kind==="neon"||kind==="window"){
-   const neon=kind==="neon";
-   g.scale(h/58,h/58);
-   g.fillStyle="#100f1d";g.fillRect(-25,-60,50,60);
-   g.strokeStyle="#715449";g.lineWidth=3;g.strokeRect(-24,-59,48,58);
-   const pane=g.createLinearGradient(0,-58,0,0);pane.addColorStop(0,"#243859");pane.addColorStop(1,"#732654");
-   g.fillStyle=pane;g.fillRect(-21,-56,42,52);
-   g.fillStyle="#ffffff26";g.beginPath();g.moveTo(-20,-42);g.lineTo(-5,-56);g.lineTo(4,-56);g.lineTo(-20,-30);g.fill();
-   if(neon){
-     g.strokeStyle="#fe67bf";g.shadowColor="#ec2199";g.shadowBlur=7;g.lineWidth=1.5;g.strokeRect(-19,-42,38,21);
-     g.fillStyle="#ffe2ff";g.font="bold 12px Arial";g.textAlign="center";g.fillText("JAZZ",0,-27);
-   }else{g.fillStyle="#17131f";g.fillRect(-1,-58,3,55);g.fillRect(-22,-35,44,3)}
- }else if(propSheet.naturalWidth){
+ if(propSheet.naturalWidth){
    const [a,b,w,d]=propSprites[kind],k=propSheet.naturalWidth/1254,wide=h*w/d;
    g.fillStyle="#05031488";g.beginPath();g.ellipse(0,0,wide*.62,wide*.15,0,0,7);g.fill();
-   if(kind==="gold"||kind==="lamp"){
-     g.shadowColor="#ffbd38";g.shadowBlur=kind==="gold"?10:4;
+   if(kind==="gold"){
+     g.shadowColor="#ffbd38";g.shadowBlur=10;
    }
    g.imageSmoothingEnabled=true;
    g.drawImage(propSheet,a*k,b*k,w*k,d*k,-wide/2,-h,wide,h);
@@ -11842,32 +11891,143 @@ function drawRoomReactions(room){
  g.restore();
 }
 
+// Draw a moving aperture into the actual destination, including its floor.
+// The two leaves stay in their jambs until the camera passes between them.
+function portalBounds(){
+ const {x,y,w,h}=gateGeometry(),t=passage?.t||0;
+ const progress=routeEase((t-34)/43);
+ const zoom=1+(Math.max(W/w,H/h)*1.18-1)*progress;
+ const cx=lerp(x,W/2,progress),cy=lerp(y-h/2,H/2,progress);
+ return {zoom,dx:cx-x*zoom,dy:cy-(y-h/2)*zoom};
+}
+function drawThreshold(){
+ const g=ctx,{x,y,w,h}=gateGeometry(),t=passage?.t||0;
+ const open=routeEase(t/32),through=routeEase((t-34)/43);
+ const scene=crescentViews[roomAt()][0],steel=scene>=8&&scene<=12||scene===1;
+ const metal=steel?"#98c8df":"#ffce76",dark=steel?"#192938":"#30132a";
+ const {zoom,dx,dy}=portalBounds();
+ const left=(x-w/2)*zoom+dx,right=(x+w/2)*zoom+dx;
+ const top=(y-h)*zoom+dy,bottom=y*zoom+dy;
+ const span=right-left,high=bottom-top,c=(left+right)/2;
+ g.save();g.imageSmoothingEnabled=true;
+ if(casinoDoor&&!crossing&&t<35){
+   const beam=g.createLinearGradient(0,y,0,y+.21*H);
+   beam.addColorStop(0,metal+"87");beam.addColorStop(1,metal+"00");
+   g.fillStyle=beam;g.beginPath();g.moveTo(x-w*.5,y);g.lineTo(x+w*.5,y);
+   g.lineTo(x+w*.96,y+.21*H);g.lineTo(x-w*.96,y+.21*H);g.fill();
+   if(!t){
+     const rise=impactReduced()?0:3*Math.sin(fxTick*.11);
+     g.strokeStyle="#fff5c3";g.lineWidth=2.3;g.shadowBlur=7;g.shadowColor=metal;
+     for(const dy of [13,21]){
+       g.beginPath();g.moveTo(x-10,y+dy+rise);g.lineTo(x,y+dy-5+rise);g.lineTo(x+10,y+dy+rise);g.stroke();
+     }
+     g.shadowBlur=0;
+   }
+ }
+ g.save();g.beginPath();g.rect(left,top,span,high);g.clip();
+ g.fillStyle="#0c0918";g.fillRect(left,top,span,high);
+ if(t){
+   const dest=casinoPlate(wave+1);
+   if(dest){
+     // Cover the visible opening at every aspect ratio, even on a wide phone.
+     const fit=Math.max(w/W,h/H),scale=Math.max(lerp(fit,1,through),Math.min(1,span/W),Math.min(1,high/H));
+     const ox=clamp(c-W*scale/2,Math.min(W,right)-W*scale,Math.max(0,left));
+     const oy=clamp(player.y-H*scale*.68,Math.min(H,bottom)-H*scale,Math.max(0,top));
+     g.drawImage(dest.c,dest.geo.pad,0,W,H,ox,oy,W*scale,H*scale);
+     if(through>.66){
+       g.save();g.globalAlpha=routeEase((through-.66)/.34);nearRail(wave+1);g.restore();
+     }
+     g.fillStyle="rgba(6,4,17,"+(.44*(1-through))+")";g.fillRect(left,top,span,high);
+   }
+ }
+ if(open<1)for(const side of [-1,1]){
+   g.save();g.translate(c+side*open*span/2,bottom);g.scale(side*span,-high);
+   const panel=g.createLinearGradient(0,0,.5,0);
+   [dark,steel?"#446279":"#662744",dark,"#0e0a18"].forEach((v,i)=>panel.addColorStop(i/3,v));
+   g.fillStyle=panel;g.fillRect(0,0,.5,1);g.strokeStyle=metal;g.lineWidth=.009;
+   g.strokeRect(.02,.018,.46,.96);g.strokeRect(.07,.08,.35,.82);
+   g.beginPath();g.moveTo(.25,.13);g.lineTo(.39,.49);g.lineTo(.25,.85);g.lineTo(.10,.49);g.closePath();g.stroke();
+   for(let j=0;j<6;j++){g.beginPath();g.moveTo(.25,.72);g.lineTo(.09+.064*j,.9);g.stroke()}
+   g.fillStyle=metal;g.fillRect(.045,.38,.023,.19);g.restore();
+ }
+ g.restore();
+ const rim=Math.max(6,w*.085)*zoom;
+ for(const side of [-1,1]){
+   const px=side<0?left-rim:right;
+   const brass=g.createLinearGradient(px,0,px+rim,0);
+   [dark,metal,"#604337",dark,metal,dark].forEach((v,i)=>brass.addColorStop(i/5,v));
+   g.fillStyle=brass;g.fillRect(px,top-rim,rim,high+rim);
+   g.fillRect(px-rim*.2,bottom-rim,rim*1.4,rim);
+ }
+ g.fillStyle=dark;g.fillRect(left-rim,top-rim,span+2*rim,rim);
+ g.fillStyle=metal;g.fillRect(left-rim,top-rim,span+2*rim,2);g.fillRect(left,top,span,2);
+ g.fillRect(left,bottom,span,2);
+ for(let j=-5;j<=5;j++){g.beginPath();g.arc(c+j*span/12,top-rim*.45,1.5,0,7);g.fill()}
+ g.restore();
+}
+// Close railings frame the action below the lowest playable lane.
+function nearRail(stage=wave){
+ const g=ctx,scene=crescentViews[roomAt(stage)][0],dock=scene<2;
+ const steel=scene>=8&&scene<=12;
+ const pitch=clamp(H*.29,104,220),h=H*.1;
+ const phase=((railTravel*W+(crossing?scrollX:0))*1.17+(impactReduced()?0:(player.x-scrollX-W/2)*.065))%pitch;
+ g.save();g.translate(-phase,H);
+ const trim=dock?"#ce9564":steel?"#80bbd8":"#ffc87c";
+ for(let i=-1;i<W/pitch+2;i++){
+   const x=i*pitch,w=h*(dock?.37:.22);
+   for(const [dy,line,size] of [[3,"#080514",6],[0,dock?"#775039":steel?"#465a73":"#711531",4],[-2,trim+"98",1]]){
+     g.strokeStyle=line;g.lineWidth=size;g.beginPath();g.moveTo(x,-h*.6+dy);
+     g.quadraticCurveTo(x+pitch/2,h*.26+dy,x+pitch,-h*.6+dy);g.stroke();
+   }
+   const post=g.createLinearGradient(x-w/2,0,x+w/2,0);
+   [trim,"#352332","#080717","#100c18",trim+"88"].forEach((v,k)=>post.addColorStop(k/4,v));
+   g.fillStyle=post;g.fillRect(x-w/2,-h*.74,w,h*.74);
+   g.fillStyle="#100917";g.beginPath();g.ellipse(x,-h*.74,w*.53,w*.2,0,0,7);g.fill();
+   g.strokeStyle=trim+"88";g.lineWidth=1;g.stroke();
+   if(dock){
+     for(let k=0;k<4;k++){g.fillStyle=k%2?"#412c29":"#94704e";g.fillRect(x-w*.57,-h*.62+k*2,w*1.14,2)}
+   }else{
+     g.fillStyle=post;g.beginPath();g.arc(x,-h*.82,w*.46,0,7);g.fill();
+   }
+ }
+ g.restore();
+}
 function drawCasino(){
  const a=casinoPlate(wave),b=crossing&&roomAt(wave+1)?casinoPlate(wave+1):null;
  if(!a){paintCasinoInterior(ctx,wave,W,H);return}
  const {edge,pad}=a.geo,p=b?clamp(scrollX/travelLength,0,1):0;
  const shared=b&&a.ready&&b.ready&&a.geo.scene===b.geo.scene;
+ // Distant walls track a fraction of the fighter's motion. Keep gameplay, slots
+ // and reactions in one coordinate system and settle before an exit opens.
+ const drift=!b&&a.ready&&!passage&&!ritualFilm&&!legendIntro&&!casinoScene?wallDrift:0;
  const distance=W+pad,offset=Math.round(p*distance);
  // On the same stretch of river or balcony, move one camera over one image.
  // The foreground always moves at the runner's world speed.
+ if(drift){
+   crescentWallView(ctx,a.sheet,{...a.geo,left:a.geo.left+drift,pad:0});
+ }
  if(shared){
    const geo={...a.geo,left:Math.round(lerp(a.geo.left,b.geo.left,p)),pad:0};
    crescentWallView(ctx,a.sheet,geo);
  }
  function layer(room,x){
-   const y=shared?edge:0;
+   const y=shared||drift?edge:0;
    ctx.drawImage(room.c,0,y,W+2*pad,H-y,x-pad,y,W+2*pad,H-y);
  }
  layer(a,-offset);if(b)layer(b,distance-offset);
- if(a.ready)damagedGlass(ctx,a.geo,shared?(b.geo.left-a.geo.left)*p:-offset);
+ if(a.ready)damagedGlass(ctx,a.geo,shared?(b.geo.left-a.geo.left)*p:drift-offset);
  drawRoomReactions(a);
  function detail(room,x,opacity){
    if(opacity<=0)return;
    ctx.save();ctx.globalAlpha=opacity;
-   if(room.ready&&!shared)casinoLight(ctx,room.stage,room.geo,x);
+   if(room.ready&&!shared)casinoLight(ctx,room.stage,room.geo,x+drift);
    casinoEvidence(ctx,room.stage,room.geo,x,room.ready);ctx.restore();
  }
  if(shared)casinoLight(ctx,a.stage,{...a.geo,left:Math.round(lerp(a.geo.left,b.geo.left,p))},0);
+ if(shared&&roomAt(wave+1)==="casino-doors"){
+   ctx.save();ctx.translate((a.geo.left-b.geo.left)*(1-p),0);ctx.globalAlpha=routeEase(p*3);
+   drawThreshold();ctx.restore();
+ }
  const ease=u=>u*u*(3-2*u);
  detail(a,shared?(b.geo.left-a.geo.left)*p:-offset,ease(1-p));
  if(b)detail(b,shared?(a.geo.left-b.geo.left)*(1-p):distance-offset,ease(p));
@@ -20005,7 +20165,7 @@ $("playAgainButton").onclick=
 };
  
 function resetRun(withOpening=false,checkpoint=null){
- propArea="";freeEnergy=fixtureHits=0;breakables.length=blasts.length=0;propPushes.clear();
+ railTravel=0;passage=null;casinoDoor=false;propArea="";freeEnergy=fixtureHits=0;breakables.length=blasts.length=0;propPushes.clear();
  paradeThrow=null;paradeWait=78;paradeTurn=0;
  resetHeroForms();
  stopVoidCue();
@@ -23306,7 +23466,10 @@ function update(){
  if(boxPhase==="film"){tickShock();return}
  if(opening){tickOpening();return}
  if(calling){pollRadio();return}
- 
+ if(casino&&passage){
+   if(!document.hidden&&!paused&&!gameOver)walkThrough();
+   return;
+ }
  if(
    !gameStarted ||
    gameOver ||
@@ -23409,6 +23572,11 @@ function update(){
  
  }
  
+ if(casino){
+   const scene=crescentViews[roomAt()][0];
+   const follow=enemies.length&&!impactReduced()&&scene!==2&&scene!==5;
+   wallDrift=lerp(wallDrift,follow?clamp((W*.5-player.x)*.055,-18,18):0,.085);
+ }
  updateEnemies();
  tickRoomReactions();tickProps();
  tickParade();
@@ -23512,7 +23680,17 @@ function drawArena(frozen,finishing=null){
    const k=impactKick.strength*(1-impactKick.age/10);
    ctx.translate(-impactKick.facing*k,Math.sin(impactKick.age*.8)*k*.25);
  }
+ if(casino&&passage){
+   const {zoom,dx,dy}=portalBounds();
+   ctx.save();ctx.translate(dx,dy);ctx.scale(zoom,zoom);drawCasino();
+   for(const p of breakables)drawProp(p);
+   nearRail();ctx.restore();drawThreshold();
+   const s=1-.24*routeEase(passage.t/36)+.24*routeEase((passage.t-38)/35);
+   ctx.translate(player.x,player.y);ctx.scale(s,s);ctx.translate(-player.x,-player.y);
+   drawPlayer();ctx.restore();return;
+ }
  drawStage();
+ if(casino&&!crossing&&hasThreshold()&&(casinoDoor||roomAt()==="casino-doors"))drawThreshold();
  if(crossing)ctx.translate(-scrollX,0);
  if(story&&gameStarted){
    renderBoxStreet();
@@ -23590,6 +23768,7 @@ function drawArena(frozen,finishing=null){
  
    drawAnkleGrip();
    drawTelegraphs();enemies.forEach(drawBeads);if(!frozen)drawDodgeCue();
+   if(casino){ctx.save();ctx.translate(scrollX,0);nearRail();ctx.restore()}
  
  }
  
