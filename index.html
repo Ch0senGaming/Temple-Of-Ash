@@ -8288,7 +8288,7 @@ options=null
  let hits=
    0;
  let contact=null;
- 
+ if(!secondary&&!options?.hitY)strikeProps(player.x,player.y,range,range*vertical,lightStrike?1:2,forward);
  enemies.forEach(
    enemy=>{
  
@@ -10104,12 +10104,13 @@ function enterCasinoRoom(arrived=false){
  const saved=rememberCasino();
  if(saved&&chapterTitleTicks)eraseCheckpoint();
  if(roomAt()==="levi-duel"){
-   casinoScene=1;sceneExtras=Array.from({length:3},()=>makeVoodoo());hideGameUI();
+   stageProps(0);casinoScene=1;sceneExtras=Array.from({length:3},()=>makeVoodoo());hideGameUI();
    $("casinoSkip").hidden=false;return;
  }
  const {name,cast}=casinoRooms[roomAt()];
  const boss=bossNames.includes(cast)||["LETICHE","FEU FOLLETS","HONEY ISLAND SWAMP MONSTER"].includes(cast);
  enemies=boss?[makeBoss(cast,false,1)]:cast.split(" ").map((kind,i)=>makeVoodoo(i===2,kind));
+ stageProps(boss?0:enemies.length);
  // Casino squads use chapter difficulty. Upgrades still buy their full advantage.
  const pressure=clamp((wave-41)/39,0,1);
  for(const foe of enemies){
@@ -10592,6 +10593,10 @@ function updateWindForm(f){
  if(gameOver||respawning||f.owner.dead||f.owner.dying){f.life=0;return}
  const age=f.maxLife-f.life,u=age/f.maxLife,m=windForms[f.key],friendly=f.owner===player;
  if(f.key==="crescent"||f.key==="lance")f.x=f.origin+f.facing*u*f.radius;
+ if(friendly){
+   const reach=["crescent","lance"].includes(f.key)?22:f.key==="wake"?u*f.radius:f.radius;
+   strikeProps(f.x,f.y,reach,reach*.53,2,0,f);
+ }
  for(const target of friendly?enemies:[player]){
    if(target.dead||target.dying||target.entering||f.hit.has(target))continue;
    const dx=target.x-f.x,dy=target.y-f.y;
@@ -10684,6 +10689,7 @@ function tickVortices(f){
  if(f.owner.dead||respawning||gameOver){f.life=0;return}
  if((f.maxLife-f.life)%12!==0)return;
  const points=vortexPoints(f);
+ if(f.owner===player)for(const p of points)strikeProps(p.x,p.y,38,26,2,0,f);
  const inside=e=>points.some(p=>Math.hypot(e.x-p.x,(e.y-p.y)*1.5)<38);
  if(f.owner!==player){if(inside(player))damagePlayer(10,f.owner);return}
  for(const e of enemies){
@@ -11445,6 +11451,227 @@ function casinoPlate(stage){
  }
  return {stage,geo,sheet,ready,c:casinoPlates.get(key)};
 }
+// One layout for the entire street block or casino room. Normalized coordinates
+// keep damage, debris and foot positions together on rotation.
+const propSheet=new Image();
+propSheet.src="assets/props.webp";
+const propSprites={
+ crate:[40,17,345,386,46],barrel:[458,9,333,396,52],bin:[880,7,333,399,49],
+ gold:[27,425,364,386,49],stone:[443,422,362,389,59],stump:[840,426,409,389,48],
+ wheel:[3,857,409,381,69],chest:[420,873,410,342,48],lamp:[975,827,140,423,127]
+};
+const breakables=[],propPushes=new Map(),blasts=[];
+let propArea="",freeEnergy=0,fixtureHits=0;
+const regularDropShare=.5;
+function supplyRoll(count){
+ // Original beads roll first, then the wave-scaled food roll.
+ const budget=(1-regularDropShare)*count*(.04+.96*.112*dropMultiplier());
+ if(Math.random()>=Math.min(1,budget))return null;
+ if(Math.random()<.06)return "free";
+ if(Math.random()<.04/(.04+.96*.112*dropMultiplier()))return Math.random()<.5?"cache":"battery";
+ return Math.random()<.58?"beignets":"boudin";
+}
+function stageProps(count){
+ const key=casino?"casino/"+wave:"street/"+blockIndex;
+ if(propArea===key)return;
+ propArea=key;breakables.length=blasts.length=fixtureHits=0;propPushes.clear();
+ if(casino&&roomAt()==="levi-duel")return;
+ const zone=district(wave),scene=casino?crescentViews[roomAt()][0]:-1;
+ let pair=casino?(scene>=11?["chest","barrel"]:scene===4?["wheel","chest"]:
+   scene>=3&&scene<=7?["chest","crate"]:["barrel","crate"]):
+   zone.startsWith("Graveyard")?["stone","crate"]:zone.startsWith("Swamp")?["stump","barrel"]:
+   [["crate","barrel"],["bin","lamp"],["barrel","bin"],["lamp","crate"]][blockIndex%4];
+ const loot=supplyRoll(count),target=Math.random()<.5?0:1;
+ if(Math.random()<.5)pair.reverse();
+ function add(kind,u,v,item=null){
+   const hp=kind==="slot"?3:2;
+   breakables.push({kind,u,v,hp,item,hit:-1000,broken:-1000});
+ }
+ for(let i=0;i<2;i++){
+   const item=i===target?loot:null;
+   const kind=item==="free"?"gold":pair[i];
+   let u=i?rnd(.72,.88):rnd(.12,.29);
+   if(Math.abs(u*W-player.x)<60)u=i?(player.x>W*.78?.63:.91):(player.x<W*.25?.405:.095);
+   add(kind,u,kind==="lamp"?.568:i===target?rnd(.64,.72):rnd(.56,.62),item);
+ }
+ if(!casino&&zone==="Bourbon")add(blockIndex%2?"window":"neon",story?.66:.5,.555);
+ if(scene===5){
+   for(let wing=-1;wing<=1;wing++)for(const center of slotCenters){
+     const pos=wing+(wing?1-center:center);
+     add("slot",pos,.56);
+   }
+ }
+}
+function propX(p){
+ if(p.kind!=="slot")return W*p.u;
+ const geo=casinoGeometry(wave);return geo.left+geo.width*p.u;
+}
+function propH(p){
+ return (propSprites[p.kind]?.[4]||58)*clamp(H/565,.73,1.05);
+}
+function damageProp(p,power,hero=activeCharacterId,dir=player.facing){
+ if(!p.hp)return;
+ p.hit=fxTick;p.hp=Math.max(0,p.hp-power);
+ if(p.hp){combatFoley("foot");return}
+ p.broken=fxTick;p.hero=hero;p.dir=dir||1;
+ const x=propX(p),y=p.v*H;
+ const glass=["neon","window","lamp","slot","crystal"].includes(p.kind);
+ combatLayer(.19,.14,glass?6100:680,glass?1100:90,1,0,"bandpass",.004);
+ if(glass)tone(1200,.11,.032,"triangle");
+ blasts.push({x,y,r:p.kind==="crystal"?98:63});
+ if(p.item){
+   pickups.push({type:p.item,x:clamp(x,38,W-38),y:clamp(y+9,roadTop(),roadBottom()),life:900,bob:0});
+   p.item=null;
+ }
+}
+function strikeProps(x,y,rx,ry,power,face=0,source=null,fromBoss=false){
+ if(bossIntroActive||gameOver)return;
+ for(const p of breakables){
+   if(!p.hp||p.kind==="slot"||p.kind==="crystal")continue;
+   const dx=propX(p)-x,dy=p.v*H-y;
+   if(face&&dx*face< -14||Math.abs(dx)>rx+14||Math.abs(dy)>ry+10)continue;
+   if(source){
+     const touched=source.hitProps??=new Set();
+     if(touched.has(p))continue;
+     touched.add(p);
+   }
+   damageProp(p,power,fromBoss?"boss":activeCharacterId,Math.sign(dx)||face);
+ }
+}
+function bossBreak(x,y,rx,ry){strikeProps(x,y,rx,ry,2,0,null,true)}
+function tickProps(){
+ for(const [e,push] of propPushes){
+   if(e.dead||fxTick>push.until||!enemies.includes(e)){propPushes.delete(e);continue}
+   const dx=e.x-push.x;
+   if(Math.abs(dx)<7)continue;
+   strikeProps(push.x+dx/2,e.y,Math.abs(dx)/2+6,19,2,0,push);
+   push.x=e.x;
+ }
+ // Resolve after the enemy iteration so a lethal debris hit awards one kill.
+ for(const b of blasts){
+   for(const e of enemies){
+     if(e.boss||e.entering||e.dead||e.dying||e.hp<=0)continue;
+     if(Math.hypot(e.x-b.x,(e.y-b.y)*1.55)>b.r)continue;
+     e.hp-=14;e.hit=Math.max(e.hit||0,6);
+     if(e.hp<=0)kill(e);
+   }
+ }
+ blasts.length=0;
+}
+function propFragments(g,p,x,y,start){
+ const age=fxTick-p.broken,still=impactReduced();
+ if(age<0||age>105)return;
+ const wind=p.hero==="levi",fire=p.hero==="ember",spark=p.hero==="chosen";
+ const chip=p.kind==="wheel",glass=["lamp","crystal","slot","window","neon"].includes(p.kind);
+ const stone=p.kind==="stone"||p.kind==="bin";
+ const colors=chip?["#df294c","#52dc96","#ffce55"]:glass?["#9beeff","#eee3ff","#61a0de"]:
+   stone?["#6a6d83","#b2b9ce","#4c5066"]:["#623123","#e6a84b","#9c5127"];
+ g.save();g.translate(x,y);g.globalAlpha=clamp((105-age)/32,0,1);
+ for(let i=0;i<(still?4:chip||glass?19:12);i++){
+   const u=still?1:Math.min(1,age/(25+i%9+(wind?10:0)+(p.kind==="crystal"?12:0)));
+   const dx=(Math.cos(i*9.1)*(25+i%7*5)+(wind?66:12)*p.dir)*u;
+   const dy=-start*(1-u*u)-4*u*(1-u)*(12+i%6*6)+(i%5-2)*3*u;
+   g.save();g.translate(dx,dy);g.rotate(i+u*(i%2?-6:6));g.fillStyle=colors[i%3];
+   if(chip){
+     g.beginPath();g.ellipse(0,0,4,2.6,0,0,7);g.fill();g.strokeStyle="#ffecbf";g.lineWidth=.65;g.stroke();
+   }else{
+     g.beginPath();g.moveTo(-4,-2);g.lineTo(5,-1);g.lineTo(glass?-2:4,3);g.closePath();g.fill();
+   }
+   g.restore();
+ }
+ if(fire&&age<88)for(let i=-2;i<=2;i++)flame(g,i*10,0,(1-age/88)*(22+9*Math.cos(i+(still?0:age*.3))),5,i%2?"#ff6b1c":"#ffd65c",i*3);
+ if(wind&&!still&&age<30){
+   g.strokeStyle="#9bffef";g.lineWidth=2;
+   for(let i=0;i<3;i++){g.beginPath();g.ellipse(age*p.dir,-start*.7-i*9,16+age,6,-.3*p.dir,age*.18,age*.18+3.7);g.stroke()}
+ }
+ if(spark&&age<23){
+   g.strokeStyle=col(clamp(upgrades.power,1,10)).main;g.lineWidth=2;g.shadowColor=g.strokeStyle;g.shadowBlur=6;
+   for(const d of [-1,1]){
+     g.beginPath();g.moveTo(0,-start);
+     for(let j=1;j<=6;j++)g.lineTo(d*(j*6+Math.sin(j*5+(still?0:age*.55))*9),-start*(1-j/6));
+     g.stroke();
+   }
+ }
+ g.restore();
+}
+function drawProp(p){
+ const g=ctx,x=propX(p),y=H*p.v,h=propH(p),kind=p.kind;
+ if(x< -80||x>W+80||(kind==="slot"&&p.hp))return;
+ g.save();
+ if(!p.hp){
+   propFragments(g,p,x,y,kind==="crystal"?H*.46:kind==="slot"?H*.23:h*.64);g.restore();return;
+ }
+ g.translate(x,y);
+ const wobble=fxTick-p.hit;
+ if(wobble<8&&!impactReduced())g.rotate(.08*Math.sin(wobble*1.4));
+ if(kind==="neon"||kind==="window"){
+   const neon=kind==="neon";
+   g.scale(h/58,h/58);
+   g.fillStyle="#100f1d";g.fillRect(-25,-60,50,60);
+   g.strokeStyle="#715449";g.lineWidth=3;g.strokeRect(-24,-59,48,58);
+   const pane=g.createLinearGradient(0,-58,0,0);pane.addColorStop(0,"#243859");pane.addColorStop(1,"#732654");
+   g.fillStyle=pane;g.fillRect(-21,-56,42,52);
+   g.fillStyle="#ffffff26";g.beginPath();g.moveTo(-20,-42);g.lineTo(-5,-56);g.lineTo(4,-56);g.lineTo(-20,-30);g.fill();
+   if(neon){
+     g.strokeStyle="#fe67bf";g.shadowColor="#ec2199";g.shadowBlur=7;g.lineWidth=1.5;g.strokeRect(-19,-42,38,21);
+     g.fillStyle="#ffe2ff";g.font="bold 12px Arial";g.textAlign="center";g.fillText("JAZZ",0,-27);
+   }else{g.fillStyle="#17131f";g.fillRect(-1,-58,3,55);g.fillRect(-22,-35,44,3)}
+ }else if(propSheet.naturalWidth){
+   const [a,b,w,d]=propSprites[kind],k=propSheet.naturalWidth/1254,wide=h*w/d;
+   g.fillStyle="#05031488";g.beginPath();g.ellipse(0,0,wide*.62,wide*.15,0,0,7);g.fill();
+   if(kind==="gold"||kind==="lamp"){
+     g.shadowColor="#ffbd38";g.shadowBlur=kind==="gold"?10:4;
+   }
+   g.imageSmoothingEnabled=true;
+   g.drawImage(propSheet,a*k,b*k,w*k,d*k,-wide/2,-h,wide,h);
+ }
+ if(p.hp===1){
+   g.shadowBlur=0;g.lineWidth=2;g.strokeStyle="#130c1b";g.beginPath();
+   g.moveTo(-6,-h*.95);g.lineTo(5,-h*.62);g.lineTo(-5,-h*.56);g.lineTo(6,-h*.24);g.stroke();
+ }
+ g.restore();
+}
+function breakChandelier(){
+ const {left,width,scene}=casinoGeometry(wave);
+ const lamps=scene===3?[.5]:scene===4?[.203,.797]:[.079,.921];
+ for(const pos of lamps){
+   const u=(left+width*pos)/W;
+   if(u<0||u>1)continue;
+   const p={kind:"crystal",u,v:.68,hp:1};
+   breakables.push(p);damageProp(p,1);
+ }
+}
+function damagedGlass(g,geo,x){
+ const {edge,left,width,scene}=geo;
+ if(scene!==5&&fixtureHits<3)return;
+ g.save();g.translate(x,0);
+ if(scene===5)for(const p of breakables){
+   if(p.kind!=="slot"||p.hp===3)continue;
+   const px=left+width*p.u,py=edge*.59,size=width*.032;
+   g.fillStyle=p.hp?"#03041459":"#090611ea";
+   g.fillRect(px-size,py-edge*.1,size*2,edge*.2);
+   g.strokeStyle=p.hp?"#ecfaffaa":"#9383a4";g.lineWidth=1;
+   for(let i=0;i<7-p.hp;i++){
+     const a=i*2.4;
+     g.beginPath();g.moveTo(px,py);g.lineTo(px+size*Math.cos(a)*.46,py+edge*.042*Math.sin(a));
+     g.lineTo(px+size*Math.cos(a+.19),py+edge*.1*Math.sin(a+.19));g.stroke();
+   }
+ }
+ if(fixtureHits>=3&&[3,4,15].includes(scene)){
+   for(const u of scene===3?[.5]:scene===4?[.203,.797]:[.079,.921]){
+     const px=left+width*u,w=width*(scene===3?.092:.056),h=edge*.265;
+     const dark=g.createRadialGradient(px,0,0,px,0,h*1.25);
+     dark.addColorStop(0,"#0b0515");dark.addColorStop(.62,"#14081bf5");dark.addColorStop(1,"#14081b00");
+     g.fillStyle=dark;g.fillRect(px-h*1.3,0,h*2.6,h*1.25);
+     for(let i=-3;i<=3;i++){
+       const dx=px+i*w*.2;
+       g.fillStyle="#916035";g.fillRect(dx,0,2,h*(.17+(i*i%5)*.07));
+     }
+   }
+ }
+ g.restore();
+}
+
 // Positions are normalized to the painted elevations, including mirrored wings.
 const slotCenters=[.041,.126,.21,.412,.5,.588,.79,.874,.959];
 const casinoPushes=new Map(),shorts=[];
@@ -11453,9 +11680,13 @@ function resetRoomReactions(){
  casinoPushes.clear();shorts.length=0;chandelierTick=-100;
 }
 function strikeChandelier(){
- if(casino&&!crossing&&[3,4,15].includes(crescentViews[roomAt()]?.[0]))chandelierTick=fxTick;
+ if(casino&&!crossing&&[3,4,15].includes(crescentViews[roomAt()]?.[0])&&fixtureHits<3&&fxTick-chandelierTick>=8){
+   chandelierTick=fxTick;
+   if(++fixtureHits===3)breakChandelier();
+ }
 }
 function watchSlotPush(e){
+ if(!e.boss&&breakables.length)propPushes.set(e,{x:e.x,until:fxTick+15});
  if(casino&&!crossing&&roomAt()==="slot-gallery"&&e.y<=H*.78)
    casinoPushes.set(e,{x:e.x,until:fxTick+16});
 }
@@ -11533,7 +11764,10 @@ function tickRoomReactions(){
    }
    if(nearest===null)continue;
    casinoPushes.delete(e);
+   // A shattered display still pays out on legitimate enemy impacts.
    rollJackpot(nearest,left+width*nearest);
+   const machine=breakables.find(p=>p.kind==="slot"&&p.u===nearest);
+   if(machine)damageProp(machine,1,activeCharacterId,Math.sign(dx));
    if(shorts.length<4&&!shorts.some(s=>s.pos===nearest))
      shorts.push({pos:nearest,tick:fxTick,dir:Math.sign(dx)});
  }
@@ -11571,7 +11805,7 @@ function drawRoomReactions(room){
      g.globalCompositeOperation="source-over";
    }
  }
- if(age>=0&&age<78&&[3,4,15].includes(scene)){
+ if(fixtureHits<3&&age>=0&&age<78&&[3,4,15].includes(scene)){
    const decay=(1-age/78)**2;
    const lamps=scene===3?[.5]:scene===4?[.203,.797]:[.079,.921];
    for(const u of lamps){
@@ -11625,6 +11859,7 @@ function drawCasino(){
    ctx.drawImage(room.c,0,y,W+2*pad,H-y,x-pad,y,W+2*pad,H-y);
  }
  layer(a,-offset);if(b)layer(b,distance-offset);
+ if(a.ready)damagedGlass(ctx,a.geo,shared?(b.geo.left-a.geo.left)*p:-offset);
  drawRoomReactions(a);
  function detail(room,x,opacity){
    if(opacity<=0)return;
@@ -11673,6 +11908,7 @@ function fireShot(move,rank,facing,dy=0,owner=player){
 }
 function tickFireShot(f){
  const last=f.x;f.x+=f.vx;f.y+=f.vy;
+ if(f.owner===player)strikeProps(f.x,f.y,12,20,f.shape==="pierce"?2:1,0,f);
  if(f.owner&&f.owner!==player){
    if(f.owner.dead||f.owner.dying||respawning||gameOver){f.life=0;return}
    if(Math.abs(player.y-f.y)<=29&&player.x>=Math.min(last,f.x)-16&&player.x<=Math.max(last,f.x)+16){
@@ -14818,7 +15054,7 @@ function spawnWave(){
    isBossWave()
  ){
  
-   spawnBossWave();
+   stageProps(0);spawnBossWave();
  
    return;
  
@@ -14878,6 +15114,7 @@ function spawnWave(){
      cap
    );
  
+ stageProps(count);
  pending=
    count;
  
@@ -15286,6 +15523,7 @@ enemy
 function resolveAttack(
 enemy
 ){
+ if(enemy.boss)bossBreak(enemy.x+enemy.facing*39,enemy.y,48,37);
  
  const dx=
    player.x-
@@ -16086,6 +16324,7 @@ function tickOriginalArt(e){
    }
    if(left>0)continue;
    m.hit=true;
+   bossBreak(m.x,m.y,m.rx,m.ry);
    const dx=(player.x-m.x)/m.rx,dy=(player.y-m.y)/m.ry;
    if(m.lane?Math.max(Math.abs(dx),Math.abs(dy))<=1:dx*dx+dy*dy<=1)
      damagePlayer(Math.round(e.damage*(a.marks.length===1?1.32:1.04)),e);
@@ -16903,6 +17142,7 @@ function tickFeuArt(e){
  for(const m of a.marks){
    if(m.hit||a.time<m.at)continue;
    m.hit=true;
+   bossBreak(m.x,m.y,m.rx,m.ry);
    const inside=m.rx>W*.4?Math.abs(player.x-m.x)<=m.rx&&Math.abs(player.y-m.y)<=m.ry:Math.hypot((player.x-m.x)/m.rx,(player.y-m.y)/m.ry)<=1;
    if(inside)damagePlayer(Math.round(e.damage*1.18),e);
    legendBurst(e,m.x,m.y,m.rx,m.ry,m.rx>W*.4);
@@ -16946,11 +17186,13 @@ function tickTitanArt(e){
  const a=e.art;a.time++;
  if(a.type===1&&a.time>=a.tell&&a.time<a.tell+18){
    const prev=e.x;e.x=lerp(a.fromX,a.end,clamp((a.time-a.tell+1)/18,0,1));constrain(e);
+   bossBreak(e.x,a.y,26,25);
    if(!a.hit&&Math.abs(player.y-a.y)<=25&&player.x>=Math.min(prev,e.x)-23&&player.x<=Math.max(prev,e.x)+23){a.hit=true;damagePlayer(Math.round(e.damage*1.42),e);}
  }
  for(const m of a.marks){
    if(m.hit||a.time<m.at)continue;
    m.hit=true;if(a.type===1)continue;
+   bossBreak(m.x,m.y,m.rx,m.ry);
    if(Math.hypot((player.x-m.x)/m.rx,(player.y-m.y)/m.ry)<=1)damagePlayer(Math.round(e.damage*(a.type===3?1:1.42)),e);
    legendBurst(e,m.x,m.y,m.rx,m.ry);camera(a.type===3?3:6,10);
  }
@@ -17027,9 +17269,11 @@ function tickLegendArt(e){
  }
  if(a.letiche&&s.target&&a.time>s.tell-12){const t=clamp((a.time-s.tell+12)/12,0,1);e.x=lerp(a.fromX,a.x,t);e.y=lerp(a.fromY,a.y,t);constrain(e);}
  if(a.time<s.tell)return;
+ if(!s.rush)bossBreak(a.x,a.y,s.radius,s.radius*.5);
  if(s.rush){
    const prev=e.x;
    e.x=lerp(a.x,a.end,clamp((a.time-s.tell+1)/14,0,1));
+   bossBreak(e.x,a.y,22,s.radius);
    if(!a.hit&&Math.abs(player.y-a.y)<=s.radius&&player.x>=Math.min(prev,e.x)-16&&player.x<=Math.max(prev,e.x)+16){
      a.hit=true;damagePlayer(Math.round(e.damage*1.35),e);
    }
@@ -18082,6 +18326,9 @@ PICKUPS
 ========================================================= */
  
 const pickupTypes={
+ cache:{name:"VOLTAGE",emoji:"⚡",color:"#ffe299",currency:35},
+ battery:{name:"ENERGY",emoji:"🔋",color:"#68ffe8",charge:35},
+ free:{name:"UNLIMITED",emoji:"∞",color:"#ffd42b",unlimited:true},
  
  handGrenade:{
  
@@ -18370,6 +18617,7 @@ enemy
 function dropPickup(
 enemy
 ){
+ if(!enemy.boss&&Math.random()>=regularDropShare)return;
  
  const multiplier=
    dropMultiplier();
@@ -18607,6 +18855,14 @@ function updatePickups(){
            pickup.type
          ];
  
+       if(data.currency){
+         voltage+=data.currency;earned+=data.currency;pickmsg("⚡ +"+data.currency+" VOLTAGE");
+       }else if(data.charge){
+         const before=player.energy;player.energy=Math.min(player.maxEnergy,before+data.charge);
+         pickmsg("+"+Math.round(player.energy-before)+" ENERGY");
+       }else if(data.unlimited){
+         freeEnergy=600;player.energy=player.maxEnergy;pickmsg("∞ UNLIMITED ENERGY • 10s");
+       }
        if(
          data.heal
        ){
@@ -19749,6 +20005,7 @@ $("playAgainButton").onclick=
 };
  
 function resetRun(withOpening=false,checkpoint=null){
+ propArea="";freeEnergy=fixtureHits=0;breakables.length=blasts.length=0;propPushes.clear();
  paradeThrow=null;paradeWait=78;paradeTurn=0;
  resetHeroForms();
  stopVoidCue();
@@ -22936,7 +23193,7 @@ function updateHud(){
    " / "+
    player.maxHp;
  
- $("energyText").textContent=
+ $("energyText").textContent=freeEnergy>0?"∞ "+Math.ceil(freeEnergy/60)+"s":
    Math.floor(
      player.energy
    )+
@@ -23143,13 +23400,17 @@ function update(){
  ){
  
    if(nightmare)tickNight();
-   else updatePlayer();
+   else{
+     if(freeEnergy>0)player.energy=player.maxEnergy;
+     updatePlayer();
+     if(freeEnergy>0){player.energy=player.maxEnergy;freeEnergy--}
+   }
    if(gameOver)return;
  
  }
  
  updateEnemies();
- tickRoomReactions();
+ tickRoomReactions();tickProps();
  tickParade();
  if(!respawning&&!gameOver&&!nightmare){
    for(const e of enemies){
@@ -23266,6 +23527,7 @@ function drawArena(frozen,finishing=null){
  ){
  
    if(finishing){
+     for(const p of breakables)drawProp(p);
      for(const actor of enemies){
        if(actor===finishing||actor.dead)continue;
        ctx.save();drawEnemy(actor);ctx.restore();
@@ -23275,7 +23537,7 @@ function drawArena(frozen,finishing=null){
    drawOriginalField();
    if(casino)enemies.forEach(legendFloor);
    const actors=[
- 
+     ...breakables.filter(p=>p.hp||fxTick-p.broken<106).map(p=>({y:p.v*H,draw:()=>drawProp(p)})),
      ...enemies.map(
        enemy=>({
  
