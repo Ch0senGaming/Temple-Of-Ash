@@ -10129,14 +10129,10 @@ function enterCasinoRoom(arrived=false){
 }
 // Stay on one continuous walkway until the route crosses a real threshold.
 let passage=null,railTravel=0,wallDrift=0;
-function hasThreshold(){
- const here=crescentViews[roomAt()]?.[0],next=crescentViews[roomAt(wave+1)]?.[0];
- return next!=null&&here!==next&&!(here===0&&next===1);
-}
+function hasThreshold(){return roomAt()==="casino-doors"}
 function gateGeometry(){
- const {scene,edge}=casinoGeometry(wave);
- const h=Math.min(edge*.69,W*(scene===2?.57:.43)),w=h*.77;
- return {x:W*([2,12,13].includes(scene) ? .5 : .72),y:edge+H*.019,w,h};
+ const {left,width,edge}=casinoGeometry(wave);
+ return {x:left+width*543/1086,y:edge*(1059-727)/356,w:width*94/1086,h:edge*140/356};
 }
 function routeEase(n){n=clamp(n,0,1);return n*n*(3-2*n)}
 function reachCasinoDoor(){
@@ -10145,15 +10141,13 @@ function reachCasinoDoor(){
  if(!casinoDoor){
    casinoDoor=true;crossing=!door;travelLength=casinoSpan();scrollX=0;streetStart=clamp(player.x/W,.025,.975);
    $("routeFill").style.width="0%";
-   $("routeName").textContent=(door?"ENTER  •  ":"")+casinoRooms[roomAt(wave+1)].name+(door?"  ↑":" • GO →");
+   $("routeName").textContent=door?"Crescent Casino • GO →":casinoRooms[roomAt(wave+1)].name+" • GO →";
    $("enemyText").textContent="AREA CLEAR";$("routeCue").hidden=false;
  }
  if(door){
-   const {x,y,w}=gateGeometry(),dx=x-player.x;
-   const near=Math.abs(dx)<w*.44+16;
-   $("routeFill").style.width=100*clamp(1-Math.hypot(dx,player.y-y)/(.62*W),0,1)+"%";
-   // Let players finish collecting loot. Walking up at the lit threshold commits.
-   if(!near||player.y>H*.635||input.y>-.12)return;
+   const {x,w}=gateGeometry(),approach=x-Math.max(w*.56,Math.min(85,W*.16));
+   $("routeFill").style.width=100*clamp(player.x/approach,0,1)+"%";
+   if(input.x<=.05||player.x<approach)return;
    passage={t:0,u:player.x/W,v:player.y/H};
    player.vx=player.vy=0;player.locked=0;windStrike=emberStrike=combatMotion=null;
    $("routeCue").hidden=true;clearInput();combatFoley("foot");return;
@@ -10170,18 +10164,19 @@ function finishPassage(){
  wave++;enterCasinoRoom(true);
 }
 function walkThrough(){
- const {x,y}=gateGeometry(),t=++passage.t,walk=routeEase(t/38),arrive=routeEase((t-38)/44);
+ const {x,y}=gateGeometry(),t=++passage.t,walk=routeEase(t/43);
  fxTick++;
  const oldX=player.x,oldY=player.y;
- player.x=lerp(lerp(passage.u*W,x,walk),W*.31,arrive);
- player.y=lerp(lerp(passage.v*H,y-H*.036,walk),H*.71,arrive);
- player.facing=t<=38&&passage.u*W>x?-1:1;
+ const arrive=clamp((t-54)/44,0,1);
+ player.x=t<=54?lerp(passage.u*W,x,walk):lerp(-35,Math.min(W*.29,145),arrive);
+ player.y=t<=54?lerp(passage.v*H,y-4,walk):H*.71;
+ player.facing=1;
  state(player,"walk");
  const step=Math.hypot(player.x-oldX,(player.y-oldY)/.67);
- gait.phase=(gait.phase+step/85)%1;gait.lane=-1+arrive;gait.run=.25;
+ gait.phase=(gait.phase+step/85)%1;gait.lane=t<=54?-.82:0;gait.run=t<=54?.3:.66;
  leviStride=emberStride=gait.phase*Math.PI*2;player.frame=Math.floor(8*gait.phase);
  if(t===8||t===30||t===59||t===76)sfx("foot");
- if(t>=82){state(player,"idle");gait.lane=0;finishPassage()}
+ if(t>=98){state(player,"idle");gait.lane=0;finishPassage()}
 }
 function drawCasinoScene(){
  drawCasino();
@@ -11341,28 +11336,88 @@ function loadCrescent(stage){
 }
 function prepareCrescent(stage){
  const keep=new Set();
- for(const n of [stage,stage+1,stage+2]){
+ for(const n of [41,stage-1,stage,stage+1,stage+2]){
    const sheet=loadCrescent(n);if(sheet)keep.add(sheet);
  }
  for(const [group,sheet] of crescentSheets)if(!keep.has(sheet))crescentSheets.delete(group);
 }
-function casinoSpan(){return W+Math.ceil(W*.24)}
+function casinoSpan(){
+ const a=casinoGeometry(wave),b=casinoGeometry(wave+1);
+ const delta=a.left-b.left+(a.scene===b.scene?0:a.width);
+ // Never let background architecture overtake the floor on longer runs.
+ return Math.max(W+Math.ceil(.24*W),Math.ceil(delta*1.13));
+}
 function casinoGeometry(stage){
  const [scene,focus]=crescentViews[roomAt(stage)],edge=Math.round(.54*H);
- const pad=casinoSpan()-W,width=Math.round(Math.min(W*2.24,Math.max(edge*3,W*.66)));
- const left=Math.round(W/2-focus*width);
- return {scene,edge,pad,width,left,color:crescentColors[scene]};
+ // Each separate stretch of art has one world position, even when a room
+ // spans several waves. Later visits to the same room get their own stretch.
+ const pad=Math.ceil(W*.24),width=Math.round(Math.max(W*1.04,edge*3));
+ let left=W/2-focus*width;
+ if(scene===0)left=Math.min(-20,left);
+ if(scene===3)left=Math.min(-20,left);
+ if(scene===15)left=Math.max(W-width,left);
+ if(scene===2)left=(roomAt(stage)==="casino-doors" ? .88 : 1.16)*W-width*.5;
+ return {stage,scene,edge,pad,width,left:Math.round(left),color:crescentColors[scene]};
+}
+function adjoiningStage(stage,dir){
+ const scene=crescentViews[roomAt(stage)][0];
+ let next=stage+dir;
+ while(crescentViews[roomAt(next)]?.[0]===scene)next+=dir;
+ if(!roomAt(next))return 0;
+ const other=crescentViews[roomAt(next)][0];
+ return (scene<3)===(other<3)?next:0;
 }
 function crescentWallView(g,sheet,geo){
- const {scene,edge,pad,width,left,color}=geo;
- const full=W+2*pad,sh=sheet.naturalHeight/4,sy=sh*(scene%4)+3;
+ const {scene,edge,pad,width,left,stage}=geo;
+ const full=W+2*pad;
  g.save();g.imageSmoothingEnabled=true;g.translate(pad,0);
- // Mirror only the side wings on ultrawide displays.
- for(let k=-2;k<=2;k++){
-   const x=left+k*width;if(x+width<=-pad||x>=W+pad)continue;
-   g.save();g.translate(x+(k%2?width:0),0);if(k%2)g.scale(-1,1);
-   g.drawImage(sheet,0,sy,sheet.naturalWidth,sh-6,0,0,width+1,edge);
-   g.restore();
+ g.fillStyle="#08091b";g.fillRect(-pad,0,full,edge);
+ const joints=[];
+ function panel(n,x){
+   const id=crescentViews[roomAt(n)][0],art=id===scene?sheet:loadCrescent(n);
+   if(!art?.naturalWidth)return;
+   const sh=art.naturalHeight/4,sy=sh*(id%4)+3;
+   g.drawImage(art,0,sy,art.naturalWidth,sh-6,x,0,width+.5,edge);
+ }
+ panel(stage,left);
+ for(const dir of [-1,1]){
+   let n=stage,x=left;
+   while(dir<0?x>-pad:x+width<W+pad){
+     n=adjoiningStage(n,dir);if(!n)break;
+     const seam=dir<0?x:x+width;
+     x+=dir*width;panel(n,x);
+     joints.push([seam,dir<0?scene:crescentViews[roomAt(n)][0]]);
+   }
+ }
+ // The warehouse starts with a cut-off barrel. Set its corner post in
+ // front of that cut, leaving the whole paddlewheel visible on the river.
+ for(const [x,id] of joints){
+   const quay=id===1,wide=width*(quay?.068:.034);
+   const px=x-(quay?.002:.017)*width;
+   const shade=g.createLinearGradient(px-wide,0,px+wide*2,0);
+   shade.addColorStop(0,"#03031600");shade.addColorStop(.34,"#030316eb");
+   shade.addColorStop(.66,"#030316eb");shade.addColorStop(1,"#03031600");
+   g.fillStyle=shade;g.fillRect(px-wide,0,wide*3,edge);
+   const src=loadCrescent(41);
+   if(src?.naturalWidth){
+     const sx=src.naturalWidth/1086,sy=src.naturalHeight/1448;
+     if(id<3||id>=8&&id<=12){
+       // Sample only the clear upper cross-braces, above the stacked cargo.
+       g.drawImage(src,388*sx,366*sy,94*sx,211*sy,px,0,wide,edge*.86);
+       const base=g.createLinearGradient(px,0,px+wide,0);
+       ["#080e19","#364051","#10141c","#171d24","#080c16"].forEach((v,k)=>base.addColorStop(k/4,v));
+       g.fillStyle=base;g.fillRect(px,edge*.855,wide,edge*.145);
+       g.fillRect(px-wide*.06,edge*.842,wide*1.12,edge*.025);
+       g.fillRect(px-wide*.06,edge*.967,wide*1.12,edge*.033);
+       g.fillStyle="#ac8a68";g.fillRect(px,edge*.842,wide,1);
+       for(const u of [.15,.85])for(const v of [.879,.948]){
+         g.beginPath();g.arc(px+wide*u,edge*v,wide*.028,0,7);g.fill();
+       }
+     }else{
+       g.drawImage(src,268*sx,1091*sy,48*sx,309*sy,px,0,wide,edge);
+     }
+     g.fillStyle="#09071546";g.fillRect(px,0,wide,edge);
+   }
  }
  const shade=g.createLinearGradient(0,0,0,edge);
  shade.addColorStop(0,"#03041799");shade.addColorStop(.38,"#07072226");
@@ -11492,11 +11547,6 @@ function casinoPlate(stage){
    if(ready)paintCrescent(g,stage,sheet,geo);
    else{
      g.save();g.translate(pad,0);paintCasinoInterior(g,stage,W,H);g.restore();
-     for(const side of [0,1]){
-       g.save();g.translate(pad+side*2*W,0);g.scale(-1,1);
-       const start=side?W-pad:0;
-       g.drawImage(c,pad+start,0,pad,H,start,0,pad,H);g.restore();
-     }
    }
    g.setTransform(1,0,0,1,0,0);
    const fade=g.createLinearGradient(0,0,pad,0);
@@ -11551,16 +11601,13 @@ function stageProps(count){
    if(Math.abs(u*W-player.x)<60)u=i?(player.x>W*.78?.63:.91):(player.x<W*.25?.405:.095);
    if(casino&&hasThreshold()){
      const door=gateGeometry();
-     if(Math.abs(u*W-door.x)<door.w*.5+28)u=i?.92:.12;
+     if(Math.abs(u*W-door.x)<door.w*.5+32)u=.57;
    }
    add(kind,u,i===target?rnd(.64,.72):rnd(.56,.62),item);
  }
 
  if(scene===5){
-   for(let wing=-1;wing<=1;wing++)for(const center of slotCenters){
-     const pos=wing+(wing?1-center:center);
-     add("slot",pos,.56);
-   }
+   for(const center of slotCenters)add("slot",center,.56);
  }
 }
 function propX(p){
@@ -11806,8 +11853,8 @@ function tickRoomReactions(){
    // Sweep from the original hit to the displaced enemy so fast launches still connect.
    const reach=Math.min(23,width*.036);
    let nearest=null,dist=Infinity;
-   for(let wing=-1;wing<=1;wing++)for(const u of slotCenters){
-     const pos=wing+(wing?1-u:u),x=left+width*pos,d=(x-start.x)*Math.sign(dx);
+   for(const pos of slotCenters){
+     const x=left+width*pos,d=(x-start.x)*Math.sign(dx);
      if(x<0||x>W||d< -reach||d>Math.abs(dx)+reach||Math.abs(d)>dist)continue;
      nearest=pos;dist=Math.abs(d);
    }
@@ -11891,79 +11938,51 @@ function drawRoomReactions(room){
  g.restore();
 }
 
-// Draw a moving aperture into the actual destination, including its floor.
-// The two leaves stay in their jambs until the camera passes between them.
-function portalBounds(){
- const {x,y,w,h}=gateGeometry(),t=passage?.t||0;
- const progress=routeEase((t-34)/43);
- const zoom=1+(Math.max(W/w,H/h)*1.18-1)*progress;
- const cx=lerp(x,W/2,progress),cy=lerp(y-h/2,H/2,progress);
- return {zoom,dx:cx-x*zoom,dy:cy-(y-h/2)*zoom};
-}
-function drawThreshold(){
- const g=ctx,{x,y,w,h}=gateGeometry(),t=passage?.t||0;
- const open=routeEase(t/32),through=routeEase((t-34)/43);
- const scene=crescentViews[roomAt()][0],steel=scene>=8&&scene<=12||scene===1;
- const metal=steel?"#98c8df":"#ffce76",dark=steel?"#192938":"#30132a";
- const {zoom,dx,dy}=portalBounds();
- const left=(x-w/2)*zoom+dx,right=(x+w/2)*zoom+dx;
- const top=(y-h)*zoom+dy,bottom=y*zoom+dy;
- const span=right-left,high=bottom-top,c=(left+right)/2;
- g.save();g.imageSmoothingEnabled=true;
- if(casinoDoor&&!crossing&&t<35){
-   const beam=g.createLinearGradient(0,y,0,y+.21*H);
-   beam.addColorStop(0,metal+"87");beam.addColorStop(1,metal+"00");
-   g.fillStyle=beam;g.beginPath();g.moveTo(x-w*.5,y);g.lineTo(x+w*.5,y);
-   g.lineTo(x+w*.96,y+.21*H);g.lineTo(x-w*.96,y+.21*H);g.fill();
-   if(!t){
-     const rise=impactReduced()?0:3*Math.sin(fxTick*.11);
-     g.strokeStyle="#fff5c3";g.lineWidth=2.3;g.shadowBlur=7;g.shadowColor=metal;
-     for(const dy of [13,21]){
-       g.beginPath();g.moveTo(x-10,y+dy+rise);g.lineTo(x,y+dy-5+rise);g.lineTo(x+10,y+dy+rise);g.stroke();
+// Only the original painted double doors below the crescent marquee open.
+// Source bounds are measured in the uncropped 1086 x 1448 river atlas.
+function drawEntrance(){
+ const g=ctx,t=passage.t,{x,y,w,h}=gateGeometry(),art=loadCrescent(wave);
+ const opening=routeEase(t/29),inside=routeEase((t-38)/23);
+ const dest=casinoPlate(wave+1);
+ if(inside<1){
+   drawCasino();
+   for(const p of breakables)drawProp(p);
+   nearRail();
+   if(art?.naturalWidth){
+     const a=art.naturalWidth/1086,b=art.naturalHeight/1448;
+     g.save();g.imageSmoothingEnabled=true;
+     g.beginPath();g.rect(x-w/2,y-h,w,h);g.clip();
+     g.fillStyle="#12081d";g.fillRect(x-w/2,y-h,w,h);
+     if(dest?.ready){
+       const lobby=dest.sheet;
+       g.drawImage(lobby,.38*lobby.naturalWidth,.827*lobby.naturalHeight,
+         .24*lobby.naturalWidth,.17*lobby.naturalHeight,x-w/2,y-h,w,h);
+       g.fillStyle="#15091a82";g.fillRect(x-w/2,y-h,w,h);
      }
-     g.shadowBlur=0;
+     for(const side of [-1,1]){
+       const src=side<0?496:543;
+       g.drawImage(art,src*a,919*b,47*a,140*b,x+(side<0?-w/2:0)+side*opening*w/2,y-h,w/2,h);
+     }
+     g.restore();
+     g.save();g.globalAlpha=opening*.58;
+     const spill=g.createLinearGradient(0,y,0,y+.2*H);
+     spill.addColorStop(0,"#ffe497");spill.addColorStop(1,"#ff9a3500");
+     g.fillStyle=spill;g.beginPath();g.moveTo(x-w/2,y);g.lineTo(x+w/2,y);
+     g.lineTo(x+w,y+.2*H);g.lineTo(x-w,y+.2*H);g.fill();g.restore();
+   }
+   if(t<43){
+     const approach=routeEase(t/42),s=1-approach*.33;
+     g.save();g.translate(player.x,player.y);g.scale(s,s);g.translate(-player.x,-player.y);
+     g.globalAlpha=1-routeEase((t-32)/11);drawPlayer();g.restore();
    }
  }
- g.save();g.beginPath();g.rect(left,top,span,high);g.clip();
- g.fillStyle="#0c0918";g.fillRect(left,top,span,high);
- if(t){
-   const dest=casinoPlate(wave+1);
-   if(dest){
-     // Cover the visible opening at every aspect ratio, even on a wide phone.
-     const fit=Math.max(w/W,h/H),scale=Math.max(lerp(fit,1,through),Math.min(1,span/W),Math.min(1,high/H));
-     const ox=clamp(c-W*scale/2,Math.min(W,right)-W*scale,Math.max(0,left));
-     const oy=clamp(player.y-H*scale*.68,Math.min(H,bottom)-H*scale,Math.max(0,top));
-     g.drawImage(dest.c,dest.geo.pad,0,W,H,ox,oy,W*scale,H*scale);
-     if(through>.66){
-       g.save();g.globalAlpha=routeEase((through-.66)/.34);nearRail(wave+1);g.restore();
-     }
-     g.fillStyle="rgba(6,4,17,"+(.44*(1-through))+")";g.fillRect(left,top,span,high);
-   }
+ if(inside>0&&dest){
+   g.save();g.imageSmoothingEnabled=true;
+   g.globalAlpha=inside;
+   g.drawImage(dest.c,dest.geo.pad,0,W,H,0,0,W,H);
+   nearRail(wave+1);g.restore();
+   if(t>54){g.save();drawPlayer();g.restore()}
  }
- if(open<1)for(const side of [-1,1]){
-   g.save();g.translate(c+side*open*span/2,bottom);g.scale(side*span,-high);
-   const panel=g.createLinearGradient(0,0,.5,0);
-   [dark,steel?"#446279":"#662744",dark,"#0e0a18"].forEach((v,i)=>panel.addColorStop(i/3,v));
-   g.fillStyle=panel;g.fillRect(0,0,.5,1);g.strokeStyle=metal;g.lineWidth=.009;
-   g.strokeRect(.02,.018,.46,.96);g.strokeRect(.07,.08,.35,.82);
-   g.beginPath();g.moveTo(.25,.13);g.lineTo(.39,.49);g.lineTo(.25,.85);g.lineTo(.10,.49);g.closePath();g.stroke();
-   for(let j=0;j<6;j++){g.beginPath();g.moveTo(.25,.72);g.lineTo(.09+.064*j,.9);g.stroke()}
-   g.fillStyle=metal;g.fillRect(.045,.38,.023,.19);g.restore();
- }
- g.restore();
- const rim=Math.max(6,w*.085)*zoom;
- for(const side of [-1,1]){
-   const px=side<0?left-rim:right;
-   const brass=g.createLinearGradient(px,0,px+rim,0);
-   [dark,metal,"#604337",dark,metal,dark].forEach((v,i)=>brass.addColorStop(i/5,v));
-   g.fillStyle=brass;g.fillRect(px,top-rim,rim,high+rim);
-   g.fillRect(px-rim*.2,bottom-rim,rim*1.4,rim);
- }
- g.fillStyle=dark;g.fillRect(left-rim,top-rim,span+2*rim,rim);
- g.fillStyle=metal;g.fillRect(left-rim,top-rim,span+2*rim,2);g.fillRect(left,top,span,2);
- g.fillRect(left,bottom,span,2);
- for(let j=-5;j<=5;j++){g.beginPath();g.arc(c+j*span/12,top-rim*.45,1.5,0,7);g.fill()}
- g.restore();
 }
 // Close railings frame the action below the lowest playable lane.
 function nearRail(stage=wave){
@@ -11995,44 +12014,45 @@ function nearRail(stage=wave){
 function drawCasino(){
  const a=casinoPlate(wave),b=crossing&&roomAt(wave+1)?casinoPlate(wave+1):null;
  if(!a){paintCasinoInterior(ctx,wave,W,H);return}
- const {edge,pad}=a.geo,p=b?clamp(scrollX/travelLength,0,1):0;
- const shared=b&&a.ready&&b.ready&&a.geo.scene===b.geo.scene;
- // Distant walls track a fraction of the fighter's motion. Keep gameplay, slots
- // and reactions in one coordinate system and settle before an exit opens.
+ const {edge,pad,width}=a.geo,p=b?clamp(scrollX/travelLength,0,1):0;
+ const offset=b?Math.round(p*travelLength):0;
  const drift=!b&&a.ready&&!passage&&!ritualFilm&&!legendIntro&&!casinoScene?wallDrift:0;
- const distance=W+pad,offset=Math.round(p*distance);
- // On the same stretch of river or balcony, move one camera over one image.
- // The foreground always moves at the runner's world speed.
- if(drift){
-   crescentWallView(ctx,a.sheet,{...a.geo,left:a.geo.left+drift,pad:0});
- }
- if(shared){
-   const geo={...a.geo,left:Math.round(lerp(a.geo.left,b.geo.left,p)),pad:0};
-   crescentWallView(ctx,a.sheet,geo);
- }
- function layer(room,x){
-   const y=shared||drift?edge:0;
+ // One camera follows the architecture. Only the ground texture scrolls
+ // at foot speed. Never cross-fade two copies of a ferry or a building.
+ const nextLeft=b?b.geo.left-(b.geo.scene===a.geo.scene?0:width):a.geo.left;
+ const left=Math.round(lerp(a.geo.left,nextLeft,p)+drift);
+ const geo={...a.geo,left,pad:0};
+ const wall=a.ready&&(!b||b.ready);
+ if(wall)crescentWallView(ctx,a.sheet,geo);
+ function ground(room,x){
+   const y=wall?edge:0;
    ctx.drawImage(room.c,0,y,W+2*pad,H-y,x-pad,y,W+2*pad,H-y);
  }
- layer(a,-offset);if(b)layer(b,distance-offset);
- if(a.ready)damagedGlass(ctx,a.geo,shared?(b.geo.left-a.geo.left)*p:drift-offset);
+ if(!b)ground(a,0);
+ else{
+   // Tile only the deck. The last overlapping tile lands exactly at the
+   // incoming room's origin so reversing direction retraces the same path.
+   const tiles=Math.max(1,Math.ceil(travelLength/(W+pad)));
+   for(let i=0;i<=tiles;i++){
+     const origin=i===0?0:i===tiles?travelLength:W+pad+(i-1)*(travelLength-W-pad)/(tiles-1);
+     const x=Math.round(origin)-offset;
+     if(x>W+pad||x+W+pad<0)continue;
+     ground(i===tiles?b:a,x);
+   }
+ }
+ if(a.ready)damagedGlass(ctx,a.geo,left-a.geo.left);
  drawRoomReactions(a);
- function detail(room,x,opacity){
+ function detail(room,dx,opacity,light){
    if(opacity<=0)return;
    ctx.save();ctx.globalAlpha=opacity;
-   if(room.ready&&!shared)casinoLight(ctx,room.stage,room.geo,x+drift);
-   casinoEvidence(ctx,room.stage,room.geo,x,room.ready);ctx.restore();
+   if(light&&room.ready)casinoLight(ctx,room.stage,{...room.geo,left:room.geo.left+dx},0);
+   casinoEvidence(ctx,room.stage,room.geo,dx,room.ready);ctx.restore();
  }
- if(shared)casinoLight(ctx,a.stage,{...a.geo,left:Math.round(lerp(a.geo.left,b.geo.left,p))},0);
- if(shared&&roomAt(wave+1)==="casino-doors"){
-   ctx.save();ctx.translate((a.geo.left-b.geo.left)*(1-p),0);ctx.globalAlpha=routeEase(p*3);
-   drawThreshold();ctx.restore();
- }
- const ease=u=>u*u*(3-2*u);
- detail(a,shared?(b.geo.left-a.geo.left)*p:-offset,ease(1-p));
- if(b)detail(b,shared?(a.geo.left-b.geo.left)*(1-p):distance-offset,ease(p));
+ const same=b&&a.geo.scene===b.geo.scene;
+ if(same&&wall)casinoLight(ctx,a.stage,geo,0);
+ detail(a,left-a.geo.left,routeEase(1-p),!same);
+ if(b)detail(b,left-nextLeft,routeEase(p),!same);
 }
-
 function emberControls(){
  const ember=emberActive();
  const hudKey=[isLevi(),ember,Math.ceil(surgeTime/60),Math.ceil(surgeRest/60),Math.ceil(infernoTime/60),Math.ceil(infernoRest/60)].join("/");
@@ -23680,17 +23700,8 @@ function drawArena(frozen,finishing=null){
    const k=impactKick.strength*(1-impactKick.age/10);
    ctx.translate(-impactKick.facing*k,Math.sin(impactKick.age*.8)*k*.25);
  }
- if(casino&&passage){
-   const {zoom,dx,dy}=portalBounds();
-   ctx.save();ctx.translate(dx,dy);ctx.scale(zoom,zoom);drawCasino();
-   for(const p of breakables)drawProp(p);
-   nearRail();ctx.restore();drawThreshold();
-   const s=1-.24*routeEase(passage.t/36)+.24*routeEase((passage.t-38)/35);
-   ctx.translate(player.x,player.y);ctx.scale(s,s);ctx.translate(-player.x,-player.y);
-   drawPlayer();ctx.restore();return;
- }
+ if(casino&&passage){drawEntrance();ctx.restore();return}
  drawStage();
- if(casino&&!crossing&&hasThreshold()&&(casinoDoor||roomAt()==="casino-doors"))drawThreshold();
  if(crossing)ctx.translate(-scrollX,0);
  if(story&&gameStarted){
    renderBoxStreet();
