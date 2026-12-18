@@ -23838,7 +23838,7 @@ function masteryColor(id){
 }
 function masteryLook(g,id,x,y,height,t,form,preview=false){
  const h=masterData[id],on=n=>preview?[10,20,40,50].includes(n):h.equip.includes(n);
- if(!h.style&&!h.equip.length)return;
+ if(!preview&&!h.style&&!h.equip.length)return;
  const color=on(50)?"#ffda73":masteryColor(id);
  g.save();g.translate(x,y);g.scale(height,height);
  g.lineWidth=.014;g.strokeStyle=color;g.fillStyle=color;
@@ -23938,15 +23938,20 @@ function renderMastery(){
  const id=masteryHero,h=masterData[id],level=masteryLevel(h.xp),floor=xpFloor(level);
  const need=level===50?0:xpFloor(level+1)-floor;
  const panel=$("masterPanel");
- panel.style.setProperty("--tint",masteryColor(id));
+ panel.style.setProperty("--tint",masteryPreview?"#ffda73":masteryColor(id));
  $("previewLegend").textContent=masteryPreview?"Show equipped":"Preview level 50";
  $("previewLegend").setAttribute("aria-pressed",String(masteryPreview));
  $("wallet").textContent="◆ "+masterData.shards+" Surge Shards";
- $("masterLevel").textContent="LV "+level+"   /   "+id.toUpperCase();
+ $("masterLevel").textContent=masteryPreview?"LV 50 PREVIEW":"LV "+level+"   /   "+id.toUpperCase();
+ $("masterMeter").hidden=masteryPreview;
  $("masterMeter").value=need?(h.xp-floor)/need:1;
- $("masterXP").textContent=need?(h.xp-floor)+" / "+need+" XP to level "+(level+1):"MAX LEVEL  ·  "+masteryTitles[id];
- $("masterNews").textContent=cheatRun?"Test run · Rewards and changes disabled.":!masteryLocal?"Storage unavailable · Session only.":gameStarted?"This session   +"+masteryRun.xp+" XP    +"+masteryRun.shards+" ◆":"Saved on this browser  ·  Story + Survival";
+ $("masterXP").textContent=masteryPreview?masteryTitles[id]+"  ·  "+id.toUpperCase():need?(h.xp-floor)+" / "+need+" XP to level "+(level+1):"MAX LEVEL  ·  "+masteryTitles[id];
+ $("masterNews").textContent=masteryPreview?"Your level and equipment stay the same.":cheatRun?"Test run · Rewards and changes disabled.":!masteryLocal?"Storage unavailable · Session only.":gameStarted?"This session   +"+masteryRun.xp+" XP    +"+masteryRun.shards+" ◆":"Saved on this browser  ·  Story + Survival";
  const c=$("masterArt"),g=c.getContext("2d");g.clearRect(0,0,c.width,c.height);g.save();
+ // Capture native support before an unsupported context gets a filter expando.
+ const nativeTint="filter" in Object.getPrototypeOf(g);
+ const gold=masteryPreview||h.equip.includes(50);
+ c.style.filter=gold&&!nativeTint?"sepia(1) saturate(2.4) brightness(1.18)":"none";
  masteryLook(g,id,130,226,165,42,true,masteryPreview);
  if(id==="chosen"){if(chosenArt.naturalWidth)paintChosenPose(g,0,130,226,165)}
  else allyPose(g,id==="ember"?1:0,0,130,226,165);
@@ -23983,6 +23988,9 @@ $("modeMaster").onclick=$("pauseMaster").onclick=$("overMaster").onclick=()=>{
  clearInput();masteryPreview=false;masteryHero=gameStarted?activeCharacterId:"chosen";
  renderMastery();$("masterPanel").showModal();$("masterPanel").scrollTop=0;
 };
+for(const image of [chosenArt,teamSheet])image.addEventListener("load",()=>{
+ if($("masterPanel").open)renderMastery();
+});
 $("previewLegend").onclick=()=>{masteryPreview=!masteryPreview;renderMastery()};
 $("masterClose").onclick=()=>$("masterPanel").close();
 $("masterPanel").onclose=()=>clearInput();
