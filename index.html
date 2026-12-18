@@ -1739,6 +1739,32 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
 #casinoSkip.bossCue:is(:active,:focus-visible){color:white;background:#ffffff14;border-radius:6px}
 #casinoSkip.bossCue:focus-visible{outline:1px solid var(--cue-color)}
 @media (max-height:360px){#casinoSkip.bossCue{padding-bottom:9px}}
+.settingsPanel{color:#f2f7ff;width:min(560px,95vw);margin:auto;max-height:92dvh;padding:0 18px 14px;background:linear-gradient(150deg,#10273f,#071222 58%);border:1px solid #42728b;border-radius:18px;overscroll-behavior:contain;font:14px Arial;touch-action:pan-y}
+.settingsPanel:not([open]),[hidden]#bindCapture{display:none}
+.settingsPanel::backdrop{background:#010814dc;backdrop-filter:blur(5px)}
+.settingsPanel header,.settingsPanel footer,.bindRow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.settingsPanel header{position:sticky;top:0;padding:14px 0 10px;background:#0e2238;z-index:1}
+.settingsPanel h2{font:bold italic 25px Arial;margin:3px 0 0}
+.settingsPanel small{font-weight:bold;color:#77ddfe;letter-spacing:2px;font-size:10px}
+.settingsPanel button,#mode .modeTools button{border:1px solid #385774;background:#132b42;color:white;cursor:pointer;padding:9px 13px;border-radius:9px;font-weight:bold;touch-action:manipulation}
+.settingsPanel button:is(:hover,:focus-visible){outline:2px solid #ffce6a;outline-offset:1px}
+.layoutSwitch,.modeTools{display:flex;gap:7px}
+.layoutSwitch button,.modeTools button{flex:1}
+#mode .modeTools button{text-align:center;color:#8de9ff;font-size:13px}
+.settingsPanel button[aria-pressed=true],#layoutDone,#closeLeaderboard{background:#7de9ff;color:#041526}
+#bindingHelp,#boardInfo,#scoreStatus,.settingsPanel footer,#captureHelp{color:#b4cde1;font-size:13px;line-height:1.45;margin:12px 0}
+.bindRow{border-bottom:1px solid #ffffff19;padding:5px 1px;font-weight:bold}
+.bindRow>span{flex-shrink:0}
+.bindRow>div{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px}
+.bindRow button{padding:7px 9px;min-width:40px;color:#9ceaff;background:#08182b}
+#bindCapture{position:fixed;inset:0;background:#000c;display:grid;place-items:center;z-index:3}
+#bindCapture>div{background:#10273f;border-radius:12px;border:1px solid #67cdef;padding:20px;width:min(360px,86vw);text-align:center}
+#leaderboardTable{font-size:clamp(12px,3.1vw,15px);font-variant-numeric:tabular-nums}
+#leaderboardTable th{color:#7de9ff}
+#leaderboardTable tr.recent{color:#ffde83;background:#ffc63814}
+#leaderboardTable td:nth-child(2),#leaderboardTable th:nth-child(2){text-align:left}
+#pcControlTip{width:max-content;max-width:92vw;text-align:center}
+@media(max-height:460px){.settingsPanel{max-height:97dvh}.settingsPanel header{padding:5px 0}.settingsPanel header small{display:none}}
 </style>
 </head>
  
@@ -1748,7 +1774,7 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
   <div id="pierDialog"><small id="pierPlace">Lantern Pier</small><div aria-live="polite"><strong id="pierVoice"></strong>
   <p id="pierLine"></p></div><button id="pierNext">Next →</button></div>
 </section>
-<div hidden id="shockHint"><small id="shockName"></small><button id="shockBtn" hidden><b id="shockVerb">⚡ Shock</b> <span>FREE · E / R3</span></button></div>
+<div hidden id="shockHint"><small id="shockName"></small><button id="shockBtn" hidden><b id="shockVerb">⚡ Shock</b> <span id="boxKeys"></span></button></div>
 <div hidden id="shockScene"><button id="shockSkip">Skip scene ›</button><p id="shockCaption" aria-live="polite"></p></div><div id="roster" class="overlay" role="dialog" aria-modal="true" aria-labelledby="rosterTitle">
  <section class="lineup">
  <header><small id="runType"></small><h2 id="rosterTitle">Select your fighter</h2></header>
@@ -1768,6 +1794,7 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
  <button hidden id="continueStory"><strong>Continue Story →</strong><span id="checkpointLocation"></span></button>
  <button id="storyStart"><strong id="storyStartLabel">Story →</strong>Beyond Bourbon Street → Crescent Casino</button>
  <button id="endlessStart"><strong>Survival →</strong>Endless waves · Local leaderboard</button>
+ <div class="modeTools"><button id="modeControls">Controls</button><button id="modeScores">Leaderboard</button></div>
  <button id="radioNote"></button>
  <button id="recoverEmber" type="button">Cheat Code</button>
  <small id="restoreNotice" role="status"></small>
@@ -1791,7 +1818,7 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
 <p><b>Spark</b><br>“Ledger’s with Jules. The Clan is out of the salon. You two have a minute while I check those names.”</p>
 <p><b>Levi</b><br><span id="duelMemory"></span></p>
 <p id="duelAnswer"></p><button id="casinoBegin">Spar with Levi →</button></div></div>
-<div class="overlay" id="casinoReport" role="dialog" aria-modal="true" aria-labelledby="boutResult"><div class="card chapter"><small>CRESCENT CASINO</small><h2 id="boutResult">Levi yields</h2><p id="casinoResult"></p><button id="casinoModes">Choose a mode →</button></div></div>
+<div class="overlay" id="casinoReport" role="dialog" aria-modal="true" aria-labelledby="boutResult"><div class="card chapter"><small>CRESCENT CASINO</small><h2 id="boutResult">Levi yields</h2><p id="casinoResult"></p><button id="casinoScores">Local leaderboard</button><button id="casinoModes">Choose a mode →</button></div></div>
 <button hidden id="casinoSkip" aria-label="Skip scene">Skip scene →</button>
 <button hidden id="filmSkip">Skip intro ›</button>
 <div hidden id="sparkLayer" role="dialog" aria-modal="true" aria-labelledby="speaker" aria-describedby="sparkText"><section class="sparkBox">
@@ -2085,7 +2112,6 @@ PC HELP
 ======================================================= -->
  
 <div id="pcControlTip">
- MOVE: WASD / ARROWS • LIGHT: J/Z • HEAVY: K/X • POWER: L/C • DASH: SHIFT/SPACE • F: TRANSFORM • CONTROLLER SUPPORTED
 </div>
  
 <!-- =======================================================
@@ -2242,6 +2268,7 @@ PAUSE
      id="pauseHome"
    >
  
+     <button class="mainBtn" id="pauseControls">CONTROLS</button>
      <button class="mainBtn" id="sparkSetting"></button>
 <button
        class="mainBtn primary"
@@ -2271,7 +2298,7 @@ PAUSE
      id="movesPage"
    >
      <section id="leviMoves" hidden><h3>Levi · Wind Staff</h3><div class="staffGuide"><section><h4>Basic moves</h4><div id="leviBasics"></div></section><section><h4>Three-hit combos</h4><div id="leviChains"></div></section></div><details class="staffControls"><summary>Keyboard &amp; controller inputs</summary><p>A · Light — J / Z or bottom face button<br>H · Heavy — K / X or right face button<br>S · Power — L / C or left face button<br>⚡ · Dodge — Shift / Space or top face button</p></details></section>
-     <div id="emberMoves" hidden><h3>Ember · Flaming Chain</h3><p>Tap Inferno, press F, or press controller Start. Hold an attack in Inferno to repeat it.</p><div class="moveCard"><b>A</b><p>Chain Snap → Firebolt</p></div><div class="moveCard"><b>H</b><p>Anvil Drop → Magma Lance</p></div><div class="moveCard"><b>S</b><p>Cinder Ring → Firestorm</p></div><div class="moveCard"><b>Dodge</b><p>Hotstep → Comet Step</p></div><div class="moveCard"><b>A → A → H</b><p>Furnace Hook → Phoenix Fan</p></div><div class="moveCard"><b>A → H → A</b><p>Chainwheel → Solar Flare</p></div><div class="moveCard"><b>H → A → H</b><p>Foundry Break → Caldera</p></div><div class="moveCard"><b>H → A → A</b><p>Rising Coil → Fire Spiral</p></div></div><div class="moveCard"><div class="moveTitle"><span>SKY CIRCUIT</span><span>H → A → A</span></div>
+     <div id="emberMoves" hidden><h3>Ember · Flaming Chain</h3><p><span id="emberFormHelp"></span> Hold an attack in Inferno to repeat it.</p><div class="moveCard"><b>A</b><p>Chain Snap → Firebolt</p></div><div class="moveCard"><b>H</b><p>Anvil Drop → Magma Lance</p></div><div class="moveCard"><b>S</b><p>Cinder Ring → Firestorm</p></div><div class="moveCard"><b>Dodge</b><p>Hotstep → Comet Step</p></div><div class="moveCard"><b>A → A → H</b><p>Furnace Hook → Phoenix Fan</p></div><div class="moveCard"><b>A → H → A</b><p>Chainwheel → Solar Flare</p></div><div class="moveCard"><b>H → A → H</b><p>Foundry Break → Caldera</p></div><div class="moveCard"><b>H → A → A</b><p>Rising Coil → Fire Spiral</p></div></div><div class="moveCard"><div class="moveTitle"><span>SKY CIRCUIT</span><span>H → A → A</span></div>
      <p>Heavy, Slash, Slash. Chosen springs up, turns through a full circle and cuts nearby enemies on the way around.</p></div><div class="moveCard"><div class="moveTitle"><span>RISING BLADE</span><span>↑ + H</span></div><p>Hold up and tap Heavy near a regular enemy (18 energy). While airborne, tap Slash up to twice; steer left/right to aim. Tap Heavy to slam, or Dodge to cancel. Bosses cannot be launched.</p></div>
  
      <div class="moveCard">
@@ -2283,7 +2310,7 @@ PAUSE
          </span>
  
          <span>
-           A / J / Z
+           <span id="moveKey0"></span>
          </span>
  
        </div>
@@ -2305,7 +2332,7 @@ PAUSE
          </span>
  
          <span>
-           H / K / X
+           <span id="moveKey1"></span>
          </span>
  
        </div>
@@ -2327,7 +2354,7 @@ PAUSE
          </span>
  
          <span>
-           S / L / C
+           <span id="moveKey2"></span>
          </span>
  
        </div>
@@ -2348,7 +2375,7 @@ PAUSE
          </span>
  
          <span>
-           ⚡ / SHIFT / SPACE
+           <span id="moveKey3"></span>
          </span>
  
        </div>
@@ -2683,63 +2710,25 @@ PAUSE
 LEADERBOARD
 ======================================================= -->
  
-<div
- class="overlay"
- id="leaderboard"
->
- 
- <div class="card">
- 
-   <div class="title">
-     🏆 LOCAL LEADERBOARD
-   </div>
- 
-   <div class="sub">
-     SURVIVAL &amp; LEGACY RUNS · SAVED ON THIS DEVICE
-   </div>
- 
-   <table id="leaderboardTable">
- 
-     <thead>
- 
-       <tr>
- 
-         <th>
-           #
-         </th>
- 
-         <th>
-           SCORE
-         </th>
- 
-         <th>
-           WAVE
-         </th>
- 
-         <th>
-           KILLS
-         </th>
- 
-       </tr>
- 
-     </thead>
- 
-     <tbody id="leaderboardBody">
-     </tbody>
- 
-   </table>
- 
-   <button
-     class="mainBtn primary"
-     id="closeLeaderboard"
-   >
-     CLOSE
-   </button>
- 
- </div>
- 
-</div>
- 
+<dialog id="layoutPanel" class="card settingsPanel" aria-labelledby="layoutTitle">
+ <header><div><small>PLAYER SETTINGS</small><h2 id="layoutTitle">Controls</h2></div><button id="layoutDone">Done</button></header>
+ <div class="layoutSwitch"><button id="useKeys">Keyboard</button><button id="usePad">Controller</button></div>
+ <div id="bindingHelp"></div>
+ <div id="bindingRows"></div>
+ <footer><button id="resetBindings">Restore defaults</button><span id="layoutStorage"></span></footer>
+ <div id="bindCapture" hidden><div><strong id="captureTitle"></strong><p id="captureHelp"></p>
+ <button id="removeBind">Remove shortcut</button> <button id="cancelBind">Cancel</button></div></div>
+</dialog>
+<dialog id="leaderboard" class="card settingsPanel" aria-labelledby="scoresTitle">
+ <header><div><small>LOCAL TOP 10</small><h2 id="scoresTitle">Leaderboard</h2></div><button id="closeLeaderboard">Close</button></header>
+ <div class="layoutSwitch"><button id="survivalBoard">Survival</button><button id="storyBoard">Story</button></div>
+ <p id="boardInfo"></p>
+ <table id="leaderboardTable">
+  <thead><tr><th>#</th><th>Fighter</th><th>Score</th><th>Wave</th><th>Kills</th></tr></thead>
+  <tbody id="leaderboardBody"></tbody>
+ </table>
+ <p id="scoreStatus"></p>
+</dialog>
 <!-- =======================================================
 GAME OVER
 ======================================================= -->
@@ -5292,6 +5281,162 @@ let specialHeld=
 let dashHeld=
  false;
  
+// Physical codes keep movement working when Shift or another modifier is held.
+const controlNames={up:"Move up",down:"Move down",left:"Move left",right:"Move right",
+ light:"Light",heavy:"Heavy",special:"Power",dash:"Dodge",form:"Transform",interact:"Power box",pause:"Pause"};
+const combatKeys=["light","heavy","special","dash"];
+const defaultLayout={
+ keys:{up:["KeyW","ArrowUp"],down:["KeyS","ArrowDown"],left:["KeyA","ArrowLeft"],right:["KeyD","ArrowRight"],
+ light:["KeyJ","KeyZ"],heavy:["KeyK","KeyX"],special:["KeyL","KeyC"],dash:["ShiftLeft","ShiftRight","Space"],form:["KeyF"],interact:["KeyE"],pause:["KeyP"]},
+ pad:{up:[12],down:[13],left:[14],right:[15],light:[0],heavy:[1],special:[2],dash:[3,4,5,6,7],form:[9],interact:[11],pause:[8]}
+};
+const consumedPad=new Set();
+const padNames=["A / ×","B / ○","X / □","Y / △","LB / L1","RB / R1","LT / L2","RT / R2","View / Share","Start / Options","L3","R3","D-pad ↑","D-pad ↓","D-pad ←","D-pad →","Home"];
+const layoutKey="chosenPowerSurge.controls.v1";
+const allowedKey=code=>/^(Key[A-Z]|Digit[0-9]|Arrow(Up|Left|Down|Right)|Numpad([0-9]|Add|Subtract|Multiply|Divide|Decimal|Enter)|Shift(Left|Right)|Space|Enter|Backspace|Minus|Equal|Bracket(Left|Right)|Backslash|Semicolon|Quote|Comma|Period|Slash|Backquote|Insert|Delete|Home|End|PageUp|PageDown)$/.test(code);
+function loadLayout(){
+ const map=JSON.parse(JSON.stringify(defaultLayout));
+ try{
+   const saved=JSON.parse(localStorage.getItem(layoutKey));
+   for(const device of ["keys","pad"]){
+     const seen=new Set(),candidate={};
+     const valid=Object.keys(controlNames).every(action=>{
+       const list=saved?.[device]?.[action];candidate[action]=list;
+       return Array.isArray(list)&&list.length>0&&list.length<=defaultLayout[device][action].length&&list.every(code=>{
+         if(seen.has(code))return false;seen.add(code);
+         return device==="keys"?typeof code==="string"&&allowedKey(code):Number.isInteger(code)&&code>=0&&code<64;
+       });
+     });
+     if(valid)map[device]=candidate;
+   }
+ }catch{}
+ return map;
+}
+const layout=loadLayout();
+let layoutDevice="keys",captureSlot=null,lastButtons=new Set(),padConnected=false;
+const keyName=code=>({ArrowUp:"↑",ArrowDown:"↓",ArrowLeft:"←",ArrowRight:"→",ShiftLeft:"L Shift",ShiftRight:"R Shift"}[code]||code.replace(/^(Key|Digit)/,""));
+const buttonName=n=>padNames[n]||"Button "+(n+1);
+const keyAction=code=>Object.keys(controlNames).find(action=>layout.keys[action].includes(code));
+function activePad(){
+ try{return Array.from(navigator.getGamepads?.()||[]).find(Boolean)}catch{return null}
+}
+function padHeld(pad,action){return layout.pad[action].some(i=>!consumedPad.has(i)&&pad?.buttons?.[i]?.pressed)}
+function refreshGuide(){
+ const kb=id=>layout.keys[id].map(keyName).join("/");
+ const gp=id=>layout.pad[id].map(buttonName).join(", ");
+ $("pcControlTip").textContent="MOVE "+["up","left","down","right"].map(a=>keyName(layout.keys[a][0])).join(" ")+
+   " • "+[...combatKeys,"form","pause"].map(a=>controlNames[a].toUpperCase()+" "+kb(a)).join(" • ");
+ $("boxKeys").textContent="Free · "+kb("interact")+" / "+gp("interact");
+ $("emberFormHelp").textContent="Tap Inferno, press "+kb("form")+", or use "+gp("form")+".";
+ for(const [i,name] of combatKeys.entries())$("moveKey"+i).textContent=["A","H","S","⚡"][i]+" / "+kb(name);
+}
+function helpBindings(){
+ $("bindingHelp").textContent=(layoutDevice==="keys"?"Escape always pauses or goes back.":
+   (padConnected?"Controller connected.":"Press a button to connect.")+" Left stick always moves. D-pad navigates menus.")+
+   " Select a shortcut, then press its replacement. Assigned buttons swap.";
+}
+function renderBindings(){
+ const keyboard=layoutDevice==="keys",names=keyboard?keyName:buttonName;
+ $("useKeys").setAttribute("aria-pressed",String(keyboard));
+ $("usePad").setAttribute("aria-pressed",String(!keyboard));helpBindings();
+ const rows=$("bindingRows");rows.replaceChildren();
+ for(const [action,name] of Object.entries(controlNames)){
+   const row=document.createElement("div"),label=document.createElement("span"),buttons=document.createElement("div");
+   row.className="bindRow";label.textContent=name;
+   layout[layoutDevice][action].forEach((code,index)=>{
+     const btn=document.createElement("button");btn.textContent=names(code);
+     btn.setAttribute("aria-label",name+" · "+btn.textContent);
+     btn.id="bind-"+action+"-"+index;
+     btn.onclick=()=>{
+       captureSlot={action,index};
+       $("captureTitle").textContent="Assign "+name.toLowerCase();
+       $("captureHelp").textContent=keyboard?"Press a key. Escape cancels.":"Press a controller button. Escape cancels.";
+       $("removeBind").hidden=layout[layoutDevice][action].length===1;
+       $("bindCapture").hidden=false;$("bindingRows").inert=true;$("cancelBind").focus({preventScroll:true});
+     };
+     buttons.append(btn);
+   });
+   row.append(label,buttons);rows.append(row);
+ }
+}
+function persistBindings(){
+ try{localStorage.setItem(layoutKey,JSON.stringify(layout));$("layoutStorage").textContent="Saved on this device"}
+ catch{$("layoutStorage").textContent="Session only · Storage unavailable"}
+ renderBindings();refreshGuide();
+}
+function stopCapture(){
+ const slot=captureSlot;captureSlot=null;$("bindCapture").hidden=true;$("bindingRows").inert=false;
+ if(slot)($("bind-"+slot.action+"-"+slot.index)||$("bind-"+slot.action+"-0")).focus({preventScroll:true});
+}
+function assignBinding(code){
+ const {action,index}=captureSlot,map=layout[layoutDevice],old=map[action][index];
+ const owner=Object.keys(controlNames).find(a=>map[a].includes(code));
+ if(owner)map[owner][map[owner].indexOf(code)]=old;
+ map[action][index]=code;
+ persistBindings();stopCapture();
+ if(owner&&owner!==action)$("bindingHelp").textContent=controlNames[action]+" and "+controlNames[owner]+" swapped.";
+}
+$("removeBind").onclick=()=>{
+ if(!captureSlot)return;
+ const {action,index}=captureSlot,slots=layout[layoutDevice][action];
+ if(slots.length>1)slots.splice(index,1);
+ persistBindings();stopCapture();
+};
+$("cancelBind").onclick=stopCapture;
+$("useKeys").onclick=()=>{layoutDevice="keys";renderBindings()};
+$("usePad").onclick=()=>{layoutDevice="pad";renderBindings()};
+$("resetBindings").onclick=()=>{
+ layout[layoutDevice]=JSON.parse(JSON.stringify(defaultLayout[layoutDevice]));persistBindings();
+};
+$("layoutDone").onclick=()=>$("layoutPanel").close();
+$("layoutPanel").oncancel=e=>{if(captureSlot){e.preventDefault();stopCapture()}};
+$("layoutPanel").onclose=()=>{stopCapture();clearInput()};
+$("modeControls").onclick=$("pauseControls").onclick=()=>{
+ clearInput();renderBindings();$("layoutPanel").showModal();$("layoutPanel").scrollTop=0;
+};
+function pollMenuPad(){
+ const pad=activePad();
+ if(!pad&&!padConnected)return;
+ const down=new Set();
+ if(!!pad!==padConnected){padConnected=!!pad;if($("layoutPanel").open)helpBindings()}
+ if(pad)for(let i=0;i<pad.buttons.length;i++)if(pad.buttons[i]?.pressed)down.add(i);
+ for(const i of consumedPad)if(!down.has(i))consumedPad.delete(i);
+ const press=[...down].find(i=>!lastButtons.has(i));lastButtons=down;
+ if(press===undefined)return;
+ if(captureSlot){
+   if(layoutDevice==="pad"&&press<64){consumedPad.add(press);assignBinding(press)}
+   return;
+ }
+ const modal=$("layoutPanel").open?$("layoutPanel"):$("leaderboard").open?$("leaderboard"):null;
+ if(!modal&&!pauseOpen&&gameStarted&&!gameOver&&layout.pad.pause.includes(press)){
+   if(!paused)openPause();return;
+ }
+ const menu=modal||(choosing&&!picking?$("mode"):pauseOpen&&paused?$("pauseMenu"):gameOver?$("gameOver"):null);
+ if(!menu||!menu.getClientRects().length)return;
+ consumedPad.add(press);
+ if(press===1){if(modal)modal.close();else if(pauseOpen)closePause();return}
+ if(!modal&&pauseOpen&&layout.pad.pause.includes(press)&&press!==0&&!(press>=12&&press<=15)){closePause();return}
+ const buttons=[...menu.querySelectorAll("button")].filter(b=>!b.disabled&&b.getClientRects().length);
+ if(!buttons.length)return;
+ const i=buttons.indexOf(document.activeElement);
+ if(press===0&&i>=0)buttons[i].click();
+ else if(press>=12&&press<=15){
+   const step=press===12||press===14?-1:1;
+   buttons[i<0?0:(i+buttons.length+step)%buttons.length].focus();
+ }
+}
+document.addEventListener("keydown",event=>{
+ if(!captureSlot)return;
+ event.preventDefault();event.stopImmediatePropagation();
+ if(event.repeat)return;
+ if(event.key==="Escape"){stopCapture();return}
+ if(layoutDevice==="pad")return;
+ if(!allowedKey(event.code)||event.metaKey||event.altKey||event.ctrlKey){
+   $("captureHelp").textContent="Choose a letter, number, arrow, Shift or punctuation key.";return;
+ }
+ assignBinding(event.code);
+},true);
+
 const keyState=
  Object.create(
    null
@@ -5300,6 +5445,8 @@ const keyState=
 document.addEventListener(
  "keydown",
  event=>{
+   if($("layoutPanel").open||$("leaderboard").open||event.ctrlKey||event.altKey||event.metaKey)return;
+   const binding=keyAction(event.code);
    if(choosing||chapterWon||gameOver){
      if(picking&&event.key==="Escape"){event.preventDefault();chooseMode();return}
      if(event.repeat&&(event.key==="Enter"||event.key===" "))event.preventDefault();
@@ -5316,12 +5463,12 @@ document.addEventListener(
      return;
    }
    if(boxPhase==="film"){
-     if(["escape","enter"," ","e"].includes(event.key.toLowerCase())){
+     if(binding==="interact"||["Escape","Enter"," "].includes(event.key)){
        event.preventDefault();if(!event.repeat)finishShock();
      }
      return;
    }
-   if(boxPhase==="approach" && !calling && !paused && event.key.toLowerCase()==="e"){
+   if(boxPhase==="approach" && !calling && !paused && binding==="interact"){
      event.preventDefault();if(!event.repeat)startShock();return;
    }
    if(opening&&(!calling||event.key==="Escape"||event.target===$("callSkip"))){
@@ -5338,7 +5485,7 @@ document.addEventListener(
      return;
    }
  
-   if(event.code==="KeyF"&&!event.repeat)askInferno();
+
     const key=
      event.key
        .toLowerCase();
@@ -5363,12 +5510,12 @@ document.addEventListener(
  
    if(
      gameStarted &&
-     key===
-     "escape"
+     (key==="escape"||binding==="pause"&&(!paused||pauseOpen))
    ){
  
      event.preventDefault();
  
+     if(event.repeat)return;
      if(
        pauseOpen
      ){
@@ -5385,365 +5532,30 @@ document.addEventListener(
  
    }
  
-   if(
-     [
-       "w",
-       "a",
-       "s",
-       "d",
-       "arrowup",
-       "arrowdown",
-       "arrowleft",
-       "arrowright",
-       "j",
-       "z",
-       "k",
-       "x",
-       "l",
-       "c",
-       "shift",
-       " "
-     ].includes(
-       key
-     )
-   ){
- 
-     event.preventDefault();
- 
-   }
- 
-   if(actionKeys[key]){
-     if(!acceptsCombatInput() || event.repeat)return;
-     queueAction(actionKeys[key]);
-   }
-   keyState[key]=true;
- 
+   if(paused||!gameStarted||!binding)return;
+   event.preventDefault();
+   if(event.repeat||!acceptsCombatInput())return;
+   if(binding==="form")askInferno();
+   if(combatKeys.includes(binding))queueAction(binding);
+   keyState[event.code]=true;
  }
 );
- 
-document.addEventListener(
- "keyup",
- event=>{
- 
-   keyState[
-     event.key
-       .toLowerCase()
-   ]=
-     false;
- 
- }
-);
- 
-window.addEventListener(
- "blur",
- ()=>{
- 
-   Object.keys(
-     keyState
-   )
-     .forEach(
-       key=>{
- 
-         keyState[
-           key
-         ]=
-           false;
- 
-       }
-     );
- 
- }
-);
- 
+document.addEventListener("keyup",event=>{delete keyState[event.code]});
+window.addEventListener("blur",()=>{for(const code of Object.keys(keyState))delete keyState[code]});
 function updateKeyboardInput(){
- 
- let x=
-   0;
- 
- let y=
-   0;
- 
- if(
-   keyState.a ||
-   keyState.arrowleft
- ){
- 
-   x--;
- 
- }
- 
- if(
-   keyState.d ||
-   keyState.arrowright
- ){
- 
-   x++;
- 
- }
- 
- if(
-   keyState.w ||
-   keyState.arrowup
- ){
- 
-   y--;
- 
- }
- 
- if(
-   keyState.s ||
-   keyState.arrowdown
- ){
- 
-   y++;
- 
- }
- 
- const magnitude=
-   Math.hypot(
-     x,
-     y
-   );
- 
- if(
-   magnitude>
-   1
- ){
- 
-   x/=
-     magnitude;
- 
-   y/=
-     magnitude;
- 
- }
- 
- keyboardInput.x=
-   x;
- 
- keyboardInput.y=
-   y;
- 
- keyboardInput.light=
-   !!(
-     keyState.j ||
-     keyState.z
-   );
- 
- keyboardInput.heavy=
-   !!(
-     keyState.k ||
-     keyState.x
-   );
- 
- keyboardInput.special=
-   !!(
-     keyState.l ||
-     keyState.c
-   );
- 
- keyboardInput.dash=
-   !!(
-     keyState.shift ||
-     keyState[
-       " "
-     ]
-   );
- 
+ const held=id=>layout.keys[id].some(code=>keyState[code]);
+ const x=Number(held("right"))-Number(held("left")),y=Number(held("down"))-Number(held("up"));
+ const len=Math.max(1,Math.hypot(x,y));
+ keyboardInput.x=x/len;keyboardInput.y=y/len;
+ for(const id of combatKeys)keyboardInput[id]=held(id);
 }
- 
-function gamepadButtonPressed(
-pad,
-index
-){
- 
- return !!(
-   pad &&
-   pad.buttons &&
-   pad.buttons[
-     index
-   ] &&
-   pad.buttons[
-     index
-   ].pressed
- );
- 
-}
- 
 function updateGamepadInput(){
- 
- Object.assign(
-   gamepadInput,
-   {
-     x:0,
-     y:0,
-     light:false,
-     heavy:false,
-     special:false,
-     dash:false
-   }
- );
- 
- if(
-   !navigator.getGamepads
- ){
-   return;
- }
- 
- const pad=
-   [
-     ...navigator.getGamepads()
-   ]
-     .find(
-       Boolean
-     );
- 
- if(
-   !pad
- ){
-   return;
- }
- 
- let x=
-   pad.axes?.[
-     0
-   ] ||
-   0;
- 
- let y=
-   pad.axes?.[
-     1
-   ] ||
-   0;
- 
- if(
-   Math.abs(
-     x
-   )<
-   .18
- ){
- 
-   x=
-     0;
- 
- }
- 
- if(
-   Math.abs(
-     y
-   )<
-   .18
- ){
- 
-   y=
-     0;
- 
- }
- 
- if(
-   gamepadButtonPressed(
-     pad,
-     14
-   )
- ){
- 
-   x=
-     -1;
- 
- }
- 
- if(
-   gamepadButtonPressed(
-     pad,
-     15
-   )
- ){
- 
-   x=
-     1;
- 
- }
- 
- if(
-   gamepadButtonPressed(
-     pad,
-     12
-   )
- ){
- 
-   y=
-     -1;
- 
- }
- 
- if(
-   gamepadButtonPressed(
-     pad,
-     13
-   )
- ){
- 
-   y=
-     1;
- 
- }
- 
- gamepadInput.x=
-   clamp(
-     x,
-     -1,
-     1
-   );
- 
- gamepadInput.y=
-   clamp(
-     y,
-     -1,
-     1
-   );
- 
- gamepadInput.light=
-   gamepadButtonPressed(
-     pad,
-     0
-   );
- 
- gamepadInput.heavy=
-   gamepadButtonPressed(
-     pad,
-     1
-   );
- 
- gamepadInput.special=
-   gamepadButtonPressed(
-     pad,
-     2
-   );
- 
- gamepadInput.dash=
-   gamepadButtonPressed(
-     pad,
-     3
-   ) ||
-   gamepadButtonPressed(
-     pad,
-     4
-   ) ||
-   gamepadButtonPressed(
-     pad,
-     5
-   ) ||
-   gamepadButtonPressed(
-     pad,
-     6
-   ) ||
-   gamepadButtonPressed(
-     pad,
-     7
-   );
- 
+ const pad=activePad(),held=id=>padHeld(pad,id);
+ const axis=i=>Math.abs(pad?.axes?.[i]||0)<.18?0:clamp(pad.axes[i],-1,1);
+ gamepadInput.x=held("left")?-1:held("right")?1:axis(0);
+ gamepadInput.y=held("up")?-1:held("down")?1:axis(1);
+ for(const id of combatKeys)gamepadInput[id]=held(id);
 }
- 
 window.addEventListener(
  "gamepadconnected",
  ()=>{
@@ -5818,7 +5630,6 @@ function resolveInput(){
 const dodgeEnergy = 18;
 const leviDodgeEnergy = 12;
 function activeDodgeCost(){return isLevi()?leviDodgeEnergy:emberActive()&&infernoTime?6:dodgeEnergy;}
-const actionKeys = {j:"light", z:"light", k:"heavy", x:"heavy", l:"special", c:"special", shift:"dash", " ":"dash"};
 function burstEnergy(){
  return Math.max(20,35-(upgrades.thunderBurst-1)*1.5);
 }
@@ -6276,172 +6087,75 @@ document
 LEADERBOARD
 ========================================================= */
  
-function getLeaderboard(){
- 
- try{
- 
-   const raw=
-     localStorage.getItem(
-       "chosenPowerSurgeLeaderboard"
-     );
- 
-   return raw
-     ?
-     JSON.parse(
-       raw
-     )
-     :
-     [];
- 
- }catch(error){
- 
-   return [];
- 
- }
- 
+const scoreKeys={survival:"chosenPowerSurgeLeaderboard",story:"chosenPowerSurgeStoryScores.v1"};
+const sessionScores=new Map();
+let boardMode="survival",recentRun=null;
+function rankRuns(a,b){
+ return b.score-a.score||b.wave-a.wave||b.kills-a.kills||a.timestamp-b.timestamp;
 }
- 
+function getLeaderboard(mode){
+ if(sessionScores.has(mode))return sessionScores.get(mode).slice();
+ let data;
+ try{data=JSON.parse(localStorage.getItem(scoreKeys[mode])||"[]")}catch{return []}
+ if(!Array.isArray(data))return [];
+ const rows=[];
+ for(const item of data){
+   if(!item||typeof item!=="object"||item.cheatRun)continue;
+   const entry={score:Number(item.score),wave:Number(item.wave??1),kills:Number(item.kills??0),
+    fighter:["chosen","levi","ember"].includes(item.fighter)?item.fighter:null,timestamp:Number(item.timestamp)||0};
+   if(item.score==null||![entry.score,entry.wave,entry.kills].every(v=>Number.isSafeInteger(v)&&v>=0)||entry.wave<1)continue;
+   rows.push(entry);
+ }
+ return rows.sort(rankRuns).slice(0,10);
+}
+function runMode(){return story||casino?"story":"survival"}
 function saveRun(){
- 
- const board=
-   getLeaderboard();
- 
- board.push({
- 
-   score,
- 
-   wave,
- 
-   kills,
- 
-   timestamp:
-     Date.now()
- 
- });
- 
- board.sort(
-   (a,b)=>
-     b.score-
-     a.score
-     ||
-     b.wave-
-     a.wave
-     ||
-     b.kills-
-     a.kills
- );
- 
- try{
- 
-   localStorage.setItem(
-     "chosenPowerSurgeLeaderboard",
-     JSON.stringify(
-       board.slice(
-         0,
-         10
-       )
-     )
-   );
- 
- }catch(error){}
- 
-}
- 
-function renderLeaderboard(){
- 
- const body=
-   $("leaderboardBody");
- 
- body.innerHTML=
-   "";
- 
- const board=
-   getLeaderboard();
- 
- if(
-   !board.length
- ){
- 
-   body.innerHTML=
-     `
-     <tr>
-       <td
-         colspan="4"
-         style="text-align:center"
-       >
-         No completed runs yet.
-       </td>
-     </tr>
-     `;
- 
-   return;
- 
+ if(cheatRun||recentRun)return;
+ const mode=runMode(),board=getLeaderboard(mode);
+ const entry={score:Math.round(score),wave,kills,fighter:activeCharacterId,timestamp:Date.now()};
+ board.push(entry);board.sort(rankRuns);
+ recentRun={...entry,mode,rank:board.indexOf(entry)+1};
+ const best=board.slice(0,10);
+ try{localStorage.setItem(scoreKeys[mode],JSON.stringify(best))}
+ catch{sessionScores.set(mode,best)}
+ if(mode==="survival"){
+   highScore=Math.max(highScore,best[0].score);
+   bestWave=Math.max(bestWave,wave,...best.map(r=>r.wave));
+   writeNum("chosenPowerSurgeHighScore",highScore);writeNum("chosenPowerSurgeBestWave",bestWave);
  }
- 
- board.forEach(
-   (entry,index)=>{
- 
-     const row=
-       document.createElement(
-         "tr"
-       );
- 
-     row.innerHTML=
-       `
-       <td>
-         ${index+1}
-       </td>
- 
-       <td>
-         ${Number(
-           entry.score||
-           0
-         ).toLocaleString()}
-       </td>
- 
-       <td>
-         ${entry.wave||1}
-       </td>
- 
-       <td>
-         ${entry.kills||0}
-       </td>
-       `;
- 
-     body.appendChild(
-       row
-     );
- 
-   }
- );
- 
 }
- 
+function renderLeaderboard(mode){
+ boardMode=mode;
+ const board=getLeaderboard(mode),body=$("leaderboardBody");
+ body.replaceChildren();
+ for(const id of Object.keys(scoreKeys))$(id+"Board").setAttribute("aria-pressed",String(mode===id));
+ const survival=mode==="survival";
+ $("boardInfo").textContent=survival?"Survival runs on this device, including legacy scores.":"Story runs ending in defeat or campaign completion on this device.";
+ let summary=cheatRun?"Test runs are unranked.":gameStarted&&!gameOver&&runMode()===mode?
+   "Current run • "+score.toLocaleString()+" points · Wave "+wave+" · Unranked until it ends.":"";
+ if(recentRun?.mode===mode)summary="Last run • "+recentRun.score.toLocaleString()+" points · "+(recentRun.rank<=10?"Rank #"+recentRun.rank:"Outside the top 10");
+ $("scoreStatus").textContent=summary+(sessionScores.has(mode)?" Device storage unavailable. New scores last for this session only.":"");
+ if(!board.length){
+   const cell=body.insertRow().insertCell();cell.colSpan=5;cell.textContent="No ranked runs yet.";return;
+ }
+ board.forEach((entry,i)=>{
+   const row=body.insertRow();
+   if(recentRun?.mode===mode&&entry.timestamp===recentRun.timestamp&&entry.score===recentRun.score)row.className="recent";
+   for(const value of [i+1,entry.fighter?.toUpperCase()||"—",entry.score.toLocaleString(),entry.wave,entry.kills.toLocaleString()])
+     row.insertCell().textContent=value;
+ });
+}
 function openLeaderboard(){
- 
- renderLeaderboard();
- 
- $("leaderboard").style.display=
-   "flex";
- 
+ renderLeaderboard(gameStarted?runMode():recentRun?.mode||"survival");
+ $("leaderboard").style.removeProperty("display");$("leaderboard").showModal();
 }
- 
-function closeLeaderboard(){
- 
- $("leaderboard").style.display=
-   "none";
- 
-}
- 
-$("leaderboardButton").onclick=
- openLeaderboard;
- 
-$("gameOverLeaderboard").onclick=
- openLeaderboard;
- 
-$("closeLeaderboard").onclick=
- closeLeaderboard;
- 
+$("survivalBoard").onclick=()=>renderLeaderboard("survival");
+$("storyBoard").onclick=()=>renderLeaderboard("story");
+for(const id of ["modeScores","leaderboardButton","gameOverLeaderboard","casinoScores"])$(id).onclick=openLeaderboard;
+$("closeLeaderboard").onclick=()=>$("leaderboard").close();
+window.addEventListener("storage",e=>{
+ if($("leaderboard").open&&scoreKeys[boardMode]===e.key)renderLeaderboard(boardMode);
+});
 /* =========================================================
 TOUCH CONTROLS
 ========================================================= */
@@ -6456,6 +6170,7 @@ let joyPointer=
  null;
  
 function clearInput(){
+ for(const code of Object.keys(keyState))delete keyState[code];
  
  Object.assign(
    input,
@@ -9757,7 +9472,7 @@ $("infernoBtn").addEventListener("pointerdown",e=>{e.preventDefault();askInferno
 
 function tickForm(){
  let padDown=false;
- try{padDown=!!Array.from(navigator.getGamepads?.()||[]).find(Boolean)?.buttons[9]?.pressed}catch{}
+ padDown=padHeld(activePad(),"form");
  if(padDown&&!formPadHeld)askInferno();
  formPadHeld=padDown;
  if(surgeRest>0)surgeRest--;
@@ -10475,7 +10190,7 @@ function drawVoidEnding(){
 function casinoProgress(){
  if(roomAt()!=="levi-duel"){reachCasinoDoor();return}
  if(!sparWon)return;
- gameOver=paused=true;clearInput();hideGameUI();music.pause();
+ gameOver=paused=true;saveRun();clearInput();hideGameUI();music.pause();
  clearCampaignSaves();
  const saved=readNum(leviKey,0)===1;
  $("casinoResult").textContent=(emberActive()?"Ember catches the staff in a loop of chain.":"Chosen catches the staff between his blades.")+
@@ -14601,6 +14316,7 @@ $("continueStory").onclick=()=>{
 };
 
 function chooseMode(){
+ pauseOpen=false;
  resetHeroForms();
  stopVoidCue();
  cheatRun=false;cheatStart=null;
@@ -14686,8 +14402,11 @@ function assistTick(){
 $("returnModes").onclick=$("winModes").onclick=chooseMode;
 $("switchMode").onclick=()=>{
  const old=casino?lastChapterLoadout():story&&readCheckpoint();
- const notice=old?"Return to modes? Your wave "+(old.wave||roomStage(old.roomId))+" Story checkpoint is saved.":"End this run and choose a mode?";
- if(window.confirm(notice))chooseMode();
+ const notice=old?"Return to modes? Your wave "+(old.wave||roomStage(old.roomId))+" Story checkpoint is saved.":!story&&!casino&&!cheatRun&&score>0?"End this Survival run and record your score on this device?":"End this run and choose a mode?";
+ if(window.confirm(notice)){
+   if(!story&&!casino&&!gameOver&&score>0)saveRun();
+   chooseMode();
+ }
 };
 function chapterResults(){
  if(!story||wave!==40||!rescuedFighter)return;
@@ -15926,7 +15645,7 @@ document.addEventListener("pointerdown",event=>{
  event.preventDefault();event.stopImmediatePropagation();wakeTap();
 },true);
 document.addEventListener("keydown",event=>{
- if(!nightmare||paused||!["j","z","k","x","l","c","shift"," ","enter"].includes(event.key.toLowerCase()))return;
+ if(!nightmare||paused||!(combatKeys.includes(keyAction(event.code))||event.key==="Enter"))return;
  event.preventDefault();event.stopImmediatePropagation();
  if(!event.repeat)wakeTap();
 },true);
@@ -18293,10 +18012,7 @@ function withinBoxReach(){
  const b=boxPosition();
  return Math.abs(player.x-b.x)<=62*b.scale && Math.abs(player.y-b.y)<=46*b.scale;
 }
-function boxPadDown(){
- try{return !!Array.from(navigator.getGamepads?.()||[]).find(Boolean)?.buttons?.[11]?.pressed}
- catch{return false}
-}
+function boxPadDown(){return padHeld(activePad(),"interact")}
 function showBoxAction(){
  const ready=withinBoxReach();
  $("shockHint").hidden=false;
@@ -20108,39 +19824,7 @@ function endGame(){
  $("bossCinema").style.display=
    "none";
  
- if(!cheatRun&&!story&&!casino){saveRun();
- 
- if(
-   wave>
-   bestWave
- ){
- 
-   bestWave=
-     wave;
- 
-   writeNum(
-     "chosenPowerSurgeBestWave",
-     bestWave
-   );
- 
- }
- 
- if(
-   score>
-   highScore
- ){
- 
-   highScore=
-     score;
- 
-   writeNum(
-     "chosenPowerSurgeHighScore",
-     highScore
-   );
- 
- }
- 
- }
+ saveRun();
  $("overWave").textContent=
    wave;
  
@@ -20185,6 +19869,7 @@ $("playAgainButton").onclick=
 };
  
 function resetRun(withOpening=false,checkpoint=null){
+ recentRun=null;
  railTravel=0;passage=null;casinoDoor=false;propArea="";freeEnergy=fixtureHits=0;breakables.length=blasts.length=0;propPushes.clear();
  paradeThrow=null;paradeWait=78;paradeTurn=0;
  resetHeroForms();
@@ -23704,10 +23389,17 @@ function drawArena(frozen,finishing=null){
  drawStage();
  if(crossing)ctx.translate(-scrollX,0);
  if(story&&gameStarted){
-   renderBoxStreet();
-   if(crossing&&scrollX>travelLength-W){
-     ctx.save();ctx.translate(travelLength,0);renderBoxStreet(true);ctx.restore();
-   }
+   // A utility cabinet belongs to its street. Fade it out with the approach
+   // before the bridge rescue, then bring in the far street at the other end.
+   const progress=crossing&&connector()?scrollX/travelLength:null;
+   const cabinet=(incoming,alpha)=>{
+     if(alpha<=0)return;
+     ctx.save();ctx.globalAlpha*=alpha;
+     if(incoming)ctx.translate(travelLength,0);
+     renderBoxStreet(incoming);ctx.restore();
+   };
+   cabinet(false,progress===null?1:1-routeEase(progress/.22));
+   if(crossing&&scrollX>travelLength-W)cabinet(true,progress===null?1:routeEase((progress-.78)/.22));
  }
  if(story&&wave===24&&gameStarted){drawScorch(.35);if(!crossing&&pierState==="gust")drawPierAssist()}
  
@@ -23812,6 +23504,7 @@ const STEP=
 function gameLoop(
 now
 ){
+ pollMenuPad();
  
  const delta=
    Math.min(
@@ -23889,7 +23582,7 @@ initSteps(
 positionBossHud();
  
 positionTitleButton();
- 
+refreshGuide();
 /*
  The first wave does NOT spawn
  until START GAME is pressed.
