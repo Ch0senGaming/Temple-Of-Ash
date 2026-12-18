@@ -1793,6 +1793,29 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
 @keyframes veil{from{transform:translate(-14%,8%) skew(-16deg);opacity:.3}to{transform:translate(12%,-12%) skew(22deg)}}
 }
 @media(max-height:480px){#bookNav{grid-template-columns:repeat(6,1fr);margin:6px 0}#codex{scroll-padding-top:55px}#codex progress{display:none}}
+#mode #modeMaster,#pauseMaster,#overMaster{border:1px solid #9d8249;color:#ffda82;background:linear-gradient(112deg,#352843,#13243b);text-align:center;font-size:14px;font-weight:bold;padding:10px}
+#masterPanel{width:min(620px,96vw);padding:0 13px 14px;scroll-padding-top:86px}
+#masterPanel header{border-bottom:1px solid #36516d}
+#masterPanel h2{font-size:clamp(17px,4.6vw,24px)}
+#masterPanel #wallet{color:#ffdb83;letter-spacing:1px;display:block}
+#masterTabs,#styleShop{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0}
+#masterPanel button{font-size:13px;padding:10px 4px}
+#masterPanel #masterClose{padding-inline:13px}
+#styleShop{grid-template-columns:repeat(2,1fr)}
+#masterPanel button[aria-pressed=true]{background:var(--tint);color:#071325}
+#masterPanel button:disabled{opacity:.68;cursor:default}
+#masterPanel p{font:13px/1.45 Arial;color:#c2d8ed;margin:7px 0}
+#masterPanel h3{font:bold italic 17px Arial;color:#ffda82;margin:16px 0 4px}
+#masterProfile{display:flex;align-items:center;background:radial-gradient(circle at 14% 52%,#254061,#081425 62%);border-radius:12px;gap:10px;padding-right:10px}
+#masterProfile>div{flex:1}
+#masterArt{display:block;position:static;width:32%;max-width:152px;height:auto;touch-action:pan-y;image-rendering:auto}
+#masterLevel{color:var(--tint);display:block;font:bold italic clamp(16px,4vw,24px) Arial}
+#masterMeter{width:100%;accent-color:var(--tint);height:10px}
+#masterPanel #masterNews{color:#ffda82}
+#rewardList button{display:grid;grid-template-columns:1fr auto;width:100%;margin-top:6px;text-align:left;gap:3px 8px;font-weight:normal;padding:11px}
+#rewardList b{font-size:14px}#rewardList span{grid-column:2;grid-row:1/3;align-self:center;font-weight:bold}
+@media(max-height:460px){#masterArt{max-width:105px}#masterPanel{scroll-padding-top:63px}#masterTabs{margin:5px 0}}
+#masterPanel #previewLegend{padding:6px 9px;margin:0 0 5px;font-size:12px}
 </style>
 </head>
  
@@ -1822,6 +1845,7 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
  <button hidden id="continueStory"><strong>Continue Story →</strong><span id="checkpointLocation"></span></button>
  <button id="storyStart"><strong id="storyStartLabel">Story →</strong>Beyond Bourbon Street → Crescent Casino</button>
  <button id="endlessStart"><strong>Survival →</strong>Endless waves · Local leaderboard</button>
+ <button id="modeMaster">◆ Character Mastery</button>
  <div class="modeTools"><button id="modeBook">Codex</button><button id="modeControls">Controls</button><button id="modeScores">Leaderboard</button></div>
  <button id="radioNote"></button>
  <button id="recoverEmber" type="button">Cheat Code</button>
@@ -2296,6 +2320,7 @@ PAUSE
      id="pauseHome"
    >
  
+     <button class="mainBtn" id="pauseMaster">◆ CHARACTER MASTERY</button>
      <button class="mainBtn" id="pauseBook">CODEX</button>
      <button class="mainBtn" id="pauseControls">CONTROLS</button>
      <button class="mainBtn" id="sparkSetting"></button>
@@ -2739,6 +2764,20 @@ PAUSE
 LEADERBOARD
 ======================================================= -->
  
+<dialog id="masterPanel" class="card settingsPanel" aria-labelledby="masterTitle">
+ <header><div><small id="wallet"></small><h2 id="masterTitle">Character Mastery</h2></div><button id="masterClose">Close</button></header>
+ <nav id="masterTabs" aria-label="Fighters"></nav>
+ <section id="masterProfile"><canvas id="masterArt" width="260" height="260" aria-hidden="true"></canvas><div>
+ <b id="masterLevel"></b><progress id="masterMeter" aria-label="Level progress"></progress>
+ <p id="masterXP"></p><p id="masterNews" role="status"></p><button id="previewLegend">Preview level 50</button></div></section>
+ <p>Earn 10 XP and 1 ◆ per enemy, 100 XP and 10 ◆ per boss. Perfect dodges earn 5 XP. Each level adds 5 ◆. Keep rewards even after defeat.</p>
+ <h3>Surge Shards  /  Sigils</h3>
+ <p>Buy once for all fighters. Equip a glowing ring under your fighter or choose Original to remove it.</p>
+ <div id="styleShop"></div>
+ <h3>Mastery rewards</h3>
+ <p>Equip one outfit at a time. Other effects can be combined.</p>
+ <div id="rewardList"></div>
+</dialog>
 <dialog id="codex" class="card settingsPanel" aria-labelledby="bookTitle">
  <header><div><small id="bookCount"></small><h2 id="bookTitle">The Power Surge Codex</h2></div>
  <button id="bookClose">Close</button><progress id="bookMeter" aria-label="Codex progress"></progress></header>
@@ -2848,6 +2887,7 @@ GAME OVER
  
    </div>
  
+   <button class="mainBtn" id="overMaster">Character Mastery</button>
    <button
      class="mainBtn"
      id="gameOverLeaderboard"
@@ -5441,7 +5481,7 @@ function pollMenuPad(){
    if(layoutDevice==="pad"&&press<64){consumedPad.add(press);assignBinding(press)}
    return;
  }
- const modal=$("codex").open?$("codex"):$("layoutPanel").open?$("layoutPanel"):$("leaderboard").open?$("leaderboard"):null;
+ const modal=$("masterPanel").open?$("masterPanel"):$("codex").open?$("codex"):$("layoutPanel").open?$("layoutPanel"):$("leaderboard").open?$("leaderboard"):null;
  if(!modal&&!pauseOpen&&gameStarted&&!gameOver&&layout.pad.pause.includes(press)){
    if(!paused)openPause();return;
  }
@@ -5482,7 +5522,7 @@ const keyState=
 document.addEventListener(
  "keydown",
  event=>{
-   if($("codex").open||$("layoutPanel").open||$("leaderboard").open||event.ctrlKey||event.altKey||event.metaKey)return;
+   if($("masterPanel").open||$("codex").open||$("layoutPanel").open||$("leaderboard").open||event.ctrlKey||event.altKey||event.metaKey)return;
    const binding=keyAction(event.code);
    if(choosing||chapterWon||gameOver){
      if(picking&&event.key==="Escape"){event.preventDefault();chooseMode();return}
@@ -10563,7 +10603,7 @@ function windCombat(ix,iy){
    const threat=key==="dash"&&dodgeTarget();
    if(!threat&&(player.locked>0||player[key+"Cd"]>0))continue;
    if(key==="dash"){
-     if(threat){tallyBook("dodges");threat.evaded=true;threat.landingX=player.x;threat.landingY=player.y}
+     if(threat){tallyBook("dodges");earnMastery(5,0);threat.evaded=true;threat.landingX=player.x;threat.landingY=player.y}
      if(Math.hypot(ix,iy)<.12)ix=player.facing;
      if(Math.abs(ix)>.1)player.facing=Math.sign(ix);
      player.vx=ix*(17+.55*upgrades.lightningDash);player.vy=iy*10;
@@ -10576,6 +10616,7 @@ function windCombat(ix,iy){
    windStrike={key:moveKey,rank:windRank(moveKey),age:0,impact:Math.max(1,Math.round(m.impact*speedMult())),duration:dur,facing:player.facing};
    if(key==="dash")emitLeviGhost(true);
    player.locked=dur;player[key+"Cd"]=key==="dash"?36:key==="special"?54:dur;
+   if(key==="dash")quickstep();
    actionBuffer[key]=0;state(player,key);break;
  }
  tickActionBuffers();
@@ -11915,7 +11956,7 @@ function emberCombat(dx,dy){
    const move=moves[id],rank=clamp(upgrades[fireRanks[id]||"power"],1,10);
    const duration=Math.max(6,Math.round(move[4]*speedMult()));
    if(key==="dash"){
-     if(threat){tallyBook("dodges");threat.evaded=true;threat.landingX=player.x;threat.landingY=player.y;}
+     if(threat){tallyBook("dodges");earnMastery(5,0);threat.evaded=true;threat.landingX=player.x;threat.landingY=player.y;}
      if(Math.hypot(dx,dy)<.15){dx=player.facing;dy=0;}
      if(Math.abs(dx)>.1)player.facing=Math.sign(dx);
      player.vx=dx*(infernoTime?23:17);player.vy=dy*9;
@@ -11925,7 +11966,7 @@ function emberCombat(dx,dy){
    player[key+"Cd"]=Math.max(player[key+"Cd"],duration);
    state(player,key);player.frame=player.ft=0;
    emberStrike={move,key:id,rank,hot:!!infernoTime,facing:player.facing,age:0,duration,impact:Math.max(1,Math.floor(duration*emberImpactBeat(move[1])))};
-   if(key==="dash")emitEmberGhost(true);
+   if(key==="dash"){quickstep();emitEmberGhost(true)}
    break; // Foley plays at the chain contact frame.
  }
  tickActionBuffers();
@@ -12612,7 +12653,7 @@ function updatePlayer(){
  
    const threat=dodgeTarget();
    if(threat && actionBuffer.dash===BUFFER_FRAMES.dash){
-     tallyBook("dodges");threat.evaded=true;threat.landingX=player.x;threat.landingY=player.y;
+     tallyBook("dodges");earnMastery(5,0);threat.evaded=true;threat.landingX=player.x;threat.landingY=player.y;
    }
    actionBuffer.dash=0;
    player.energy-=dodgeEnergy;
@@ -12716,6 +12757,7 @@ function updatePlayer(){
        .72
      );
  
+   quickstep();
    // Capture the launch position immediately, before any dash movement.
    chosenDashTrail.length=0;
    tickChosenDashTrail(fxTick,player.x,player.y,player.facing,true,fighterWorldHeight(player.y)/116,level);
@@ -19025,6 +19067,7 @@ ability=
  }
  
  bookDefeat(enemy);
+ earnMastery(enemy.boss?100:10,enemy.boss?10:1,enemy);
  if(
    enemy.boss &&
    (
@@ -19956,6 +19999,7 @@ function endGame(){
    "none";
  
  saveRun();
+ $("overMaster").textContent=cheatRun?"Mastery · Test run":"Mastery   +"+masteryRun.xp+" XP   +"+masteryRun.shards+" ◆";
  $("overWave").textContent=
    wave;
  
@@ -20000,6 +20044,8 @@ $("playAgainButton").onclick=
 };
  
 function resetRun(withOpening=false,checkpoint=null){
+ masteryBursts=[];
+ if(!casino||!chapterTitleTicks)masteryRun={xp:0,shards:0};
  recentRun=null;
  railTravel=0;passage=null;casinoDoor=false;propArea="";freeEnergy=fixtureHits=0;breakables.length=blasts.length=0;propPushes.clear();
  paradeThrow=null;paradeWait=78;paradeTurn=0;
@@ -20141,7 +20187,7 @@ function resetRun(withOpening=false,checkpoint=null){
    getActiveCharacter();
  
  $("playerNameDisplay").textContent=
-   (isLevi()?"🌀 ":emberActive()?"🔥 ":"⚡ ")+character.name;
+   masteryLabel();
  emberControls();
  
  player.x=
@@ -21077,6 +21123,13 @@ function drawPlayer(){
  
  }
  
+ drawMasteryBursts();
+ ctx.save();
+ masteryLook(ctx,activeCharacterId,player.x,player.y,fighterWorldHeight(player.y),impactReduced()?0:fxTick,!!(surgeTime||infernoTime));
+ drawPlayerCostume();
+ ctx.restore();ctx.globalAlpha=1;
+}
+function drawPlayerCostume(){
  if(isLevi()){
    const rank=windRank(windStrike?.key);
    paintLevi(ctx,player.x,player.y,fighterWorldHeight(player.y),player.facing,player.state==="walk",leviStride,windStrike,rank);
@@ -23713,6 +23766,227 @@ initSteps(
  
 positionBossHud();
  
+// Character mastery lives outside campaign checkpoints. One write per award or equipment change.
+const masteryKey="chosenPowerSurge.mastery.v1";
+const masteryRoster=["chosen","ember","levi"];
+const masteryTitles={chosen:"Storm Sovereign",ember:"Phoenix Queen",levi:"Sky Warden"};
+const shardStyles=[
+ ["Original",null,0],["Bayou","#61ffd1",15],["Blood Moon","#ff4962",50],["Eclipse","#d293ff",120]
+];
+const milestones=[
+ [5,"Prism","Alternate outfit colors"],
+ [10,"Radiance","Elemental aura"],
+ [15,"Starfall","Spark bursts on takedowns"],
+ [20,"Armory","Spectral weapons"],
+ [25,"Midnight","Midnight palette and halo"],
+ [30,"Quickstep","25% less dodge speed and cooldown"],
+ [40,"Ascendant","Transformation rays"],
+ [50,"Legend","Gold regalia and title"]
+];
+const xpFloor=level=>(level-1)*(100+10*(level-2));
+function masteryLevel(xp){
+ let level=1;
+ while(level<50&&xp>=xpFloor(level+1))level++;
+ return level;
+}
+let masteryPreview=false,masteryLocal=true,masteryHero="chosen",masteryRun={xp:0,shards:0},masteryBursts=[];
+function readMastery(){
+ const clean={shards:0,owned:[0]};
+ let old;
+ try{old=JSON.parse(localStorage.getItem(masteryKey)||"{}")}catch{masteryLocal=false}
+ if(Number.isSafeInteger(old?.shards)&&old.shards>=0)clean.shards=old.shards;
+ for(let i=1;i<shardStyles.length;i++)if(Array.isArray(old?.owned)&&old.owned.includes(i))clean.owned.push(i);
+ for(const id of masteryRoster){
+   const h=old?.[id],xp=Number.isSafeInteger(h?.xp)?clamp(h.xp,0,xpFloor(50)):0;
+   clean[id]={xp,style:clean.owned.includes(h?.style)?h.style:0,
+     equip:milestones.map(([n])=>n).filter(n=>n<=masteryLevel(xp)&&Array.isArray(h?.equip)&&h.equip.includes(n))};
+ }
+ return clean;
+}
+let masterData=readMastery();
+function saveMastery(){
+ if(!masteryLocal)return;
+ try{localStorage.setItem(masteryKey,JSON.stringify(masterData))}catch{masteryLocal=false}
+}
+window.addEventListener("storage",e=>{
+ if(e.key===masteryKey&&masteryLocal){
+   masterData=readMastery();
+   if($("masterPanel").open)renderMastery();
+ }
+});
+function earnMastery(amount,shards,enemy){
+ if(cheatRun||!gameStarted||gameOver)return;
+ const h=masterData[activeCharacterId],before=masteryLevel(h.xp);
+ amount=Math.min(amount,xpFloor(50)-h.xp);
+ h.xp+=amount;
+ const level=masteryLevel(h.xp);
+ shards+=5*(level-before);
+ masterData.shards+=shards;masteryRun.xp+=amount;masteryRun.shards+=shards;
+ saveMastery();
+ if(enemy&&h.equip.includes(15)&&!impactReduced()){
+   masteryBursts.push({x:enemy.x,y:enemy.y-42,start:fxTick});
+   if(masteryBursts.length>6)masteryBursts.shift();
+ }
+ if(level>before)pickmsg(activeCharacterId.toUpperCase()+" · LV "+level+"   +"+shards+" ◆");
+}
+function quickstep(){
+ if(cheatRun||!masterData[activeCharacterId].equip.includes(30))return;
+ player.vx*=.75;player.vy*=.75;player.dashCd=Math.round(player.dashCd*.75);
+}
+function masteryColor(id){
+ return shardStyles[masterData[id].style][1]||forms[id][1];
+}
+function masteryLook(g,id,x,y,height,t,form,preview=false){
+ const h=masterData[id],on=n=>preview?[10,20,40,50].includes(n):h.equip.includes(n);
+ if(!h.style&&!h.equip.length)return;
+ const color=on(50)?"#ffda73":masteryColor(id);
+ g.save();g.translate(x,y);g.scale(height,height);
+ g.lineWidth=.014;g.strokeStyle=color;g.fillStyle=color;
+ if(h.style){
+   g.save();g.strokeStyle=g.fillStyle=masteryColor(id);g.scale(1,.27);g.rotate(t*.018);
+   for(let i=0;i<3;i++){
+     g.rotate(2*Math.PI/3);g.beginPath();g.arc(0,0,.41,.15,1.97);g.stroke();
+     g.fillRect(.38,-.022,.044,.044);
+   }
+   g.restore();
+ }
+ if(on(10)||on(50)){
+   const light=g.createRadialGradient(0,-.45,.08,0,-.45,.72);
+   light.addColorStop(0,color+"ac");light.addColorStop(1,color+"00");
+   g.save();g.fillStyle=light;g.fillRect(-.76,-1.2,1.52,1.52);g.restore();
+   for(let j=0;j<10;j++){
+     const u=(t*.011+j*.31)%1;
+     g.globalAlpha=Math.sin(Math.PI*u);g.fillRect((j%2?1:-1)*(.31+.1*Math.sin(j+u*4)),-u,.018,.046);
+   }
+   g.globalAlpha=1;
+ }
+ if(on(25)||on(50)){
+   g.beginPath();g.arc(0,-.66,.42,0,2*Math.PI);g.stroke();
+   for(let i=0;i<12;i++){
+     const a=i*Math.PI/6;
+     g.fillRect(.42*Math.cos(a)-.018,.42*Math.sin(a)-.678,.036,.036);
+   }
+ }
+ if(on(20)){
+   for(const side of [-1,1]){
+     g.save();g.scale(side,1);g.translate(.26,-.26);g.rotate(.39);
+     g.fillRect(-.012,-.59,.024,.59);
+     if(id==="chosen")g.fillRect(-.06,-.13,.12,.024);
+     if(id==="ember"){
+       for(let j=0;j<6;j++){g.beginPath();g.ellipse(0,-.61-j*.048,.024,.035,0,0,Math.PI*2);g.stroke()}
+     }else{
+       g.beginPath();g.moveTo(-.04,-.58);g.lineTo(0,-.79);g.lineTo(.04,-.58);g.fill();
+     }
+     g.restore();
+   }
+ }
+ if(form&&on(40)){
+   g.save();g.translate(0,-.5);g.rotate(t*.012);
+   for(let j=0;j<18;j++){g.rotate(Math.PI/9);g.fillRect(.49,0,j%2?.11:.25,.018)}
+   g.restore();
+ }
+ if(on(50)){
+   g.beginPath();g.moveTo(-.12,-1.09);g.lineTo(-.15,-1.2);g.lineTo(-.055,-1.14);
+   g.lineTo(0,-1.25);g.lineTo(.055,-1.14);g.lineTo(.15,-1.2);g.lineTo(.12,-1.09);g.fill();
+ }
+ g.restore();
+ if(on(5)||on(25)||on(50)){
+   g.shadowColor=color;g.shadowBlur=6;
+   g.filter=on(50)?"sepia(1) saturate(2.4) brightness(1.18)":on(25)?"hue-rotate(235deg) contrast(1.28) brightness(.85)":"hue-rotate(124deg) saturate(1.7)";
+ }
+}
+function drawMasteryBursts(){
+ if(!masteryBursts.length)return;
+ masteryBursts=masteryBursts.filter(b=>fxTick-b.start<22);
+ ctx.save();ctx.fillStyle=masteryColor(activeCharacterId);
+ for(const b of masteryBursts){
+   const u=(fxTick-b.start)/22;ctx.globalAlpha=1-u;
+   for(let i=0;i<10;i++){
+     const a=i*Math.PI/5,r=9+u*49;
+     ctx.fillRect(b.x+Math.cos(a)*r,b.y+Math.sin(a)*r-16*u,3,6);
+   }
+ }
+ ctx.restore();
+}
+function masteryLabel(){
+ const id=activeCharacterId;
+ return (isLevi()?"🌀 ":emberActive()?"🔥 ":"⚡ ")+(masterData[id].equip.includes(50)?masteryTitles[id]:getActiveCharacter().name);
+}
+function masteryAction(n,style){
+ if(cheatRun)return;
+ const h=masterData[masteryHero];
+ if(style){
+   if(!shardStyles[n])return;
+   if(!masterData.owned.includes(n)){
+     const price=shardStyles[n][2];
+     if(masterData.shards<price)return;
+     masterData.shards-=price;masterData.owned.push(n);
+   }
+   h.style=n;
+ }else{
+   if(!milestones.some(m=>m[0]===n)||n>masteryLevel(h.xp))return;
+   if(h.equip.includes(n))h.equip=h.equip.filter(x=>x!==n);
+   else{
+     if([5,25,50].includes(n))h.equip=h.equip.filter(x=>![5,25,50].includes(x));
+     h.equip.push(n);
+   }
+ }
+ masteryPreview=false;saveMastery();renderMastery();
+ $("playerNameDisplay").textContent=masteryLabel();
+}
+function renderMastery(){
+ const id=masteryHero,h=masterData[id],level=masteryLevel(h.xp),floor=xpFloor(level);
+ const need=level===50?0:xpFloor(level+1)-floor;
+ const panel=$("masterPanel");
+ panel.style.setProperty("--tint",masteryColor(id));
+ $("previewLegend").textContent=masteryPreview?"Show equipped":"Preview level 50";
+ $("previewLegend").setAttribute("aria-pressed",String(masteryPreview));
+ $("wallet").textContent="◆ "+masterData.shards+" Surge Shards";
+ $("masterLevel").textContent="LV "+level+"   /   "+id.toUpperCase();
+ $("masterMeter").value=need?(h.xp-floor)/need:1;
+ $("masterXP").textContent=need?(h.xp-floor)+" / "+need+" XP to level "+(level+1):"MAX LEVEL  ·  "+masteryTitles[id];
+ $("masterNews").textContent=cheatRun?"Test run · Rewards and changes disabled.":!masteryLocal?"Storage unavailable · Session only.":gameStarted?"This session   +"+masteryRun.xp+" XP    +"+masteryRun.shards+" ◆":"Saved on this browser  ·  Story + Survival";
+ const c=$("masterArt"),g=c.getContext("2d");g.clearRect(0,0,c.width,c.height);g.save();
+ masteryLook(g,id,130,226,165,42,true,masteryPreview);
+ if(id==="chosen"){if(chosenArt.naturalWidth)paintChosenPose(g,0,130,226,165)}
+ else allyPose(g,id==="ember"?1:0,0,130,226,165);
+ g.restore();
+ masteryRoster.forEach((key,i)=>{
+   const b=$("masterTabs").children[i];b.setAttribute("aria-pressed",String(key===id));
+   b.textContent=key[0].toUpperCase()+key.slice(1)+" · "+masteryLevel(masterData[key].xp);
+ });
+ shardStyles.forEach(([name,color,cost],i)=>{
+   const b=$("styleShop").children[i],owned=masterData.owned.includes(i);
+   b.setAttribute("aria-pressed",String(h.style===i));
+   b.disabled=cheatRun||(!owned&&masterData.shards<cost);
+   b.textContent=name+" · "+(h.style===i?"On":owned?"Equip":"Buy "+cost+" ◆");
+ });
+ milestones.forEach(([n,name,desc],i)=>{
+   const b=$("rewardList").children[i],locked=level<n;
+   b.disabled=locked||cheatRun;b.setAttribute("aria-pressed",String(h.equip.includes(n)));
+   b.firstElementChild.textContent="LV "+n+"   /   "+(n===50?masteryTitles[id]:name);
+   b.lastElementChild.textContent=locked?"Locked":h.equip.includes(n)?"Remove":"Equip";
+ });
+}
+function masterButton(root,label,click){
+ const b=document.createElement("button");b.textContent=label;b.onclick=click;$(root).append(b);return b;
+}
+for(const id of masteryRoster)masterButton("masterTabs",id,()=>{masteryHero=id;renderMastery()});
+shardStyles.forEach(([label,color],i)=>{
+ const b=masterButton("styleShop",label,()=>masteryAction(i,true));b.style.borderColor=color||"#6594aa";
+});
+for(const [n,label,desc] of milestones){
+ const b=masterButton("rewardList","",()=>masteryAction(n,false));
+ b.append(document.createElement("b"),document.createTextNode(desc),document.createElement("span"));
+}
+$("modeMaster").onclick=$("pauseMaster").onclick=$("overMaster").onclick=()=>{
+ clearInput();masteryPreview=false;masteryHero=gameStarted?activeCharacterId:"chosen";
+ renderMastery();$("masterPanel").showModal();$("masterPanel").scrollTop=0;
+};
+$("previewLegend").onclick=()=>{masteryPreview=!masteryPreview;renderMastery()};
+$("masterClose").onclick=()=>$("masterPanel").close();
+$("masterPanel").onclose=()=>clearInput();
+
 // The Power Surge Codex is independent of checkpoints, purchases and run scores.
 const bookKey="chosenPowerSurge.codex.1";
 const journal=Object.create(null);
