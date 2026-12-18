@@ -1765,6 +1765,34 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
 #leaderboardTable td:nth-child(2),#leaderboardTable th:nth-child(2){text-align:left}
 #pcControlTip{width:max-content;max-width:92vw;text-align:center}
 @media(max-height:460px){.settingsPanel{max-height:97dvh}.settingsPanel header{padding:5px 0}.settingsPanel header small{display:none}}
+#mode .modeTools button{min-width:0;padding-inline:3px}
+#mode #modeBook,#pauseBook{color:#ffda8c;border-color:#ae853e}
+#codex{width:min(620px,96vw);padding:0 14px 12px;text-align:left;scroll-padding-top:90px}
+#codex header{flex-wrap:wrap;background:#0c1e32;border-bottom:1px solid #304867}
+#codex h2{font-size:clamp(16px,4.6vw,24px)}
+#codex progress{width:100%;height:5px;border:0;accent-color:#68ebfc}
+#bookNav{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:10px 0 16px}
+#bookNav button{padding:8px 2px}
+#bookList article,#bookList section div{padding:14px;margin-bottom:9px;border:1px solid #274460;border-radius:12px;background:linear-gradient(110deg,#162e47,#0d192b);overflow:hidden}
+#bookList section{display:grid;grid-template-columns:1fr 1fr;gap:0 8px;margin-bottom:10px;font-size:12px;color:#a9c7df}
+#bookList b{display:block;font:bold italic 20px Arial;color:white;margin:4px 0}
+#bookList section b{color:#8eedff;font-size:24px}
+#bookList p{line-height:1.42;color:#c0d6e9;margin:5px 0 10px}
+#bookList strong{color:#ffe0a2;line-height:1.4;font-size:13px}
+#bookList canvas{position:static;width:100%;height:auto;image-rendering:auto;touch-action:pan-y}
+.bookBadge{float:left;margin-right:14px;width:22%;border-radius:10px;color:#a0f5ff;background:radial-gradient(#275478,#091629);text-align:center;font:36px/2 Arial}
+#bookList .mastered{border-color:#ddaa57}
+.mastered .bookBadge,#bookList .mastered small{color:#ffdb84}
+#bookList .sealed{background:#0a1425}
+.sealed .bookBadge{height:50px;background:#020916;clip-path:polygon(50% 0,70% 8%,76% 35%,68% 57%,93% 74%,100% 100%,0 100%,7% 74%,32% 57%,24% 35%,30% 8%)}
+#bookList .signal{text-align:center;position:relative;background:radial-gradient(ellipse at 32% 25%,#560d5744,transparent 50%),#04020b;border-color:#5b285f;margin-top:16px}
+#bookList .signal small{color:#ff85ed}
+.signal canvas{max-width:360px;margin:auto}
+@media(prefers-reduced-motion:no-preference){
+.signal:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 40% 27%,#9a37cb39,transparent 48%),radial-gradient(ellipse at 64% 42%,#c727a124,transparent 28%);animation:veil 4s ease-in-out infinite alternate;pointer-events:none}
+@keyframes veil{from{transform:translate(-14%,8%) skew(-16deg);opacity:.3}to{transform:translate(12%,-12%) skew(22deg)}}
+}
+@media(max-height:480px){#bookNav{grid-template-columns:repeat(6,1fr);margin:6px 0}#codex{scroll-padding-top:55px}#codex progress{display:none}}
 </style>
 </head>
  
@@ -1794,7 +1822,7 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
  <button hidden id="continueStory"><strong>Continue Story →</strong><span id="checkpointLocation"></span></button>
  <button id="storyStart"><strong id="storyStartLabel">Story →</strong>Beyond Bourbon Street → Crescent Casino</button>
  <button id="endlessStart"><strong>Survival →</strong>Endless waves · Local leaderboard</button>
- <div class="modeTools"><button id="modeControls">Controls</button><button id="modeScores">Leaderboard</button></div>
+ <div class="modeTools"><button id="modeBook">Codex</button><button id="modeControls">Controls</button><button id="modeScores">Leaderboard</button></div>
  <button id="radioNote"></button>
  <button id="recoverEmber" type="button">Cheat Code</button>
  <small id="restoreNotice" role="status"></small>
@@ -2268,6 +2296,7 @@ PAUSE
      id="pauseHome"
    >
  
+     <button class="mainBtn" id="pauseBook">CODEX</button>
      <button class="mainBtn" id="pauseControls">CONTROLS</button>
      <button class="mainBtn" id="sparkSetting"></button>
 <button
@@ -2710,6 +2739,11 @@ PAUSE
 LEADERBOARD
 ======================================================= -->
  
+<dialog id="codex" class="card settingsPanel" aria-labelledby="bookTitle">
+ <header><div><small id="bookCount"></small><h2 id="bookTitle">The Power Surge Codex</h2></div>
+ <button id="bookClose">Close</button><progress id="bookMeter" aria-label="Codex progress"></progress></header>
+ <nav id="bookNav" aria-label="Files"></nav><div id="bookList"></div>
+</dialog>
 <dialog id="layoutPanel" class="card settingsPanel" aria-labelledby="layoutTitle">
  <header><div><small>PLAYER SETTINGS</small><h2 id="layoutTitle">Controls</h2></div><button id="layoutDone">Done</button></header>
  <div class="layoutSwitch"><button id="useKeys">Keyboard</button><button id="usePad">Controller</button></div>
@@ -5407,7 +5441,7 @@ function pollMenuPad(){
    if(layoutDevice==="pad"&&press<64){consumedPad.add(press);assignBinding(press)}
    return;
  }
- const modal=$("layoutPanel").open?$("layoutPanel"):$("leaderboard").open?$("leaderboard"):null;
+ const modal=$("codex").open?$("codex"):$("layoutPanel").open?$("layoutPanel"):$("leaderboard").open?$("leaderboard"):null;
  if(!modal&&!pauseOpen&&gameStarted&&!gameOver&&layout.pad.pause.includes(press)){
    if(!paused)openPause();return;
  }
@@ -5416,6 +5450,9 @@ function pollMenuPad(){
  consumedPad.add(press);
  if(press===1){if(modal)modal.close();else if(pauseOpen)closePause();return}
  if(!modal&&pauseOpen&&layout.pad.pause.includes(press)&&press!==0&&!(press>=12&&press<=15)){closePause();return}
+ if(modal===$("codex")&&(press===12||press===13)){
+   modal.scrollBy(0,(press===12?-1:1)*modal.clientHeight*.55);return;
+ }
  const buttons=[...menu.querySelectorAll("button")].filter(b=>!b.disabled&&b.getClientRects().length);
  if(!buttons.length)return;
  const i=buttons.indexOf(document.activeElement);
@@ -5445,7 +5482,7 @@ const keyState=
 document.addEventListener(
  "keydown",
  event=>{
-   if($("layoutPanel").open||$("leaderboard").open||event.ctrlKey||event.altKey||event.metaKey)return;
+   if($("codex").open||$("layoutPanel").open||$("leaderboard").open||event.ctrlKey||event.altKey||event.metaKey)return;
    const binding=keyAction(event.code);
    if(choosing||chapterWon||gameOver){
      if(picking&&event.key==="Escape"){event.preventDefault();chooseMode();return}
@@ -7924,6 +7961,7 @@ secondary=
 }
  
 function legendDamageScale(e){
+ if(e.name==="ROUXGAROUX")return e.exposed?1.25:.92;
  if(e.name==="HONEY ISLAND SWAMP MONSTER")return e.titanRecovery>0?1.35:.82;
  if(e.name==="FEU FOLLETS")return e.locked>0?1.2:(e.art ? .9 : 1);
  if(e.name==="LETICHE"&&e.locked>0&&e.leticheLastArt==="Death Roll")return 1.3;
@@ -10197,7 +10235,7 @@ function casinoProgress(){
    " Levi opens his hands. “That’s the part I needed to learn. I can stop a friend and still let go.” Spark keys the radio. “Jules has the ledger. Somebody tore out the last page. Get back to the landing before the courier leaves.” "+
    (cheatRun?"Test complete. Your normal roster and checkpoint are unchanged.":saved?"Levi is playable in Story and Survival.":"Levi joins your roster for this session. Device storage is unavailable.");
  if(isLevi())$("casinoResult").textContent="Levi catches the flat of Chosen’s blade and eases it to the carpet. Chosen grins. “That’s the move you needed at the pier.” Spark cuts in. “Jules has the ledger. Meet me at the landing.”";
- $("boutResult").textContent=isLevi()?"Chosen yields":"Levi yields";voidEnding=1;
+ $("boutResult").textContent=isLevi()?"Chosen yields":"Levi yields";recordBook("ending");voidEnding=1;
  ensureAudio();
  if(audioCtx&&bossScoreKey)bossScoreSwitch(null);
  refreshAudio();
@@ -10525,7 +10563,7 @@ function windCombat(ix,iy){
    const threat=key==="dash"&&dodgeTarget();
    if(!threat&&(player.locked>0||player[key+"Cd"]>0))continue;
    if(key==="dash"){
-     if(threat){threat.evaded=true;threat.landingX=player.x;threat.landingY=player.y}
+     if(threat){tallyBook("dodges");threat.evaded=true;threat.landingX=player.x;threat.landingY=player.y}
      if(Math.hypot(ix,iy)<.12)ix=player.facing;
      if(Math.abs(ix)>.1)player.facing=Math.sign(ix);
      player.vx=ix*(17+.55*upgrades.lightningDash);player.vy=iy*10;
@@ -11336,7 +11374,7 @@ function damageProp(p,power,hero=activeCharacterId,dir=player.facing){
  if(!p.hp)return;
  p.hit=fxTick;p.hp=Math.max(0,p.hp-power);
  if(p.hp){combatFoley("foot");return}
- p.broken=fxTick;p.hero=hero;p.dir=dir||1;
+ findRelic(hero);p.broken=fxTick;p.hero=hero;p.dir=dir||1;
  const x=propX(p),y=p.v*H;
  const glass=["slot","crystal"].includes(p.kind);
  combatLayer(.19,.14,glass?6100:680,glass?1100:90,1,0,"bandpass",.004);
@@ -11877,7 +11915,7 @@ function emberCombat(dx,dy){
    const move=moves[id],rank=clamp(upgrades[fireRanks[id]||"power"],1,10);
    const duration=Math.max(6,Math.round(move[4]*speedMult()));
    if(key==="dash"){
-     if(threat){threat.evaded=true;threat.landingX=player.x;threat.landingY=player.y;}
+     if(threat){tallyBook("dodges");threat.evaded=true;threat.landingX=player.x;threat.landingY=player.y;}
      if(Math.hypot(dx,dy)<.15){dx=player.facing;dy=0;}
      if(Math.abs(dx)>.1)player.facing=Math.sign(dx);
      player.vx=dx*(infernoTime?23:17);player.vy=dy*9;
@@ -12574,7 +12612,7 @@ function updatePlayer(){
  
    const threat=dodgeTarget();
    if(threat && actionBuffer.dash===BUFFER_FRAMES.dash){
-     threat.evaded=true;threat.landingX=player.x;threat.landingY=player.y;
+     tallyBook("dodges");threat.evaded=true;threat.landingX=player.x;threat.landingY=player.y;
    }
    actionBuffer.dash=0;
    player.energy-=dodgeEnergy;
@@ -15487,7 +15525,7 @@ enemy
  enemy.attackCommitted=
    false;
  
- enemy.locked=enemy.cane?.double?24:8;
+ enemy.locked=enemy.cane?.double?24:8;beastOpening(enemy,19);
  
 }
  
@@ -15657,7 +15695,63 @@ let bossRest=0;
 function tracking(e){
  return !e.dead && !e.dying && e.specialQueued && (e.name!=="KOOSHMA" || e.sleepCast);
 }
-function armored(e){return (e.name==="HONEY ISLAND SWAMP MONSTER"&&!e.titanRecovery)||!!(e.rescueTarget||e.trainingPartner||e.windDuel)||!!(e.art||e.chosenKit?.attack)||tracking(e)||nightmare?.boss===e||!!(e.duel&&(e.duel.dodge||e.duel.ignite||e.duel.attack))}
+// Free footwork only. Strike timing, teleports and marked landings stay authored.
+const footwork={
+ "MARDI GRAS":{pace:5.5,side:4.7,cool:104,chance:.28,stun:8,brace:22},
+ KOOSHMA:{pace:4.8,side:5.3,cool:118,chance:.24,stun:6,brace:30},
+ "FEU FOLLETS":{pace:6,side:5.9,cool:88,chance:.36,stun:11,brace:16},
+ LETICHE:{stun:4,brace:40}
+};
+function beastOpening(e,ticks){
+ if(e.name!=="ROUXGAROUX"||e.dying)return;
+ e.locked=e.openLength=e.exposed=ticks;
+ e.attackCd=Math.max(e.attackCd,ticks+9);
+ e.vx=e.vy=0;
+}
+function bossBalance(e){
+ if(e.exposed>0&&!--e.exposed){
+   e.stun=e.hit=e.vx=e.vy=0;
+ }
+ const kit=footwork[e.name];
+ if(!kit)return;
+ if(e.brace>0)e.brace--;
+ if(e.stun>0&&!e.locked&&!e.brace){
+   e.stun=Math.min(e.stun,kit.stun);e.hit=Math.min(e.hit,kit.stun);
+   e.brace=kit.brace;
+ }
+ if(e.locked)e.brace=0;
+}
+function quickStep(e,kit){
+ if(e.stepWait>0)e.stepWait--;
+ if(e.entering||e.stun||e.locked||e.attackCommitted||e.specialQueued||e.bead||e.art||e.linkedLeap||
+    nightmare||bossIntroActive||respawning||gameOver||e.manualLift||e.windLift>fxTick){
+   e.slip=0;return false;
+ }
+ if(!e.slip){
+   const move=windStrike||emberStrike||combatMotion||activeFinish;
+   if(e.stepWait||!move||move===e.lastThreat||move.age<1||move.age>=(move.impact||8)||
+     Math.abs(e.x-player.x)>148||Math.abs(e.y-player.y)>46)return false;
+   e.lastThreat=move;
+   if(Math.random()>=kit.chance)return false;
+   e.slip=8;e.stepWait=kit.cool;e.route=null;
+   const side=e.y<(roadTop()+roadBottom())/2?1:-1;
+   e.vx=(Math.sign(e.x-player.x)||1)*4;e.vy=side*kit.side;
+   state(e,"walk");effect("dodgeFlash",e.x,e.y-35,1,12);
+ }
+ const x=e.x,y=e.y;
+ e.x+=e.vx;e.y+=e.vy;constrain(e);tickFoeStride(e,e.x-x,e.y-y);
+ if(!--e.slip){e.vx=e.vy=0;e.returnStep=13}
+ return true;
+}
+function closeDistance(e,dx,dy,range){
+ const kit=footwork[e.name],fast=e.returnStep>0;
+ if(fast)e.returnStep--;
+ const pace=kit.pace*(fast?1.22:1)*(e.awakened||e.fever?1.09:1);
+ const gap=Math.max(0,Math.abs(dx)-range);
+ e.vx=lerp(e.vx,Math.sign(dx)*Math.min(pace,gap*.16),.24);
+ e.vy=lerp(e.vy,clamp(dy*.14,-3.2,3.2),.24);
+}
+function armored(e){return (e.name==="ROUXGAROUX"&&!e.exposed)||(e.brace>0&&!e.locked)||(e.name==="LETICHE"&&e.attackCommitted)||(e.name==="HONEY ISLAND SWAMP MONSTER"&&!e.titanRecovery)||!!(e.rescueTarget||e.trainingPartner||e.windDuel)||!!(e.art||e.chosenKit?.attack)||tracking(e)||nightmare?.boss===e||!!(e.duel&&(e.duel.dodge||e.duel.ignite||e.duel.attack))}
 function dodgeTarget(){
  return enemies.find(e=>tracking(e)&&!e.evaded&&e.specialWindup<=DODGE_WINDOW);
 }
@@ -16051,6 +16145,7 @@ enemy
  
  enemy.locked=
    10;
+ beastOpening(enemy,42);
  
 }
  
@@ -16061,6 +16156,7 @@ ENEMY AI
 // Choose a maneuver once, then steer smoothly until it ends.
 // Only called during free movement, never during a committed attack.
 function steerBoss(e,dx,dy,stopX,stopY){
+ if(footwork[e.name]?.pace)return closeDistance(e,dx,dy,Math.min(48,stopX));
  const mardi=e.name==="MARDI GRAS", beast=e.name==="ROUXGAROUX";
  const speed=e.speed*(mardi?1.15:beast?1.10:1.08);
  const ax=Math.abs(dx), ay=Math.abs(dy);
@@ -16237,7 +16333,7 @@ function tickOriginalArt(e){
    if(respawning||gameOver){e.art=null;return;}
  }
  if(t>=a.marks[a.marks.length-1].at+19){
-   e.art=null;e.locked=32;e.attackCd=Math.max(e.attackCd,40);
+   e.art=null;e.locked=32;beastOpening(e,38);e.attackCd=Math.max(e.attackCd,40);
    e.specialCd=Math.max(64,Math.round(e.specialCdBase*.72));state(e,"idle");
    // Give the original signature and linked attacks a turn after all three moves.
    if(!e.phaseMove)e.legacyTurn=true;
@@ -16481,9 +16577,9 @@ function legendFloor(e){
    const p=(fxTick-b.start)/b.life;
    if(p>=0&&p<1)paintLegendBurst(b,p);
  }
- if(e.titanRecovery>0&&!e.dying){
+ if((e.titanRecovery>0||e.exposed>0)&&!e.dying&&!e.dead){
    ctx.save();ctx.strokeStyle="#ffe2a5";ctx.lineWidth=3;
-   ctx.beginPath();ctx.ellipse(e.x,e.y,50,13,0,0,Math.PI*2*e.titanRecovery/e.recoveryLength);ctx.stroke();
+   ctx.beginPath();ctx.ellipse(e.x,e.y,50,13,0,0,Math.PI*2*(e.exposed||e.titanRecovery)/(e.openLength||e.recoveryLength));ctx.stroke();
    ctx.fillStyle="#fff3c4";ctx.font="bold 11px Arial";ctx.textAlign="center";ctx.fillText("EXPOSED",e.x,e.y-1.5*fighterWorldHeight(e.y));ctx.restore();
  }
 }
@@ -17056,10 +17152,11 @@ function tickFeuMove(e){
  if(e.locked>0){e.vx=e.vy=0;state(e,"idle");return;}
  if(specialReady(e)){startFeuArt(e);return;}
  const dx=player.x-e.x,dy=player.y-e.y;
+ if(Math.abs(dx)>165||e.returnStep>0){closeDistance(e,dx,dy,111)}else{
  const direction=Math.abs(dx)<92?-Math.sign(dx||1):Math.abs(dx)>165?Math.sign(dx):0;
  const edge=e.x<W*.12?1:e.x>W*.88?-1:direction;
  e.vx=lerp(e.vx,edge*e.speed,.085);
- e.vy=lerp(e.vy,clamp(dy*.021,-.85,.85),.08);
+ e.vy=lerp(e.vy,clamp(dy*.021,-.85,.85),.08);}
  e.x+=e.vx;e.y+=e.vy;constrain(e);
  e.facing=Math.sign(dx)||e.facing;state(e,"walk");
 }
@@ -17183,7 +17280,7 @@ function tickLegendArt(e){
  if(a.letiche)legendBurst(e,s.rush?e.x:a.x,a.y,s.rush?48:s.radius,s.radius*.5);
  else effect(s.fx,s.rush?e.x:a.x,a.y,8,22,{radius:s.radius});
  camera(2,5);if(a.letiche)e.leticheLastArt=s.name;e.art=null;e.locked=a.letiche&&s.name==="Death Roll"?32:22;e.specialCd=e.specialCdBase;
- e.attackCd=Math.max(e.attackCd,22);state(e,"idle");
+ beastOpening(e,36);e.attackCd=Math.max(e.attackCd,22);state(e,"idle");
 }
 function fightMarker(x,y,rx,ry,color,label,lane=false){
  ctx.save();ctx.translate(x,y);ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=2;
@@ -17329,6 +17426,7 @@ function updateEnemies(){
    enemy=>{
      if(!enemy.dead&&!enemy.dying&&tickRivalEvade(enemy))return;
      if(enemy.windDuel){if(!enemy.dead)updateWindDuel(enemy);return}
+     if(enemy.boss&&!enemy.dead&&!enemy.dying)bossBalance(enemy);
      if(nightmare?.boss===enemy)return;
      if(respawning||enemy.dead||enemy.dying||gameOver){
        enemy.art=null;enemy.linkedLeap=null;enemy.clanAction=null;
@@ -17580,6 +17678,7 @@ function updateEnemies(){
          (enemy.name==="HONEY ISLAND SWAMP MONSTER"&&!enemy.titanRage&&!enemy.titanRecovery&&enemy.hp<=enemy.maxHp*legendPhaseTwoRatio))){
        enemy.specialCd=0;
      }
+     if(footwork[enemy.name]?.pace&&quickStep(enemy,footwork[enemy.name]))return;
      if(enemy.name==="FEU FOLLETS"){tickFeuMove(enemy);return;}
      if(enemy.name==="HONEY ISLAND SWAMP MONSTER"){tickTitanMove(enemy);return;}
      if(enemy.earnedArt&&specialReady(enemy)&&enemy.stun<=0){startLegendArt(enemy);return}
@@ -18894,6 +18993,7 @@ ability=
    return;
  }
  
+ bookDefeat(enemy);
  if(
    enemy.boss &&
    (
@@ -23260,7 +23360,7 @@ function update(){
  
  }
  
- fxTick++;if(bossRest>0)bossRest--;
+ tickBook();fxTick++;if(bossRest>0)bossRest--;
  updateRespawn();
  
  if(
@@ -23283,6 +23383,7 @@ function update(){
    wallDrift=lerp(wallDrift,follow?clamp((W*.5-player.x)*.055,-18,18):0,.085);
  }
  updateEnemies();
+ recordBook("combo",combo);
  tickRoomReactions();tickProps();
  tickParade();
  if(!respawning&&!gameOver&&!nightmare){
@@ -23416,7 +23517,7 @@ function drawArena(frozen,finishing=null){
      ctx.restore();return;
    }
    drawOriginalField();
-   if(casino)enemies.forEach(legendFloor);
+   enemies.forEach(legendFloor);
    const actors=[
      ...breakables.filter(p=>p.hp||fxTick-p.broken<106).map(p=>({y:p.v*H,draw:()=>drawProp(p)})),
      ...enemies.map(
@@ -23581,6 +23682,175 @@ initSteps(
  
 positionBossHud();
  
+// The Power Surge Codex is independent of checkpoints, purchases and run scores.
+const bookKey="chosenPowerSurge.codex.1";
+const journal=Object.create(null);
+let bookDirty=false,bookWritable=true,bookTab=0;
+try{
+ const prior=JSON.parse(localStorage.getItem(bookKey)||"{}");
+ for(const [key,value] of Object.entries(prior))if(Number.isSafeInteger(value)&&value>0)journal[key]=value;
+}catch{bookWritable=false}
+function saveBook(){
+ if(!bookDirty)return;
+ try{localStorage.setItem(bookKey,JSON.stringify(journal));bookWritable=true}catch{bookWritable=false}
+ bookDirty=false;
+}
+window.addEventListener("pagehide",saveBook);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)saveBook()});
+function recordBook(key,count=1){
+ if(cheatRun||!(count>(journal[key]||0)))return;
+ journal[key]=count;
+ if(!bookDirty){bookDirty=true;setTimeout(saveBook,360)}
+}
+function tallyBook(key){recordBook(key,(journal[key]||0)+1)}
+function bookRegion(){
+ if(casino)return wave<=49?"quay":wave<=59?"floor":"vault";
+ const zone=district(wave);
+ return zone==="Bourbon"?"street":zone.startsWith("Swamp")?"bayou":"crypt";
+}
+const bookAreas=[
+ ["street","Bourbon Street","A power box hums under the balcony. The lights blink in time with the seal, even when the building goes dark."],
+ ["bayou","Cypress Trail","Boot prints lead down the pier. Only claw marks come back."],
+ ["crypt","Cemetery Gates","The Clan hid a binding in the cemetery grid. Breaking the mark is the first step toward bringing a friend home."],
+ ["quay","River landing","The ferry brings the Clan’s cargo ashore under cover of the casino lights."],
+ ["floor","Crescent Casino","Listen between spins. Every machine on the floor clicks in perfect time with the chanting below."],
+ ["vault","Behind the cage","The money follows one route. The summoning supplies take another. Both end at the vault."]
+];
+const bookHeroes=[
+ ["chosen","Chosen","Twin katanas carry his current. When the Clan takes Ember, he follows the broken power grid to find her.","Overload raises attack by 25%. Save it for a boss opening."],
+ ["ember","Ember","Kooshma turned her flame against her friends. Back in control, she burns through the Clan’s seals.","Use the chain to control space. Inferno gives her a new set of fire attacks."],
+ ["levi","Levi","He held back when Ember needed him. Now he trains by clearing the path ahead of the team.","Sweep with the staff, then chase with wind. Tempest boosts speed and energy recovery."]
+];
+const bookBosses=[
+ ["MARDI GRAS","Mardi Gras","A parade king who calls down explosive beads and false faces.","Bait the sidestep. Let the beads land before you close on his cane."],
+ ["ROUXGAROUX","Rougaroux","The bayou’s wolf walks through blows. Under the Blood Moon, one leap can become two.","Wait for the gold EXPOSED ring. Only then can he stagger, and hits deal 25% extra damage."],
+ ["KOOSHMA","Kooshma","The nightmare that sits on a sleeper’s chest now stalks the waking city.","Dodge Night Terror late. Strike after Shadow Step and leave the violet seals."],
+ ["LETICHE","Letiche","A child of the marsh, summoned into the Clan’s service. Its Death Roll cuts across a whole lane.","Move across the lane. After Death Roll, your hits deal 30% extra damage."],
+ ["FEU FOLLETS","Feu Follets","Marsh lights that lead travelers off the path. Follow one flame and a second ignites underfoot.","Wait out the last flare. Strike during recovery for 20% extra damage."],
+ ["HONEY ISLAND SWAMP MONSTER","Honey Island Swamp Monster","A giant from Honey Island. Each heavy step shakes the ground long before its fist lands.","Leave the marked lane. The gold ring after a slam signals a 35% damage bonus."]
+];
+// Clearing a file reveals one fragment of the intercepted transmission.
+const bookTransmissions=[
+ "01  /  A second rhythm under the parade drums. Steel on stone.",
+ "02  /  The wolf stopped howling. Something crossed the moon.",
+ "03  /  Kooshma called it a dream. The cut in the gate was real.",
+ "04  /  The wake splits before Letiche dives. Something is walking on the water.",
+ "05  /  Every light on the floor went out. Two stayed on, both violet.",
+ "06  /  The giant bowed its head. Nobody in the circle gave the order."
+];
+const bookClan=[
+ ["standard","Foot soldier","The Clan sends them in packs to pin you against the edge. Keep the group on one side and sweep through the front line."],
+ ["runner","Runner","Watch the flank on Bourbon. When a runner stops to line up a rush, change lanes."],
+ ["guard","Guard","The heavy guard braces at close range on Bourbon. Circle away and strike as the guard drops."]
+];
+const bookRelics=[
+ ["street","Burned fuse","The wire melted from the inside. A tiny copy of the Clan mark sits in the glass."],
+ ["bayou","Pier log","“Two came down to the water. The boy with the staff left alone. I could hear him saying sorry.”"],
+ ["crypt","Charred ribbon","A red thread survived the fire. The knot holding the curse together did not."],
+ ["quay","Freight receipt","Six crates paid for. Seven unloaded. Someone scratched a crescent through the captain’s signature."],
+ ["floor","Split chip","The halves fit perfectly. A strand of black smoke twists between them."],
+ ["vault","Security transcript","“The kid with the staff is two floors up. Then who took out the guards?”"]
+].map(([id,title,line],i)=>["find/"+id,title,line,bookAreas[i][1]]);
+const bookTabs=["Records","Heroes","Bosses","Clan","Places","Relics"];
+const bookGroups=[[],bookHeroes,bookBosses,bookClan,bookAreas,bookRelics];
+const bookPages=bookGroups.flat();
+function noteEncounter(e){
+ if(e.windDuel||e.trainingPartner||e.rescueTarget)recordBook(e.name.toLowerCase());
+ else recordBook(e.boss?e.name:e.classType);
+}
+function tickBook(){
+ if(cheatRun)return;
+ recordBook(activeCharacterId);recordBook(bookRegion());recordBook("combo",combo);
+ for(const e of enemies)if(!e.dead&&!e.dying&&!e.entering)noteEncounter(e);
+}
+function bookDefeat(e){
+ if(cheatRun)return;
+ noteEncounter(e);
+ if(e.windDuel||e.trainingPartner||e.rescueTarget)return;
+ tallyBook("kills");
+ if(e.boss){
+   tallyBook("bosses");tallyBook("wins/"+e.name);
+   if(journal["wins/"+e.name]===3)pickmsg("CODEX · "+e.name+" MASTERED");
+ }
+}
+function findRelic(hero){
+ if(cheatRun||hero!==activeCharacterId)return;
+ const id=bookRegion(),key="find/"+id;
+ if(journal[key])return;
+ tallyBook("break/"+id);
+ if(journal["break/"+id]>=2){
+   recordBook(key);pickmsg("CODEX  +  "+bookRelics.find(r=>r[0]===key)[1]);
+ }
+}
+function paintBook(){
+ const group=bookGroups[bookTab],count=bookPages.filter(([key])=>journal[key]).length;
+ $("bookCount").textContent=count+" / "+bookPages.length+" DISCOVERED";
+ $("bookMeter").value=count/bookPages.length;
+ Array.from($("bookNav").children).forEach((b,i)=>b.setAttribute("aria-pressed",String(i===bookTab)));
+ const root=$("bookList");root.replaceChildren();
+ const line=(el,tag,t)=>{const n=document.createElement(tag);n.textContent=t;el.append(n);return n};
+ if(!bookWritable||cheatRun)line(root,"p",cheatRun?"Test run · Progress is paused.":"Storage unavailable · This session only.");
+ if(!bookTab){
+   const row=document.createElement("section");root.append(row);
+   for(const [id,title] of [["kills","Enemies defeated"],["bosses","Boss victories"],["combo","Best combo"],["dodges","Perfect dodges"]]){
+     const stat=line(row,"div",title);line(stat,"b",String(journal[id]||0));
+   }
+   const missing=bookRelics.find(([id])=>!journal[id]);
+   const mastery=bookBosses.filter(([id])=>journal["wins/"+id]>=3).length;
+   line(root,"small","NEXT DISCOVERY");
+   line(root,"p",missing?"Break two objects in "+missing[3]+" to recover a relic. Progress carries across runs.":count<bookPages.length?"Meet the remaining fighters and explore both chapters.":"Archive complete. All six relics recovered.");
+   line(root,"strong","Boss mastery   ·   "+mastery+" / 6");
+   line(root,"p",mastery===6?"All six bosses mastered.":"Defeat each boss three times to earn a gold mark and decode a transmission.");
+   const signal=line(root,"article","");signal.className="signal";
+   const eyes=document.createElement("canvas");eyes.width=600;eyes.height=154;signal.append(eyes);
+   const g=eyes.getContext("2d"),scale=1.4/Math.min(W/414,H/208);
+   g.translate(300,77);g.scale(scale,scale);drawReaperEyes(g,0,0,214,true);
+   line(signal,"small","CORRUPTED   //   ID UNKNOWN");
+   line(signal,"p","Threat   UNCLASSIFIED   ·   Status   OBSERVING");
+   if(journal.ending)line(signal,"strong","Transcript   /   Metal dragging. A laugh. Then silence.");
+   line(root,"p","Lifetime records on this browser since the Codex update.");
+ }else{
+   const hints=["","Meet this ally in Story.","Encounter this legend in battle.","Encounter this unit in battle."];
+   group.forEach(([id,name,body,tip],i)=>{
+     const known=journal[id],card=line(root,"article","");
+     const badge=line(card,"div","");badge.className="bookBadge";
+     if(!known){
+       card.className="sealed";
+       line(card,"small","FILE  0"+(i+1)+"   /   SEALED");
+       line(card,"p",bookTab===5?tip+"   ·   Break objects   "+(journal["break/"+bookAreas[i][0]]||0)+"/2":bookTab===4?(i<3?"Chapter I":"Chapter II")+"   ·   Explore this area.":hints[bookTab]);
+       return;
+     }
+     if(bookTab===1){
+       const c=document.createElement("canvas");c.width=180;c.height=226;badge.append(c);
+       const g=c.getContext("2d");
+       if(id==="chosen"){if(chosenArt.naturalWidth)paintChosenPose(g,0,90,216,197)}
+       else allyPose(g,id==="ember"?1:0,0,90,216,197);
+     }else badge.textContent=bookTab===2?["♛","☾","◈","◢","✦","▲"][i]:bookTab===3?"◇":bookTab===4?"⌖":"◆";
+     if(bookTab===2){
+       const n=journal["wins/"+id]||0;
+       if(n>=3)card.className="mastered";
+       line(card,"small",n>=3?"★ MASTERED   /   "+n+" WINS":"MASTERY   "+n+" / 3");
+     }
+     if(bookTab===5)line(card,"small",tip.toUpperCase());
+     line(card,"b",name);line(card,"p",body);
+     if(bookTab===2&&journal["wins/"+id]>=3)line(card,"p",bookTransmissions[i]);
+     if(tip&&bookTab!==5)line(card,"strong",tip);
+   });
+ }
+ $("codex").scrollTop=0;
+}
+bookTabs.forEach((label,i)=>{
+ const b=document.createElement("button");b.textContent=label;
+ b.onclick=()=>{bookTab=i;paintBook()};$("bookNav").append(b);
+});
+$("modeBook").onclick=$("pauseBook").onclick=()=>{
+ clearInput();bookTab=0;
+ recordBook("chosen");if(emberUnlocked)recordBook("ember");if(leviUnlocked)recordBook("levi");
+ saveBook();$("codex").showModal();paintBook();
+};
+$("bookClose").onclick=()=>$("codex").close();
+$("codex").onclose=()=>clearInput();
+
 positionTitleButton();
 refreshGuide();
 /*
