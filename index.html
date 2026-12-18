@@ -16403,7 +16403,7 @@ function drawOriginalField(){
      const veil=g.createRadialGradient(W/2,H*.65,10,W/2,H*.65,W*.64);
      veil.addColorStop(0,"#3d136d35");veil.addColorStop(1,"#140622d9");
      g.fillStyle=veil;g.fillRect(0,0,W,H);
-     for(let i=0;i<6;i++)nightmareEyes((i+.5)*W/6,H*(.25+.055*Math.sin(i*3.6)),.23);
+
    }else if(e.name==="ROUXGAROUX"){
      g.fillStyle="#9a151c30";g.fillRect(0,0,W,H);drawMoon(W*.79,H*.29,H*.105);
    }else if(!calm)carnivalShower(W*.5,H*.12,W,H*.44,fxTick,35);
@@ -16460,33 +16460,64 @@ function drawOriginalAttack(e){
    g.restore();
  }
 }
+// The seal winds up with the arms, then fractures on the signature at scene tick 86.
+function nightmareRite(x,y,t,calm){
+ const g=ctx,h=Math.min(H*.395,W*.62),charge=clamp(t/62,0,1);
+ const clock=calm?0:t,release=calm?0:clamp((t-62)/40,0,1);
+ g.save();g.translate(x,y);g.scale(h,h);
+ const mist=g.createLinearGradient(0,0,0,-1.19);
+ mist.addColorStop(0,"#170c38");mist.addColorStop(.58,"#7b34cd8f");mist.addColorStop(1,"#be88ff00");
+ g.fillStyle=mist;
+ for(let i=0;i<18;i++){
+   const side=i%2?1:-1,u=i/18,spread=side*(.14+u*.72),bend=.15*Math.sin(1.7*i+clock*.074);
+   const apex=-(.38+.76*charge)*(.74+.26*Math.sin(i*2+clock*.045));
+   g.beginPath();g.moveTo(0,0);
+   g.bezierCurveTo(spread*.8,-.13,spread+bend,apex*.51,spread*.65,apex);
+   g.bezierCurveTo(spread+bend*.5,apex*.44,spread,-.08,side*.17,0);g.fill();
+ }
+ g.save();g.scale(1,.21);g.strokeStyle="#c990ff";g.lineWidth=.012;
+ for(const r of [.44,.54+.15*charge]){g.beginPath();g.arc(0,0,r,0,Math.PI*2);g.stroke()}
+ g.restore();
+ g.translate(0,-.67);g.rotate(clock*.009);
+ const r=.28+.16*charge;
+ for(let i=0;i<12;i++){
+   g.save();g.rotate(i*Math.PI/6);g.translate(release*(.15+i%4*.08),0);
+   g.globalAlpha=(.32+.68*charge)*(1-release*.88);
+   g.strokeStyle=i%2?"#b880ff":"#e9cdff";g.lineWidth=.006;
+   g.beginPath();g.arc(0,0,r,.02,.49);g.moveTo(r-.02,0);g.lineTo(r+.045,0);
+   g.moveTo(r,0);g.lineTo(r*.5,r*.866);g.stroke();g.restore();
+ }
+ if(release>0&&release<1){
+   g.globalAlpha=(1-release)*.78;g.strokeStyle="#dabaff";g.lineWidth=.02*(1-release);
+   g.beginPath();g.arc(0,0,r+release*.92,0,Math.PI*2);g.stroke();
+ }
+ g.restore();
+}
 function drawOriginalScene(e,t){
  const g=ctx,phase=originalPhases[e.name],wolf=e.name==="ROUXGAROUX",ghost=e.name==="KOOSHMA";
  const x=W*.5,y=H*.795,calm=impactReduced(),bar=Math.max(32,H*.11);
- const age=ghost?t-40:t;
+ const age=t;
  g.save();g.fillStyle="#040308";g.fillRect(0,0,W,H);
- if(age<0){
-   g.globalAlpha=clamp((t-9)/14,0,1);nightmareEyes(x,H*.48,Math.min(2,H/220));g.restore();return;
- }
- const rise=clamp(age/(ghost?44:64),0,1);
+ const rise=clamp(age/(ghost?62:64),0,1);
  const power=rise;
  const glow=g.createRadialGradient(x,H*.57,4,x,H*.57,H*.61);
  glow.addColorStop(0,phase.color+"88");glow.addColorStop(1,"#04030800");g.fillStyle=glow;g.fillRect(0,0,W,H);
  if(wolf)drawMoon(x,H*.51,H*(.095+.14*power));
  if(!ghost&&!wolf)carnivalShower(x,bar,W,H-bar*2,calm?12:t,78);
- for(let i=0;i<8;i++){
+ if(ghost)nightmareRite(x,y,t,calm);
+ else for(let i=0;i<8;i++){
    const a=i*Math.PI/4+(calm?0:age*.014),r=H*.39;
    const px=x+Math.cos(a)*r,py=H*.55+Math.sin(a)*r*.55;
    g.save();
-   if(ghost)nightmareEyes(px,py,.36+power*.14);
-   else if(!wolf)drawMask(px,py,.55+power*.22);
+   if(!wolf)drawMask(px,py,.55+power*.22);
    else{g.fillStyle="#ffa777";g.fillRect(px,py,3,7);}
    g.restore();
  }
  g.save();g.translate(x,y);
- const scale=H*.407/(fighterWorldHeight(e.y)*(ghost?1.26:1.19));
+ const scale=(ghost?Math.min(H*.395,W*.62)/1.26:H*.407/1.19)/fighterWorldHeight(e.y);
  g.scale(scale,scale);g.translate(-e.x,-e.y);
- drawOriginalPose(e,age,power,0,Math.sin(rise*Math.PI*2)*6,ghost?power*9:0);
+ const lift=ghost?power*9:0;
+ drawOriginalPose(e,ghost&&calm?0:age,power,0,Math.sin(rise*Math.PI*2)*6,lift);
  g.restore();
  g.fillStyle="#05040cf2";g.fillRect(0,0,W,bar);g.fillRect(0,H-bar,W,bar);
  g.textAlign="center";g.textBaseline="middle";g.fillStyle=phase.color;g.font="bold 14px Arial";
