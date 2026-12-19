@@ -2454,7 +2454,7 @@ HUD
      id="scorePanel"
    >
  
-     SCORE
+     <span id="hudScoreLabel">SCORE</span>
  
      <br>
  
@@ -3265,7 +3265,7 @@ LEADERBOARD
  <div class="layoutSwitch"><button id="worldBoard">Global</button><button id="localBoards">Personal</button></div>
  <div id="rankFilters"><div id="rankMetric" class="layoutSwitch"></div><div id="rankSpan" class="layoutSwitch"></div></div>
  <div id="buildView" hidden><button id="backRanks">‹ Rankings</button><div id="buildBody"></div></div>
- <div class="layoutSwitch" id="localFilters"><button id="survivalBoard">Survival</button><button id="storyBoard">Story</button></div>
+ <div class="layoutSwitch" id="localFilters"><button id="survivalBoard">Survival</button><button id="storyBoard">Story</button><button id="gauntletBoard">Gauntlet</button></div>
  <p id="boardInfo"></p>
  <table id="leaderboardTable">
   <thead><tr><th>#</th><th>Player</th><th>Score</th><th>Wave</th><th>Kills</th></tr></thead>
@@ -3304,9 +3304,7 @@ GAME OVER
  
      <div class="result">
  
-       <small>
-         FINAL SCORE
-       </small>
+       <small id="finalScoreLabel">FINAL SCORE</small>
  
        <strong id="overScore">
          0
@@ -3539,7 +3537,7 @@ const accountsOn=!!(accountService.url&&accountService.publishableKey);
 const syncedKeys=new Set(["chosenPowerSurge.mastery.v1","chosenPowerSurge.codex.1",
  "chosenPowerSurge.story.checkpoint.v1","chosenPowerSurge.chapter2.entry","chosenPowerSurge.chapter1.emberFreed",
  "chosenPowerSurge.casino.levi","chosenPowerSurgeBestWave","chosenPowerSurgeHighScore",
- "chosenPowerSurgeLeaderboard","chosenPowerSurgeStoryScores.v1"]);
+ "chosenPowerSurgeLeaderboard","chosenPowerSurgeStoryScores.v1","chosenPowerSurgeGauntletScores.v1"]);
 let onlinePlayer=null,cloudTimer=0,cloudPending=null,staleCloud=false,cloudBusy=false;
 const progressStore={
  getItem(k){return onlinePlayer&&syncedKeys.has(k)?onlinePlayer.save[k]??null:window.localStorage.getItem(k)},
@@ -6939,7 +6937,8 @@ document
 LEADERBOARD
 ========================================================= */
  
-const scoreKeys={survival:"chosenPowerSurgeLeaderboard",story:"chosenPowerSurgeStoryScores.v1"};
+let scoreRunId="",lastRankMode="";
+const scoreKeys={gauntlet:"chosenPowerSurgeGauntletScores.v1",survival:"chosenPowerSurgeLeaderboard",story:"chosenPowerSurgeStoryScores.v1"};
 const sessionScores=new Map();
 let boardMode="survival",recentRun=null;
 function rankRuns(a,b){
@@ -6953,23 +6952,31 @@ function getLeaderboard(mode){
  const rows=[];
  for(const item of data){
    if(!item||typeof item!=="object"||item.cheatRun)continue;
-   const entry={name:validHandle(item.name)?item.name:"",look:Number.isInteger(item.look)&&cardLooks[item.look]?item.look:0,score:Number(item.score),wave:Number(item.wave??1),kills:Number(item.kills??0),
+   const entry={runId:typeof item.runId==="string"?item.runId:"",name:validHandle(item.name)?item.name:"",look:Number.isInteger(item.look)&&cardLooks[item.look]?item.look:0,score:Number(item.score),wave:Number(item.wave??1),kills:Number(item.kills??0),
     fighter:["chosen","levi","ember"].includes(item.fighter)?item.fighter:null,timestamp:Number(item.timestamp)||0};
    if(item.score==null||![entry.score,entry.wave,entry.kills].every(v=>Number.isSafeInteger(v)&&v>=0)||entry.wave<1)continue;
    rows.push(entry);
  }
  return rows.sort(rankRuns).slice(0,10);
 }
-function runMode(){return story||casino?"story":"survival"}
+function runMode(){return gauntlet?"gauntlet":story||casino?"story":"survival"}
 function saveRun(){
- if(gauntlet)return;
- if(cheatRun||recentRun)return;
+ if(cheatRun||!scoreRunId||!(score>0))return;
  const mode=runMode(),board=getLeaderboard(mode);
- const entry={name:masterData.identity.name,look:masterData.identity.look,score:Math.round(score),wave,kills,fighter:activeCharacterId,timestamp:Date.now()};
+ const old=board.findIndex(r=>r.runId===scoreRunId);
+ const entry={runId:scoreRunId,name:masterData.identity.name,look:masterData.identity.look,score:Math.round(score),wave,kills,fighter:activeCharacterId,timestamp:Date.now()};
+ if(old>=0){
+   const previous=board[old];
+   entry.timestamp=previous.timestamp;
+   if(rankRuns(previous,entry)<=0){
+     recentRun={...previous,mode,rank:old+1};return;
+   }
+   board.splice(old,1);
+ }
  board.push(entry);board.sort(rankRuns);
  recentRun={...entry,mode,rank:board.indexOf(entry)+1};
  const best=board.slice(0,10);
- try{progressStore.setItem(scoreKeys[mode],JSON.stringify(best))}
+ try{progressStore.setItem(scoreKeys[mode],JSON.stringify(best));sessionScores.delete(mode)}
  catch{sessionScores.set(mode,best)}
  if(mode==="survival"){
    highScore=Math.max(highScore,best[0].score);
@@ -6994,15 +7001,17 @@ function rankEvent(r,action,args){
      r.ticket=data.ticket;rankNote(r,(r.rush?"Gauntlet":"Ranked Survival")+" · Clear a wave to place.");
    }
    if(action==="clear"){
+     r.points=data.points;
      rankNote(r,"Ranked · "+data.points.toLocaleString()+" pts · Wave "+args.round_no+" cleared");
-     if($("leaderboard").open&&boardMode==="online")drawOnline();
+     if($("leaderboard").open&&boardMode==="online"&&$("buildView").hidden)drawOnline();
    }
  }).catch(()=>{r.failed=true;rankNote(r,"Ranked updates stopped. Earlier clears stand. This run continues locally.")});
 }
 function beginRank(){
  ranked=null;$("rankMessage").hidden=$("rankOver").hidden=true;
  if(!onlinePlayer||cheatRun||story||casino||!$("rankChoice").checked||staleCloud)return;
- ranked={rush:gauntlet,ticket:null,opened:1,cleared:0,best:0,failed:false};
+ lastRankMode=runMode();
+ ranked={rush:gauntlet,points:0,ticket:null,opened:1,cleared:0,best:0,failed:false};
  rankNote(ranked,gauntlet?"Connecting to The Gauntlet…":"Connecting to Ranked Survival…");
  rankEvent(ranked,"start",{fighter:activeCharacterId});
 }
@@ -7097,6 +7106,8 @@ async function drawOnline(){
    const args={kind:boardKind,period:boardPeriod};
    let rows;
    if(onlinePlayer){
+     if(ranked)await rankQueue;
+     if(seq!==boardSeq)return;
      const result=await psClient.rpc("surge_board",args);if(result.error)throw result.error;rows=result.data;
    }else{
      const resp=await fetch(accountService.url+"/rest/v1/rpc/surge_board",{method:"POST",headers:{apikey:accountService.publishableKey,"Content-Type":"application/json"},body:JSON.stringify(args)});
@@ -7104,12 +7115,20 @@ async function drawOnline(){
    }
    if(seq!==boardSeq)return;
    if(!Array.isArray(rows))throw Error("invalid");
+   const mine=rows.find(item=>item.mine);
+   $("rankHelp").textContent=mine?"Your best · #"+mine.rank+" · "+(boss?(mine.result/1000).toFixed(2)+"s":mine.result.toLocaleString()+" "+rankKinds[boardKind].toLowerCase()):"No placement here yet. "+(onlinePlayer?"":"Sign in, then ")+"Select "+(boardKind==="gauntlet"?"Gauntlet leaderboard":"Ranked Survival")+" before choosing a fighter. Personal scores stay separate.";
    if(rows.length<8){
      $("scoreStatus").textContent="CPU rivals are generated targets. They never take ranks or rewards. "+$("scoreStatus").textContent;
      rows=withRivals(rows,boardKind,boardPeriod);
    }
    const body=$("leaderboardBody");body.replaceChildren();
+   let targets=false;
    for(const item of rows){
+     if(item.bot&&!targets){
+       targets=true;
+       const label=body.insertRow().insertCell();label.colSpan=5;
+       label.textContent="CPU practice targets · Unranked";label.style.cssText="text-align:center;color:#91dffb;background:#12213b;padding:10px";
+     }
      const row=body.insertRow(),medal=frameFor(item.medal);
      if(item.mine)row.className="recent";
      row.insertCell().textContent=item.rank;
@@ -7138,18 +7157,17 @@ function renderLeaderboard(mode){
  const board=getLeaderboard(mode),body=$("leaderboardBody");
  body.replaceChildren();
  for(const id of Object.keys(scoreKeys))$(id+"Board").setAttribute("aria-pressed",String(mode===id));
- const survival=mode==="survival";
- $("boardInfo").textContent=survival?"Survival runs in this profile, including legacy scores.":"Story runs ending in defeat or campaign completion in this profile.";
- let summary=cheatRun?"Test runs are unranked.":gameStarted&&!gameOver&&runMode()===mode?
-   "Current run • "+score.toLocaleString()+" points · Wave "+wave+" · Unranked until it ends.":"";
- if(recentRun?.mode===mode)summary="Last run • "+recentRun.score.toLocaleString()+" points · "+(recentRun.rank<=10?"Rank #"+recentRun.rank:"Outside the top 10");
+ $("boardInfo").textContent=({story:"Story",survival:"Survival",gauntlet:"Gauntlet"})[mode]+" · Best score per run. Updates on wave clears. Global uses ranked points only.";
+ const live=gameStarted&&!gameOver&&runMode()===mode;
+ let summary=cheatRun?"Test runs are unranked.":"";
+ if(!cheatRun&&recentRun?.mode===mode)summary=(live?"Current run":"Last run")+" · "+recentRun.score.toLocaleString()+" · "+(recentRun.rank<=10?"Rank #"+recentRun.rank:"Outside the top 10");
  $("scoreStatus").textContent=summary+(sessionScores.has(mode)?" Device storage unavailable. New scores last for this session only.":"");
  if(!board.length){
-   const cell=body.insertRow().insertCell();cell.colSpan=5;cell.textContent="No ranked runs yet.";return;
+   const cell=body.insertRow().insertCell();cell.colSpan=5;cell.textContent="No scores yet. Clear a wave to record your run.";return;
  }
  board.forEach((entry,i)=>{
    const row=body.insertRow();
-   if(recentRun?.mode===mode&&entry.timestamp===recentRun.timestamp&&entry.score===recentRun.score)row.className="recent";
+   if(recentRun?.mode===mode&&entry.runId===recentRun.runId)row.className="recent";
    for(const value of [i+1,entry.fighter?.toUpperCase()||"—",entry.score.toLocaleString(),entry.wave,entry.kills.toLocaleString()])
      row.insertCell().textContent=value;
    if(entry.name){
@@ -7159,11 +7177,15 @@ function renderLeaderboard(mode){
  });
 }
 function openLeaderboard(){
- if(gauntlet)boardKind="gauntlet";
- if(gameStarted&&runMode()==="story")renderLeaderboard("story");else drawOnline();
+ if(gameStarted&&!gameOver)saveRun();
+ boardKind=(gameStarted?gauntlet:lastRankMode==="gauntlet")?"gauntlet":"survival";
+ boardPeriod="all";
+ if(gameStarted?ranked&&!ranked.failed:lastRankMode)drawOnline();
+ else renderLeaderboard(gameStarted?runMode():recentRun?.mode||(readCheckpoint()||lastChapterLoadout()?"story":"survival"));
  $("leaderboard").style.removeProperty("display");$("leaderboard").showModal();
 }
 $("survivalBoard").onclick=()=>renderLeaderboard("survival");
+$("gauntletBoard").onclick=()=>renderLeaderboard("gauntlet");
 $("storyBoard").onclick=()=>renderLeaderboard("story");
 for(const id of ["modeScores","leaderboardButton","gameOverLeaderboard","casinoScores"])$(id).onclick=openLeaderboard;
 $("closeLeaderboard").onclick=()=>$("leaderboard").close();
@@ -10573,7 +10595,7 @@ let duelLoadout=null, sparWon=false, chapterTitleTicks=0;
 // Save the hero and training carried out of the chapel. The Chapter 1 checkpoint
 // stays independently resumable if a player starts a different run later.
 function chapterLoadout(){
- return {runBuild,phoenixUsed,hero:activeCharacterId,ranks:{...upgrades},form:emberLevel,saveVersion:2,roomId:casinoOrder[0],formTime:infernoTime,formRest:infernoRest,score,voltage,earned,kills,lives,nextExtraLifeScore,hp:player.hp,energy:player.energy};
+ return {scoreRunId,runBuild,phoenixUsed,hero:activeCharacterId,ranks:{...upgrades},form:emberLevel,saveVersion:2,roomId:casinoOrder[0],formTime:infernoTime,formRest:infernoRest,score,voltage,earned,kills,lives,nextExtraLifeScore,hp:player.hp,energy:player.energy};
 }
 // The stage numbers shipped before room IDs. Never derive this map from casinoOrder.
 const legacyCasinoRooms=Object.freeze({41:"river-landing",42:"delivery-ramp",43:"casino-doors",44:"gaming-floor",45:"cashiers-cage",46:"service-hall",47:"counting-room",48:"vault-stairs",49:"vault-antechamber",50:"levi-duel"});
@@ -12037,20 +12059,20 @@ function paintCasinoInterior(g,stage,w,h){
 // Keep the clues on the same scrolling plane as the object carrying them.
 function casinoEvidence(g,stage,geo,x,ready){
  const visibility=g.globalAlpha;
- const id=roomAt(stage),{edge,left,width}=geo;
+ const id=roomAt(stage),{wall:edge,top,left,width}=geo;
  const guards=id==="blackjack-row",camera=id==="camera-booth",west=id==="west-corridor";
  if(!guards&&!camera&&!west&&id!=="slot-gallery")return;
  const t=impactReduced()?4:fxTick/60;
  const wall=x;
  const anchor=ready?left+width*(guards?.37:camera?.5:west?.55:.56):W*.5;
- const k=Math.min(W/360,H/480,1.6);
+ const k=Math.min(W/360,H/480,1.6,edge/300);
  function fallen(px,py,flip){
    if(!img.voodoo.naturalWidth)return;
    g.save();g.translate(px,py);g.scale(flip,1);
    g.fillStyle="#070314dc";g.beginPath();g.ellipse(0,3,48,8,0,0,7);g.fill();
    g.rotate(1.51);g.drawImage(img.voodoo,0,0,BASIC_W,BASIC_H,-62,-48,124,99);g.restore();
  }
- g.save();
+ g.save();g.translate(0,top);
  if(guards){
    g.translate(wall+clamp(anchor,90*k,W-90*k),edge-18*k);g.scale(k,k);
    fallen(-36,-5,1);fallen(34,2,-1);
@@ -12139,13 +12161,14 @@ function casinoGeometry(stage){
  const [scene,focus]=crescentViews[roomAt(stage)],edge=Math.round(.54*H);
  // Each separate stretch of art has one world position, even when a room
  // spans several waves. Later visits to the same room get their own stretch.
- const pad=Math.ceil(W*.24),width=Math.round(Math.max(W*1.04,edge*3));
+ const wall=scene<3?edge:Math.min(edge,Math.round(Math.max(fighterWorldHeight(H*.68)*1.94,Math.min(W/3,220))));
+ const top=edge-wall,pad=Math.ceil(W*.24),width=Math.round(Math.max(W*1.04,wall*3));
  let left=W/2-focus*width;
  if(scene===0)left=Math.min(-20,left);
- if(scene===3)left=Math.min(-20,left);
+ if(scene===3)left=Math.min(-Math.min(20,(width-W)/2),left);
  if(scene===15)left=Math.max(W-width,left);
  if(scene===2)left=(roomAt(stage)==="casino-doors" ? .88 : 1.16)*W-width*.5;
- return {stage,scene,edge,pad,width,left:Math.round(left),color:crescentColors[scene]};
+ return {stage,scene,edge,top,wall,pad,width,left:Math.round(left),color:crescentColors[scene]};
 }
 function adjoiningStage(stage,dir){
  const scene=crescentViews[roomAt(stage)][0];
@@ -12155,16 +12178,59 @@ function adjoiningStage(stage,dir){
  const other=crescentViews[roomAt(next)][0];
  return (scene<3)===(other<3)?next:0;
 }
+// Upper gallery shares the same scrolling elevations as the furniture below.
+function upperGallery(g,art,sy,x,w,h,id){
+ const service=id>=8&&id<=12;
+ const tint=service?"#71a5cb":"#f4b362";
+ g.save();g.translate(x,0);
+ g.beginPath();g.rect(0,0,w+.5,h);g.clip();
+ g.fillStyle="#090b1c";g.fillRect(0,0,w+1,h);
+ const rail=Math.min(27,h*.18),base=h-rail-8;
+ const span=w/5;
+ for(let j=0;j<5;j++){
+   const center=(j+.5)*span,r=span*.42;
+   g.save();g.translate(center,base);
+   const height=Math.min(base,span*1.38);
+   if(height>6){
+     g.beginPath();g.moveTo(-r,0);g.lineTo(-r,-height*.57);
+     if(service)g.lineTo(-r,-height);
+     else g.bezierCurveTo(-r,-height*1.11,r,-height*1.11,r,-height*.57);
+     if(service)g.lineTo(r,-height);
+     g.lineTo(r,0);g.closePath();
+     g.strokeStyle=tint+"85";g.lineWidth=4;g.stroke();g.clip();
+     g.drawImage(art,j*art.naturalWidth/5,sy,art.naturalWidth/5,art.naturalHeight*.115,-r,-height,2*r,height);
+     g.fillStyle=service?"#0415338a":"#210e328a";g.fillRect(-r,-height,2*r,height);
+     g.fillStyle="#08091c";g.fillRect(-2,-height,4,height);g.fillRect(-r,-height*.55,2*r,4);
+   }
+   g.restore();
+ }
+ const shade=g.createLinearGradient(0,0,0,h);
+ shade.addColorStop(0,"#030511");shade.addColorStop(.42,"#050921be");shade.addColorStop(1,"#09061830");
+ g.fillStyle=shade;g.fillRect(0,0,w+1,h);
+ g.fillStyle="#080817";g.fillRect(0,base,w+1,h-base);
+ for(let i=0;i<=40;i++){
+   let px=w*i/40;g.fillStyle=tint+"80";g.fillRect(px,base,1,rail);
+   if(i%8===0){
+     g.fillStyle=tint;g.fillRect(px-1,base-8,3,10);
+     const halo=g.createRadialGradient(px,base-4,0,px,base-4,25);
+     halo.addColorStop(0,tint+"98");halo.addColorStop(1,tint+"00");
+     g.fillStyle=halo;g.fillRect(px-25,base-29,50,50);
+   }
+ }
+ g.fillStyle=tint+"b0";g.fillRect(0,base,w+1,1.5);g.fillRect(0,h-9,w+1,2);
+ g.restore();
+}
 function crescentWallView(g,sheet,geo){
- const {scene,edge,pad,width,left,stage}=geo;
+ const {scene,wall:edge,top,pad,width,left,stage}=geo;
  const full=W+2*pad;
  g.save();g.imageSmoothingEnabled=true;g.translate(pad,0);
- g.fillStyle="#08091b";g.fillRect(-pad,0,full,edge);
+ g.fillStyle="#08091b";g.fillRect(-pad,0,full,edge+top);g.translate(0,top);
  const joints=[];
  function panel(n,x){
    const id=crescentViews[roomAt(n)][0],art=id===scene?sheet:loadCrescent(n);
    if(!art?.naturalWidth)return;
    const sh=art.naturalHeight/4,sy=sh*(id%4)+3;
+   if(top){g.save();g.translate(0,-top);upperGallery(g,art,sy,x,width,top,id);g.restore()}
    g.drawImage(art,0,sy,art.naturalWidth,sh-6,x,0,width+.5,edge);
  }
  panel(stage,left);
@@ -12303,7 +12369,7 @@ function casinoLight(g,stage,geo,x){
  }
  const focus=scene===13||scene===4||scene===15||scene===2;
  if(focus){
-   const py=edge*(scene===15?.27:.49),r=edge*.35;
+   const py=geo.top+geo.wall*(scene===15?.27:.49),r=geo.wall*.35;
    const glow=g.createRadialGradient(cx,py,0,cx,py,r);
    glow.addColorStop(0,color);glow.addColorStop(1,color+"00");
    g.globalAlpha=visibility*(.14+.06*Math.sin(t*1.7));g.fillStyle=glow;g.fillRect(cx-r,py-r,2*r,2*r);
@@ -12319,7 +12385,7 @@ function casinoLight(g,stage,geo,x){
 
 function casinoSeat(stage,seat,geo=casinoGeometry(stage)){
  const {left,width,edge}=geo;
- return {x:left+width*[.39,.44,.56,.61][seat],y:edge*.366,s:clamp(edge/250,.72,1.8)};
+ return {x:left+width*[.39,.44,.56,.61][seat],y:geo.top+geo.wall*.366,s:clamp(geo.wall/250,.6,1.8)};
 }
 function lobbyCrowd(){
  return !crossing&&crescentViews[roomAt()]?.[0]===3&&!!crescentSheets.get(0)?.naturalWidth;
@@ -12526,9 +12592,9 @@ function breakChandelier(){
  }
 }
 function damagedGlass(g,geo,x){
- const {edge,left,width,scene}=geo;
+ const {wall:edge,top,left,width,scene}=geo;
  if(scene!==5&&fixtureHits<3)return;
- g.save();g.translate(x,0);
+ g.save();g.translate(x,top);
  if(scene===5)for(const p of breakables){
    if(p.kind!=="slot"||p.hp===3)continue;
    const px=left+width*p.u,py=edge*.59,size=width*.032;
@@ -12598,14 +12664,14 @@ function bankJackpot(){
  creditJackpot(remaining*jackpotValue);
 }
 function drawJackpot(p){
- const {left,width,edge}=casinoGeometry(arenaStage());
+ const {left,width,wall:edge,top}=casinoGeometry(arenaStage());
  const origin=left+p.pos*width,calm=impactReduced();
  const t=calm?1:clamp(1-p.delay/26,0,1);
- const x=lerp(origin,p.x,t),y=lerp(edge*.59,p.y-12,t)-Math.sin(t*Math.PI)*Math.min(48,H*.09);
+ const x=lerp(origin,p.x,t),y=lerp(top+edge*.59,p.y-12,t)-Math.sin(t*Math.PI)*Math.min(48,H*.09);
  const r=clamp(H*.025,8,13);
  ctx.save();
  if(!p.index&&p.delay> -54){
-   ctx.save();ctx.translate(origin,edge*.55);
+   ctx.save();ctx.translate(origin,top+edge*.55);
    const scale=Math.min(width*.062/52,edge*.19/32);
    ctx.scale(scale,scale);ctx.globalAlpha=clamp((54+p.delay)/12,0,1);
    ctx.fillStyle="#481334";ctx.fillRect(-26,-16,52,32);
@@ -12663,11 +12729,11 @@ function roomGlow(g,x,y,r,color,opacity){
 }
 function drawRoomReactions(room){
  if(!room.ready||crossing)return;
- const g=ctx,{left,width,edge,pad,scene}=room.geo;
+ const g=ctx,{left,width,wall:edge,top,pad,scene}=room.geo;
  const age=fxTick-chandelierTick;
  if(!ritualFilm&&!legendIntro&&!shorts.length&&age>=78)return;
  const calm=impactReduced();
- g.save();
+ g.save();g.translate(0,top);
  if(scene===5&&shorts.length){
    const k=Math.min(width/850,edge/280,1.3);
    for(const s of shorts){
@@ -12701,7 +12767,7 @@ function drawRoomReactions(room){
        const swing=Math.sin(age*.24)*.13*decay;
        g.rotate(swing);g.beginPath();g.moveTo(-r,0);g.lineTo(r,0);
        g.lineTo(r*.73,h*.69);g.lineTo(0,h);g.lineTo(-r*.73,h*.69);g.closePath();g.clip();
-       g.drawImage(room.c,pad+x-r,0,2*r,h,-r,0,2*r,h);
+       g.drawImage(room.c,pad+x-r,top,2*r,h,-r,0,2*r,h);
      }
      g.globalCompositeOperation="lighter";
      roomGlow(g,0,h*.58,h*.98,"#ffc662",.52*decay);
@@ -12808,7 +12874,9 @@ function drawCasino(){
  // One camera follows the architecture. Only the ground texture scrolls
  // at foot speed. Never cross-fade two copies of a ferry or a building.
  const nextLeft=b?b.geo.left-(b.geo.scene===a.geo.scene?0:width):a.geo.left;
- const left=Math.round(lerp(a.geo.left,nextLeft,p)+drift);
+ let left=Math.round(lerp(a.geo.left,nextLeft,p)+drift);
+ if(a.geo.scene===3)left=Math.min(0,left);
+ if(a.geo.scene===15)left=Math.max(W-width,left);
  const geo={...a.geo,left,pad:0};
  const wall=a.ready&&(!b||b.ready);
  if(wall)crescentWallView(ctx,a.sheet,geo);
@@ -15310,7 +15378,7 @@ function writeCheckpoint(){
  if(cheatRun)return;
  if(!story || !checkpointPlaces[wave])return;
  const data={
-   version:1, runBuild, phoenixUsed, wave, fighter:activeCharacterId, hp:player.hp, energy:player.energy,
+   version:1, scoreRunId, runBuild, phoenixUsed, wave, fighter:activeCharacterId, hp:player.hp, energy:player.energy,
    lives, score, voltage, earned, kills, nextLife:nextExtraLifeScore,
    ...(emberActive()?{formLevel:emberLevel,formTime:infernoTime,formRest:infernoRest}:{}),
    heard:[...heardSpark], upgrades:{...upgrades}, block:blockIndex, seed:streetSeed, nextCross,
@@ -15438,11 +15506,11 @@ function showRoster(value,rush=false){
  $("mode").style.display="none";
  $("runType").textContent=value?"STORY   /   CHAPTER 1":"SURVIVAL   /   ENDLESS";
  $("rankChoice").checked=false;
- $("rankCaption").textContent=rush?"Gauntlet leaderboard":"Ranked Survival · Harder enemies";
+ $("rankCaption").textContent=rush?"Gauntlet leaderboard":"Ranked Survival · Global leaderboard";
  if(rush){
    $("runType").textContent="THE GAUNTLET";
    $("allyNote").textContent="One life · Level 5 moves · 8% healing per clear. Six solos, then pairs, then triples from round 10. Rare+ Crown armor at rounds 5, 10, 16, 23, 31, 40, then every 10. Epic+ odds rise from 1% to 6% per Crown.";
- }else if(!value)$("allyNote").textContent=onlinePlayer?"80 stages on repeat. Ranked adds 35% enemy HP, 23% damage and faster attacks.":"80 stages on repeat. Sign in for Ranked Survival.";
+ }else if(!value)$("allyNote").textContent=onlinePlayer?"Solo scores go to Personal. Ranked adds 35% enemy HP, 23% damage and faster attacks. Clear waves to earn Global points.":"80 stages on repeat. Sign in for Ranked Survival.";
  $("roster").style.display="flex";
  paintRoster();$("lockIn").focus({preventScroll:true});
 }
@@ -15485,7 +15553,7 @@ $("switchMode").onclick=()=>{
  const old=casino?lastChapterLoadout():story&&readCheckpoint();
  const notice=gauntlet?"End The Gauntlet? Completed rounds will stand.":old?"Return to modes? Your wave "+(old.wave||roomStage(old.roomId))+" Story checkpoint is saved.":!story&&!casino&&!cheatRun&&score>0?"End Survival and save your personal score? Ranked clears already posted will stand.":"End this run and choose a mode?";
  if(window.confirm(notice)){
-   if(!story&&!casino&&!gameOver&&score>0)saveRun();
+   if(!gameOver&&score>0)saveRun();
    chooseMode();
  }
 };
@@ -21082,6 +21150,7 @@ function endGame(){
  $("overWave").textContent=
    wave;
  
+ $("finalScoreLabel").textContent=ranked?"PERSONAL SCORE":"FINAL SCORE";
  $("overScore").textContent=
    score.toLocaleString();
  
@@ -21127,7 +21196,9 @@ function resetRun(withOpening=false,checkpoint=null){
  lootActive=false;phoenixUsed=!!(casino?duelLoadout?.phoenixUsed:checkpoint?.phoenixUsed);
  masteryBursts=[];clearSetFX();
  if(!casino||!chapterTitleTicks)masteryRun={xp:0,shards:0};
- recentRun=null;
+ recentRun=null;lastRankMode="";
+ const resumeId=(casino?duelLoadout:checkpoint)?.scoreRunId;
+ scoreRunId=typeof resumeId==="string"&&resumeId.length<=80&&resumeId?resumeId:Date.now()+"-"+Math.random().toString(36).slice(2);
  railTravel=0;passage=null;casinoDoor=false;propArea="";freeEnergy=fixtureHits=0;breakables.length=blasts.length=0;propPushes.clear();
  paradeThrow=null;paradeWait=78;paradeTurn=0;
  resetHeroForms();
@@ -24371,8 +24442,8 @@ function updateHud(){
  $("voltageText").textContent=
    voltage.toLocaleString();
  
- $("scoreText").textContent=
-   score.toLocaleString();
+ $("hudScoreLabel").textContent=ranked&&!ranked.failed?"RANK PTS":"SCORE";
+ $("scoreText").textContent=(ranked&&!ranked.failed?ranked.points:score).toLocaleString();
  
  $("comboText").textContent=
    combo;
@@ -25248,6 +25319,7 @@ function waveEquipment(){
  rankClear();
  if(!lootActive||lootWave!==wave||cheatRun)return false;
  lootActive=false;
+ saveRun();
  countReward("waves");
  if(gauntlet){
    const p=masterData.identity;
