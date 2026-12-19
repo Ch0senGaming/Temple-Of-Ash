@@ -1857,6 +1857,14 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
 #sealArt{position:static;width:34%;max-width:135px;height:auto;image-rendering:auto;touch-action:pan-y}
 #sigShow div{flex:1}
 #styleShop{grid-template-columns:repeat(auto-fit,minmax(88px,1fr))}
+#setCinema{overflow:auto;scroll-padding-top:78px}
+#setScreen{position:static;height:auto;touch-action:pan-y;width:100%;display:block;border-radius:12px;background:#040917}
+#setCinema p{font:14px/1.4 Arial;color:#e2edf7}
+#setChoices div{display:flex;flex-wrap:wrap;gap:5px;margin-top:12px}
+#setChoices button{flex:auto;padding:9px;font-size:12px}
+#setChoices button[aria-pressed=true]{color:#071428;background:#86ffef}
+#setExit{flex-shrink:0}
+@media(max-height:480px){#setScreen{width:min(100%,96dvh);margin:auto}}
 #gearFilm{--rain:var(--gem);width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;padding:4dvh 2vw;border:0;border-radius:0;color:white;overflow:hidden;background:radial-gradient(ellipse at center,#19223b,#030512 67%);text-align:center}
 #gearFilm[open]{display:flex;flex-direction:column;align-items:center;justify-content:space-evenly}
 #gearFilm::backdrop{background:#030511ed}
@@ -2848,6 +2856,13 @@ LEADERBOARD
 <dialog id="armory" class="card settingsPanel" aria-labelledby="forgeTitle">
  <header><div><small id="forgeBalance"></small><h2 id="forgeTitle">The Armory</h2></div><button id="gearClose">Close</button></header>
  <div id="armorBody"></div>
+</dialog>
+<dialog class="card settingsPanel" id="setCinema" aria-labelledby="setName">
+<header><div><small id="setLabel"></small><h2 id="setName"></h2></div><button id="setExit">Close preview</button></header>
+<canvas id="setScreen" width="960" height="460"></canvas>
+<p id="setText"></p>
+<div id="setChoices"><div id="setFamily"></div><div id="setTier"></div>
+<p>Equip all five pieces of one set. The lowest rarity determines its power and effects. Previewing leaves your gear unchanged.</p></div>
 </dialog>
 <dialog id="gearFilm" class="card" aria-labelledby="gearRank">
  <div id="gearKicker"></div><div id="gearWheel"><div id="gearStage"></div><div id="gearPrize"></div></div>
@@ -5573,7 +5588,7 @@ function pollMenuPad(){
    if(layoutDevice==="pad"&&press<64){consumedPad.add(press);assignBinding(press)}
    return;
  }
- const modal=$("gearFilm").open?$("gearFilm"):$("rewards").open?$("rewards"):$("armory").open?$("armory"):$("masterPanel").open?$("masterPanel"):$("codex").open?$("codex"):$("layoutPanel").open?$("layoutPanel"):$("leaderboard").open?$("leaderboard"):null;
+ const modal=$("gearFilm").open?$("gearFilm"):$("setCinema").open?$("setCinema"):$("rewards").open?$("rewards"):$("armory").open?$("armory"):$("masterPanel").open?$("masterPanel"):$("codex").open?$("codex"):$("layoutPanel").open?$("layoutPanel"):$("leaderboard").open?$("leaderboard"):null;
  if(!modal&&!pauseOpen&&gameStarted&&!gameOver&&layout.pad.pause.includes(press)){
    if(!paused)openPause();return;
  }
@@ -5614,7 +5629,7 @@ const keyState=
 document.addEventListener(
  "keydown",
  event=>{
-   if($("gearFilm").open||$("rewards").open||$("armory").open||$("masterPanel").open||$("codex").open||$("layoutPanel").open||$("leaderboard").open||event.ctrlKey||event.altKey||event.metaKey)return;
+   if($("gearFilm").open||$("setCinema").open||$("rewards").open||$("armory").open||$("masterPanel").open||$("codex").open||$("layoutPanel").open||$("leaderboard").open||event.ctrlKey||event.altKey||event.metaKey)return;
    const binding=keyAction(event.code);
    if(choosing||chapterWon||gameOver){
      if(picking&&event.key==="Escape"){event.preventDefault();chooseMode();return}
@@ -8116,10 +8131,11 @@ secondary=
      secondary
    );
  
- enemy.hp-=
-   armorStrike(damage)*
-   atkMult()*
-   multiplier*legendDamageScale(enemy);
+ const stats=worn(),critical=stats[4]>0&&Math.random()*100<stats[4];
+ const hit=damage*(1+stats[0]/100)*(critical?1.5:1)*atkMult()*multiplier*legendDamageScale(enemy);
+ const dealt=Math.min(enemy.hp,hit);
+ enemy.hp-=hit;
+ setStrike(enemy,dealt,hit,critical);
  
 }
  
@@ -10695,7 +10711,7 @@ function windCombat(ix,iy){
    const threat=key==="dash"&&dodgeTarget();
    if(!threat&&(player.locked>0||player[key+"Cd"]>0))continue;
    if(key==="dash"){
-     if(threat){tallyBook("dodges");earnMastery(5,0);threat.evaded=true;threat.landingX=player.x;threat.landingY=player.y}
+     if(threat){tallyBook("dodges");earnMastery(5,0);setDodge(threat);threat.evaded=true;threat.landingX=player.x;threat.landingY=player.y}
      if(Math.hypot(ix,iy)<.12)ix=player.facing;
      if(Math.abs(ix)>.1)player.facing=Math.sign(ix);
      player.vx=ix*(17+.55*upgrades.lightningDash);player.vy=iy*10;
@@ -12048,7 +12064,7 @@ function emberCombat(dx,dy){
    const move=moves[id],rank=clamp(upgrades[fireRanks[id]||"power"],1,10);
    const duration=Math.max(6,Math.round(move[4]*speedMult()));
    if(key==="dash"){
-     if(threat){tallyBook("dodges");earnMastery(5,0);threat.evaded=true;threat.landingX=player.x;threat.landingY=player.y;}
+     if(threat){tallyBook("dodges");earnMastery(5,0);setDodge(threat);threat.evaded=true;threat.landingX=player.x;threat.landingY=player.y;}
      if(Math.hypot(dx,dy)<.15){dx=player.facing;dy=0;}
      if(Math.abs(dx)>.1)player.facing=Math.sign(dx);
      player.vx=dx*(infernoTime?23:17);player.vy=dy*9;
@@ -12746,7 +12762,7 @@ function updatePlayer(){
  
    const threat=dodgeTarget();
    if(threat && actionBuffer.dash===BUFFER_FRAMES.dash){
-     tallyBook("dodges");earnMastery(5,0);threat.evaded=true;threat.landingX=player.x;threat.landingY=player.y;
+     tallyBook("dodges");earnMastery(5,0);setDodge(threat);threat.evaded=true;threat.landingX=player.x;threat.landingY=player.y;
    }
    actionBuffer.dash=0;
    player.energy-=dodgeEnergy;
@@ -15339,8 +15355,8 @@ source=
 }
  
 function handlePlayerDown(){
- if(!gameOver&&!respawning&&!phoenixUsed&&sigilOn(5)){
-   phoenixUsed=true;player.hp=Math.ceil(player.maxHp*.25);player.inv=115;finishNight();
+ if(!gameOver&&!respawning&&!phoenixUsed&&(sigilOn(5)||activeSet()?.f===3)){
+   phoenixUsed=true;player.hp=Math.ceil(player.maxHp*.25);player.inv=115;finishNight();phoenixBlast();
    pickmsg("PHOENIX · REVIVED");tone(880,.4,.04);
    return;
  }
@@ -20145,7 +20161,7 @@ $("playAgainButton").onclick=
  
 function resetRun(withOpening=false,checkpoint=null){
  lootActive=false;phoenixUsed=!!(casino?duelLoadout?.phoenixUsed:checkpoint?.phoenixUsed);
- masteryBursts=[];
+ masteryBursts=[];clearSetFX();
  if(!casino||!chapterTitleTicks)masteryRun={xp:0,shards:0};
  recentRun=null;
  railTravel=0;passage=null;casinoDoor=false;propArea="";freeEnergy=fixtureHits=0;breakables.length=blasts.length=0;propPushes.clear();
@@ -21224,7 +21240,7 @@ function drawPlayer(){
  
  }
  
- drawMasteryBursts();
+ drawMasteryBursts();drawSet();
  ctx.save();
  masteryLook(ctx,activeCharacterId,player.x,player.y,fighterWorldHeight(player.y),impactReduced()?0:fxTick,!!(surgeTime||infernoTime));
  drawPlayerCostume();
@@ -23546,7 +23562,7 @@ function update(){
  
  }
  
- tickBook();fxTick++;if(bossRest>0)bossRest--;
+ tickBook();fxTick++;tickSet();if(bossRest>0)bossRest--;
  updateRespawn();
  
  if(
@@ -23928,10 +23944,250 @@ function worn(){
  return cachedStats;
 }
 function armorHit(value){return worn()[1]?Math.max(1,value*(1-worn()[1]/100)):value}
-function armorStrike(value){
- const stats=worn();
- return value*(1+stats[0]/100)*(stats[4]&&Math.random()*100<stats[4]?1.5:1);
+const awakenNames=["Thunder Dominion","Crimson Hunger","Tempest Step","Eternal Flame","Shadow Legion"];
+const awakenColors=["#54cdff","#ff4167","#67ffcc","#ff913e","#bd74ff"];
+function awakenInfo(f,t){
+ return [
+  (15+3*t)+"% chance to chain "+(25+5*t)+"% hit damage to up to two nearby foes. ½s cooldown.",
+  "Recover "+(2+t)+"% of damage dealt, excluding overkill.",
+  "Perfect dodge a boss cue to summon a tornado for "+(20+6*t)+" damage over four pulses.",
+  "Revive once per run at "+(25+5*t)+"% HP and blast nearby enemies for "+(40+10*t)+" damage. Shares the Phoenix Sigil revive. With both, restore an extra 15% of max HP.",
+  "Critical hits summon a clone that strikes for "+(35+5*t)+"% of the critical hit. ½s cooldown."
+ ][f];
 }
+function awakening(fit){
+ if(!fit||fit.length!==5||fit.some(k=>!k))return null;
+ const parts=fit.map(gearParts),f=parts[0][1];
+ return parts.every(p=>p[1]===f)?{f,t:Math.min(...parts.map(p=>p[2]))}:null;
+}
+let setFit=null,setPower=null,setWait=0;
+const setEvents=[],setTrail=[];
+function clearSetFX(){setEvents.length=setTrail.length=setWait=0}
+function activeSet(){
+ const fit=cheatRun?null:masterData.kit.wear[activeCharacterId];
+ if(fit!==setFit){setFit=fit;setPower=awakening(fit);clearSetFX()}
+ return setPower;
+}
+function setEvent(a,x,y,extra={}){
+ if(setEvents.length>=32)setEvents.shift();
+ setEvents.push({...a,x,y,age:0,life:[16,25,48,40,24][a.f],...extra});
+}
+function setTarget(e){
+ return e.hp>0&&!e.entering&&!e.dead&&!e.dying&&!e.art?.transform&&!(e.duel?.dodge>0||e.rivalEvade>0||chosenDodging(e));
+}
+// Bonus damage cannot roll another critical, lifesteal or elemental proc.
+function setDamage(e,d){
+ if(!setTarget(e))return;
+ e.hp-=d*legendDamageScale(e);e.hit=Math.max(4,e.hit||0);
+ if(e.hp<=0)kill(e);
+}
+function setStrike(e,dealt,hit,crit){
+ const a=activeSet();
+ if(!a||dealt<=0||respawning||gameOver)return;
+ const {f,t}=a;
+ if(f===1&&player.hp<player.maxHp){
+   recoverGear(dealt*(2+t)/100);
+   setEvent(a,e.x,e.y-44,{tx:player.x,ty:player.y-50});
+ }
+ if(setWait)return;
+ if(f===0&&Math.random()*100<15+3*t){
+   let last=e;
+   const seen=new Set([e]);
+   for(let n=0;n<2;n++){
+     let next=null,best=230;
+     for(const other of enemies){
+       if(seen.has(other)||!setTarget(other))continue;
+       const d=Math.hypot(other.x-last.x,(other.y-last.y)*1.5);
+       if(d<best){next=other;best=d}
+     }
+     if(!next)break;
+     setWait=30;seen.add(next);
+     setEvent(a,last.x,last.y-44,{tx:next.x,ty:next.y-44});
+     setDamage(next,hit*(25+5*t)/100);last=next;
+   }
+ }
+ if(f===4&&crit){
+   setWait=30;
+   const target=setTarget(e)?e:enemies.find(o=>setTarget(o)&&Math.hypot(o.x-e.x,o.y-e.y)<160);
+   const p=target||e;
+   setEvent(a,p.x,p.y,{target,dmg:hit*(35+5*t)/100,face:player.facing||1});
+ }
+}
+function setDodge(threat){
+ const a=activeSet();
+ if(a?.f===2)setEvent(a,threat.x,threat.y);
+}
+function phoenixBlast(){
+ const a=activeSet();
+ if(a?.f!==3)return;
+ player.hp=Math.ceil(player.maxHp*(25+5*a.t+(sigilOn(5)?15:0))/100);
+ setEvent(a,player.x,player.y);
+ for(const e of enemies)if(Math.hypot(e.x-player.x,1.6*(e.y-player.y))<=200)setDamage(e,40+10*a.t);
+}
+function tickSet(){
+ const a=activeSet();
+ if(!a)return;
+ if(setWait)setWait--;
+ if(respawning||gameOver){clearSetFX();return}
+ if(a.t>=5&&!impactReduced()){
+   setTrail.unshift({x:player.x,y:player.y});
+   if(setTrail.length>13)setTrail.pop();
+ }
+ for(let i=setEvents.length-1;i>=0;i--){
+   const b=setEvents[i];
+   b.age++;
+   if(b.f===2&&b.age%12===1){
+     for(const e of enemies)if(Math.hypot(e.x-b.x,(e.y-b.y)*1.4)<115)setDamage(e,(20+6*b.t)/4);
+   }
+   if(b.f===4&&b.target&&enemies.includes(b.target)&&setTarget(b.target)){
+     if(b.age<=9){b.x=b.target.x;b.y=b.target.y}
+     if(b.age===9)setDamage(b.target,b.dmg);
+   }
+   if(b.age>=b.life)setEvents.splice(i,1);
+ }
+}
+function setPose(g,id,x,y,h,attack){
+ if(id==="chosen"){if(chosenArt.naturalWidth)paintChosenPose(g,attack?7:0,x,y,h)}
+ else allyPose(g,id==="ember"?1:0,attack?2:0,x,y,h);
+}
+function setAura(g,a,x,y,h,time,trail){
+ const {f,t}=a,c=awakenColors[f];
+ if(t<2)return;
+ g.save();g.translate(x,y);g.scale(h/100,h/100);
+ g.fillStyle=c;g.strokeStyle=c;g.lineCap="round";
+ if(t>=5&&trail.length){
+   for(let j=0;j<3;j++){
+     g.beginPath();g.moveTo(0,-28-j*15);g.lineWidth=3-j;
+     for(let k=1;k<trail.length;k++){
+       const p=trail[k];if(Math.hypot(p.x-x,p.y-y)>165)break;
+       g.lineTo((p.x-x)*100/h,(p.y-y)*100/h-28-j*15+Math.sin(time*.16+k*.5)*k*.55);
+     }
+     g.globalAlpha=.46;g.stroke();
+   }
+ }
+ if(t>=3){
+   const light=g.createRadialGradient(0,-50,3,0,-50,68);
+   light.addColorStop(0,c+"ab");light.addColorStop(1,c+"00");
+   g.globalAlpha=.8;g.fillStyle=light;g.fillRect(-70,-120,140,140);g.fillStyle=c;
+ }
+ if(t>=4)for(let j=0;j<3;j++){
+   g.globalAlpha=.65;g.lineWidth=1.4;
+   g.beginPath();
+   for(let k=0;k<=28;k++){
+     const u=k/28,r=time*.08+j*2.094+u*4;
+     g.lineTo(Math.cos(r)*(38+6*Math.sin(u*3))+(f===0?Math.sin(59*u)*5:0),-100*u+7*Math.sin(r));
+   }
+   g.stroke();
+ }
+ for(let j=0;j<t*3;j++){
+   const p=(time*.014+j*.382)%1;
+   g.globalAlpha=Math.sin(Math.PI*p);g.fillRect(Math.sin(j*9+time*.03)*44,-110*p,2,2+f%4);
+ }
+ if(t===6){
+   g.globalAlpha=.9;g.strokeStyle="#ffe6a2";g.lineWidth=1;
+   g.beginPath();g.ellipse(0,-109,28,5,-.14,0,Math.PI*2);g.stroke();
+   for(let j=0;j<5;j++){
+     const r=time*.037+j*Math.PI*.4;
+     g.save();g.translate(Math.cos(r)*53,-55+Math.sin(r)*53);g.rotate(.785);
+     g.fillRect(-3,-3,6,6);g.strokeRect(-5,-5,10,10);g.restore();
+   }
+ }
+ g.restore();
+}
+function paintSetEvent(g,b,id){
+ const {x,y,f,t,tx,ty}=b,u=b.age/b.life,c=awakenColors[f];
+ g.save();g.translate(x,y);g.lineCap="round";g.strokeStyle=c;g.fillStyle=c;
+ g.globalAlpha=Math.min(1,(1-u)*2);g.shadowColor=c;g.shadowBlur=7;
+ if(f===0){
+   g.beginPath();g.moveTo(0,0);
+   for(let i=1;i<12;i++)g.lineTo((tx-x)*i/12+Math.sin(i*47)*5,(ty-y)*i/12+Math.sin(i*23+Math.floor(u*5))*15);
+   g.lineTo(tx-x,ty-y);g.lineWidth=5;g.stroke();g.strokeStyle="#fff";g.lineWidth=1.6;g.stroke();
+ }else if(f===1){
+   for(let j=0;j<9;j++){
+     const q=Math.max(0,u-j*.025);
+     g.beginPath();g.arc((tx-x)*q,(ty-y)*q-Math.sin(q*Math.PI)*46,5-j*.47,0,7);g.fill();
+   }
+ }else if(f===2){
+   for(let j=0;j<13;j++){
+     const p=(u*2+j/13)%1,r=u*20+j;
+     g.lineWidth=1+4*(1-p);g.beginPath();g.ellipse(10*Math.sin(p*5),-138*p,9+p*72,5+10*p,-.16,r,r+4);g.stroke();
+   }
+ }else if(f===3){
+   g.lineWidth=8*(1-u);g.beginPath();g.ellipse(0,-8,200*u,60*u,0,0,7);g.stroke();
+   for(let j=0;j<28;j++){
+     const r=j*2.4,k=175*u;
+     g.strokeStyle=j%2?c:"#ffe278";g.beginPath();g.moveTo(Math.cos(r)*k,-25+Math.sin(r)*k*.3);
+     g.quadraticCurveTo(Math.cos(r)*k*.85,-85*u,Math.cos(r)*k*1.1,-(75+j%5*25)*u);g.stroke();
+   }
+ }else{
+   g.scale(b.face||1,1);g.globalAlpha*=.77;
+   g.filter="brightness(.48) sepia(1) hue-rotate(235deg) saturate(6)";
+   setPose(g,id,-98+Math.min(1,u*2.7)*57,0,103,u>.26);
+   g.filter="none";g.lineWidth=5;g.beginPath();g.arc(-26,-55,52,-1.5,-1.5+Math.min(3,u*7));g.stroke();
+ }
+ g.restore();
+}
+function drawSet(){
+ const a=activeSet();if(!a)return;
+ setAura(ctx,a,player.x,player.y,fighterWorldHeight(player.y),impactReduced()?0:fxTick,setTrail);
+ for(const b of setEvents)paintSetEvent(ctx,b,activeCharacterId);
+}
+let setMovie=0;
+function openAwakening(f,t,earned=false){
+ const d=$("setCinema"),id=forgeHero,a={f,t},c=awakenColors[f];
+ const g=$("setScreen").getContext("2d"),start=performance.now();
+ $("setExit").textContent=earned?"Continue":"Close preview";
+ $("setLabel").textContent=(earned?"AWAKENED":"FREE PREVIEW")+" · "+id.toUpperCase();
+ $("setName").textContent=awakenNames[f];
+ $("setName").style.color=c;
+ $("setText").textContent=houses[f]+" · "+metal[t]+" — "+awakenInfo(f,t);
+ $("setChoices").hidden=earned;
+ for(const [key,list,index,choose] of [["setFamily",houses,f,i=>openAwakening(i,t)],["setTier",metal,t,i=>openAwakening(f,i)]]){
+   const row=$(key);row.replaceChildren();
+   list.forEach((label,i)=>armButton(row,label,()=>{choose(i);row.children[i].focus({preventScroll:true})},i===index));
+ }
+ if(!d.open){d.showModal();d.scrollTop=0}
+ cancelAnimationFrame(setMovie);
+ function show(now){
+   if(!d.open)return;
+   const tick=impactReduced()?64:Math.max(0,(now-start)*.06)%156;
+   const divine=t===6,stage=divine?33:8;
+   const p=Math.max(0,(tick-stage)/100),x=145+36*Math.sin(p*6-1),y=191;
+   g.save();g.setTransform(2,0,0,2,0,0);
+   g.fillStyle="#040917";g.fillRect(0,0,480,230);
+   const fog=g.createRadialGradient(x,126,2,x,126,222);
+   fog.addColorStop(0,c+"54");fog.addColorStop(1,c+"00");g.fillStyle=fog;g.fillRect(0,0,480,230);
+   g.strokeStyle=c+"52";g.lineWidth=1;
+   for(let i=0;i<6;i++){g.beginPath();g.moveTo(0,y+i*i*2);g.lineTo(480,y+i*i*2);g.stroke()}
+   if(divine){
+     const k=Math.min(1,tick/stage);g.save();g.translate(x,121);g.rotate(tick*.01);
+     for(let j=0;j<32;j++){
+       g.rotate(Math.PI/16);g.fillStyle=j%2?c+"38":"#ffe99947";
+       g.beginPath();g.moveTo(0,55);g.lineTo(-4,85);g.lineTo(0,85+180*(1-k));g.fill();
+     }
+     g.restore();
+   }
+   const trail=Array.from({length:13},(_,j)=>({x:145+36*Math.sin(p*6-1-j*.09),y}));
+   setAura(g,a,x,y,124,tick,trail);
+   setPose(g,id,x,y,124,p>.1&&p<.54);
+   const targets=f===0?[252,340,420]:[303];
+   for(const z of targets){
+     g.save();g.translate(z,y);g.scale(-1,1);g.globalAlpha=.54;
+     setPose(g,id==="chosen"?"levi":"chosen",0,0,94,false);g.restore();
+   }
+   if(p>.1&&p<.9){
+     const b={...a,age:(p-.1)*100,life:80,x:303,y,tx:x,ty:y-58,face:1};
+     if(f===0)for(let j=0;j<3;j++)paintSetEvent(g,{...b,x:j?targets[j-1]:x,y:y-50,tx:targets[j],ty:y-50},id);
+     else paintSetEvent(g,{...b,x:f===3?x:303,y:f===1?y-45:y},id);
+   }
+   if(divine&&tick<stage){g.fillStyle="#000";g.fillRect(0,0,480,38*(1-tick/stage));g.fillRect(0,230,480,-38*(1-tick/stage))}
+   g.restore();
+   setMovie=requestAnimationFrame(show);
+ }
+ show(start);
+}
+$("setExit").onclick=()=>$("setCinema").close();
+$("setCinema").onclose=()=>{cancelAnimationFrame(setMovie);clearInput()};
 function sigilOn(n){return !cheatRun&&masterData[activeCharacterId].style===n}
 function recoverGear(hp){
  if(!respawning&&!gameOver&&player.hp>0&&hp>0)player.hp=Math.min(player.maxHp,player.hp+hp);
@@ -24021,6 +24277,7 @@ function forgeAction(op){
  const wear=kit.wear[forgeHero],free=amount-gearProtected(k);
  if(op==="preview"){showGearFilm(k,true);return}
  if(cheatRun)return;
+ const previousSet=awakening(wear);
  if(op==="equip"&&amount)kit.wear[forgeHero]=wear.map((v,i)=>i===s?(v===k?null:k):v);
  else if(op==="lock"&&amount)kit.locks[k]=!kit.locks[k];
  else if(op==="buy"||op==="craft"||op==="merge"||op==="scrap"){
@@ -24038,6 +24295,8 @@ function forgeAction(op){
    else{addEquipment(op==="merge"?gearKey(s,f,t+1):k,true);return}
  }else return;
  forgeAsk="";saveMastery();paintArmory();
+ const complete=awakening(kit.wear[forgeHero]);
+ if(op==="equip"&&complete?.t===6&&previousSet?.t!==6)openAwakening(complete.f,6,true);
 }
 function armButton(parent,label,fn,selected=false,disabled=false){
  const b=document.createElement("button");
@@ -24061,6 +24320,10 @@ function paintArmory(){
  const select=()=>{forgeKey=wear[forgeSlot]||keys[0]||gearKey(forgeSlot,0,0)};
  $("forgeBalance").textContent="◆ "+masterData.shards+"   /   "+kit.dust+" fragments";
  strip(["Chosen","Ember","Levi"],masteryRoster.indexOf(forgeHero),i=>{forgeHero=masteryRoster[i];forgeKey=kit.wear[forgeHero][forgeSlot]||keys[0]||gearKey(forgeSlot,0,0)});
+ const full=awakening(wear);
+ const badge=node("div","","gearRow");
+ armButton(badge,"✦ Preview awakenings",()=>openAwakening(full?.f??f,full?.t??(forgeTab?t:6)));
+ node("p",full?metal[full.t]+" · "+awakenNames[full.f]+" · "+awakenInfo(full.f,full.t):houses[f]+" · "+prior.sets[f]+"/5 equipped · "+awakenNames[f]+". Match all five slots. Lowest rarity sets the tier.","gearDelta");
  const slots=strip(gearSlots,s,i=>{
    forgeSlot=i;
    forgeKey=wear[i]||Object.keys(kit.items).find(k=>gearParts(k)[0]===i)||gearKey(i,0,0);
