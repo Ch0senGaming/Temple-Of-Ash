@@ -1884,6 +1884,7 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
 @media(max-width:480px){#leaderboard{padding-inline:9px}#leaderboardTable{table-layout:fixed}#leaderboardTable th:first-child{width:11%}#leaderboardTable th:nth-child(2){width:34%}#leaderboardTable th:nth-child(4){width:14%}}
 #leaderboardTable small{display:block;letter-spacing:0}
 
+#nextGear[hidden]{display:none!important}
 #mode #modeGear,#pauseGear{color:#92ffdf;background:linear-gradient(110deg,#0e3743,#13243b);text-align:center;font:bold 15px Arial;border:1px solid #40988b;padding:10px}
 #armory{width:min(650px,96vw);padding:0 12px 12px;scroll-padding-top:78px}
 #armory header{border-bottom:1px solid #35506c}
@@ -2526,7 +2527,7 @@ PAUSE
      <p id="pauseSync" hidden></p><p id="rankMessage" hidden></p>
      <button class="mainBtn" id="pauseHub">Profile &amp; Store</button>
 <button class="mainBtn" id="pauseRewards">✦ Daily rewards &amp; challenges</button>
- <button class="mainBtn" id="pauseGear">◇ THE ARMORY</button>
+ <button class="mainBtn" id="pauseGear">◇ VIEW RUN GEAR</button>
      <button class="mainBtn" id="pauseMaster">◆ CHARACTER MASTERY</button>
      <button class="mainBtn" id="pauseBook">CODEX</button>
      <button class="mainBtn" id="pauseControls">CONTROLS</button>
@@ -3152,6 +3153,7 @@ GAME OVER
  
    </div>
  
+   <button class="mainBtn" id="nextGear" hidden style="color:#92ffdf;font-size:14px"></button>
    <p id="rankOver" hidden></p><button class="mainBtn" id="overMaster">Character Mastery</button>
    <button
      class="mainBtn"
@@ -6731,7 +6733,7 @@ function rankClear(){
  ranked.cleared=wave;
  const h=masterData[activeCharacterId];
  rankEvent(ranked,"clear",{round_no:wave,defeated:kills,chain:ranked.best,
-  outfit:{look:masterData.identity.look,level:masteryLevel(h.xp),sigil:h.style,gear:masterData.kit.wear[activeCharacterId].slice()}});
+  outfit:{look:masterData.identity.look,level:masteryLevel(h.xp),sigil:currentSigil(activeCharacterId),gear:combatGear().slice()}});
 }
 const rankKinds={gauntlet:"Points",survival:"Points",combo:"Combo",boss:"Time"};
 const rankPeriods={all:"All time",week:"This week",last:"Last week"};
@@ -10289,7 +10291,7 @@ let duelLoadout=null, sparWon=false, chapterTitleTicks=0;
 // Save the hero and training carried out of the chapel. The Chapter 1 checkpoint
 // stays independently resumable if a player starts a different run later.
 function chapterLoadout(){
- return {phoenixUsed,hero:activeCharacterId,ranks:{...upgrades},form:emberLevel,saveVersion:2,roomId:casinoOrder[0],formTime:infernoTime,formRest:infernoRest,score,voltage,earned,kills,lives,nextExtraLifeScore,hp:player.hp,energy:player.energy};
+ return {runBuild,phoenixUsed,hero:activeCharacterId,ranks:{...upgrades},form:emberLevel,saveVersion:2,roomId:casinoOrder[0],formTime:infernoTime,formRest:infernoRest,score,voltage,earned,kills,lives,nextExtraLifeScore,hp:player.hp,energy:player.energy};
 }
 // The stage numbers shipped before room IDs. Never derive this map from casinoOrder.
 const legacyCasinoRooms=Object.freeze({41:"river-landing",42:"delivery-ramp",43:"casino-doors",44:"gaming-floor",45:"cashiers-cage",46:"service-hall",47:"counting-room",48:"vault-stairs",49:"vault-antechamber",50:"levi-duel"});
@@ -15021,7 +15023,7 @@ function writeCheckpoint(){
  if(cheatRun)return;
  if(!story || !checkpointPlaces[wave])return;
  const data={
-   version:1, phoenixUsed, wave, fighter:activeCharacterId, hp:player.hp, energy:player.energy,
+   version:1, runBuild, phoenixUsed, wave, fighter:activeCharacterId, hp:player.hp, energy:player.energy,
    lives, score, voltage, earned, kills, nextLife:nextExtraLifeScore,
    ...(emberActive()?{formLevel:emberLevel,formTime:infernoTime,formRest:infernoRest}:{}),
    heard:[...heardSpark], upgrades:{...upgrades}, block:blockIndex, seed:streetSeed, nextCross,
@@ -15083,6 +15085,7 @@ $("continueStory").onclick=()=>{
 };
 
 function chooseMode(){
+ runBuild=null;
  gauntlet=false;
  $("rushStart").disabled=!leviUnlocked;
  $("rushHint").textContent=leviUnlocked?"Boss rush · Best "+masterData.identity.rushBest+" clears":"Locked · Win the Chapter 2 duel";
@@ -20772,6 +20775,8 @@ function endGame(){
    "none";
  
  saveRun();
+ $("nextGear").hidden=cheatRun||!runDrops;
+ $("nextGear").textContent=runDrops+" new armor "+(runDrops===1?"piece":"pieces")+" · Main menu → Armory";
  $("regularRecords").hidden=gauntlet;
  $("rushRecord").hidden=!gauntlet;
  if(gauntlet)$("rushRecord").textContent="THE GAUNTLET · "+(wave-1)+" cleared · Best "+masterData.identity.rushBest;
@@ -20959,6 +20964,14 @@ function resetRun(withOpening=false,checkpoint=null){
  
  rosterChoice=checkpoint?.fighter||rosterChoice;
  activeCharacterId=casino?duelLoadout.hero:rosterChoice==="levi"&&(leviUnlocked||cheatRun)?"levi":rosterChoice==="ember"&&(emberUnlocked||cheatRun)?"ember":"chosen";
+ const resume=casino?duelLoadout:checkpoint;
+ if(!casino||!chapterTitleTicks){runDrops=0;lastDrop=null}
+ lockBuild(resume?.runBuild);
+ // Migrate old checkpoints once, without changing the saved location or health.
+ if(resume&&!resume.runBuild&&!cheatRun){
+   try{progressStore.setItem(casino?chapterTwoKey:checkpointKey,JSON.stringify({...resume,runBuild}))}
+   catch{pickmsg("Gear locked for this session only")}
+ }
  $("shockVerb").textContent=emberActive()?"🔥 Burn mark":"⚡ Shock";
  
  const character=
@@ -24625,10 +24638,31 @@ function kitStats(wear){
  });
  return {stats:stats.map((v,i)=>Math.min(v,[50,40,80,35,45,25,7][i])),sets};
 }
+// Combat uses an immutable build. Inventory rewards and menu edits belong to future runs.
+let runBuild=null,runDrops=0,lastDrop=null;
+function menuGear(){return choosing&&!picking&&!gameStarted&&!cheatRun}
+function lockBuild(saved){
+ const id=activeCharacterId,h=masterData[id];
+ const valid=saved?.hero===id&&Array.isArray(saved.gear)&&saved.gear.length===gearSlots.length&&
+   saved.gear.every((k,i)=>k===null||validGear(k)&&k.startsWith(i+"-"))&&
+   masterData.owned.includes(saved.sigil)&&typeof saved.quick==="boolean";
+ const gear=valid?saved.gear:masterData.kit.wear[id];
+ runBuild=Object.freeze({hero:id,gear:Object.freeze(gear.slice()),sigil:valid?saved.sigil:h.style,
+   quick:valid?saved.quick:h.equip.includes(30)});
+}
+function combatGear(){return runBuild?.gear??masterData.kit.wear[activeCharacterId]}
+function currentSigil(id){return runBuild?.hero===id?runBuild.sigil:masterData[id].style}
+function viewMastery(id){
+ const h=masterData[id];
+ if(runBuild?.hero!==id)return h;
+ const equip=h.equip.filter(n=>n!==30);
+ if(runBuild.quick)equip.push(30);
+ return {...h,style:runBuild.sigil,equip};
+}
 let cachedFit="",cachedStats=noGear;
 function worn(){
  if(cheatRun)return noGear;
- const fit=masterData.kit.wear[activeCharacterId];
+ const fit=combatGear();
  if(cachedFit!==fit){cachedFit=fit;cachedStats=kitStats(fit).stats}
  return cachedStats;
 }
@@ -24653,7 +24687,7 @@ let setFit=null,setPower=null,setWait=0;
 const setEvents=[],setTrail=[];
 function clearSetFX(){setEvents.length=setTrail.length=setWait=0}
 function activeSet(){
- const fit=cheatRun?null:masterData.kit.wear[activeCharacterId];
+ const fit=cheatRun?null:combatGear();
  if(fit!==setFit){setFit=fit;setPower=awakening(fit);clearSetFX()}
  return setPower;
 }
@@ -24877,7 +24911,7 @@ function openAwakening(f,t,earned=false){
 }
 $("setExit").onclick=()=>$("setCinema").close();
 $("setCinema").onclose=()=>{cancelAnimationFrame(setMovie);clearInput()};
-function sigilOn(n){return !cheatRun&&masterData[activeCharacterId].style===n}
+function sigilOn(n){return !cheatRun&&currentSigil(activeCharacterId)===n}
 function recoverGear(hp){
  if(!respawning&&!gameOver&&player.hp>0&&hp>0)player.hp=Math.min(player.maxHp,player.hp+hp);
 }
@@ -24920,6 +24954,7 @@ function waveEquipment(){
  return $("gearFilm").open;
 }
 function addEquipment(k,inside){
+ if(!inside&&gameStarted&&!gameOver&&!cheatRun){runDrops++;lastDrop=k}
  const bag=masterData.kit.items,[s,f,t]=gearParts(k);
  bag[k]=(bag[k]||0)+1;
  saveMastery();
@@ -24959,6 +24994,7 @@ function showGearFilm(k,demo){
  const wait=impactReduced()?0:t<2?150:350+75*(t-2),strike=impactReduced()?0:wait+(t<2?240:380+60*t);
  d.style.setProperty("--wait",wait+"ms");d.style.setProperty("--strike",strike+"ms");
  $("gearStats").textContent=kitStats([k]).stats.map((v,i)=>v?bonuses[i]+" +"+v+(i===6?"":"%"):"").filter(Boolean).join("  ·  ");
+ $("gearDone").textContent=!demo&&gameStarted?"Saved to inventory · Continue ›":"Continue ›";
  $("gearDone").disabled=true;
  filmTimers.push(setTimeout(()=>{$("gearDone").disabled=false;if(d.open)$("gearDone").focus({preventScroll:true})},strike+210));
  d.style.setProperty("--gem",shine[t]);d.style.setProperty("--rays",36-t*4+"deg");
@@ -24995,6 +25031,7 @@ function gearProtected(k){
  return kit.locks[k]?kit.items[k]:Number(masteryRoster.some(id=>kit.wear[id].includes(k)));
 }
 function forgeAction(op){
+ if(!menuGear()&&op!=="preview")return;
  const kit=masterData.kit,k=forgeKey,[s,f,t]=gearParts(k),amount=kit.items[k]||0;
  const wear=kit.wear[forgeHero],free=amount-gearProtected(k);
  if(op==="preview"){showGearFilm(k,true);return}
@@ -25027,8 +25064,11 @@ function armButton(parent,label,fn,selected=false,disabled=false){
  b.onclick=fn;parent.append(b);return b;
 }
 function paintArmory(){
+ const editable=menuGear();
+ $("forgeTitle").textContent=editable?"The Armory":"Run gear";
+ if(!editable){forgeTab=0;forgeHero=activeCharacterId;forgeAsk=""}
  if(forgeTab&&relicOf(forgeKey))forgeKey=gearParts(forgeKey).slice(0,3).join("-");
- const kit=masterData.kit,wear=kit.wear[forgeHero],root=$("armorBody"),panel=$("armory");
+ const kit=masterData.kit,wear=editable?kit.wear[forgeHero]:combatGear(),root=$("armorBody"),panel=$("armory");
  const [s,f,t]=gearParts(forgeKey),amount=kit.items[forgeKey]||0,free=amount-gearProtected(forgeKey);
  const prior=kitStats(wear),next=kitStats(wear.map((k,i)=>i===s?forgeKey:k));
  const focus=Array.from(root.querySelectorAll("button")).indexOf(document.activeElement);
@@ -25043,7 +25083,8 @@ function paintArmory(){
  const keys=Object.keys(kit.items).filter(k=>gearParts(k)[0]===forgeSlot).sort((a,b)=>gearParts(b)[2]-gearParts(a)[2]);
  const select=()=>{forgeKey=wear[forgeSlot]||keys[0]||gearKey(forgeSlot,0,0)};
  $("forgeBalance").textContent="◆ "+masterData.shards+"   /   "+kit.dust+" fragments";
- strip(["Chosen","Ember","Levi"],masteryRoster.indexOf(forgeHero),i=>{forgeHero=masteryRoster[i];forgeKey=kit.wear[forgeHero][forgeSlot]||keys[0]||gearKey(forgeSlot,0,0)});
+ node("p",editable?"Gear changes apply to new runs. Continue Story keeps your saved gear.":"Gear locked · New drops go to inventory. Equip them in the main menu before your next run.","gearDelta");
+ if(editable)strip(["Chosen","Ember","Levi"],masteryRoster.indexOf(forgeHero),i=>{forgeHero=masteryRoster[i];forgeKey=kit.wear[forgeHero][forgeSlot]||keys[0]||gearKey(forgeSlot,0,0)});
  const full=awakening(wear);
  const badge=node("div","","gearRow");
  armButton(badge,"✦ Preview awakenings",()=>openAwakening(full?.f??f,full?.t??(forgeTab?t:6)));
@@ -25057,9 +25098,9 @@ function paintArmory(){
    b.innerHTML=(piece?gearArt(piece):'<em>+</em>')+gearSlots[i]+" · "+total;
    b.title=piece?houses[gearParts(piece)[1]]+" "+metal[gearParts(piece)[2]]:"Empty";
  });
- strip(["Inventory","Store & forge"],forgeTab,i=>{forgeTab=i;if(!i)select()});
+ if(editable)strip(["Inventory","Store & forge"],forgeTab,i=>{forgeTab=i;if(!i)select()});
  if(!forgeTab){
-   if(!keys.length)node("p","Nothing here yet. Choose Store & forge to make or buy a piece.");
+   if(!keys.length)node("p",editable?"Nothing here yet. Choose Store & forge to make or buy a piece.":"No pieces in inventory for this slot.");
    else {
      const list=strip(keys.map(k=>{const [,a,b]=gearParts(k);return metal[b]+" · "+pieceTitle(k)+" ×"+kit.items[k]+(wear[s]===k?" ✓":"")+(kit.locks[k]?" 🔒":"")}),keys.indexOf(forgeKey),i=>forgeKey=keys[i],"gearGrid bagGrid");
      Array.from(list.children).forEach((b,i)=>b.style.borderColor=shine[gearParts(keys[i])[2]]);
@@ -25069,7 +25110,7 @@ function paintArmory(){
    const tiers=strip(metal,t,i=>forgeKey=gearKey(s,f,i),"gearGrid ranks");
    Array.from(tiers.children).forEach((b,i)=>b.style.borderColor=shine[i]);
  }
- if(forgeTab||amount){
+ if(forgeTab||amount||wear[s]===forgeKey){
    const box=node("section","","gearCompare");box.style.setProperty("--gem",shine[t]);
    box.innerHTML=gearArt(forgeKey)+'<div><small>'+metal[t].toUpperCase()+'  /  '+gearSlots[s].toUpperCase()+'</small><h3>'+pieceTitle(forgeKey)+'</h3>'+
      (wear[s]===forgeKey?"Equipped":wear[s]?"Compare with "+houses[gearParts(wear[s])[1]]+" · "+metal[gearParts(wear[s])[2]]:"Empty slot")+'</div>';
@@ -25080,10 +25121,10 @@ function paintArmory(){
    node("p",wear[s]===forgeKey?"Equipped for "+forgeHero:"Change   "+(diff.join("   ·   ")||"Same combat stats"),"gearDelta");
    const actions=node("div","","gearGrid");
    const action=(op,label,off=false)=>armButton(actions,(forgeAsk===op?"Confirm · ":"")+label,()=>forgeAction(op),false,off||cheatRun&&op!=="preview");
-   if(forgeTab){
+   if(editable&&forgeTab){
      action("buy","Buy · "+shardCost[t]+" ◆",masterData.shards<shardCost[t]);
      action("craft","Craft · "+craftCost(t)+" fragments",kit.dust<craftCost(t));
-   }else{
+   }else if(editable){
      action("equip",wear[s]===forgeKey?"Unequip":"Equip");
      action("lock",kit.locks[forgeKey]?"Unlock stack":"Lock stack");
      if(t<6)action("merge","Merge 3 → "+metal[t+1],free<3);
@@ -25091,7 +25132,7 @@ function paintArmory(){
    }
    action("preview","Preview reveal");
    if(forgeAsk)armButton(actions,"Cancel",()=>{forgeAsk="";paintArmory()});
-   if(!forgeTab)node("p",free+" spare • Merge three matching spares. Locked stacks and the last equipped copy are protected.");
+   if(editable&&!forgeTab)node("p",free+" spare • Merge three matching spares. Locked stacks and the last equipped copy are protected.");
  }
  node("p",cheatRun?"Test run · Read only":!masteryLocal?"Storage unavailable · Session only":forgeMsg,"gearDelta").setAttribute("role","status");
  node("h3","Equipped bonuses");
@@ -25107,11 +25148,18 @@ function paintArmory(){
  }
  panel.scrollTop=scroll;
 }
-$("modeGear").onclick=$("pauseGear").onclick=()=>{
- clearInput();forgeHero=gameStarted?activeCharacterId:"chosen";forgeTab=0;forgeAsk=forgeMsg="";
+function openArmory(hero,preferred){
+ clearInput();forgeHero=hero;forgeTab=0;forgeAsk=forgeMsg="";
  const kit=masterData.kit;
- forgeKey=Object.keys(kit.items).reverse()[0]||"1-0-0";forgeSlot=gearParts(forgeKey)[0];
+ forgeKey=kit.items[preferred]?preferred:Object.keys(kit.items).reverse()[0]||"1-0-0";forgeSlot=gearParts(forgeKey)[0];
  paintArmory();$("armory").showModal();$("armory").scrollTop=0;
+}
+$("modeGear").onclick=$("pauseGear").onclick=()=>openArmory(gameStarted?activeCharacterId:"chosen",gameStarted?lastDrop:null);
+$("nextGear").onclick=()=>{
+ if(!gameOver||cheatRun||!runDrops)return;
+ const hero=activeCharacterId;
+ chooseMode();
+ openArmory(hero,lastDrop);
 };
 $("gearClose").onclick=()=>$("armory").close();
 $("armory").onclose=()=>clearInput();
@@ -25140,19 +25188,19 @@ function sigilArt(g,index,time){
  g.restore();
 }
 function animateSeal(now){
- const c=$("sealArt"),g=c.getContext("2d"),index=sigView??masterData[masteryHero].style;
+ const c=$("sealArt"),g=c.getContext("2d"),index=sigView??currentSigil(masteryHero);
  const t=impactReduced()?0:now*.06;
  g.clearRect(0,0,220,220);g.save();g.translate(110,110);g.scale(2,2);
  sigilArt(g,index,t);g.restore();
 }
 function sealPanel(){
- const h=masterData[masteryHero],index=sigView??h.style,[name,color,cost]=shardStyles[index];
+ const h=viewMastery(masteryHero),index=sigView??h.style,[name,color,cost]=shardStyles[index];
  const own=masterData.owned.includes(index);
  $("sealName").textContent=name+" · "+(index===h.style?"Equipped":"Preview");
  $("sealName").style.color=color||"#ccc";
  $("sealDesc").textContent=sigTips[index];
- $("sealUse").textContent=index===h.style?"Equipped":own?"Equip "+name:"Buy & equip · "+cost+" ◆";
- $("sealUse").disabled=cheatRun||index===h.style||(!own&&masterData.shards<cost);
+ $("sealUse").textContent=index===h.style?"Equipped":!menuGear()?"Change in main menu":own?"Equip "+name:"Buy & equip · "+cost+" ◆";
+ $("sealUse").disabled=!menuGear()||index===h.style||(!own&&masterData.shards<cost);
  $("sealUse").style.borderColor=color||"#738baa";
  Array.from($("styleShop").children).forEach((b,i)=>b.setAttribute("aria-pressed",String(i===index)));
  animateSeal(performance.now());
@@ -25299,6 +25347,7 @@ function collectPrize(source,j,stamp){
    if(source)row.claims[j]=null;else row.spin=null;
    return paintRewards();
  }
+ if(gameStarted&&!gameOver&&!cheatRun){runDrops++;lastDrop=key}
  const finish=()=>{
    spinning=false;receipt="Added · "+prizeName(key);
    paintRewards();
@@ -25362,6 +25411,8 @@ function hubRender(message=""){
  const p=masterData.identity,blocked=!masteryLocal||cheatRun;
  identityBadge();paintBadge();
  $("hubWallet").textContent="◆ "+masterData.shards.toLocaleString()+" SURGE SHARDS";
+ $("shopArmor").textContent=menuGear()?"Shop armor →":"View run gear →";
+ $("shopSigils").textContent=menuGear()?"Shop Sigils →":"View sigils →";
  $("hubHeading").textContent=shopping?"Surge Store":"Player profile";
  $("myProfile").setAttribute("aria-pressed",String(!shopping));
  $("myShop").setAttribute("aria-pressed",String(shopping));
@@ -25425,7 +25476,7 @@ $("myProfile").onclick=()=>hubView(false);
 $("myShop").onclick=()=>hubView(true);
 $("hubExit").onclick=()=>hub.close();
 hub.onclose=()=>clearInput();
-$("shopArmor").onclick=()=>{$("modeGear").click();forgeTab=1;paintArmory()};
+$("shopArmor").onclick=()=>{$("modeGear").click();if(menuGear()){forgeTab=1;paintArmory()}};
 $("shopSigils").onclick=()=>$("modeMaster").click();
 for(const el of [$("armory"),$("masterPanel")])el.addEventListener("close",()=>{if(hub.open){confirmLook=false;hubRender()}});
 for(const art of [chosenArt,teamSheet])art.addEventListener("load",()=>{if(hub.open)paintBadge()});
@@ -25449,20 +25500,20 @@ function earnMastery(amount,shards,enemy){
 function quickstep(){
  if(sigilOn(3))player.inv+=3;
  player.dashCd=Math.round(player.dashCd*(1-worn()[5]/100));
- if(cheatRun||!masterData[activeCharacterId].equip.includes(30))return;
+ if(cheatRun||!runBuild?.quick)return;
  player.vx*=.75;player.vy*=.75;player.dashCd=Math.round(player.dashCd*.75);
 }
 function masteryColor(id){
- return shardStyles[masterData[id].style][1]||forms[id][1];
+ return shardStyles[currentSigil(id)][1]||forms[id][1];
 }
 function masteryLook(g,id,x,y,height,t,form,preview=false){
- const h=masterData[id],on=n=>preview?[10,20,40,50].includes(n):h.equip.includes(n);
- if(!preview&&!h.style&&!h.equip.length)return;
+ const h=masterData[id],style=currentSigil(id),on=n=>preview?[10,20,40,50].includes(n):h.equip.includes(n);
+ if(!preview&&!style&&!h.equip.length)return;
  const color=on(50)?"#ffda73":masteryColor(id);
  g.save();g.translate(x,y);g.scale(height,height);
  g.lineWidth=.014;g.strokeStyle=color;g.fillStyle=color;
- if(h.style){
-   g.save();g.scale(.011,.0045);sigilArt(g,h.style,t);g.restore();
+ if(style){
+   g.save();g.scale(.011,.0045);sigilArt(g,style,t);g.restore();
  }
  if(on(10)||on(50)){
    const light=g.createRadialGradient(0,-.45,.08,0,-.45,.72);
@@ -25527,7 +25578,7 @@ function masteryLabel(){
  return (isLevi()?"🌀 ":emberActive()?"🔥 ":"⚡ ")+(masterData[id].equip.includes(50)?masteryTitles[id]:getActiveCharacter().name);
 }
 function masteryAction(n,style){
- if(cheatRun)return;
+ if(cheatRun||(!menuGear()&&(style||n===30)))return;
  const h=masterData[masteryHero];
  if(style){
    if(!shardStyles[n])return;
@@ -25549,7 +25600,7 @@ function masteryAction(n,style){
  $("playerNameDisplay").textContent=masteryLabel();
 }
 function renderMastery(){
- const id=masteryHero,h=masterData[id],level=masteryLevel(h.xp),floor=xpFloor(level);
+ const id=masteryHero,h=viewMastery(id),level=masteryLevel(h.xp),floor=xpFloor(level);
  const need=level===50?0:xpFloor(level+1)-floor;
  const panel=$("masterPanel");
  panel.style.setProperty("--tint",masteryPreview?"#ffda73":masteryColor(id));
@@ -25583,9 +25634,9 @@ function renderMastery(){
  sealPanel();
  milestones.forEach(([n,name,desc],i)=>{
    const b=$("rewardList").children[i],locked=level<n;
-   b.disabled=locked||cheatRun;b.setAttribute("aria-pressed",String(h.equip.includes(n)));
+   b.disabled=locked||cheatRun||(n===30&&!menuGear());b.setAttribute("aria-pressed",String(h.equip.includes(n)));
    b.firstElementChild.textContent="LV "+n+"   /   "+(n===50?masteryTitles[id]:name);
-   b.lastElementChild.textContent=locked?"Locked":h.equip.includes(n)?"Remove":"Equip";
+   b.lastElementChild.textContent=locked?"Locked":n===30&&!menuGear()?(h.equip.includes(n)?"Equipped · Locked":"Main menu only"):h.equip.includes(n)?"Remove":"Equip";
  });
 }
 function masterButton(root,label,click){
