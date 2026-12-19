@@ -1837,6 +1837,34 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
 #rewards .taskLine button:enabled{background:#82ffe2;color:#06223d}
 #rewards .taskLine button:disabled{color:#b5c3d6}
 
+#mode .hubLinks{display:flex;gap:7px}
+#mode .hubLinks button,#pauseHub{text-align:center;padding:11px 4px;color:#ffd990;border-color:#956d40;font-weight:bold;flex:1;min-width:0;overflow-wrap:anywhere}
+#mode #openShop{background:linear-gradient(120deg,#2b2151,#1d3457);color:#dcc6ff;border-color:#8363aa}
+#playerHub{text-align:left;scroll-padding-top:80px;padding-inline:14px}
+#playerHub [hidden]{display:none}
+#playerHub h3{font:italic bold 17px Arial;margin:16px 0 7px}
+#playerHub p,#hubLog{font:13px/1.45 Arial;color:#b6cbde;margin:6px 0}
+#playerHub button{min-height:40px;padding:8px}
+#playerHub button:disabled{opacity:.68}
+#hubNote{color:#ffd786;font-weight:bold;margin:9px 0}
+#idCard{display:flex;align-items:center;gap:12px;position:relative;overflow:hidden;padding:10px 12px;margin:14px 0;border:1px solid var(--accent);border-radius:13px;background:radial-gradient(circle at 16% 55%,var(--accent),transparent 34%),repeating-linear-gradient(120deg,transparent 0 12px,#fff1 13px 14px),linear-gradient(115deg,var(--base),#040815)}
+#idCard:after{content:"";position:absolute;right:-46px;width:98px;height:98px;transform:rotate(45deg);border:3px double var(--accent);opacity:.36}
+#idPortrait{position:static;width:26%;max-width:96px;height:auto;touch-action:pan-y;flex:none}
+#idCard div{min-width:0;z-index:1}
+#idCard strong{display:block;font:italic 900 clamp(17px,4.9vw,26px) Arial;overflow-wrap:anywhere;margin:5px 0;text-shadow:1px 2px 3px #000}
+#idCard small{color:var(--accent);letter-spacing:1px}
+#idHero{font-size:12px;color:#e7f1ff}
+#handleField{min-width:0;flex:3;box-sizing:border-box;background:#060e21;border:1px solid #4d7092;border-radius:8px;color:white;padding:9px;font:16px Arial;user-select:text;-webkit-user-select:text;touch-action:auto}
+#playerHub #hubStats,#hubThemes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:12px 0}
+#hubStats div{background:#14293d;padding:10px;border-radius:8px;font-size:12px}
+#hubStats b{display:block;font-size:20px;color:#a6fff1}
+#hubThemes button{font: bold 13px Arial;border-left:5px solid var(--bar)}
+#hubThemes span{display:block;font-size:12px;margin-top:4px}
+#applyTheme{width:100%;background:#94ffe3;color:#091725}
+#hubLog div{padding:7px 0;border-top:1px solid #304663}
+#leaderboardTable td:nth-child(2){max-width:25vw;overflow-wrap:anywhere}
+#leaderboardTable small{display:block;letter-spacing:0}
+
 #mode #modeGear,#pauseGear{color:#92ffdf;background:linear-gradient(110deg,#0e3743,#13243b);text-align:center;font:bold 15px Arial;border:1px solid #40988b;padding:10px}
 #armory{width:min(650px,96vw);padding:0 12px 12px;scroll-padding-top:78px}
 #armory header{border-bottom:1px solid #35506c}
@@ -1922,7 +1950,8 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
  <button hidden id="continueStory"><strong>Continue Story →</strong><span id="checkpointLocation"></span></button>
  <button id="storyStart"><strong id="storyStartLabel">Story →</strong>Beyond Bourbon Street → Crescent Casino</button>
  <button id="endlessStart"><strong>Survival →</strong>Endless waves · Local leaderboard</button>
- <button id="modeRewards">✦ Daily rewards &amp; challenges</button>
+ <div class="hubLinks"><button id="openProfile">Player profile</button><button id="openShop">Surge Store</button></div>
+<button id="modeRewards">✦ Daily rewards &amp; challenges</button>
  <button id="modeGear">◇ The Armory</button>
  <button id="modeMaster">◆ Character Mastery</button>
  <div class="modeTools"><button id="modeBook">Codex</button><button id="modeControls">Controls</button><button id="modeScores">Leaderboard</button></div>
@@ -2399,7 +2428,8 @@ PAUSE
      id="pauseHome"
    >
  
-     <button class="mainBtn" id="pauseRewards">✦ Daily rewards &amp; challenges</button>
+     <button class="mainBtn" id="pauseHub">Profile &amp; Store</button>
+<button class="mainBtn" id="pauseRewards">✦ Daily rewards &amp; challenges</button>
  <button class="mainBtn" id="pauseGear">◇ THE ARMORY</button>
      <button class="mainBtn" id="pauseMaster">◆ CHARACTER MASTERY</button>
      <button class="mainBtn" id="pauseBook">CODEX</button>
@@ -2899,12 +2929,40 @@ LEADERBOARD
  <div id="bindCapture" hidden><div><strong id="captureTitle"></strong><p id="captureHelp"></p>
  <button id="removeBind">Remove shortcut</button> <button id="cancelBind">Cancel</button></div></div>
 </dialog>
+<dialog id="playerHub" class="card settingsPanel" aria-labelledby="hubHeading">
+ <header><div><small id="hubWallet"></small><h2 id="hubHeading">Player profile</h2></div><button id="hubExit">Close</button></header>
+ <div class="layoutSwitch"><button id="myProfile">Profile</button><button id="myShop">Surge Store</button></div>
+ <div id="idCard"><canvas id="idPortrait" width="180" height="180"></canvas><div><small id="idTitle"></small><strong id="idName"></strong><span id="idHero"></span></div></div>
+ <section id="hubProfile">
+  <form id="nameForm" novalidate>
+   <label for="handleField">Username</label>
+   <div class="layoutSwitch"><input id="handleField" type="text" maxlength="16" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Choose a username" aria-describedby="nameHelp"><button>Save</button></div>
+   <p id="nameHelp">3–16 letters A–Z, numbers or underscores. Your name appears on future local scores.</p>
+  </form>
+  <h3>Portrait</h3><div id="portraitChoices" class="layoutSwitch"></div>
+  <div id="hubStats"></div>
+  <p>One profile per browser. Names are local. Clearing site data removes progress and purchases.</p>
+ </section>
+ <section id="hubShop" hidden>
+  <h3>Profile styles</h3>
+  <p>Preview a title and banner together. Spend only earned Surge Shards. Styles are cosmetic.</p>
+  <div id="hubThemes"></div>
+  <button id="applyTheme"></button>
+ </section>
+ <div role="status" id="hubNote"></div>
+ <section id="hubMore" hidden>
+  <h3>Gear and abilities</h3>
+  <div class="layoutSwitch"><button id="shopArmor">Shop armor →</button><button id="shopSigils">Shop Sigils →</button></div>
+  <h3>Recent Shard purchases</h3><div id="hubLog"></div>
+ </section>
+</dialog>
+
 <dialog id="leaderboard" class="card settingsPanel" aria-labelledby="scoresTitle">
  <header><div><small>LOCAL TOP 10</small><h2 id="scoresTitle">Leaderboard</h2></div><button id="closeLeaderboard">Close</button></header>
  <div class="layoutSwitch"><button id="survivalBoard">Survival</button><button id="storyBoard">Story</button></div>
  <p id="boardInfo"></p>
  <table id="leaderboardTable">
-  <thead><tr><th>#</th><th>Fighter</th><th>Score</th><th>Wave</th><th>Kills</th></tr></thead>
+  <thead><tr><th>#</th><th>Player</th><th>Score</th><th>Wave</th><th>Kills</th></tr></thead>
   <tbody id="leaderboardBody"></tbody>
  </table>
  <p id="scoreStatus"></p>
@@ -5588,7 +5646,7 @@ function pollMenuPad(){
    if(layoutDevice==="pad"&&press<64){consumedPad.add(press);assignBinding(press)}
    return;
  }
- const modal=$("gearFilm").open?$("gearFilm"):$("setCinema").open?$("setCinema"):$("rewards").open?$("rewards"):$("armory").open?$("armory"):$("masterPanel").open?$("masterPanel"):$("codex").open?$("codex"):$("layoutPanel").open?$("layoutPanel"):$("leaderboard").open?$("leaderboard"):null;
+ const modal=$("gearFilm").open?$("gearFilm"):$("setCinema").open?$("setCinema"):$("rewards").open?$("rewards"):$("armory").open?$("armory"):$("masterPanel").open?$("masterPanel"):$("codex").open?$("codex"):$("layoutPanel").open?$("layoutPanel"):$("leaderboard").open?$("leaderboard"):$("playerHub").open?$("playerHub"):null;
  if(!modal&&!pauseOpen&&gameStarted&&!gameOver&&layout.pad.pause.includes(press)){
    if(!paused)openPause();return;
  }
@@ -5629,7 +5687,7 @@ const keyState=
 document.addEventListener(
  "keydown",
  event=>{
-   if($("gearFilm").open||$("setCinema").open||$("rewards").open||$("armory").open||$("masterPanel").open||$("codex").open||$("layoutPanel").open||$("leaderboard").open||event.ctrlKey||event.altKey||event.metaKey)return;
+   if($("gearFilm").open||$("setCinema").open||$("rewards").open||$("armory").open||$("masterPanel").open||$("codex").open||$("layoutPanel").open||$("playerHub").open||$("leaderboard").open||event.ctrlKey||event.altKey||event.metaKey)return;
    const binding=keyAction(event.code);
    if(choosing||chapterWon||gameOver){
      if(picking&&event.key==="Escape"){event.preventDefault();chooseMode();return}
@@ -6285,7 +6343,7 @@ function getLeaderboard(mode){
  const rows=[];
  for(const item of data){
    if(!item||typeof item!=="object"||item.cheatRun)continue;
-   const entry={score:Number(item.score),wave:Number(item.wave??1),kills:Number(item.kills??0),
+   const entry={name:validHandle(item.name)?item.name:"",look:Number.isInteger(item.look)&&cardLooks[item.look]?item.look:0,score:Number(item.score),wave:Number(item.wave??1),kills:Number(item.kills??0),
     fighter:["chosen","levi","ember"].includes(item.fighter)?item.fighter:null,timestamp:Number(item.timestamp)||0};
    if(item.score==null||![entry.score,entry.wave,entry.kills].every(v=>Number.isSafeInteger(v)&&v>=0)||entry.wave<1)continue;
    rows.push(entry);
@@ -6296,7 +6354,7 @@ function runMode(){return story||casino?"story":"survival"}
 function saveRun(){
  if(cheatRun||recentRun)return;
  const mode=runMode(),board=getLeaderboard(mode);
- const entry={score:Math.round(score),wave,kills,fighter:activeCharacterId,timestamp:Date.now()};
+ const entry={name:masterData.identity.name,look:masterData.identity.look,score:Math.round(score),wave,kills,fighter:activeCharacterId,timestamp:Date.now()};
  board.push(entry);board.sort(rankRuns);
  recentRun={...entry,mode,rank:board.indexOf(entry)+1};
  const best=board.slice(0,10);
@@ -6327,6 +6385,10 @@ function renderLeaderboard(mode){
    if(recentRun?.mode===mode&&entry.timestamp===recentRun.timestamp&&entry.score===recentRun.score)row.className="recent";
    for(const value of [i+1,entry.fighter?.toUpperCase()||"—",entry.score.toLocaleString(),entry.wave,entry.kills.toLocaleString()])
      row.insertCell().textContent=value;
+   if(entry.name){
+     const cell=row.cells[1],fighter=document.createElement("small");
+     fighter.textContent=cell.textContent;cell.textContent=entry.name;cell.style.color=cardLooks[entry.look][1];cell.append(fighter);
+   }
  });
 }
 function openLeaderboard(){
@@ -24285,7 +24347,7 @@ function forgeAction(op){
       op==="merge"&&(free<3||t===6)||op==="scrap"&&free<1)return;
    if(forgeAsk!==op){forgeAsk=op;paintArmory();return}
    forgeAsk="";
-   if(op==="buy")masterData.shards-=shardCost[t];
+   if(op==="buy"){masterData.shards-=shardCost[t];logShards(prizeName(k),shardCost[t])}
    if(op==="craft")kit.dust-=salvage[t]*2;
    if(op==="merge"||op==="scrap"){
      kit.items[k]-=op==="merge"?3:1;
@@ -24457,10 +24519,32 @@ function masteryLevel(xp){
  return level;
 }
 let masteryPreview=false,masteryLocal=true,masteryHero="chosen",masteryRun={xp:0,shards:0},masteryBursts=[];
+// A single local identity shares the existing mastery wallet and inventory.
+const cardLooks=[
+ ["Bourbon Street","#76eaff","#104364",0],
+ ["Bayou Ghost","#75ffd3","#0c5947",3],
+ ["Blood Moon","#ff8196","#841936",12],
+ ["Storm Chaser","#ffe891","#81511d",24],
+ ["Inferno Crown","#ffad60","#a03515",35],
+ ["Eclipse Walker","#dfafff","#5a2687",50]
+];
+function validHandle(name){return typeof name==="string"&&/^[a-zA-Z0-9_]{3,16}$/.test(name)}
+function readIdentity(raw){
+ const styles=cardLooks.map((_,i)=>i).filter(i=>!i||Array.isArray(raw?.styles)&&raw.styles.includes(i));
+ return {name:validHandle(raw?.name)?raw.name:"",hero:masteryRoster.includes(raw?.hero)?raw.hero:"chosen",
+   styles,look:styles.includes(raw?.look)?raw.look:0,
+   log:Array.isArray(raw?.log)?raw.log.filter(o=>typeof o?.label==="string"&&Number.isSafeInteger(o.price)&&o.price>0&&Number.isFinite(o.time)).slice(0,20):[]};
+}
+function logShards(label,price){
+ const log=masterData.identity.log;
+ log.unshift({label,price,time:Date.now()});log.length=Math.min(log.length,20);
+}
+
 function readMastery(){
  const clean={shards:0,owned:[0]};
  let old;
  try{old=JSON.parse(localStorage.getItem(masteryKey)||"{}")}catch{masteryLocal=false}
+ clean.identity=readIdentity(old?.identity);
  clean.kit=loadKit(old?.kit);
  clean.rewards=rewardBook(old?.rewards);
  if(Number.isSafeInteger(old?.shards)&&old.shards>=0)clean.shards=old.shards;
@@ -24589,12 +24673,101 @@ function saveMastery(){
 }
 window.addEventListener("storage",e=>{
  if(e.key===masteryKey&&masteryLocal){
-   masterData=readMastery();
+   masterData=readMastery();identityBadge();
+   if(hub.open){confirmLook=false;hubRender("Save updated in another tab.")}
    if(rewardPanel.open&&!spinning){receipt="";paintRewards()}
    if($("armory").open){forgeAsk="";paintArmory()}
    if($("masterPanel").open)renderMastery();
  }
 });
+const hub=$("playerHub");
+let shopping=false,lookPreview=0,confirmLook=false;
+function identityBadge(){
+ $("openProfile").textContent=masterData.identity.name||"Player profile";
+}
+function paintBadge(){
+ const p=masterData.identity,id=p.hero,[title,accent,base]=cardLooks[shopping?lookPreview:p.look];
+ $("idCard").style.setProperty("--accent",accent);
+ $("idCard").style.setProperty("--base",base);
+ $("idName").textContent=p.name||"Guest";
+ $("idTitle").textContent=title.toUpperCase();
+ $("idHero").textContent=id.toUpperCase()+"  ·  Mastery "+masteryLevel(masterData[id].xp);
+ const g=$("idPortrait").getContext("2d");g.clearRect(0,0,180,180);
+ setPose(g,id,90,302,282,false);
+}
+function hubRender(message=""){
+ const p=masterData.identity,blocked=!masteryLocal||cheatRun;
+ identityBadge();paintBadge();
+ $("hubWallet").textContent="◆ "+masterData.shards.toLocaleString()+" SURGE SHARDS";
+ $("hubHeading").textContent=shopping?"Surge Store":"Player profile";
+ $("myProfile").setAttribute("aria-pressed",String(!shopping));
+ $("myShop").setAttribute("aria-pressed",String(shopping));
+ $("hubProfile").hidden=shopping;$("hubShop").hidden=$("hubMore").hidden=!shopping;
+ $("hubNote").textContent=!masteryLocal?"Browser storage unavailable. Saving is disabled.":cheatRun?"Test run · View only":message;
+ $("nameForm").querySelector("button").disabled=blocked;
+ $("portraitChoices").replaceChildren();
+ masteryRoster.forEach((id,i)=>armButton($("portraitChoices"),["Chosen","Ember","Levi"][i],()=>{
+   if(!masteryLocal||cheatRun)return;
+   p.hero=id;saveMastery();hubRender("Portrait selected");
+ },id===p.hero,blocked));
+ const stats=$("hubStats");stats.replaceChildren();
+ for(const [key,n] of [["Enemies defeated",journal.kills||0],["Bosses defeated",journal.bosses||0],["Armor pieces",Object.values(masterData.kit.items).reduce((a,b)=>a+b,0)],["Best combo",journal.combo||0]]){
+   const cell=document.createElement("div");cell.textContent=key;
+   const count=document.createElement("b");count.textContent=n.toLocaleString();cell.prepend(count);stats.append(cell);
+ }
+ if(!shopping)return;
+ const rows=$("hubThemes");rows.replaceChildren();
+ cardLooks.forEach(([title,color,base,cost],i)=>{
+   const button=armButton(rows,title,()=>{lookPreview=i;confirmLook=false;hubRender();rows.children[i].focus({preventScroll:true})},lookPreview===i);
+   button.style.setProperty("--bar",color);
+   const hint=document.createElement("span");hint.textContent=i===p.look?"Equipped":p.styles.includes(i)?"Owned":cost+" ◆";button.append(hint);
+ });
+ const buy=$("applyTheme"),cost=cardLooks[lookPreview][3],owns=p.styles.includes(lookPreview),need=cost-masterData.shards;
+ buy.disabled=blocked||p.look===lookPreview||(!owns&&need>0);
+ buy.textContent=p.look===lookPreview?"Equipped":owns?"Equip style":need>0?"Earn "+need+" more ◆":(confirmLook?"Confirm purchase · ":"Buy & equip · ")+cost+" ◆";
+ const list=$("hubLog");list.replaceChildren();
+ if(!p.log.length)list.textContent="New purchases will appear here.";
+ for(const item of p.log){
+   const line=document.createElement("div");line.textContent=new Date(item.time).toLocaleDateString()+" · "+item.label+" · "+item.price+" ◆";list.append(line);
+ }
+}
+function hubView(store){
+ shopping=store;confirmLook=false;lookPreview=masterData.identity.look;
+ hubRender();hub.scrollTop=0;
+}
+function openHub(store){
+ clearInput();$("handleField").value=masterData.identity.name;
+ hubView(store);hub.showModal();hub.scrollTop=0;
+}
+$("nameForm").onsubmit=e=>{
+ e.preventDefault();if(cheatRun||!masteryLocal)return;
+ const name=$("handleField").value.trim();
+ if(!validHandle(name)){$("hubNote").textContent="Use 3–16 letters A–Z, digits or underscores.";$("handleField").focus();return}
+ masterData.identity.name=name;saveMastery();$("handleField").blur();hubRender("Username saved on this browser.");
+};
+$("applyTheme").onclick=()=>{
+ if(!shopping||cheatRun||!masteryLocal)return;
+ const i=lookPreview,p=masterData.identity,[label,,,cost]=cardLooks[i];
+ if(i===p.look)return;
+ if(!p.styles.includes(i)){
+   if(masterData.shards<cost)return;
+   if(!confirmLook){confirmLook=true;hubRender("Spend "+cost+" ◆ on "+label+"?");return}
+   masterData.shards-=cost;p.styles.push(i);logShards(label+" profile style",cost);
+ }
+ p.look=i;confirmLook=false;saveMastery();hubRender(label+" equipped.");
+};
+$("openProfile").onclick=$("pauseHub").onclick=()=>openHub(false);
+$("openShop").onclick=()=>openHub(true);
+$("myProfile").onclick=()=>hubView(false);
+$("myShop").onclick=()=>hubView(true);
+$("hubExit").onclick=()=>hub.close();
+hub.onclose=()=>clearInput();
+$("shopArmor").onclick=()=>{$("modeGear").click();forgeTab=1;paintArmory()};
+$("shopSigils").onclick=()=>$("modeMaster").click();
+for(const el of [$("armory"),$("masterPanel")])el.addEventListener("close",()=>{if(hub.open){confirmLook=false;hubRender()}});
+for(const art of [chosenArt,teamSheet])art.addEventListener("load",()=>{if(hub.open)paintBadge()});
+identityBadge();
+
 function earnMastery(amount,shards,enemy){
  if(cheatRun||!gameStarted||gameOver)return;
  const h=masterData[activeCharacterId],before=masteryLevel(h.xp);
@@ -24698,7 +24871,7 @@ function masteryAction(n,style){
    if(!masterData.owned.includes(n)){
      const price=shardStyles[n][2];
      if(masterData.shards<price)return;
-     masterData.shards-=price;masterData.owned.push(n);
+     masterData.shards-=price;masterData.owned.push(n);logShards(shardStyles[n][0]+" Sigil",price);
    }
    h.style=n;sigView=null;
  }else{
