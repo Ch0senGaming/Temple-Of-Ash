@@ -1863,6 +1863,21 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
 #applyTheme{width:100%;background:#94ffe3;color:#091725}
 #hubLog div{padding:7px 0;border-top:1px solid #304663}
 #leaderboardTable td:nth-child(2){max-width:25vw;overflow-wrap:anywhere}
+#leaderboard [hidden],#rankOpt[hidden]{display:none!important}
+#rankOpt{display:block;padding:7px 4px;color:#9af6f0;cursor:pointer}
+#rankChoice{accent-color:#69ffe7;width:18px;height:18px;vertical-align:middle}
+#leaderboard .layoutSwitch{margin:7px 0;gap:4px}
+#leaderboard .layoutSwitch button{font-size:13px;padding:10px 3px}
+#leaderboard .rankName{display:block;color:#99f6ff;text-align:left;width:100%;overflow-wrap:anywhere;padding:6px 3px}
+#leaderboardTable td,#leaderboardTable th{padding:8px 3px;overflow-wrap:anywhere}
+#rankHelp,#rankMessage,#rankOver{font:13px/1.45 Arial;color:#ffda8a}
+.rankCard{background:linear-gradient(120deg,var(--base),#08112b);border:3px double var(--ring);border-radius:14px;display:flex;align-items:center;margin:10px 0;padding:8px;gap:12px;font-size:13px}
+.rankCard canvas{width:28%;max-width:120px}
+.rankCard strong{display:block;overflow-wrap:anywhere;color:var(--ring);font:italic 900 21px Arial;margin:6px 0}
+.rankGear{display:flex;align-items:center;gap:9px;border-bottom:1px solid #ffffff24;padding:5px;font-size:14px}
+.rankGear svg{width:38px;display:block}
+#buildBody p{font:14px/1.4 Arial;color:#b8e5ff}
+@media(max-width:480px){#leaderboard{padding-inline:9px}#leaderboardTable{table-layout:fixed}#leaderboardTable th:first-child{width:11%}#leaderboardTable th:nth-child(2){width:34%}#leaderboardTable th:nth-child(4){width:14%}}
 #leaderboardTable small{display:block;letter-spacing:0}
 
 #mode #modeGear,#pauseGear{color:#92ffdf;background:linear-gradient(110deg,#0e3743,#13243b);text-align:center;font:bold 15px Arial;border:1px solid #40988b;padding:10px}
@@ -1982,7 +1997,8 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
  <button id="leviCard" disabled><canvas id="leviFace" width="260" height="240" aria-hidden="true"></canvas><span><small id="leviStatus">LOCKED</small><b>LEVI</b>Wind · Staff</span></button>
  <button id="emberCard" disabled><canvas id="emberFace" width="260" height="240" aria-hidden="true"></canvas><span><small id="emberStatus">LOCKED</small><b>EMBER</b>Fire · Chain</span></button>
  </div>
- <div class="allyNote" id="allyNote">Levi and Ember join you as allies in Story.</div>
+ <div class="allyNote"><div id="allyNote"></div>
+ <label id="rankOpt" hidden><input id="rankChoice" type="checkbox"> Ranked Survival · Publish my username, results and build</label></div>
  <footer><button id="backMode">← Modes</button><button id="lockIn">Play as Chosen →</button></footer>
  </section>
 </div>
@@ -2023,7 +2039,7 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
  <div id="onlineBar" hidden><span role="status" id="syncState"></span><button id="signOutGame">Log out</button></div>
  <button hidden id="continueStory"><strong>Continue Story →</strong><span id="checkpointLocation"></span></button>
  <button id="storyStart"><strong id="storyStartLabel">Story →</strong>Beyond Bourbon Street → Crescent Casino</button>
- <button id="endlessStart"><strong>Survival →</strong>Endless waves · Local leaderboard</button>
+ <button id="endlessStart"><strong>Survival →</strong>Endless waves · Ranked or personal</button>
  <div class="hubLinks"><button id="openProfile">Player profile</button><button id="openShop">Surge Store</button></div>
 <button id="modeRewards">✦ Daily rewards &amp; challenges</button>
  <button id="modeGear">◇ The Armory</button>
@@ -2502,7 +2518,7 @@ PAUSE
      id="pauseHome"
    >
  
-     <p id="pauseSync" hidden></p>
+     <p id="pauseSync" hidden></p><p id="rankMessage" hidden></p>
      <button class="mainBtn" id="pauseHub">Profile &amp; Store</button>
 <button class="mainBtn" id="pauseRewards">✦ Daily rewards &amp; challenges</button>
  <button class="mainBtn" id="pauseGear">◇ THE ARMORY</button>
@@ -2521,7 +2537,7 @@ PAUSE
        class="mainBtn"
        id="leaderboardButton"
      >
-       🏆 LOCAL LEADERBOARD
+       🏆 LEADERBOARD
      </button>
  
      <button
@@ -3033,14 +3049,17 @@ LEADERBOARD
 </dialog>
 
 <dialog id="leaderboard" class="card settingsPanel" aria-labelledby="scoresTitle">
- <header><div><small>LOCAL TOP 10</small><h2 id="scoresTitle">Leaderboard</h2></div><button id="closeLeaderboard">Close</button></header>
- <div class="layoutSwitch"><button id="survivalBoard">Survival</button><button id="storyBoard">Story</button></div>
+ <header><div><small id="rankBanner">WORLD TOP 100</small><h2 id="scoresTitle">Leaderboard</h2></div><button id="closeLeaderboard">Close</button></header>
+ <div class="layoutSwitch"><button id="worldBoard">Global</button><button id="localBoards">Personal</button></div>
+ <div id="rankFilters"><div id="rankMetric" class="layoutSwitch"></div><div id="rankSpan" class="layoutSwitch"></div></div>
+ <div id="buildView" hidden><button id="backRanks">‹ Rankings</button><div id="buildBody"></div></div>
+ <div class="layoutSwitch" id="localFilters"><button id="survivalBoard">Survival</button><button id="storyBoard">Story</button></div>
  <p id="boardInfo"></p>
  <table id="leaderboardTable">
   <thead><tr><th>#</th><th>Player</th><th>Score</th><th>Wave</th><th>Kills</th></tr></thead>
   <tbody id="leaderboardBody"></tbody>
  </table>
- <p id="scoreStatus"></p>
+ <p id="scoreStatus"></p><p id="rankHelp">Sign in, select Survival and check Ranked Survival before picking your fighter. Only new clears count.</p>
 </dialog>
 <!-- =======================================================
 GAME OVER
@@ -3127,7 +3146,7 @@ GAME OVER
  
    </div>
  
-   <button class="mainBtn" id="overMaster">Character Mastery</button>
+   <p id="rankOver" hidden></p><button class="mainBtn" id="overMaster">Character Mastery</button>
    <button
      class="mainBtn"
      id="gameOverLeaderboard"
@@ -4239,6 +4258,7 @@ etc.
 function addScore(
 amount
 ){
+ if(ranked)ranked.best=Math.max(ranked.best,combo);
  
  if(
    !Number.isFinite(
@@ -6654,13 +6674,142 @@ function saveRun(){
    writeNum("chosenPowerSurgeHighScore",highScore);writeNum("chosenPowerSurgeBestWave",bestWave);
  }
 }
+// Ranked progress is independent of local scores, imports and story checkpoints.
+let ranked=null,rankQueue=Promise.resolve(),boardSeq=0,boardPeriod="all",boardKind="survival";
+function rankNote(r,text){
+ if(r!==ranked)return;
+ $("rankMessage").textContent=text;$("rankMessage").hidden=false;
+ $("rankOver").textContent=text;$("rankOver").hidden=false;
+}
+function rankEvent(r,action,args){
+ rankQueue=rankQueue.then(async()=>{
+   if(r.failed)return;
+   const {data,error}=await psClient.rpc("surge_rank",{action,run_id:r.ticket,...args});
+   if(error||!data)throw Error("rank");
+   if(action==="start"){
+     if(!data.ticket)throw Error("ticket");
+     r.ticket=data.ticket;rankNote(r,"Ranked Survival · Clear a wave to place.");
+   }
+   if(action==="clear"){
+     rankNote(r,"Ranked · "+data.points.toLocaleString()+" pts · Wave "+args.round_no+" cleared");
+     if($("leaderboard").open&&boardMode==="online")drawOnline();
+   }
+ }).catch(()=>{r.failed=true;rankNote(r,"Ranked updates stopped. Earlier clears stand. This run continues locally.")});
+}
+function beginRank(){
+ ranked=null;$("rankMessage").hidden=$("rankOver").hidden=true;
+ if(!onlinePlayer||cheatRun||story||casino||!$("rankChoice").checked||staleCloud)return;
+ ranked={ticket:null,opened:1,cleared:0,best:0,failed:false};
+ rankNote(ranked,"Connecting to Ranked Survival…");
+ rankEvent(ranked,"start",{fighter:activeCharacterId});
+}
+function rankOpen(){
+ if(!ranked||cheatRun||story||casino||ranked.opened>=wave)return;
+ ranked.opened=wave;rankEvent(ranked,"open",{round_no:wave});
+}
+function rankClear(){
+ if(!ranked||cheatRun||story||casino||ranked.cleared>=wave||ranked.opened!==wave)return;
+ ranked.cleared=wave;
+ const h=masterData[activeCharacterId];
+ rankEvent(ranked,"clear",{round_no:wave,defeated:kills,chain:ranked.best,
+  outfit:{look:masterData.identity.look,level:masteryLevel(h.xp),sigil:h.style,gear:masterData.kit.wear[activeCharacterId].slice()}});
+}
+const rankKinds={survival:"Points",combo:"Combo",boss:"Time"};
+const rankPeriods={all:"All time",week:"This week",last:"Last week"};
+function rankTabs(online){
+ boardSeq++;
+ $("rankHelp").hidden=!online; $("rankFilters").hidden=!online;$("worldBoard").setAttribute("aria-pressed",String(online));
+ $("localBoards").setAttribute("aria-pressed",String(!online));
+ $("localFilters").hidden=online;
+ $("rankBanner").textContent=online?"WORLD TOP 100  /  BETA":"PERSONAL TOP 10";
+ $("leaderboardTable").rows[0].cells[2].textContent=online?rankKinds[boardKind]:"Score";
+ $("leaderboardTable").rows[0].cells[4].textContent=online&&boardKind==="boss"?"Boss":"Kills";
+ $("buildView").hidden=true;$("leaderboardTable").hidden=false;
+}
+function frameFor(n){
+ return n>0&&n<=3?["#ffce68","Podium"]:n>0&&n<=10?["#dba2ff","Top 10"]:n>0&&n<=100?["#64efff","Top 100"]:null;
+}
+function inspectBuild(entry){
+ const b=entry.build,look=cardLooks[b.look],frame=frameFor(entry.medal),body=$("buildBody");
+ $("buildView").hidden=false;$("leaderboardTable").hidden=true;body.replaceChildren();
+ const add=(tag,txt,parent=body)=>{const el=document.createElement(tag);el.textContent=txt;parent.append(el);return el};
+ const card=add("div","");card.className="rankCard";card.style.setProperty("--ring",frame?.[0]||look[1]);card.style.setProperty("--base",look[2]);
+ const face=add("canvas","",card);face.width=face.height=180;
+ setPose(face.getContext("2d"),b.hero,90,302,282,false);
+ const caption=add("div","",card);
+ add("small",look[0].toUpperCase(),caption);add("strong",entry.name,caption);
+ add("div",b.hero.toUpperCase()+" · Mastery "+b.level,caption);
+ if(frame)add("div","✦ "+frame[1]+" · Last week #"+entry.medal,caption);
+ add("h3","Wave "+entry.wave+"  /  "+shardStyles[b.sigil][0]+" sigil");
+ add("p",sigTips[b.sigil]);
+ const gear=b.gear.map(k=>validGear(k)?k:null);
+ gear.forEach((k,i)=>{
+   const row=add("div","");row.className="rankGear";
+   if(!k){row.textContent=gearSlots[i]+" · Empty";return}
+   const t=gearParts(k)[2];row.style.color=shine[t];
+   add("span","",row).innerHTML=gearArt(k);
+   add("b",prizeName(k),row);
+ });
+ const stats=kitStats(gear).stats;
+ add("p",stats.map((n,i)=>n?bonuses[i]+" +"+n+(i===6?"":"%"):"").filter(Boolean).join(" · ")||"No armor bonuses");
+ $("backRanks").focus();$("leaderboard").scrollTop=0;
+}
+$("backRanks").onclick=()=>{$("buildView").hidden=true;$("leaderboardTable").hidden=false;lastRankButton?.focus()};
+let lastRankButton;
+function boardCell(text){
+ const body=$("leaderboardBody");body.replaceChildren();const td=body.insertRow().insertCell();td.colSpan=5;td.textContent=text;td.style.textAlign="center";
+}
+async function drawOnline(){
+ boardMode="online";rankTabs(true);const seq=boardSeq;
+ for(const btn of $("rankFilters").querySelectorAll("button"))btn.setAttribute("aria-pressed",String(btn.dataset.value===boardKind||btn.dataset.value===boardPeriod));
+ const boss=boardKind==="boss";
+ $("boardInfo").textContent=(boss?"Fastest solo boss wave, from intro end to takedown. Pauses count.":boardKind==="combo"?"Longest combo through a cleared Survival wave.":"500 points per clear, 100 per grunt and 1,500 per boss.")+" Tap a name to view that build.";
+ $("scoreStatus").textContent="Weeks start Monday at 00:00 UTC. Last week’s Survival top 100, 10 and 3 wear special frames for a week.";
+ boardCell("Loading ranks…");
+ try{
+   const args={kind:boardKind,period:boardPeriod};
+   let rows;
+   if(onlinePlayer){
+     const result=await psClient.rpc("surge_board",args);if(result.error)throw result.error;rows=result.data;
+   }else{
+     const resp=await fetch(accountService.url+"/rest/v1/rpc/surge_board",{method:"POST",headers:{apikey:accountService.publishableKey,"Content-Type":"application/json"},body:JSON.stringify(args)});
+     if(!resp.ok)throw Error("unavailable");rows=await resp.json();
+   }
+   if(seq!==boardSeq)return;
+   if(!Array.isArray(rows))throw Error("invalid");
+   if(!rows.length){boardCell("No records yet for this board.");return}
+   const body=$("leaderboardBody");body.replaceChildren();
+   for(const item of rows){
+     const row=body.insertRow(),medal=frameFor(item.medal);
+     if(item.mine)row.className="recent";
+     row.insertCell().textContent=item.rank;
+     const button=document.createElement("button");button.className="rankName";
+     button.textContent=item.name+(item.mine?" · You":"");
+     if(medal)button.style.borderColor=medal[0];
+     const hero=document.createElement("small");hero.textContent=item.build.hero.toUpperCase();button.append(hero);
+     button.onclick=()=>{lastRankButton=button;inspectBuild(item)};row.insertCell().append(button);
+     row.insertCell().textContent=boss?(item.result/1000).toFixed(2)+"s":item.result.toLocaleString();
+     row.insertCell().textContent=item.wave;
+     row.insertCell().textContent=boss?(item.wave<=20?bossNames[(item.wave/5-1)%3]:bossNames.find(n=>turf[n]===district(item.wave).replace(/[0-3]$/,""))):item.kills;
+   }
+ }catch{if(seq===boardSeq)boardCell("World rankings unavailable. Tap Global to retry or switch to Personal.")}
+}
+for(const [id,labels] of [["rankMetric",{survival:"Survival",combo:"Combo",boss:"Boss time"}],["rankSpan",rankPeriods]]){
+ for(const [value,label] of Object.entries(labels)){
+   const b=document.createElement("button");b.dataset.value=value;b.textContent=label;
+   b.onclick=()=>{if(id==="rankMetric")boardKind=value;else boardPeriod=value;drawOnline()};$(id).append(b);
+ }
+}
+$("worldBoard").onclick=drawOnline;
+$("localBoards").onclick=()=>renderLeaderboard(gameStarted?runMode():recentRun?.mode||"survival");
 function renderLeaderboard(mode){
+ rankTabs(false);
  boardMode=mode;
  const board=getLeaderboard(mode),body=$("leaderboardBody");
  body.replaceChildren();
  for(const id of Object.keys(scoreKeys))$(id+"Board").setAttribute("aria-pressed",String(mode===id));
  const survival=mode==="survival";
- $("boardInfo").textContent=survival?"Survival runs on this device, including legacy scores.":"Story runs ending in defeat or campaign completion on this device.";
+ $("boardInfo").textContent=survival?"Survival runs in this profile, including legacy scores.":"Story runs ending in defeat or campaign completion in this profile.";
  let summary=cheatRun?"Test runs are unranked.":gameStarted&&!gameOver&&runMode()===mode?
    "Current run • "+score.toLocaleString()+" points · Wave "+wave+" · Unranked until it ends.":"";
  if(recentRun?.mode===mode)summary="Last run • "+recentRun.score.toLocaleString()+" points · "+(recentRun.rank<=10?"Rank #"+recentRun.rank:"Outside the top 10");
@@ -6680,7 +6829,7 @@ function renderLeaderboard(mode){
  });
 }
 function openLeaderboard(){
- renderLeaderboard(gameStarted?runMode():recentRun?.mode||"survival");
+ if(gameStarted&&runMode()==="story")renderLeaderboard("story");else drawOnline();
  $("leaderboard").style.removeProperty("display");$("leaderboard").showModal();
 }
 $("survivalBoard").onclick=()=>renderLeaderboard("survival");
@@ -6688,7 +6837,7 @@ $("storyBoard").onclick=()=>renderLeaderboard("story");
 for(const id of ["modeScores","leaderboardButton","gameOverLeaderboard","casinoScores"])$(id).onclick=openLeaderboard;
 $("closeLeaderboard").onclick=()=>$("leaderboard").close();
 window.addEventListener("storage",e=>{
- if(!onlinePlayer&&$("leaderboard").open&&scoreKeys[boardMode]===e.key)renderLeaderboard(boardMode);
+ if(boardMode!=="online"&&!onlinePlayer&&$("leaderboard").open&&scoreKeys[boardMode]===e.key)renderLeaderboard(boardMode);
 });
 /* =========================================================
 TOUCH CONTROLS
@@ -14467,6 +14616,7 @@ function updateBossIntro(){
    0
  ){
  
+   rankOpen();
    bossIntroActive=
      false;
  
@@ -14868,6 +15018,7 @@ $("continueStory").onclick=()=>{
 };
 
 function chooseMode(){
+ ranked=null;
  pauseOpen=false;
  resetHeroForms();
  stopVoidCue();
@@ -14913,6 +15064,8 @@ function showRoster(value){
  $("emberCard").disabled=!emberUnlocked;$("emberStatus").textContent=emberUnlocked?(value?"ALTERNATE STORY":"PLAY"):"LOCKED";
  $("allyNote").textContent=emberUnlocked?(value?"Chosen plays the original chapter. In Ember’s replay, Chosen takes her place at the pier.":"Choose Chosen or Ember to start Survival."):"Free Ember and complete Chapter 1 as Chosen to unlock her.";
  if(leviUnlocked)$("allyNote").textContent=value?"Choose your fighter. Levi follows Chosen’s trail and can spar with Chosen at the casino.":"Choose your Survival fighter.";
+ $("rankOpt").hidden=value||!onlinePlayer;
+ if(!value)$("allyNote").textContent=onlinePlayer?"Ranked clears post automatically. Test runs are excluded.":"Guest runs are personal. Sign in for Ranked Survival.";
  $("mode").style.display="none";
  $("runType").textContent=value?"STORY   /   CHAPTER 1":"SURVIVAL   /   ENDLESS";
  $("roster").style.display="flex";
@@ -14954,7 +15107,7 @@ function assistTick(){
 $("returnModes").onclick=$("winModes").onclick=chooseMode;
 $("switchMode").onclick=()=>{
  const old=casino?lastChapterLoadout():story&&readCheckpoint();
- const notice=old?"Return to modes? Your wave "+(old.wave||roomStage(old.roomId))+" Story checkpoint is saved.":!story&&!casino&&!cheatRun&&score>0?"End this Survival run and record your score on this device?":"End this run and choose a mode?";
+ const notice=old?"Return to modes? Your wave "+(old.wave||roomStage(old.roomId))+" Story checkpoint is saved.":!story&&!casino&&!cheatRun&&score>0?"End Survival and save your personal score? Ranked clears already posted will stand.":"End this run and choose a mode?";
  if(window.confirm(notice)){
    if(!story&&!casino&&!gameOver&&score>0)saveRun();
    chooseMode();
@@ -15431,6 +15584,7 @@ function spawnWave(){
  if(story && wave===24 && pierState==="idle"){startPier();return}
  if(pierState==="scene")return;
  if(receiveSpark())return;
+ if(!isBossWave()||wave>=50)rankOpen();
  const batch = ++spawnId;
  
  enemies=
@@ -19608,7 +19762,7 @@ ability=
  }
  if(nightmare?.boss===enemy)finishNight("NIGHT TERROR BROKEN");
  kills++;
- 
+ if(enemy.boss&&wave<50)rankClear();
  dropPickup(
    enemy
  );
@@ -20529,6 +20683,7 @@ $("playAgainButton").onclick=
 };
  
 function resetRun(withOpening=false,checkpoint=null){
+ ranked=null;$("rankOver").hidden=$("rankMessage").hidden=true;
  lootActive=false;phoenixUsed=!!(casino?duelLoadout?.phoenixUsed:checkpoint?.phoenixUsed);
  masteryBursts=[];clearSetFX();
  if(!casino||!chapterTitleTicks)masteryRun={xp:0,shards:0};
@@ -20780,6 +20935,7 @@ function resetRun(withOpening=false,checkpoint=null){
  if(casino){casinoRound();return}
  if(checkpoint){restoreCheckpoint(checkpoint);return}
  if(withOpening){beginOpening();return;}
+ beginRank();
  heardSpark.add(1);
  spawnWave();
  
@@ -24599,6 +24755,7 @@ function waveTier(w,boss,r){
  return 0;
 }
 function waveEquipment(){
+ rankClear();
  if(!lootActive||lootWave!==wave||cheatRun)return false;
  lootActive=false;
  countReward("waves");
