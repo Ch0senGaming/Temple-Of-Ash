@@ -1816,6 +1816,27 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
 #rewardList b{font-size:14px}#rewardList span{grid-column:2;grid-row:1/3;align-self:center;font-weight:bold}
 @media(max-height:460px){#masterArt{max-width:105px}#masterPanel{scroll-padding-top:63px}#masterTabs{margin:5px 0}}
 #masterPanel #previewLegend{padding:6px 9px;margin:0 0 5px;font-size:12px}
+#mode #modeRewards,#pauseRewards{font:bold 15px Arial;color:#ffdf99;background:linear-gradient(110deg,#42264e,#192c47);border:1px solid #b48662;padding:10px;text-align:center}
+#rewards{text-align:left;overflow:auto;scroll-padding-top:74px}
+#rewards header{z-index:3}
+#rewards .spinWrap{position:relative;width:min(176px,47vw,46dvh);aspect-ratio:1;margin:15px auto;display:grid;place-items:center}
+#prizeDisc{position:absolute;inset:0;border-radius:50%;box-shadow:0 0 24px #54eaff38;border:4px double #101628}
+#prizeDisc:after{content:"";position:absolute;inset:15%;border-radius:50%;background:radial-gradient(#122a47,#060c21);box-shadow:0 0 8px #04101a}
+.spinWrap:before{content:"▼";position:absolute;top:-15px;color:white;font-size:25px;z-index:1;text-shadow:0 1px 4px black}
+#rewards #spinNow{position:relative;border:none;background:none;color:#fff2ab;font:bold italic 17px Arial;max-width:70%;padding:8px}
+#rewardStatus{font-weight:bold;color:#9fffe2;text-align:center}
+#rewards table{margin:12px auto;width:100%;font:13px Arial;text-align:right;font-variant-numeric:tabular-nums}
+#rewards th:first-child{text-align:left}
+#rewards td,#rewards th{padding:3px 0}
+#rewards tr:nth-child(even){background:#26426940}
+#rewards p{font:13px/1.4 Arial;color:#bcd3e4}
+#rewards h3{font:bold italic 18px Arial;color:#ffd784;margin:18px 0 5px}
+.taskLine{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-top:1px solid #33516b;font-size:13px}
+.taskLine div{flex:1}
+.taskLine progress{display:block;width:100%;height:7px;accent-color:#71ffe5;margin:5px 0}
+#rewards .taskLine button:enabled{background:#82ffe2;color:#06223d}
+#rewards .taskLine button:disabled{color:#b5c3d6}
+
 #mode #modeGear,#pauseGear{color:#92ffdf;background:linear-gradient(110deg,#0e3743,#13243b);text-align:center;font:bold 15px Arial;border:1px solid #40988b;padding:10px}
 #armory{width:min(650px,96vw);padding:0 12px 12px;scroll-padding-top:78px}
 #armory header{border-bottom:1px solid #35506c}
@@ -1893,6 +1914,7 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
  <button hidden id="continueStory"><strong>Continue Story →</strong><span id="checkpointLocation"></span></button>
  <button id="storyStart"><strong id="storyStartLabel">Story →</strong>Beyond Bourbon Street → Crescent Casino</button>
  <button id="endlessStart"><strong>Survival →</strong>Endless waves · Local leaderboard</button>
+ <button id="modeRewards">✦ Daily rewards &amp; challenges</button>
  <button id="modeGear">◇ The Armory</button>
  <button id="modeMaster">◆ Character Mastery</button>
  <div class="modeTools"><button id="modeBook">Codex</button><button id="modeControls">Controls</button><button id="modeScores">Leaderboard</button></div>
@@ -2369,7 +2391,8 @@ PAUSE
      id="pauseHome"
    >
  
-     <button class="mainBtn" id="pauseGear">◇ THE ARMORY</button>
+     <button class="mainBtn" id="pauseRewards">✦ Daily rewards &amp; challenges</button>
+ <button class="mainBtn" id="pauseGear">◇ THE ARMORY</button>
      <button class="mainBtn" id="pauseMaster">◆ CHARACTER MASTERY</button>
      <button class="mainBtn" id="pauseBook">CODEX</button>
      <button class="mainBtn" id="pauseControls">CONTROLS</button>
@@ -2814,6 +2837,14 @@ PAUSE
 LEADERBOARD
 ======================================================= -->
  
+<dialog id="rewards" class="card settingsPanel" aria-labelledby="rewardTitle">
+<header><div><small>POWER SURGE</small><h2 id="rewardTitle">Daily rewards</h2></div><button id="rewardClose">Close</button></header>
+<div class="spinWrap"><div id="prizeDisc"></div><button id="spinNow">Spin free</button></div>
+<div id="rewardStatus" role="status"></div>
+<table aria-label="Armor drop rates"><thead><tr><th>Armor</th><th>Spin</th><th>Daily</th><th>Weekly</th></tr></thead><tbody id="prizeOdds"></tbody></table>
+<p>Each spin or challenge gives one armor piece. Claim before midnight local time. Weekly goals reset Monday.</p>
+<div id="taskRows"></div>
+</dialog>
 <dialog id="armory" class="card settingsPanel" aria-labelledby="forgeTitle">
  <header><div><small id="forgeBalance"></small><h2 id="forgeTitle">The Armory</h2></div><button id="gearClose">Close</button></header>
  <div id="armorBody"></div>
@@ -5542,7 +5573,7 @@ function pollMenuPad(){
    if(layoutDevice==="pad"&&press<64){consumedPad.add(press);assignBinding(press)}
    return;
  }
- const modal=$("gearFilm").open?$("gearFilm"):$("armory").open?$("armory"):$("masterPanel").open?$("masterPanel"):$("codex").open?$("codex"):$("layoutPanel").open?$("layoutPanel"):$("leaderboard").open?$("leaderboard"):null;
+ const modal=$("gearFilm").open?$("gearFilm"):$("rewards").open?$("rewards"):$("armory").open?$("armory"):$("masterPanel").open?$("masterPanel"):$("codex").open?$("codex"):$("layoutPanel").open?$("layoutPanel"):$("leaderboard").open?$("leaderboard"):null;
  if(!modal&&!pauseOpen&&gameStarted&&!gameOver&&layout.pad.pause.includes(press)){
    if(!paused)openPause();return;
  }
@@ -5583,7 +5614,7 @@ const keyState=
 document.addEventListener(
  "keydown",
  event=>{
-   if($("gearFilm").open||$("armory").open||$("masterPanel").open||$("codex").open||$("layoutPanel").open||$("leaderboard").open||event.ctrlKey||event.altKey||event.metaKey)return;
+   if($("gearFilm").open||$("rewards").open||$("armory").open||$("masterPanel").open||$("codex").open||$("layoutPanel").open||$("leaderboard").open||event.ctrlKey||event.altKey||event.metaKey)return;
    const binding=keyAction(event.code);
    if(choosing||chapterWon||gameOver){
      if(picking&&event.key==="Escape"){event.preventDefault();chooseMode();return}
@@ -23908,6 +23939,7 @@ function recoverGear(hp){
 function recordEquipmentKill(enemy){
  if(cheatRun||!gameStarted||gameOver)return;
  if(!lootActive||wave!==lootWave){lootActive=true;lootWave=wave;lootBoss=false}
+ countReward("kills",!!enemy.boss);
  if(enemy.boss)lootBoss=true;
  recoverGear(worn()[6]+(sigilOn(2)?2:0));
 }
@@ -23915,6 +23947,7 @@ function recordEquipmentKill(enemy){
 function waveEquipment(){
  if(!lootActive||lootWave!==wave||cheatRun)return false;
  lootActive=false;
+ countReward("waves");
  if(!lootBoss&&wave!==1&&wave%3!==0)return false;
  const band=Math.floor((clamp(wave,1,80)-1)/10);
  const roll=Math.random();
@@ -24166,6 +24199,7 @@ function readMastery(){
  let old;
  try{old=JSON.parse(localStorage.getItem(masteryKey)||"{}")}catch{masteryLocal=false}
  clean.kit=loadKit(old?.kit);
+ clean.rewards=rewardBook(old?.rewards);
  if(Number.isSafeInteger(old?.shards)&&old.shards>=0)clean.shards=old.shards;
  for(let i=1;i<shardStyles.length;i++)if(Array.isArray(old?.owned)&&old.owned.includes(i))clean.owned.push(i);
  for(const id of masteryRoster){
@@ -24175,6 +24209,116 @@ function readMastery(){
  }
  return clean;
 }
+// Weights in tenths of a percent, shared by the wheel, odds table and draw.
+const prizeWeights=[[400,300,180,80,30,9,1],[250,350,250,110,30,9,1],[0,0,450,320,170,50,10]];
+const errands=[
+ [["waves",1,"Clear 1 wave"],["kills",10,"Defeat 10 enemies"],["waves",5,"Clear 5 waves"]],
+ [["waves",20,"Clear 20 waves"],["kills",100,"Defeat 100 enemies"],["bosses",3,"Defeat 3 bosses"]]
+];
+function rewardClock(date=new Date()){
+ const day=Math.floor(Date.UTC(date.getFullYear(),date.getMonth(),date.getDate())/86400000);
+ return [day,Math.floor((day+3)/7)];
+}
+function rewardBook(old,now=rewardClock()){
+ return now.map((stamp,i)=>{
+   const src=old?.[i]?.stamp===stamp?old[i]:{};
+   const row={stamp};
+   for(const field of ["waves","kills","bosses"])row[field]=Number.isSafeInteger(src[field])?Math.max(0,src[field]):0;
+   row.claims=errands[i].map((_,j)=>validGear(src.claims?.[j])?src.claims[j]:null);
+   row.spin=!i&&validGear(src.spin)?src.spin:null;
+   return row;
+ });
+}
+function currentRewards(){
+ const now=rewardClock();
+ if(masterData.rewards.some((r,i)=>r.stamp!==now[i]))masterData.rewards=rewardBook(masterData.rewards,now);
+ return masterData.rewards;
+}
+function countReward(field,boss=false){
+ if(cheatRun)return;
+ for(const r of currentRewards()){r[field]++;if(boss)r.bosses++}
+ saveMastery();
+}
+function prizeRank(source,roll=Math.floor(Math.random()*1000)){
+ return prizeWeights[source].findIndex(w=>(roll-=w)<0);
+}
+function prizeName(k){
+ const [s,f,t]=gearParts(k);
+ return metal[t]+" · "+houses[f]+" "+gearSlots[s];
+}
+let spinning=false,rewardTick,receipt="";
+const rewardPanel=$("rewards");
+function paintRewards(){
+ const rows=currentRewards(),spin=rows[0].spin;
+ $("spinNow").disabled=!!spin||cheatRun||spinning||!masteryLocal;
+ $("spinNow").textContent=spinning?"Spinning…":spin?"Spin claimed":"Spin free";
+ $("rewardStatus").textContent=!masteryLocal?"Storage unavailable. Enable saving to claim armor.":cheatRun?"Rewards disabled during test runs.":spinning?"Rolling for armor…":receipt||(spin?"Today's spin · "+prizeName(spin):"One free spin every day");
+ const root=$("taskRows");root.replaceChildren();
+ rows.forEach((r,i)=>{
+   const title=document.createElement("h3");
+   title.textContent=i?"Weekly · Rare or better":"Daily challenges";
+   root.append(title);
+   errands[i].forEach(([field,n,label],j)=>{
+     const line=document.createElement("div"),got=r.claims[j],v=Math.min(n,r[field]);
+     line.className="taskLine";
+     line.innerHTML='<div>'+label+' · '+v+'/'+n+'<progress max="'+n+'" value="'+v+'"></progress>'+(got?prizeName(got):"")+'</div>';
+     const btn=document.createElement("button");
+     btn.disabled=!!got||v<n||spinning||cheatRun||!masteryLocal;
+     btn.textContent=got?"Claimed":v<n?"In progress":"Claim";
+     btn.onclick=()=>collectPrize(i+1,j,r.stamp);
+     line.append(btn);root.append(line);
+   });
+ });
+}
+function collectPrize(source,j,stamp){
+ if(spinning||cheatRun||!masteryLocal||!rewardPanel.open)return;
+ const row=currentRewards()[source?source-1:0];
+ if(stamp!==row.stamp)return paintRewards();
+ if(source){
+   const [field,n]=errands[source-1][j];
+   if(row.claims[j]||row[field]<n)return;
+ }else if(row.spin)return;
+ const t=prizeRank(source),key=gearKey(Math.floor(Math.random()*5),Math.floor(Math.random()*5),t);
+ if(source)row.claims[j]=key;else row.spin=key;
+ // Commit the item and receipt together, before playing any animation.
+ const items=masterData.kit.items;
+ items[key]=(items[key]||0)+1;
+ saveMastery();
+ if(!masteryLocal){
+   if(!--items[key])delete items[key];
+   if(source)row.claims[j]=null;else row.spin=null;
+   return paintRewards();
+ }
+ const finish=()=>{
+   spinning=false;receipt="Added · "+prizeName(key);
+   paintRewards();
+   if(t>=2&&rewardPanel.open)showGearFilm(key,false);
+ };
+ if(source)return finish();
+ spinning=true;paintRewards();
+ const disc=$("prizeDisc"),weights=prizeWeights[0];
+ const target=1800-.36*(weights.slice(0,t).reduce((a,b)=>a+b,0)+weights[t]/2);
+ const duration=matchMedia("(prefers-reduced-motion: reduce)").matches?0:2600;
+ disc.style.transition="none";disc.style.transform="rotate(0deg)";
+ void disc.offsetWidth;
+ disc.style.transition="transform "+duration+"ms cubic-bezier(.12,.69,.11,1)";
+ disc.style.transform="rotate("+target+"deg)";
+ setTimeout(finish,duration);
+}
+function openRewards(){
+ clearInput();receipt="";paintRewards();rewardPanel.showModal();rewardPanel.scrollTop=0;
+ rewardTick=setInterval(()=>{
+   if(!spinning&&rewardClock()[0]!==masterData.rewards[0].stamp){receipt="";paintRewards()}
+ },1000);
+}
+$("modeRewards").onclick=$("pauseRewards").onclick=openRewards;
+$("spinNow").onclick=()=>collectPrize(0,0,masterData.rewards[0].stamp);
+$("rewardClose").onclick=()=>rewardPanel.close();
+rewardPanel.onclose=()=>{clearInterval(rewardTick);clearInput()};
+let prizeEdge=0;
+$("prizeDisc").style.background="conic-gradient("+prizeWeights[0].map((w,i)=>shine[i]+" "+prizeEdge/10+"% "+(prizeEdge+=w)/10+"%").join(",")+")";
+$("prizeOdds").innerHTML=metal.map((name,i)=>'<tr><th style="color:'+shine[i]+'">◆ '+name+'</th>'+prizeWeights.map(w=>'<td>'+w[i]/10+'%</td>').join("")+'</tr>').join("");
+
 let masterData=readMastery();
 function saveMastery(){
  if(!masteryLocal)return;
@@ -24183,6 +24327,7 @@ function saveMastery(){
 window.addEventListener("storage",e=>{
  if(e.key===masteryKey&&masteryLocal){
    masterData=readMastery();
+   if(rewardPanel.open&&!spinning){receipt="";paintRewards()}
    if($("armory").open){forgeAsk="";paintArmory()}
    if($("masterPanel").open)renderMastery();
  }
