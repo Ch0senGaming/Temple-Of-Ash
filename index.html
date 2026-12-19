@@ -1921,6 +1921,49 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
 @keyframes forgeBloom{from{transform:scale(.2)}55%{transform:scale(1.3);opacity:.84}}
 @media(prefers-reduced-motion:reduce){#gearFilm *,#gearFilm *:before,#gearFilm *:after{animation:none!important}}
 @media(max-height:425px){#gearWheel{width:39dvh}#gearFilm{padding:1dvh 0}#armory{scroll-padding-top:57px}}
+#gate{width:min(425px,94vw);text-align:left;border-color:#49dfffb3;box-shadow:0 14px 60px #000b}
+#gate [hidden],#onlineBar[hidden],#nameForm[hidden]{display:none!important}
+#gate p,#onlineBar{font:14px/1.45 Arial;color:#cadced}
+#gate label{display:block;font:bold 14px Arial;margin:16px 0 8px}
+#gate input:not([type=checkbox]){width:100%;padding:13px;font:16px Arial;user-select:text;-webkit-user-select:text;touch-action:auto;border-radius:9px;border:1px solid #447996;background:#050e1b;color:white}
+#gate input[type=checkbox]{accent-color:#69ffe7;vertical-align:middle;width:18px;height:18px}
+#gate .gateGo,#playLocal{width:100%;font:bold 16px Arial;padding:13px}
+#gate .gateGo{background:#7eeaff;color:#021629;margin-top:16px}
+#gate #gateNotice{color:#ffda86}
+#gate button:disabled{opacity:.5}
+#onlineBar{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#onlineBar button{width:auto;margin:0}
+/* Armor arrivals */
+#gearFilm,#gearFilm::backdrop{background:#000}
+#gearFilm{--wait:.18s;--strike:.52s;isolation:isolate;padding:max(14px,env(safe-area-inset-top)) 4vw max(14px,env(safe-area-inset-bottom))}
+#gearFilm[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:clamp(8px,2.8dvh,28px);justify-items:center;align-content:center}
+#gearFilm:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,var(--gem),transparent 64%);opacity:.14;animation:arrival .82s var(--wait) both;pointer-events:none}
+#gearFilm:after{content:"";position:absolute;inset:0;background:black;z-index:8;pointer-events:none;animation:curtain .35s var(--wait) both}
+#gearKicker{padding-top:3dvh;font-size:clamp(12px,2.8vmin,20px);letter-spacing:.26em}
+#gearWheel{width:auto;height:100%;max-height:min(68vw,52dvh);max-width:78vw;aspect-ratio:1;place-self:center}
+#gearPrize{width:64%;animation:forgeDrop .62s var(--wait) cubic-bezier(.12,.72,.24,1) both}
+#gearFilm section{isolation:isolate;z-index:2;animation:inscribe .5s var(--strike) both;display:flex;flex-direction:column;align-items:center;gap:.7dvh}
+#gearRank{font-size:clamp(17px,4.2vmin,38px);text-transform:uppercase;letter-spacing:.18em}
+#gearName{font:900 italic clamp(23px,5.9vmin,58px)/1.07 Arial;color:#fff;letter-spacing:-.035em;text-shadow:0 2px 8px #000;text-wrap:balance}
+#gearStats{font:700 clamp(12px,2.5vmin,19px) Arial;color:#dce9fa;margin-top:5px}
+#gearDone{animation:inscribe .36s calc(var(--strike) + .22s) both;margin-bottom:2dvh;min-height:42px}
+#gearFilm:is(.tier0,.tier1) #gearWheel:before{display:none}
+#gearFilm:not(.tier0,.tier1) #gearWheel:before{animation:revolve 23s linear infinite,flareIn .75s var(--wait) both}
+#gearFilm:not(.tier0,.tier1) section:before{content:"";position:absolute;top:-1.3dvh;width:min(80vw,570px);height:2px;background:linear-gradient(90deg,transparent,var(--gem),white,var(--gem),transparent);box-shadow:0 1px 19px var(--gem);animation:brand .6s var(--strike) both}
+#gearFilm.tier6 #gearPrize{filter:drop-shadow(0 0 8px #fff) drop-shadow(0 0 23px #9d73ff)}
+@keyframes curtain{from{opacity:1}to{opacity:0}}
+@keyframes arrival{0%{opacity:0}45%{opacity:.36}100%{opacity:.12}}
+@keyframes brand{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes flareIn{from{opacity:0;scale:.16}to{opacity:.67;scale:1}}
+@keyframes forgeDrop{0%{transform:translateY(-18%) scale(.65);opacity:0}64%{transform:translateY(1%) scale(1.11);opacity:1}100%{transform:none}}
+@keyframes inscribe{from{opacity:0;translate:0 12px}to{opacity:1;translate:none}}
+@media(orientation:landscape) and (max-height:520px){
+ #gearFilm[open]{grid-template-columns:40% 60%;grid-template-rows:auto auto auto;align-content:center;gap:4dvh 0}
+ #gearWheel{grid-column:1;grid-row:1/4;width:min(33vw,66dvh);height:auto;max-height:70dvh}
+ #gearFilm section,#gearDone,#gearKicker{grid-column:2;margin:0;padding-block:0}
+ #gearName{font-size:clamp(20px,7dvh,36px)}
+}
+@media(prefers-reduced-motion:reduce){#gearFilm:after{display:none}#gearFilm:before{animation:none}}
 </style>
 </head>
  
@@ -1943,10 +1986,41 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
  <footer><button id="backMode">← Modes</button><button id="lockIn">Play as Chosen →</button></footer>
  </section>
 </div>
+<dialog class="card settingsPanel" id="gate" aria-labelledby="gateHeading">
+ <header><div><small>CHOSEN / POWER SURGE</small><h2 id="gateHeading">Welcome</h2></div><button id="gateBack">Back</button></header>
+ <div id="localEntry">
+  <p id="localInfo">Choose your name for local leaderboards. This profile lives in this browser. Online registration and cross-device saves are coming later.</p>
+  <form id="localForm"><label for="localHandle">Local player name</label>
+   <input id="localHandle" maxlength="16" autocomplete="off" placeholder="3–16 letters, numbers or _" autocapitalize="off" spellcheck="false" required>
+   <button class="gateGo" id="localGo">Save &amp; play</button>
+  </form>
+ </div>
+ <div id="onlineEntry" hidden>
+  <div class="layoutSwitch"><button id="loginTab">Sign in</button><button id="createTab">Create account</button></div>
+  <form id="accountForm" method="post" autocomplete="on" action="about:blank">
+   <label for="loginEmail">Email</label>
+   <input id="loginEmail" name="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+   <label for="loginPass">Password</label>
+   <input id="loginPass" name="password" type="password" autocomplete="current-password" required>
+   <label><input type="checkbox" id="stayIn" checked> Remember me on this device</label>
+   <button class="gateGo" id="submitLogin">Sign in</button>
+  </form>
+  <form id="reserveForm" hidden>
+   <label for="cloudName">Choose a unique username</label>
+   <input id="cloudName" required maxlength="16" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="3–16 letters, numbers or _">
+   <label><input type="checkbox" id="carrySave"> Start with this browser’s local progress</label>
+   <button class="gateGo">Reserve name &amp; play</button>
+  </form>
+ </div>
+ <p id="gateNotice" role="status"></p>
+ <button id="playLocal">Play as guest</button>
+</dialog>
+
 <div class="overlay" id="mode" role="dialog" aria-modal="true" aria-label="Choose a mode">
  <div class="card chapter">
  <small>CHOSEN &nbsp; / &nbsp; POWER SURGE</small>
  <h2>Choose a mode</h2>
+ <div id="onlineBar" hidden><span role="status" id="syncState"></span><button id="signOutGame">Log out</button></div>
  <button hidden id="continueStory"><strong>Continue Story →</strong><span id="checkpointLocation"></span></button>
  <button id="storyStart"><strong id="storyStartLabel">Story →</strong>Beyond Bourbon Street → Crescent Casino</button>
  <button id="endlessStart"><strong>Survival →</strong>Endless waves · Local leaderboard</button>
@@ -2428,6 +2502,7 @@ PAUSE
      id="pauseHome"
    >
  
+     <p id="pauseSync" hidden></p>
      <button class="mainBtn" id="pauseHub">Profile &amp; Store</button>
 <button class="mainBtn" id="pauseRewards">✦ Daily rewards &amp; challenges</button>
  <button class="mainBtn" id="pauseGear">◇ THE ARMORY</button>
@@ -2894,9 +2969,9 @@ LEADERBOARD
 <div id="setChoices"><div id="setFamily"></div><div id="setTier"></div>
 <p>Equip all five pieces of one set. The lowest rarity determines its power and effects. Previewing leaves your gear unchanged.</p></div>
 </dialog>
-<dialog id="gearFilm" class="card" aria-labelledby="gearRank">
+<dialog id="gearFilm" class="card" aria-labelledby="gearName" aria-describedby="gearRank gearStats">
  <div id="gearKicker"></div><div id="gearWheel"><div id="gearStage"></div><div id="gearPrize"></div></div>
- <section><div id="gearStar"></div><h2 id="gearRank"></h2><div id="gearName"></div></section>
+ <section><div id="gearStar"></div><h2 id="gearRank"></h2><div id="gearName"></div><div id="gearStats"></div></section>
  <button id="gearDone">Continue ›</button>
 </dialog>
 <dialog id="masterPanel" class="card settingsPanel" aria-labelledby="masterTitle">
@@ -2941,7 +3016,7 @@ LEADERBOARD
   </form>
   <h3>Portrait</h3><div id="portraitChoices" class="layoutSwitch"></div>
   <div id="hubStats"></div>
-  <p>One profile per browser. Names are local. Clearing site data removes progress and purchases.</p>
+  <p id="accountTip">One profile per browser. Names are local. Clearing site data removes progress and purchases.</p>
  </section>
  <section id="hubShop" hidden>
   <h3>Profile styles</h3>
@@ -3224,6 +3299,208 @@ a+
 )*
 t;
  
+// Only public project configuration belongs in this page. Use a dedicated origin.
+const accountService={url:"",publishableKey:""};
+const accountsOn=!!(accountService.url&&accountService.publishableKey);
+const syncedKeys=new Set(["chosenPowerSurge.mastery.v1","chosenPowerSurge.codex.1",
+ "chosenPowerSurge.story.checkpoint.v1","chosenPowerSurge.chapter2.entry","chosenPowerSurge.chapter1.emberFreed",
+ "chosenPowerSurge.casino.levi","chosenPowerSurgeBestWave","chosenPowerSurgeHighScore",
+ "chosenPowerSurgeLeaderboard","chosenPowerSurgeStoryScores.v1"]);
+let onlinePlayer=null,cloudTimer=0,cloudPending=null,staleCloud=false,cloudBusy=false;
+const progressStore={
+ getItem(k){return onlinePlayer&&syncedKeys.has(k)?onlinePlayer.save[k]??null:window.localStorage.getItem(k)},
+ setItem(k,v){
+   if(!onlinePlayer||!syncedKeys.has(k))return window.localStorage.setItem(k,v);
+   onlinePlayer.save[k]=String(v);queueCloud();
+ },
+ removeItem(k){
+   if(!onlinePlayer||!syncedKeys.has(k))return window.localStorage.removeItem(k);
+   delete onlinePlayer.save[k];queueCloud();
+ }
+};
+function cloudMessage(t){
+ $("syncState").textContent=t;
+ $("pauseSync").textContent=t;
+ $("pauseSync").hidden=false;
+}
+function queueCloud(){
+ if(staleCloud)return;
+ onlinePlayer.dirty=true;
+ cloudMessage("Saving…");
+ if(!cloudTimer)cloudTimer=setTimeout(()=>{cloudTimer=0;syncGame()},400);
+}
+function progressCopy(source){
+ const data={};
+ for(const key of syncedKeys){
+   const value=source(key);
+   if(typeof value==="string")data[key]=value;
+ }
+ return data;
+}
+let rememberMode=null,psClient=null,psSDK=null,createMode=false;
+const sessionKey="power-surge-auth-v1";
+async function getAuth(remember){
+ if(psClient&&rememberMode===remember)return psClient;
+ if(psClient){await psClient.auth.stopAutoRefresh();psClient=null}
+ rememberMode=remember;
+ psSDK??=await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/+esm");
+ const storage=remember?window.localStorage:window.sessionStorage;
+ psClient=psSDK.createClient(accountService.url,accountService.publishableKey,{auth:{
+  storage,storageKey:sessionKey,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false
+ }});
+ return psClient;
+}
+async function profileRpc(op,args={}){
+ const {data,error}=await psClient.rpc("surge_profile",{op,account:onlinePlayer?.id??null,...args});
+ if(error||!data)throw Error("Cloud unavailable");
+ return data;
+}
+async function syncGame(){
+ if(!onlinePlayer||staleCloud)return false;
+ if(cloudPending)return cloudPending;
+ const user=onlinePlayer;
+ cloudPending=(async()=>{
+   try{
+     do{
+       const dirty=user.dirty;user.dirty=false;
+       let result;
+       try{
+         result=await profileRpc(dirty?"save":"check",dirty?{expected:user.version,payload:{...user.save}}:{});
+       }catch(e){user.dirty||=dirty;throw e}
+       if(result.state==="replaced"){
+         staleCloud=true;
+         const session=await psClient.auth.getSession();
+         if(session.data.session?.user.id===user.id)await psClient.auth.signOut({scope:"local"}).catch(()=>{});
+         location.reload();return false;
+       }
+       if(result.state!=="ok"||!dirty&&result.revision!==user.version){
+         staleCloud=true;cloudMessage("Save changed elsewhere. Reload before playing.");
+         return false;
+       }
+       user.version=result.revision;
+     }while(user.dirty);
+     cloudMessage("Cloud saved");return true;
+   }catch{cloudMessage("Offline · Keep this tab open to retry");return false}
+ })();
+ try{return await cloudPending}finally{cloudPending=null}
+}
+function enterGame(){
+ $("gate").close();$("titleScreen").style.display="none";chooseMode();
+}
+function useCloud(data){
+ if(!data.account||!validHandle(data.handle)||!data.progress||!Number.isSafeInteger(data.revision))throw Error("Invalid profile");
+ onlinePlayer={id:data.account,version:data.revision,save:progressCopy(k=>data.progress[k]),dirty:false};
+ masterData=readMastery();masterData.identity.name=data.handle;identityBadge();
+ for(const k of Object.keys(journal))delete journal[k];
+ try{
+   const codex=JSON.parse(progressStore.getItem(bookKey)||"{}");
+   for(const [k,n] of Object.entries(codex))if(Number.isSafeInteger(n)&&n>0)journal[k]=n;
+ }catch{}
+ emberUnlocked=readNum(emberUnlockKey,0)===1;leviUnlocked=readNum(leviKey,0)===1;
+ highScore=readNum("chosenPowerSurgeHighScore",0);bestWave=readNum("chosenPowerSurgeBestWave",1);
+ sessionScores.clear();$("onlineBar").hidden=false;$("nameForm").hidden=true;
+ $("accountTip").textContent="Cloud profile · Sign out from the mode menu. Your username is reserved.";
+ cloudMessage("Cloud saved");
+ setInterval(syncGame,15000);
+ document.addEventListener("visibilitychange",()=>{saveBook();syncGame()});
+ window.addEventListener("beforeunload",e=>{if(!staleCloud&&(onlinePlayer.dirty||cloudPending)){e.preventDefault();e.returnValue=""}});
+ enterGame();
+}
+function authTab(create){
+ createMode=create;
+ $("loginTab").setAttribute("aria-pressed",String(!create));
+ $("createTab").setAttribute("aria-pressed",String(create));
+ $("loginPass").value="";$("loginPass").autocomplete=create?"new-password":"current-password";
+ $("loginPass").minLength=create?10:1;
+ $("submitLogin").textContent=create?"Create account":"Sign in";
+ $("gateNotice").textContent=create?"Verify your email, then choose your unique username. Use at least 10 characters.":"Use your email and password. Signing in here ends your other game session.";
+}
+function resetAccess(){
+ $("loginPass").value="";$("accountForm").hidden=false;$("reserveForm").hidden=true;
+ $("loginTab").hidden=$("createTab").hidden=false;
+}
+async function gateTask(fn){
+ if(cloudBusy)return;
+ cloudBusy=true;
+ const gate=$("gate");gate.inert=true;
+ $("gateNotice").textContent="Connecting…";
+ try{await fn()}catch{$("gateNotice").textContent="Couldn’t reach cloud saves. Retry or play locally."}
+ finally{gate.inert=false;cloudBusy=false}
+}
+async function checkAccount(){
+ const data=await profileRpc("load");
+ if(data.state==="new"){
+   $("accountForm").hidden=$("loginTab").hidden=$("createTab").hidden=true;
+   $("reserveForm").hidden=false;$("cloudName").value=masterData.identity.name;
+   $("gateNotice").textContent="Choose a name for your account. Your local save stays separate.";
+ }else if(data.state==="replaced"){
+   await psClient.auth.signOut({scope:"local"});psClient=null;resetAccess();
+   $("gateNotice").textContent="Another device signed in. Sign in again to play here.";
+ }else useCloud(data);
+}
+function startGameFromTitle(){
+ if(choosing||gameStarted||$("gate").open)return;
+ if(!accountsOn&&masterData.identity.name){enterGame();return}
+ $("gateHeading").textContent=accountsOn?"Player account":"Choose your player name";
+ $("onlineEntry").hidden=!accountsOn;$("localEntry").hidden=accountsOn;
+ $("gateNotice").textContent="";$("gate").showModal();
+ if(!accountsOn)return;
+ resetAccess();authTab(false);
+ gateTask(async()=>{
+   if(!window.localStorage.getItem(sessionKey)&&!sessionStorage.getItem(sessionKey)){authTab(false);return}
+   const client=await getAuth(!!window.localStorage.getItem(sessionKey));
+   const {data,error}=await client.auth.getSession();
+   if(error)throw error;
+   if(data.session)await checkAccount();else{psClient=null;authTab(false)}
+ });
+}
+$("gate").oncancel=e=>{if(cloudBusy)e.preventDefault()};
+$("gateBack").onclick=()=>$("gate").close();
+$("gate").onclose=()=>{$("loginPass").value=""};
+$("playLocal").onclick=()=>{if(!cloudBusy)enterGame()};
+$("localForm").onsubmit=e=>{
+ e.preventDefault();
+ const name=$("localHandle").value.trim();
+ if(!validHandle(name)){$("gateNotice").textContent="Use 3–16 letters A–Z, digits or underscores.";return}
+ masterData.identity.name=name;saveMastery();identityBadge();
+ if(!masteryLocal){$("gateNotice").textContent="Storage unavailable. Play as a guest instead.";return}
+ enterGame();
+};
+$("loginTab").onclick=()=>authTab(false);
+$("createTab").onclick=()=>authTab(true);
+$("accountForm").onsubmit=e=>{
+ e.preventDefault();if(!accountsOn)return;
+ gateTask(async()=>{
+   const remember=$("stayIn").checked;
+   const client=await getAuth(remember);
+   const credentials={email:$("loginEmail").value.trim(),password:$("loginPass").value};
+   const {data,error}=createMode?await client.auth.signUp(credentials):await client.auth.signInWithPassword(credentials);
+   $("loginPass").value="";
+   if(error){$("gateNotice").textContent=createMode?"Couldn’t register. Check the email and password or try signing in.":"Check your email, password and email verification.";return}
+   if(!data.session){authTab(false);$("gateNotice").textContent="Check your email for verification, then sign in.";return}
+   await checkAccount();
+ });
+};
+$("reserveForm").onsubmit=e=>{
+ e.preventDefault();if(!accountsOn)return;
+ const requested=$("cloudName").value.trim();
+ if(!validHandle(requested)){$("gateNotice").textContent="Use 3–16 letters A–Z, digits or underscores.";return}
+ gateTask(async()=>{
+   const payload=$("carrySave").checked?progressCopy(k=>window.localStorage.getItem(k)):{};
+   const data=await profileRpc("create",{requested,payload});
+   if(data.state==="taken"){$("gateNotice").textContent="That username is taken. Try another.";return}
+   useCloud(data);
+ });
+};
+$("signOutGame").onclick=async()=>{
+ if(!onlinePlayer)return;
+ saveBook();
+ if(!await syncGame())return;
+ const {error}=await psClient.auth.signOut({scope:"local"});
+ if(error){cloudMessage("Sign out failed. Retry.");return}
+ staleCloud=true;location.reload();
+};
+
 function readNum(
 key,
 fallback
@@ -3232,7 +3509,7 @@ fallback
  try{
  
    const raw=
-     localStorage.getItem(
+     progressStore.getItem(
        key
      );
  
@@ -3271,7 +3548,7 @@ value
  
  try{
  
-   localStorage.setItem(
+   progressStore.setItem(
      key,
      String(
        value
@@ -5536,7 +5813,7 @@ const allowedKey=code=>/^(Key[A-Z]|Digit[0-9]|Arrow(Up|Left|Down|Right)|Numpad([
 function loadLayout(){
  const map=JSON.parse(JSON.stringify(defaultLayout));
  try{
-   const saved=JSON.parse(localStorage.getItem(layoutKey));
+   const saved=JSON.parse(progressStore.getItem(layoutKey));
    for(const device of ["keys","pad"]){
      const seen=new Set(),candidate={};
      const valid=Object.keys(controlNames).every(action=>{
@@ -5599,7 +5876,7 @@ function renderBindings(){
  }
 }
 function persistBindings(){
- try{localStorage.setItem(layoutKey,JSON.stringify(layout));$("layoutStorage").textContent="Saved on this device"}
+ try{progressStore.setItem(layoutKey,JSON.stringify(layout));$("layoutStorage").textContent="Saved on this device"}
  catch{$("layoutStorage").textContent="Session only · Storage unavailable"}
  renderBindings();refreshGuide();
 }
@@ -5646,14 +5923,14 @@ function pollMenuPad(){
    if(layoutDevice==="pad"&&press<64){consumedPad.add(press);assignBinding(press)}
    return;
  }
- const modal=$("gearFilm").open?$("gearFilm"):$("setCinema").open?$("setCinema"):$("rewards").open?$("rewards"):$("armory").open?$("armory"):$("masterPanel").open?$("masterPanel"):$("codex").open?$("codex"):$("layoutPanel").open?$("layoutPanel"):$("leaderboard").open?$("leaderboard"):$("playerHub").open?$("playerHub"):null;
+ const modal=$("gate").open?$("gate"):$("gearFilm").open?$("gearFilm"):$("setCinema").open?$("setCinema"):$("rewards").open?$("rewards"):$("armory").open?$("armory"):$("masterPanel").open?$("masterPanel"):$("codex").open?$("codex"):$("layoutPanel").open?$("layoutPanel"):$("leaderboard").open?$("leaderboard"):$("playerHub").open?$("playerHub"):null;
  if(!modal&&!pauseOpen&&gameStarted&&!gameOver&&layout.pad.pause.includes(press)){
    if(!paused)openPause();return;
  }
  const menu=modal||(choosing&&!picking?$("mode"):pauseOpen&&paused?$("pauseMenu"):gameOver?$("gameOver"):null);
  if(!menu||!menu.getClientRects().length)return;
  consumedPad.add(press);
- if(press===1){if(modal)modal.close();else if(pauseOpen)closePause();return}
+ if(press===1){if(modal===$("gate")&&cloudBusy||modal===$("gearFilm")&&$("gearDone").disabled)return;if(modal)modal.close();else if(pauseOpen)closePause();return}
  if(!modal&&pauseOpen&&layout.pad.pause.includes(press)&&press!==0&&!(press>=12&&press<=15)){closePause();return}
  if(modal===$("codex")&&(press===12||press===13)){
    modal.scrollBy(0,(press===12?-1:1)*modal.clientHeight*.55);return;
@@ -5687,7 +5964,7 @@ const keyState=
 document.addEventListener(
  "keydown",
  event=>{
-   if($("gearFilm").open||$("setCinema").open||$("rewards").open||$("armory").open||$("masterPanel").open||$("codex").open||$("layoutPanel").open||$("playerHub").open||$("leaderboard").open||event.ctrlKey||event.altKey||event.metaKey)return;
+   if($("gate").open||$("gearFilm").open||$("setCinema").open||$("rewards").open||$("armory").open||$("masterPanel").open||$("codex").open||$("layoutPanel").open||$("playerHub").open||$("leaderboard").open||event.ctrlKey||event.altKey||event.metaKey)return;
    const binding=keyAction(event.code);
    if(choosing||chapterWon||gameOver){
      if(picking&&event.key==="Escape"){event.preventDefault();chooseMode();return}
@@ -6136,10 +6413,7 @@ function hideGameUI(){
  
 }
  
-function startGameFromTitle(){
- if(choosing||gameStarted)return;
- $("titleScreen").style.display="none";chooseMode();
-}
+
 $("startGameButton").onclick=
  startGameFromTitle;
  
@@ -6338,7 +6612,7 @@ function rankRuns(a,b){
 function getLeaderboard(mode){
  if(sessionScores.has(mode))return sessionScores.get(mode).slice();
  let data;
- try{data=JSON.parse(localStorage.getItem(scoreKeys[mode])||"[]")}catch{return []}
+ try{data=JSON.parse(progressStore.getItem(scoreKeys[mode])||"[]")}catch{return []}
  if(!Array.isArray(data))return [];
  const rows=[];
  for(const item of data){
@@ -6358,7 +6632,7 @@ function saveRun(){
  board.push(entry);board.sort(rankRuns);
  recentRun={...entry,mode,rank:board.indexOf(entry)+1};
  const best=board.slice(0,10);
- try{localStorage.setItem(scoreKeys[mode],JSON.stringify(best))}
+ try{progressStore.setItem(scoreKeys[mode],JSON.stringify(best))}
  catch{sessionScores.set(mode,best)}
  if(mode==="survival"){
    highScore=Math.max(highScore,best[0].score);
@@ -6400,7 +6674,7 @@ $("storyBoard").onclick=()=>renderLeaderboard("story");
 for(const id of ["modeScores","leaderboardButton","gameOverLeaderboard","casinoScores"])$(id).onclick=openLeaderboard;
 $("closeLeaderboard").onclick=()=>$("leaderboard").close();
 window.addEventListener("storage",e=>{
- if($("leaderboard").open&&scoreKeys[boardMode]===e.key)renderLeaderboard(boardMode);
+ if(!onlinePlayer&&$("leaderboard").open&&scoreKeys[boardMode]===e.key)renderLeaderboard(boardMode);
 });
 /* =========================================================
 TOUCH CONTROLS
@@ -9783,22 +10057,22 @@ function decodeCasino(raw){
  return {...save,hp:Math.min(data.hp,maxHp),saveVersion:2,roomId:id,formTime:time,formRest:rest};
 }
 function lastChapterLoadout(){
- try{return decodeCasino(localStorage.getItem(chapterTwoKey))}catch{return null}
+ try{return decodeCasino(progressStore.getItem(chapterTwoKey))}catch{return null}
 }
 function storeCasino(save){
  if(cheatRun)return true;
  try{
-   const previous=localStorage.getItem(chapterTwoKey);
+   const previous=progressStore.getItem(chapterTwoKey);
    if(previous!==null&&!decodeCasino(previous))return false;
    const raw=JSON.stringify(save);
    if(!decodeCasino(raw))return false;
-   localStorage.setItem(chapterTwoKey,raw);return true;
+   progressStore.setItem(chapterTwoKey,raw);return true;
  }catch{return false}
 }
 function clearCampaignSaves(){
  if(cheatRun)return true;
  try{
-   if(lastChapterLoadout())localStorage.removeItem(chapterTwoKey);
+   if(lastChapterLoadout())progressStore.removeItem(chapterTwoKey);
    return eraseCheckpoint();
  }catch{return false}
 }
@@ -14476,7 +14750,7 @@ function validCheckpoint(data){
 }
 function readCheckpoint(){
  try{
-   const raw=localStorage.getItem(checkpointKey);
+   const raw=progressStore.getItem(checkpointKey);
    if(raw===null)return null;
    const data=JSON.parse(raw);
    if(data?.fighter==="ember"&&Number.isInteger(data.upgrades?.vitality)&&data.upgrades.vitality>=0&&data.upgrades.vitality<vitHp.length){
@@ -14513,7 +14787,7 @@ function writeCheckpoint(){
  };
  try{
    if(!validCheckpoint(data))throw Error("Incomplete checkpoint");
-   localStorage.setItem(checkpointKey,JSON.stringify(data));
+   progressStore.setItem(checkpointKey,JSON.stringify(data));
    pickmsg("Checkpoint saved · Wave "+wave);
  }catch{
    pickmsg("Checkpoint could not be saved on this device");
@@ -14521,7 +14795,7 @@ function writeCheckpoint(){
 }
 function eraseCheckpoint(){
  if(cheatRun)return true;
- try{localStorage.removeItem(checkpointKey);return true}
+ try{progressStore.removeItem(checkpointKey);return true}
  catch{return false}
 }
 function approveNewStory(){
@@ -15449,7 +15723,7 @@ function handlePlayerDown(){
    // Replaying this room restores its entry loot and enemies with the lives remaining.
    const saved=casino?lastChapterLoadout():readCheckpoint();
    if(casino&&saved)storeCasino({...saved,lives});
-   else if(saved)try{localStorage.setItem(checkpointKey,JSON.stringify({...saved,lives}))}catch{}
+   else if(saved)try{progressStore.setItem(checkpointKey,JSON.stringify({...saved,lives}))}catch{}
  }
  
  clearInput();
@@ -24281,8 +24555,7 @@ function addEquipment(k,inside){
  bag[k]=(bag[k]||0)+1;
  saveMastery();
  if(inside){forgeKey=k;forgeTab=0;forgeMsg="Added to inventory";paintArmory()}
- if(t>=2)showGearFilm(k,false);
- else if(!inside)pickmsg(metal[t]+" · "+houses[f]+" "+gearSlots[s]);
+ showGearFilm(k,false);
 }
 // Each slot is an engraved plate with a separate family crest.
 const platePaths=[
@@ -24298,17 +24571,34 @@ function gearArt(k){
  return '<svg viewBox="0 0 100 100" aria-hidden="true" style="color:'+shine[t]+'"><path fill="#0b1224" stroke="currentColor" stroke-width="3" d="'+p+'"/><path fill="currentColor" opacity=".32" d="'+p+'"/><path fill="currentColor" opacity=".38" transform="translate(5 6) scale(.9 .79)" d="'+p+'"/><path fill="#091226" stroke="currentColor" stroke-width="2" d="M'+x+' '+(y-18)+'l18 18 -18 18 -18 -18Z"/><path transform="translate('+x+' '+y+')" fill="currentColor" d="'+crests[f]+'"/><path fill="none" stroke="#fff" opacity=".75" stroke-width="1.5" d="M25 20L31 19M24 69L33 75M65 74L74 68"/></svg>';
 }
 let filmTimers=[];
+const armorQueue=[];
+function trophy(k){
+ const [s,f,t]=gearParts(k);
+ const trim=t>=4?"#ffdb8b":shine[t];
+ const paths=["M20 41L39 54L50 89L61 54L80 41M28 28L50 19L72 28",
+ "M25 37L50 51L75 37M27 74L50 83L73 74M26 66L50 75L74 66",
+ "M24 62L51 71L76 61M30 77L50 83L71 77",
+ "M15 26H83M21 51L36 57L44 49M55 49L64 57L79 51M21 79H35M65 79H79",
+ "M18 22H60M22 36H58M25 63L59 53M21 84H90"];
+ return gearArt(k).replace('<path fill="#0b1224"', '<defs><linearGradient id="metallic" x2=".9" y2="1"><stop stop-color="#fff"/><stop offset=".25" stop-color="'+shine[t]+'"/><stop offset=".49" stop-color="#10172c"/><stop offset=".68" stop-color="'+shine[t]+'"/><stop offset="1" stop-color="#030610"/></linearGradient></defs><path fill="url(#metallic)"').replace('<path fill="#091226"', '<path fill="none" stroke="'+trim+'" stroke-width="2" d="'+paths[s]+'"/><path fill="#091226"');
+}
 function stopGearSound(){filmTimers.forEach(clearTimeout);filmTimers=[]}
 function showGearFilm(k,demo){
  const [s,f,t]=gearParts(k),d=$("gearFilm");
+ if(d.open){if(!demo)armorQueue.push(k);return}
  clearInput();stopGearSound();
+ const wait=impactReduced()?0:t<2?150:350+75*(t-2),strike=impactReduced()?0:wait+(t<2?240:380+60*t);
+ d.style.setProperty("--wait",wait+"ms");d.style.setProperty("--strike",strike+"ms");
+ $("gearStats").textContent=kitStats([k]).stats.map((v,i)=>v?bonuses[i]+" +"+v+(i===6?"":"%"):"").filter(Boolean).join("  ·  ");
+ $("gearDone").disabled=true;
+ filmTimers.push(setTimeout(()=>{$("gearDone").disabled=false;if(d.open)$("gearDone").focus({preventScroll:true})},strike+210));
  d.style.setProperty("--gem",shine[t]);d.style.setProperty("--rays",36-t*4+"deg");
  d.className="card tier"+t;
  $("gearKicker").textContent=demo?"REVEAL PREVIEW":"ARMOR ACQUIRED";
  $("gearRank").textContent=metal[t].toUpperCase();
  $("gearName").textContent=houses[f]+" "+gearSlots[s];
  $("gearStar").textContent="✦ ".repeat(t+1);
- $("gearPrize").innerHTML=gearArt(k);
+ $("gearPrize").innerHTML=trophy(k);
  const stage=$("gearStage");stage.replaceChildren();
  for(let j=0;j<t-1;j++){
    const ring=document.createElement("i");
@@ -24320,16 +24610,17 @@ function showGearFilm(k,demo){
    spark.style.setProperty("--a",j*137+"deg");spark.style.setProperty("--delay",j%9*.075+"s");
    spark.style.setProperty("--reach",23+j%4*6+"vmin");stage.append(spark);
  }
- d.showModal();$("gearDone").focus();
+ d.showModal();
  if(!quickMuted&&!sfxMuted){
    try{ensureAudio()}catch{return}
    [146,220,294,440,587,880,1175,1760].slice(0,t+2).forEach((hz,i)=>{
-     filmTimers.push(setTimeout(()=>{if(d.open)tone(hz,.42,.034,i<2?"triangle":"sine")},i*125));
+     filmTimers.push(setTimeout(()=>{if(d.open)tone(hz,.42,.034,i<2?"triangle":"sine")},wait+i*125));
    });
  }
 }
+$("gearFilm").oncancel=e=>{if($("gearDone").disabled)e.preventDefault()};
 $("gearDone").onclick=()=>$("gearFilm").close();
-$("gearFilm").onclose=()=>{stopGearSound();clearInput();lastFrame=performance.now();accumulator=0};
+$("gearFilm").onclose=()=>{stopGearSound();clearInput();lastFrame=performance.now();accumulator=0;if(armorQueue.length)showGearFilm(armorQueue.shift(),false)};
 function gearProtected(k){
  const kit=masterData.kit;
  return kit.locks[k]?kit.items[k]:Number(masteryRoster.some(id=>kit.wear[id].includes(k)));
@@ -24426,7 +24717,7 @@ function paintArmory(){
      if(t<6)action("merge","Merge 3 → "+metal[t+1],free<3);
      action("scrap","Salvage 1 · +"+salvage[t],free<1);
    }
-   if(t>=2)action("preview","Preview reveal");
+   action("preview","Preview reveal");
    if(forgeAsk)armButton(actions,"Cancel",()=>{forgeAsk="";paintArmory()});
    if(!forgeTab)node("p",free+" spare • Merge three matching spares. Locked stacks and the last equipped copy are protected.");
  }
@@ -24543,7 +24834,7 @@ function logShards(label,price){
 function readMastery(){
  const clean={shards:0,owned:[0]};
  let old;
- try{old=JSON.parse(localStorage.getItem(masteryKey)||"{}")}catch{masteryLocal=false}
+ try{old=JSON.parse(progressStore.getItem(masteryKey)||"{}")}catch{masteryLocal=false}
  clean.identity=readIdentity(old?.identity);
  clean.kit=loadKit(old?.kit);
  clean.rewards=rewardBook(old?.rewards);
@@ -24639,7 +24930,7 @@ function collectPrize(source,j,stamp){
  const finish=()=>{
    spinning=false;receipt="Added · "+prizeName(key);
    paintRewards();
-   if(t>=2&&rewardPanel.open)showGearFilm(key,false);
+   showGearFilm(key,false);
  };
  if(source)return finish();
  spinning=true;paintRewards();
@@ -24669,10 +24960,10 @@ $("prizeOdds").innerHTML=metal.map((name,i)=>'<tr><th style="color:'+shine[i]+'"
 let masterData=readMastery();
 function saveMastery(){
  if(!masteryLocal)return;
- try{localStorage.setItem(masteryKey,JSON.stringify(masterData))}catch{masteryLocal=false}
+ try{progressStore.setItem(masteryKey,JSON.stringify(masterData))}catch{masteryLocal=false}
 }
 window.addEventListener("storage",e=>{
- if(e.key===masteryKey&&masteryLocal){
+ if(!onlinePlayer&&e.key===masteryKey&&masteryLocal){
    masterData=readMastery();identityBadge();
    if(hub.open){confirmLook=false;hubRender("Save updated in another tab.")}
    if(rewardPanel.open&&!spinning){receipt="";paintRewards()}
@@ -24740,7 +25031,7 @@ function openHub(store){
  hubView(store);hub.showModal();hub.scrollTop=0;
 }
 $("nameForm").onsubmit=e=>{
- e.preventDefault();if(cheatRun||!masteryLocal)return;
+ e.preventDefault();if(onlinePlayer||cheatRun||!masteryLocal)return;
  const name=$("handleField").value.trim();
  if(!validHandle(name)){$("hubNote").textContent="Use 3–16 letters A–Z, digits or underscores.";$("handleField").focus();return}
  masterData.identity.name=name;saveMastery();$("handleField").blur();hubRender("Username saved on this browser.");
@@ -24952,12 +25243,12 @@ const bookKey="chosenPowerSurge.codex.1";
 const journal=Object.create(null);
 let bookDirty=false,bookWritable=true,bookTab=0;
 try{
- const prior=JSON.parse(localStorage.getItem(bookKey)||"{}");
+ const prior=JSON.parse(progressStore.getItem(bookKey)||"{}");
  for(const [key,value] of Object.entries(prior))if(Number.isSafeInteger(value)&&value>0)journal[key]=value;
 }catch{bookWritable=false}
 function saveBook(){
  if(!bookDirty)return;
- try{localStorage.setItem(bookKey,JSON.stringify(journal));bookWritable=true}catch{bookWritable=false}
+ try{progressStore.setItem(bookKey,JSON.stringify(journal));bookWritable=true}catch{bookWritable=false}
  bookDirty=false;
 }
 window.addEventListener("pagehide",saveBook);
