@@ -1991,7 +1991,7 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
  <div id="localEntry">
   <p id="localInfo">Choose your name for local leaderboards. This profile lives in this browser. Online registration and cross-device saves are coming later.</p>
   <form id="localForm"><label for="localHandle">Local player name</label>
-   <input id="localHandle" maxlength="16" autocomplete="off" placeholder="3–16 letters, numbers or _" autocapitalize="off" spellcheck="false" required>
+   <input id="localHandle" maxlength="16" autocomplete="off" placeholder="3–16 letters, digits, spaces or _" autocapitalize="off" spellcheck="false" required>
    <button class="gateGo" id="localGo">Save &amp; play</button>
   </form>
  </div>
@@ -1999,7 +1999,7 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
   <div class="layoutSwitch"><button id="loginTab">Sign in</button><button id="createTab">Create account</button></div>
   <form id="accountForm" method="post" autocomplete="on">
    <label for="loginName">Username</label>
-   <input id="loginName" name="username" maxlength="16" pattern="[A-Za-z0-9_]{3,16}" placeholder="3–16 letters, numbers or _" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+   <input id="loginName" name="username" maxlength="16" pattern="^(?!.*  )[A-Za-z0-9_][A-Za-z0-9_ ]{1,14}[A-Za-z0-9_]$" placeholder="3–16 letters, digits, spaces or _" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required>
    <label for="loginPass">Password</label>
    <input id="loginPass" name="password" type="password" autocomplete="current-password" required>
    <label><input type="checkbox" id="stayIn" checked> Remember me on this device</label>
@@ -2007,7 +2007,7 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
   </form>
   <form id="reserveForm" hidden>
    <label for="cloudName">Your unique username</label>
-   <input id="cloudName" readonly required maxlength="16" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="3–16 letters, numbers or _">
+   <input id="cloudName" readonly required maxlength="16" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="3–16 letters, digits, spaces or _">
    <label><input type="checkbox" id="carrySave"> Start with this browser’s local progress</label>
    <button class="gateGo">Start playing</button>
   </form>
@@ -3012,7 +3012,7 @@ LEADERBOARD
   <form id="nameForm" novalidate>
    <label for="handleField">Username</label>
    <div class="layoutSwitch"><input id="handleField" type="text" maxlength="16" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Choose a username" aria-describedby="nameHelp"><button>Save</button></div>
-   <p id="nameHelp">3–16 letters A–Z, numbers or underscores. Your name appears on future local scores.</p>
+   <p id="nameHelp">3–16 letters, digits, single spaces or underscores. Your name appears on future local scores.</p>
   </form>
   <h3>Portrait</h3><div id="portraitChoices" class="layoutSwitch"></div>
   <div id="hubStats"></div>
@@ -3462,7 +3462,7 @@ $("playLocal").onclick=()=>{if(!cloudBusy)enterGame()};
 $("localForm").onsubmit=e=>{
  e.preventDefault();
  const name=$("localHandle").value.trim();
- if(!validHandle(name)){$("gateNotice").textContent="Use 3–16 letters A–Z, digits or underscores.";return}
+ if(!validHandle(name)){$("gateNotice").textContent="Use 3–16 letters, digits, single spaces or underscores.";return}
  masterData.identity.name=name;saveMastery();identityBadge();
  if(!masteryLocal){$("gateNotice").textContent="Storage unavailable. Play as a guest instead.";return}
  enterGame();
@@ -3476,7 +3476,7 @@ $("accountForm").onsubmit=e=>{
    const client=await getAuth(remember);
    const username=$("loginName").value.trim(),password=$("loginPass").value;
    if(!validHandle(username)||new TextEncoder().encode(password).length>72){
-     $("gateNotice").textContent="Use 3–16 letters, numbers or underscores and a password up to 72 bytes.";return
+     $("gateNotice").textContent="Use 3–16 letters, digits, single spaces or underscores and a password up to 72 bytes.";return
    }
    if(createMode){
      const response=await fetch(accountService.url+"/functions/v1/surge-register",{
@@ -3488,7 +3488,7 @@ $("accountForm").onsubmit=e=>{
        $("gateNotice").textContent=result.state==="taken"?"Username unavailable. Try another or sign in.":result.state==="busy"?"Signup limit reached. Try again next hour.":"Registration unavailable. Try again later.";return
      }
    }
-   const {data,error}=await client.auth.signInWithPassword({email:username.toLowerCase()+"@players.surge.invalid",password});
+   const {data,error}=await client.auth.signInWithPassword({email:username.toLowerCase().replaceAll(" ","-")+"@players.surge.invalid",password});
    if(error||!data.session){$("gateNotice").textContent=createMode?"Account created. Select Sign in to continue.":"Sign-in failed. Check your username and password, then try again.";return}
    (remember?sessionStorage:localStorage).removeItem(sessionKey);
    $("loginPass").value="";
@@ -3498,7 +3498,7 @@ $("accountForm").onsubmit=e=>{
 $("reserveForm").onsubmit=e=>{
  e.preventDefault();if(!accountsOn)return;
  const requested=$("cloudName").value.trim();
- if(!validHandle(requested)){$("gateNotice").textContent="Use 3–16 letters A–Z, digits or underscores.";return}
+ if(!validHandle(requested)){$("gateNotice").textContent="Use 3–16 letters, digits, single spaces or underscores.";return}
  gateTask(async()=>{
    const payload=$("carrySave").checked?progressCopy(k=>window.localStorage.getItem(k)):{};
    const data=await profileRpc("create",{requested,payload});
@@ -7676,6 +7676,7 @@ cellHeight=
    drawChosenWalk(image,depth(entity.y)*scale);
    return true;
  }
+ if(image===img.voodoo&&!entity.boss&&entity.classType)image=clanSheet(entity);
  const animation=
    map[
      entity.state
@@ -7849,8 +7850,8 @@ cellHeight=
  ctx.drawImage(
    image,
  
-   clamp(Math.floor(frame)||0,0,Math.floor(image.naturalWidth/cellWidth)-1)*cellWidth,
-   Math.min(animation.row,Math.floor(image.naturalHeight/cellHeight)-1)*cellHeight,
+   clamp(Math.floor(frame)||0,0,Math.floor((image.naturalWidth||image.width)/cellWidth)-1)*cellWidth,
+   Math.min(animation.row,Math.floor((image.naturalHeight||image.height)/cellHeight)-1)*cellHeight,
  
    cellWidth,
    cellHeight,
@@ -8127,6 +8128,51 @@ const foeStyles={
 const foeStyle=e=>foeStyles[e.name||e.classType]||foeStyles.standard;
 const foeSize=e=>e.name==="HONEY ISLAND SWAMP MONSTER"?1.42:e.name==="MARDI GRAS"?1.18:e.name==="ROUXGAROUX"?1.24:e.boss?1.20:(fighterHeight/82)*(e.elite?1.08:1);
 const foeTiles=[];
+const clanSheets=new Map();
+// Recolor cloth and metal once per class, preserving the atlas shadows and skin tones.
+function clanSheet(e){
+ const base=img.voodoo,role=e.classType;
+ if(e.boss||!classData[role]||!base.naturalWidth)return base;
+ if(clanSheets.has(role))return clanSheets.get(role);
+ const sheet=document.createElement("canvas");sheet.width=base.naturalWidth;sheet.height=base.naturalHeight;
+ const g=sheet.getContext("2d");
+ if(!g)return base;
+ try{
+   g.drawImage(base,0,0);
+   const im=g.getImageData(0,0,sheet.width,sheet.height),d=im.data;
+   const tint=role==="guard"?[1,.66,.14]:role==="runner"?[1,.1,.26]:[.7,.34,1];
+   for(let i=0;i<d.length;i+=4){
+     if(!d[i+3])continue;
+     const r=d[i],green=d[i+1],b=d[i+2];
+     if(b>green+6&&b>r*.86||green>r*1.09&&green>b){
+       const v=Math.min(255,Math.max(b,green)*2.15);
+       for(let j=0;j<3;j++)d[i+j]=v*tint[j];
+     }else if(r<55&&green<55&&b<55){
+       const v=(r+green+b)*.19;
+       for(let j=0;j<3;j++)d[i+j]+=v*tint[j];
+     }
+   }
+   g.putImageData(im,0,0);
+   sheet.addEventListener("contextlost",()=>{clanSheets.delete(role);foeTiles.length=0});
+   clanSheets.set(role,sheet);return sheet;
+ }catch{return base}
+}
+function clanTrim(e,t){
+ const role=e.classType,c=classData[role].color;
+ ctx.save();ctx.strokeStyle="#110c20";ctx.lineWidth=1.4;ctx.fillStyle=c;
+ const shape=pts=>{ctx.beginPath();for(const [x,y] of pts)ctx.lineTo(x,y);ctx.closePath();ctx.fill();ctx.stroke()};
+ if(role==="guard"){
+   shape([[-16,-29],[-8,-35],[0,-31],[2,-24],[-8,-19],[-17,-21]]);
+   ctx.fillStyle="#472845";shape([[-14,-27],[-8,-32],[-2,-30],[-1,-26],[-8,-22],[-14,-23]]);
+   ctx.fillStyle="#fff2b1";shape([[-9,-30],[-6,-27],[-9,-24],[-12,-27]]);
+ }else{
+   const len=role==="runner"?35:19,flutter=4*Math.sin(6.28*t);
+   shape([[4,-30],[-12,-29],[-len,-24+flutter],[-len+6,-23+flutter],[-len,-18+flutter],[-10,-24],[6,-26]]);
+ }
+ ctx.fillStyle=c;shape([[7,-36],[19,-34],[16,-27],[10,-28]]);
+ ctx.fillStyle="#fff3ca";ctx.fillRect(12,-36,5,1.6);
+ ctx.restore();
+}
 function tickFoeStride(e,dx,dy){
  if(e.state!=="walk" || e.dying || e.dead || e.specialQueued || e.attackCommitted)return;
  const d=Math.hypot(dx,dy/.54);
@@ -8148,7 +8194,7 @@ function cutFoe(image,id){
  function cut(points){
    const c=document.createElement("canvas");c.width=w;c.height=128;
    const g=c.getContext("2d");if(!g)return null;
-   c.addEventListener("contextlost",()=>{foeTiles[id]=null});
+   c.addEventListener("contextlost",()=>{foeTiles.length=0});
    g.beginPath();
    for(const [x,y] of points)g.lineTo(x,y);
    g.closePath();g.clip();g.drawImage(image,ox,oy,w,128,0,0,w,128);
@@ -8189,7 +8235,8 @@ function drawFoeStride(e){
  const [id,cycle,lift,lean]=foeStyle(e);
  const image=[img.voodoo,img.mardi,img.roux][id];
  if(!image.complete || !image.naturalWidth)return false;
- const p=foeTiles[id]||(foeTiles[id]=cutFoe(image,id));
+ const role=!e.boss&&classData[e.classType]?e.classType:null,key=role?({standard:3,runner:4,guard:5})[role]:id;
+ const p=foeTiles[key]||(foeTiles[key]=cutFoe(role?clanSheet(e):image,id));
  if(!p)return false;
  const [bx,by,hx,hy,kx,ky,ax,ay,sole,height,len]=p.joints;
  const t=pose ? .04 : e.stride||0, lane=pose?0:e.lane||0, s=depth(e.y)*foeSize(e);
@@ -8238,7 +8285,11 @@ function drawFoeStride(e){
    else if(pose)drawCaneArm(p,pose,angle);
    else if(e.bead)place(p.hand,px-bx,py-by,px,py,-.95*Math.min(1,e.bead.age/22)+1.18*clamp((e.bead.age-22)/12,0,1));
    else place(p.arm,px-bx,py-by,px,py,(id===1 ? .24:.17)*counter);
- } else place(p.body,0,hip,bx,by,lean+.035*Math.sin(2*Math.PI*t));
+ } else {
+   ctx.translate(0,hip);ctx.rotate(lean+.035*Math.sin(2*Math.PI*t));
+   place(p.body,0,0,bx,by,0);
+   if(role)clanTrim(e,t);
+ }
  ctx.restore();
  return true;
 }
@@ -13467,48 +13518,10 @@ after Wave 25.
 ========================================================= */
  
 const classData={
- 
- standard:{
- 
-   hp:
-     1,
- 
-   damage:
-     1,
- 
-   speed:
-     1
- 
- },
- 
- runner:{
- 
-   hp:
-     .92,
- 
-   damage:
-     .90,
- 
-   speed:
-     1.10
- 
- },
- 
- guard:{
- 
-   hp:
-     1.14,
- 
-   damage:
-     1.08,
- 
-   speed:
-     .92
- 
- }
- 
+ standard:{hp:1,damage:1.16,speed:1.38,color:"#c792ff",width:1},
+ runner:{hp:.92,damage:.98,speed:1.49,color:"#ff5578",width:.93},
+ guard:{hp:1.14,damage:1.24,speed:1.17,color:"#ffbc44",width:1.16}
 };
- 
 function makeVoodoo(elite=false,forcedClass=null){
  
  const side=
@@ -13609,7 +13622,7 @@ function makeVoodoo(elite=false,forcedClass=null){
    elite,
  
    classType,
- 
+   styleCd:Math.floor(rnd(18,46)),
    entering:true,
  
    x,
@@ -13634,13 +13647,13 @@ function makeVoodoo(elite=false,forcedClass=null){
  
    attackCd:
      rnd(
-       58,
-       88
+       36,
+       60
      )*
      difficulty.cooldown,
  
    attackCdScale:
-     difficulty.cooldown,
+     .73*difficulty.cooldown,
  
    specialCd:0,
  
@@ -15991,7 +16004,7 @@ enemy
      32;
  
  if(
-   (!enemy.cane || dx*enemy.facing >= -10) &&
+   (enemy.boss&&!enemy.cane || dx*enemy.facing >= -10) &&
    Math.abs(
      dx
    )<
@@ -17843,18 +17856,22 @@ function drawFightMarker(e){
  }else if(e.clanAction){
    const a=e.clanAction;
    if(a.kind==="guard")fightMarker(e.x,e.y,28,9,"#ffd160","GUARD");
-   else if(a.phase!=="flank")fightMarker((a.x+a.end)/2,a.y,Math.abs(a.end-a.x)/2+12,18,"#ff8c6a","RUNNER",true);
+   else if(a.phase!=="flank")fightMarker((a.x+a.end)/2,a.y,Math.abs(a.end-a.x)/2+12,18,classData[e.classType].color,a.kind==="bash"?"BASH":a.kind==="strike"?"LUNGE":"RUNNER",true);
  }
 }
 function tickClanStyle(e){
- if(e.boss||district(wave)!=="Bourbon"||e.classType==="standard")return false;
+ if(e.boss||!classData[e.classType]||e.rescueTarget||e.trainingPartner)return false;
  if(e.styleCd>0)e.styleCd--;
  if(e.stun>0){if(e.clanAction){e.clanAction=null;e.styleCd=100}return false}
- if(e.attackCommitted||e.locked)return false;
+ if(e.attackCommitted||e.locked>0)return false;
  const dx=player.x-e.x,dy=player.y-e.y;
  if(!e.clanAction){
    if(e.styleCd>0||Math.abs(dx)>155||Math.abs(dy)>52)return false;
-   if(e.classType==="guard"){
+   if(enemies.filter(v=>v.clanAction&&!v.dying).length>=(wave<6?1:2))return false;
+   if(e.classType==="standard"){
+     if(Math.abs(dx)<67||Math.abs(dx)>122||Math.abs(dy)>18||e.attackCd>16)return false;
+     e.clanAction={kind:"strike",phase:"tell",age:0,x:e.x,y:e.y,end:player.x-Math.sign(dx)*8};
+   }else if(e.classType==="guard"){
      if(Math.abs(dx)>82||Math.abs(dy)>30)return false;
      e.clanAction={kind:"guard",age:0};
    }else e.clanAction={kind:"runner",phase:"flank",age:0,side:e.y>player.y?1:-1};
@@ -17863,7 +17880,9 @@ function tickClanStyle(e){
  const a=e.clanAction;a.age++;
  if(a.kind==="guard"){
    state(e,"idle");
-   if(a.age>=45){e.clanAction=null;e.styleCd=125;e.attackCd=0}
+   if(a.age>=30){
+     e.clanAction={kind:"bash",phase:"tell",age:0,x:e.x,y:e.y,end:clamp(e.x+e.facing*62,W*.025,W*.975)};
+   }
  }else if(a.phase==="flank"){
    const oldX=e.x,oldY=e.y;
    e.y+=clamp(player.y+a.side*14-e.y,-2,2);
@@ -17874,13 +17893,13 @@ function tickClanStyle(e){
      a.phase="tell";a.age=0;
    }
  }else if(a.phase==="tell"){
-   state(e,"idle");if(a.age>=26){a.phase="rush";a.age=0}
+   state(e,"idle");if(a.age>=(a.kind==="runner"?26:a.kind==="bash"?20:18)){a.phase="rush";a.age=0}
  }else{
-   const prev=e.x;e.x=lerp(a.x,a.end,clamp(a.age/14,0,1));state(e,"attack");anim(e,animBase);
+   const frames=a.kind==="runner"?14:10,prev=e.x;e.x=lerp(a.x,a.end,clamp(a.age/frames,0,1));constrain(e);state(e,"attack");anim(e,animBase);
    if(!a.hit&&Math.abs(player.y-a.y)<=18&&player.x>=Math.min(prev,e.x)-12&&player.x<=Math.max(prev,e.x)+12){
-     a.hit=true;damagePlayer(e.damage,e);
+     a.hit=true;damagePlayer(Math.round(e.damage*(a.kind==="bash"?1.3:1)),e);
    }
-   if(a.age>=14){e.clanAction=null;e.styleCd=150;e.locked=16;e.attackCd=35}
+   if(a.age>=frames){e.clanAction=null;e.styleCd=135;e.locked=a.kind==="bash"?28:16;e.attackCd=40}
  }
  return true;
 }
@@ -18515,7 +18534,7 @@ function updateEnemies(){
            dy
          )*
          enemy.speed*
-         .54;
+         .83;
  
      }
  
@@ -21807,7 +21826,7 @@ function preloadLegends(){
 }
 for(const surface of new Set([canvas,displayCanvas])){
  surface.addEventListener("contextrestored",()=>{
-   foeTiles.length=0;regionScreens.clear();casinoPlates.clear();
+   foeTiles.length=0;clanSheets.clear();regionScreens.clear();casinoPlates.clear();
    landscape=null;resize();
  });
 }
@@ -21925,7 +21944,12 @@ function drawEnemyBody(enemy,skipShadow=false){
  
  }
  
- if((enemy.rescueTarget||enemy.trainingPartner)&&enemy.name==="CHOSEN"){
+ const uniform=!enemy.boss&&classData[enemy.classType]&&!enemy.rescueTarget&&!enemy.trainingPartner;
+ if(uniform){
+   ctx.save();ctx.translate(enemy.x,0);ctx.scale(classData[enemy.classType].width,1);ctx.translate(-enemy.x,0);
+   if(!drawFoeStride(enemy))drawAtlas(img.voodoo,enemy,animBase,size);
+   ctx.restore();
+ }else if((enemy.rescueTarget||enemy.trainingPartner)&&enemy.name==="CHOSEN"){
    if(!enemy.trainingPartner)shadowFlame(enemy.x,enemy.y,fighterWorldHeight(enemy.y),fxTick);
    const state=enemy.specialQueued||enemy.attackCommitted||enemy.locked?"heavy":enemy.state;
    drawAtlas(img.chosen,{...enemy,state,frame:state==="walk"?Math.floor((enemy.stride||0)*8):enemy.frame},animBase,fighterHeight/116);
@@ -24242,13 +24266,28 @@ positionBossHud();
 const gearSlots=["Helm","Chest","Gloves","Legs","Boots"];
 const metal=["Common","Uncommon","Rare","Epic","Legendary","Mythic","Divine"];
 const shine=["#cedbe6","#76efac","#65bcff","#c596ff","#ffcb65","#ff627e","#9efffc"];
-const shardCost=[12,28,60,145,350,850,2100],salvage=[1,3,9,27,81,243,729];
+const shardCost=[18,55,180,620,1900,5900,18000],salvage=[1,3,9,27,81,243,729];
 const houses=["Storm Sovereign","Blood Moon","Sky Warden","Phoenix Empress","Nightmare Realm"];
 const bonuses=["Attack","Defense","Energy regen","Movement","Critical chance","Dodge recharge","HP per takedown"];
 const focusStats=[0,1,3,2,4],gearWeight=[1,2,3,4,5,6,7];
-const gearKey=(s,f,t)=>[s,f,t].join("-");
+// The final digit identifies a boss trophy. The original three fields still drive set bonuses.
+const relics=[
+ ["MARDI GRAS",0,"Masquerade","M-14 -7L0 -3 14 -7 10 4 0 10 -10 4Z M-9 -2L-4 3 -2 0Z M9 -2L2 0 4 3Z"],
+ ["ROUXGAROUX",1,"Blood Moon Fang","M-12 -9L-7 9 -4 -4 0 14 5 -4 8 9 12 -9Z"],
+ ["KOOSHMA",4,"Night Terror","M-14 0Q0 -18 14 0Q0 18 -14 0M0 -6L-3 0 0 6 3 0Z"],
+ ["LETICHE",1,"Death Roll","M-13 -7L0 -13 13 -7 8 6 0 14 -8 6Z M-6 -4L0 7 6 -4 0 0Z"],
+ ["FEU FOLLETS",3,"Ghostfire","M-10 4Q-12 -2 0 -13Q-4 -4 3 -2L7 -9Q18 7 0 13Q-9 11 -10 4"],
+ ["HONEY ISLAND SWAMP MONSTER",1,"Honey Island Titan","M-13 -12L-4 -3 0 -10 4 -3 13 -12 9 3 2 6 0 14 -2 6 -9 3Z"],
+ ["EMBER",3,"Inferno","M-13 -9L0 0 13 -9 7 5 0 13 -7 5Z"],
+ ["LEVI",2,"Gale Force","M-14 -6L14 -11 2 -4 -9 -1 10 0 -4 12 0 4 -12 2Z"],
+ ["CHOSEN",0,"Twin Tempest","M-12 -13L0 -2 12 -13 9 -3 3 2 10 10 6 12 0 5 -6 12 -10 10 -3 2 -9 -3Z"]
+];
+const relicOf=k=>relics[gearParts(k)[3]];
+const pieceTitle=k=>relicOf(k)?.[2]||houses[gearParts(k)[1]];
+const gearKey=(s,f,t,id)=>[s,f,t,...(id==null?[]:[id])].join("-");
+const craftCost=t=>salvage[t]*(t>=3?4:2);
 const gearParts=k=>k.split("-").map(Number);
-const validGear=k=>typeof k==="string"&&/^[0-4]-[0-4]-[0-6]$/.test(k);
+const validGear=k=>typeof k==="string"&&/^[0-4]-[0-4]-[0-6](-[0-8])?$/.test(k)&&(k.length===5||relicOf(k)[1]===gearParts(k)[1]);
 function loadKit(raw){
  const kit={items:{},locks:{},wear:{},dust:0};
  if(raw===undefined)kit.items["1-0-0"]=1;
@@ -24546,21 +24585,28 @@ function recordEquipmentKill(enemy){
  if(cheatRun||!gameStarted||gameOver)return;
  if(!lootActive||wave!==lootWave){lootActive=true;lootWave=wave;lootBoss=false}
  countReward("kills",!!enemy.boss);
- if(enemy.boss)lootBoss=true;
+ if(enemy.boss)lootBoss=enemy.name;
  recoverGear(worn()[6]+(sigilOn(2)?2:0));
 }
 // A wave is credited at most once, after the finisher and before the exit or shop.
+// Cumulative thresholds in basis points, starting with Divine.
+function waveTier(w,boss,r){
+ const band=Math.floor((clamp(w,1,80)-1)/20);
+ const limits=boss?[[0,0,10,150,2500,10000],[0,2,25,250,3200,10000],
+ [1,5,50,400,4000,10000],[2,12,100,600,5000,10000]][band]:
+ [[0,0,0,0,300,3000],[0,0,0,10,500,3800],[0,0,1,25,800,4800],[0,0,3,50,1200,6000]][band];
+ for(let i=0;i<limits.length;i++)if(r<limits[i])return 6-i;
+ return 0;
+}
 function waveEquipment(){
  if(!lootActive||lootWave!==wave||cheatRun)return false;
  lootActive=false;
  countReward("waves");
  if(!lootBoss&&wave!==1&&wave%3!==0)return false;
- const band=Math.floor((clamp(wave,1,80)-1)/10);
- const roll=Math.random();
- let t=lootBoss?2+Math.floor(band/3):Math.floor(band/3);
- if(roll<.025+.01*(band%3))t+=2;else if(roll<.20+.15*(band%3))t++;
- if(casino&&wave===80)t=roll<.12?6:5;
- const k=gearKey(Math.floor(Math.random()*5),Math.floor(Math.random()*5),Math.min(t,6));
+ const id=lootBoss?relics.findIndex(r=>r[0]===lootBoss):-1;
+ if(lootBoss&&id<0)return false;
+ const t=waveTier(wave,!!lootBoss,Math.random()*10000);
+ const k=gearKey(Math.floor(Math.random()*5),lootBoss?relics[id][1]:Math.floor(Math.random()*5),t,lootBoss?id:null);
  addEquipment(k,false);
  return $("gearFilm").open;
 }
@@ -24582,7 +24628,7 @@ const platePaths=[
 const crests=["M6 -14L-8 1H0L-5 14 10 -3H3Z","M6 -12A13 13 0 1 0 10 9Q-6 6 6 -12Z","M-14 -9L0 -3 14 -9 0 11Z","M0 -14Q0 -3 9 2Q12 11 0 13Q-17 9 0 -14Z","M0 -14L5 -4 14 0 4 5 0 14 -4 5 -14 0 -5 -4Z"];
 function gearArt(k){
  const [s,f,t]=gearParts(k),p=platePaths[s],y=[31,49,51,32,35][s],x=s===4?41:50;
- return '<svg viewBox="0 0 100 100" aria-hidden="true" style="color:'+shine[t]+'"><path fill="#0b1224" stroke="currentColor" stroke-width="3" d="'+p+'"/><path fill="currentColor" opacity=".32" d="'+p+'"/><path fill="currentColor" opacity=".38" transform="translate(5 6) scale(.9 .79)" d="'+p+'"/><path fill="#091226" stroke="currentColor" stroke-width="2" d="M'+x+' '+(y-18)+'l18 18 -18 18 -18 -18Z"/><path transform="translate('+x+' '+y+')" fill="currentColor" d="'+crests[f]+'"/><path fill="none" stroke="#fff" opacity=".75" stroke-width="1.5" d="M25 20L31 19M24 69L33 75M65 74L74 68"/></svg>';
+ return '<svg viewBox="0 0 100 100" aria-hidden="true" style="color:'+shine[t]+'"><path fill="#0b1224" stroke="currentColor" stroke-width="3" d="'+p+'"/><path fill="currentColor" opacity=".32" d="'+p+'"/><path fill="currentColor" opacity=".38" transform="translate(5 6) scale(.9 .79)" d="'+p+'"/><path fill="#091226" stroke="currentColor" stroke-width="2" d="M'+x+' '+(y-18)+'l18 18 -18 18 -18 -18Z"/><path transform="translate('+x+' '+y+')" fill-rule="evenodd" fill="currentColor" d="'+(relicOf(k)?.[3]||crests[f])+'"/><path fill="none" stroke="#fff" opacity=".75" stroke-width="1.5" d="M25 20L31 19M24 69L33 75M65 74L74 68"/></svg>';
 }
 let filmTimers=[];
 const armorQueue=[];
@@ -24608,9 +24654,9 @@ function showGearFilm(k,demo){
  filmTimers.push(setTimeout(()=>{$("gearDone").disabled=false;if(d.open)$("gearDone").focus({preventScroll:true})},strike+210));
  d.style.setProperty("--gem",shine[t]);d.style.setProperty("--rays",36-t*4+"deg");
  d.className="card tier"+t;
- $("gearKicker").textContent=demo?"REVEAL PREVIEW":"ARMOR ACQUIRED";
+ $("gearKicker").textContent=demo?"REVEAL PREVIEW":relicOf(k)?.[0]||"ARMOR ACQUIRED";
  $("gearRank").textContent=metal[t].toUpperCase();
- $("gearName").textContent=houses[f]+" "+gearSlots[s];
+ $("gearName").textContent=pieceTitle(k)+" "+gearSlots[s];
  $("gearStar").textContent="✦ ".repeat(t+1);
  $("gearPrize").innerHTML=trophy(k);
  const stage=$("gearStage");stage.replaceChildren();
@@ -24644,22 +24690,23 @@ function forgeAction(op){
  const wear=kit.wear[forgeHero],free=amount-gearProtected(k);
  if(op==="preview"){showGearFilm(k,true);return}
  if(cheatRun)return;
+ if((op==="buy"||op==="craft")&&relicOf(k))return;
  const previousSet=awakening(wear);
  if(op==="equip"&&amount)kit.wear[forgeHero]=wear.map((v,i)=>i===s?(v===k?null:k):v);
  else if(op==="lock"&&amount)kit.locks[k]=!kit.locks[k];
  else if(op==="buy"||op==="craft"||op==="merge"||op==="scrap"){
-   if(op==="buy"&&masterData.shards<shardCost[t]||op==="craft"&&kit.dust<salvage[t]*2||
+   if(op==="buy"&&masterData.shards<shardCost[t]||op==="craft"&&kit.dust<craftCost(t)||
       op==="merge"&&(free<3||t===6)||op==="scrap"&&free<1)return;
    if(forgeAsk!==op){forgeAsk=op;paintArmory();return}
    forgeAsk="";
    if(op==="buy"){masterData.shards-=shardCost[t];logShards(prizeName(k),shardCost[t])}
-   if(op==="craft")kit.dust-=salvage[t]*2;
+   if(op==="craft")kit.dust-=craftCost(t);
    if(op==="merge"||op==="scrap"){
      kit.items[k]-=op==="merge"?3:1;
      if(!kit.items[k])delete kit.items[k];
    }
    if(op==="scrap"){kit.dust+=salvage[t];forgeMsg="Recovered "+salvage[t]+" fragments"}
-   else{addEquipment(op==="merge"?gearKey(s,f,t+1):k,true);return}
+   else{addEquipment(op==="merge"?gearKey(s,f,t+1,gearParts(k)[3]):k,true);return}
  }else return;
  forgeAsk="";saveMastery();paintArmory();
  const complete=awakening(kit.wear[forgeHero]);
@@ -24671,6 +24718,7 @@ function armButton(parent,label,fn,selected=false,disabled=false){
  b.onclick=fn;parent.append(b);return b;
 }
 function paintArmory(){
+ if(forgeTab&&relicOf(forgeKey))forgeKey=gearParts(forgeKey).slice(0,3).join("-");
  const kit=masterData.kit,wear=kit.wear[forgeHero],root=$("armorBody"),panel=$("armory");
  const [s,f,t]=gearParts(forgeKey),amount=kit.items[forgeKey]||0,free=amount-gearProtected(forgeKey);
  const prior=kitStats(wear),next=kitStats(wear.map((k,i)=>i===s?forgeKey:k));
@@ -24704,7 +24752,7 @@ function paintArmory(){
  if(!forgeTab){
    if(!keys.length)node("p","Nothing here yet. Choose Store & forge to make or buy a piece.");
    else {
-     const list=strip(keys.map(k=>{const [,a,b]=gearParts(k);return metal[b]+" · "+houses[a]+" ×"+kit.items[k]+(wear[s]===k?" ✓":"")+(kit.locks[k]?" 🔒":"")}),keys.indexOf(forgeKey),i=>forgeKey=keys[i],"gearGrid bagGrid");
+     const list=strip(keys.map(k=>{const [,a,b]=gearParts(k);return metal[b]+" · "+pieceTitle(k)+" ×"+kit.items[k]+(wear[s]===k?" ✓":"")+(kit.locks[k]?" 🔒":"")}),keys.indexOf(forgeKey),i=>forgeKey=keys[i],"gearGrid bagGrid");
      Array.from(list.children).forEach((b,i)=>b.style.borderColor=shine[gearParts(keys[i])[2]]);
    }
  }else{
@@ -24714,8 +24762,9 @@ function paintArmory(){
  }
  if(forgeTab||amount){
    const box=node("section","","gearCompare");box.style.setProperty("--gem",shine[t]);
-   box.innerHTML=gearArt(forgeKey)+'<div><small>'+metal[t].toUpperCase()+'  /  '+gearSlots[s].toUpperCase()+'</small><h3>'+houses[f]+'</h3>'+
+   box.innerHTML=gearArt(forgeKey)+'<div><small>'+metal[t].toUpperCase()+'  /  '+gearSlots[s].toUpperCase()+'</small><h3>'+pieceTitle(forgeKey)+'</h3>'+
      (wear[s]===forgeKey?"Equipped":wear[s]?"Compare with "+houses[gearParts(wear[s])[1]]+" · "+metal[gearParts(wear[s])[2]]:"Empty slot")+'</div>';
+   if(relicOf(forgeKey))node("p",relicOf(forgeKey)[0]+" • "+houses[f]+" set");
    const solo=kitStats([forgeKey]).stats;
    node("p",solo.map((v,i)=>v?bonuses[i]+" +"+v+(i===6?"":"%"):"").filter(Boolean).join("  ·  "));
    const diff=next.stats.map((v,i)=>{const d=v-prior.stats[i];return d?bonuses[i]+" "+(d>0?"+":"")+d+(i===6?"":"%"):""}).filter(Boolean);
@@ -24724,7 +24773,7 @@ function paintArmory(){
    const action=(op,label,off=false)=>armButton(actions,(forgeAsk===op?"Confirm · ":"")+label,()=>forgeAction(op),false,off||cheatRun&&op!=="preview");
    if(forgeTab){
      action("buy","Buy · "+shardCost[t]+" ◆",masterData.shards<shardCost[t]);
-     action("craft","Craft · "+2*salvage[t]+" fragments",kit.dust<2*salvage[t]);
+     action("craft","Craft · "+craftCost(t)+" fragments",kit.dust<craftCost(t));
    }else{
      action("equip",wear[s]===forgeKey?"Unequip":"Equip");
      action("lock",kit.locks[forgeKey]?"Unlock stack":"Lock stack");
@@ -24740,7 +24789,7 @@ function paintArmory(){
  node("p",prior.stats.map((v,i)=>bonuses[i]+" +"+v+(i===6?"":"%")).join("  ·  "));
  node("p",prior.sets.map((v,i)=>v?houses[i]+" "+v+"/5":"").filter(Boolean).join("  ·  ")||"No armor equipped.");
  node("p",houses[f]+" boosts "+bonuses[focusStats[f]].toLowerCase()+". Wear 2 or 4 pieces from one set for +3% or +7% to its specialty. A full set adds 2 HP per takedown. Crits deal 1.5× damage.");
- node("p","Wave 1 and every third wave award armor. Boss waves guarantee Rare or better. Rewards improve every 10 waves through 80. Your loadouts share inventory.");
+ node("p","Wave 1 and every third wave award armor. Boss clears award one signature piece from the last boss defeated. Epic or higher odds rise from 1.5% to 2.5%, 4% and 6% every 20 waves. Your loadouts share inventory.");
  if(focus>=0){
    const buttons=root.querySelectorAll("button");
    const candidate=buttons[focus];
@@ -24833,7 +24882,7 @@ const cardLooks=[
  ["Inferno Crown","#ffad60","#a03515",35],
  ["Eclipse Walker","#dfafff","#5a2687",50]
 ];
-function validHandle(name){return typeof name==="string"&&/^[a-zA-Z0-9_]{3,16}$/.test(name)}
+function validHandle(name){return typeof name==="string"&&/^(?!.*  )[A-Za-z0-9_][A-Za-z0-9_ ]{1,14}[A-Za-z0-9_]$/.test(name)}
 function readIdentity(raw){
  const styles=cardLooks.map((_,i)=>i).filter(i=>!i||Array.isArray(raw?.styles)&&raw.styles.includes(i));
  return {name:validHandle(raw?.name)?raw.name:"",hero:masteryRoster.includes(raw?.hero)?raw.hero:"chosen",
@@ -24862,7 +24911,7 @@ function readMastery(){
  return clean;
 }
 // Weights in tenths of a percent, shared by the wheel, odds table and draw.
-const prizeWeights=[[400,300,180,80,30,9,1],[250,350,250,110,30,9,1],[0,0,450,320,170,50,10]];
+const prizeWeights=[[470,340,160,24,4,1,1],[350,400,210,33,5,1,1],[0,350,500,125,20,4,1]];
 const errands=[
  [["waves",1,"Clear 1 wave"],["kills",10,"Defeat 10 enemies"],["waves",5,"Clear 5 waves"]],
  [["waves",20,"Clear 20 waves"],["kills",100,"Defeat 100 enemies"],["bosses",3,"Defeat 3 bosses"]]
@@ -24896,7 +24945,7 @@ function prizeRank(source,roll=Math.floor(Math.random()*1000)){
 }
 function prizeName(k){
  const [s,f,t]=gearParts(k);
- return metal[t]+" · "+houses[f]+" "+gearSlots[s];
+ return metal[t]+" · "+pieceTitle(k)+" "+gearSlots[s];
 }
 let spinning=false,rewardTick,receipt="";
 const rewardPanel=$("rewards");
@@ -25047,7 +25096,7 @@ function openHub(store){
 $("nameForm").onsubmit=e=>{
  e.preventDefault();if(onlinePlayer||cheatRun||!masteryLocal)return;
  const name=$("handleField").value.trim();
- if(!validHandle(name)){$("hubNote").textContent="Use 3–16 letters A–Z, digits or underscores.";$("handleField").focus();return}
+ if(!validHandle(name)){$("hubNote").textContent="Use 3–16 letters, digits, single spaces or underscores.";$("handleField").focus();return}
  masterData.identity.name=name;saveMastery();$("handleField").blur();hubRender("Username saved on this browser.");
 };
 $("applyTheme").onclick=()=>{
@@ -25309,9 +25358,9 @@ const bookTransmissions=[
  "06  /  The giant bowed its head. Nobody in the circle gave the order."
 ];
 const bookClan=[
- ["standard","Foot soldier","The Clan sends them in packs to pin you against the edge. Keep the group on one side and sweep through the front line."],
- ["runner","Runner","Watch the flank on Bourbon. When a runner stops to line up a rush, change lanes."],
- ["guard","Guard","The heavy guard braces at close range on Bourbon. Circle away and strike as the guard drops."]
+ ["standard","Foot soldier","Purple masks close quickly. Sidestep their lunge and punish the recovery."],
+ ["runner","Runner","Watch the red scarves on your flank. When a runner stops to line up a rush, change lanes."],
+ ["guard","Guard","Gold guards block frontal light strikes. Break the guard with a heavy or slip behind the bash."]
 ];
 const bookRelics=[
  ["street","Burned fuse","The wire melted from the inside. A tiny copy of the Clan mark sits in the glass."],

@@ -15,13 +15,13 @@ Deno.serve(async req=>{
      !req.headers.get("content-type")?.startsWith("application/json"))return reply("invalid",403);
   try{
     const {username,password}=await req.json();
-    if(typeof username!=="string"||!/^[A-Za-z0-9_]{3,16}$/.test(username)||
+    if(typeof username!=="string"||!/^(?!.*  )[A-Za-z0-9_][A-Za-z0-9_ ]{1,14}[A-Za-z0-9_]$/.test(username)||
        typeof password!=="string"||password.length<10||new TextEncoder().encode(password).length>72)return reply("invalid",400);
     const {data,error}=await admin.rpc("surge_signup_slot");
     if(error||!data)return reply("busy",429);
     // Internal identifier only. Never accept a real email or permissions from the caller.
     const result=await admin.auth.admin.createUser({
-      email:username.toLowerCase()+"@players.surge.invalid",email_confirm:true,password,
+      email:username.toLowerCase().replaceAll(" ","-")+"@players.surge.invalid",email_confirm:true,password,
       app_metadata:{surge_handle:username}
     });
     if(result.error)return result.error.status===422||result.error.code==="email_exists"?reply("taken",409):reply("failed",503);
