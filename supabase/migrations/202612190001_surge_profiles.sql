@@ -21,10 +21,11 @@ returns jsonb language plpgsql security definer set search_path='' as $$
 declare
   uid uuid := auth.uid();
   sid uuid := (auth.jwt()->>'session_id')::uuid;
+  registered text := auth.jwt()->'app_metadata'->>'surge_handle';
   started timestamptz;
   rowdata surge_private.players%rowtype;
 begin
-  if uid is null or sid is null then raise exception 'sign_in_required'; end if;
+  if registered is null or uid is null or sid is null then raise exception 'sign_in_required'; end if;
   if account is not null and account<>uid then return jsonb_build_object('state','replaced');end if;
   perform pg_advisory_xact_lock(hashtextextended(uid::text,0));
   if sid is distinct from (select id from auth.sessions where user_id=uid order by created_at desc,id desc limit 1)
@@ -39,12 +40,12 @@ begin
     update surge_private.players set active_sid=sid,active_since=started where owner_id=uid;
   end if;
   if op='create' and rowdata.owner_id is null then
-    if requested is null or requested !~ '^[A-Za-z0-9_]{3,16}$' then return jsonb_build_object('state','invalid');end if;
+    if requested is distinct from registered or requested is null or requested !~ '^[A-Za-z0-9_]{3,16}$' then return jsonb_build_object('state','invalid');end if;
     begin
       insert into surge_private.players(owner_id,handle,progress,active_sid,active_since) values(uid,requested,payload,sid,started) returning * into rowdata;
     exception when unique_violation then return jsonb_build_object('state','taken');
     end;
-  elsif rowdata.owner_id is null then return jsonb_build_object('state','new');
+  elsif rowdata.owner_id is null then return jsonb_build_object('state','new','handle',registered);
   elsif op='save' then
     if rowdata.revision is distinct from expected then return jsonb_build_object('state','conflict'); end if;
     update surge_private.players set progress=payload,revision=revision+1 where owner_id=uid returning * into rowdata;
@@ -56,4 +57,18 @@ end;
 $$;
 revoke all on function public.surge_profile(text,text,bigint,jsonb,uuid) from public,anon;
 grant execute on function public.surge_profile(text,text,bigint,jsonb,uuid) to authenticated;
+-- Bound account creation on the free tier. No IP addresses retained.
+create table surge_private.signup_limits (hour_start timestamptz primary key, attempts int not null);
+alter table surge_private.signup_limits enable row level security;
+revoke all on surge_private.signup_limits from public,anon,authenticated;
+create function public.surge_signup_slot() returns boolean language plpgsql security definer set search_path='' as $$
+declare n int;
+begin
+  insert into surge_private.signup_limits as l values(date_trunc('hour',now()),1)
+    on conflict(hour_start) do update set attempts=l.attempts+1 where l.attempts<100 returning attempts into n;
+  return n is not null;
+end;
+$$;
+revoke all on function public.surge_signup_slot() from public,anon,authenticated;
+grant execute on function public.surge_signup_slot() to service_role;
 commit;

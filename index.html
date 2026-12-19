@@ -1997,19 +1997,19 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
  </div>
  <div id="onlineEntry" hidden>
   <div class="layoutSwitch"><button id="loginTab">Sign in</button><button id="createTab">Create account</button></div>
-  <form id="accountForm" method="post" autocomplete="on" action="about:blank">
-   <label for="loginEmail">Email</label>
-   <input id="loginEmail" name="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+  <form id="accountForm" method="post" autocomplete="on">
+   <label for="loginName">Username</label>
+   <input id="loginName" name="username" maxlength="16" pattern="[A-Za-z0-9_]{3,16}" placeholder="3–16 letters, numbers or _" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required>
    <label for="loginPass">Password</label>
    <input id="loginPass" name="password" type="password" autocomplete="current-password" required>
    <label><input type="checkbox" id="stayIn" checked> Remember me on this device</label>
    <button class="gateGo" id="submitLogin">Sign in</button>
   </form>
   <form id="reserveForm" hidden>
-   <label for="cloudName">Choose a unique username</label>
-   <input id="cloudName" required maxlength="16" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="3–16 letters, numbers or _">
+   <label for="cloudName">Your unique username</label>
+   <input id="cloudName" readonly required maxlength="16" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="3–16 letters, numbers or _">
    <label><input type="checkbox" id="carrySave"> Start with this browser’s local progress</label>
-   <button class="gateGo">Reserve name &amp; play</button>
+   <button class="gateGo">Start playing</button>
   </form>
  </div>
  <p id="gateNotice" role="status"></p>
@@ -3300,7 +3300,7 @@ a+
 t;
  
 // Only public project configuration belongs in this page. Use a dedicated origin.
-const accountService={url:"",publishableKey:""};
+const accountService={"url":"https://fwfljirqpwihwbzwnhcg.supabase.co","publishableKey":"sb_publishable_CJgtnMqtoNrQn09C8VdVRg_MsVeLaDL","edgeAnon":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ3ZmxqaXJxcHdpaHdienduaGNnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2NzY2OTYsImV4cCI6MjExMzI1MjY5Nn0.0FXoZvb-ztIBKuX2Njw1sIIAthl_30Vnpo_VwfvbZq8"};
 const accountsOn=!!(accountService.url&&accountService.publishableKey);
 const syncedKeys=new Set(["chosenPowerSurge.mastery.v1","chosenPowerSurge.codex.1",
  "chosenPowerSurge.story.checkpoint.v1","chosenPowerSurge.chapter2.entry","chosenPowerSurge.chapter1.emberFreed",
@@ -3352,6 +3352,7 @@ async function getAuth(remember){
 }
 async function profileRpc(op,args={}){
  const {data,error}=await psClient.rpc("surge_profile",{op,account:onlinePlayer?.id??null,...args});
+ if(error?.code==="PGRST301"||error?.code==="42501")return {state:"replaced"};
  if(error||!data)throw Error("Cloud unavailable");
  return data;
 }
@@ -3413,7 +3414,7 @@ function authTab(create){
  $("loginPass").value="";$("loginPass").autocomplete=create?"new-password":"current-password";
  $("loginPass").minLength=create?10:1;
  $("submitLogin").textContent=create?"Create account":"Sign in";
- $("gateNotice").textContent=create?"Verify your email, then choose your unique username. Use at least 10 characters.":"Use your email and password. Signing in here ends your other game session.";
+ $("gateNotice").textContent=create?"Pick a unique username and a password of at least 10 characters. Save it in your password manager. Email resets are unavailable.":"Use your username and password. Signing in here ends your other game session.";
 }
 function resetAccess(){
  $("loginPass").value="";$("accountForm").hidden=false;$("reserveForm").hidden=true;
@@ -3431,8 +3432,8 @@ async function checkAccount(){
  const data=await profileRpc("load");
  if(data.state==="new"){
    $("accountForm").hidden=$("loginTab").hidden=$("createTab").hidden=true;
-   $("reserveForm").hidden=false;$("cloudName").value=masterData.identity.name;
-   $("gateNotice").textContent="Choose a name for your account. Your local save stays separate.";
+   $("reserveForm").hidden=false;$("cloudName").value=data.handle;
+   $("gateNotice").textContent="Import your local progress or leave unchecked for a fresh start. Your local save stays separate.";
  }else if(data.state==="replaced"){
    await psClient.auth.signOut({scope:"local"});psClient=null;resetAccess();
    $("gateNotice").textContent="Another device signed in. Sign in again to play here.";
@@ -3473,11 +3474,24 @@ $("accountForm").onsubmit=e=>{
  gateTask(async()=>{
    const remember=$("stayIn").checked;
    const client=await getAuth(remember);
-   const credentials={email:$("loginEmail").value.trim(),password:$("loginPass").value};
-   const {data,error}=createMode?await client.auth.signUp(credentials):await client.auth.signInWithPassword(credentials);
+   const username=$("loginName").value.trim(),password=$("loginPass").value;
+   if(!validHandle(username)||new TextEncoder().encode(password).length>72){
+     $("gateNotice").textContent="Use 3–16 letters, numbers or underscores and a password up to 72 bytes.";return
+   }
+   if(createMode){
+     const response=await fetch(accountService.url+"/functions/v1/surge-register",{
+       method:"POST",headers:{"Content-Type":"application/json",apikey:accountService.publishableKey,Authorization:"Bearer "+accountService.edgeAnon},
+       body:JSON.stringify({username,password})
+     });
+     const result=await response.json();
+     if(result.state!=="created"){
+       $("gateNotice").textContent=result.state==="taken"?"Username unavailable. Try another or sign in.":result.state==="busy"?"Signup limit reached. Try again next hour.":"Registration unavailable. Try again later.";return
+     }
+   }
+   const {data,error}=await client.auth.signInWithPassword({email:username.toLowerCase()+"@players.surge.invalid",password});
+   if(error||!data.session){$("gateNotice").textContent=createMode?"Account created. Select Sign in to continue.":"Sign-in failed. Check your username and password, then try again.";return}
+   (remember?sessionStorage:localStorage).removeItem(sessionKey);
    $("loginPass").value="";
-   if(error){$("gateNotice").textContent=createMode?"Couldn’t register. Check the email and password or try signing in.":"Check your email, password and email verification.";return}
-   if(!data.session){authTab(false);$("gateNotice").textContent="Check your email for verification, then sign in.";return}
    await checkAccount();
  });
 };
@@ -3488,7 +3502,7 @@ $("reserveForm").onsubmit=e=>{
  gateTask(async()=>{
    const payload=$("carrySave").checked?progressCopy(k=>window.localStorage.getItem(k)):{};
    const data=await profileRpc("create",{requested,payload});
-   if(data.state==="taken"){$("gateNotice").textContent="That username is taken. Try another.";return}
+   if(data.state!=="ok"){$("gateNotice").textContent="That username is taken. Try another.";return}
    useCloud(data);
  });
 };
