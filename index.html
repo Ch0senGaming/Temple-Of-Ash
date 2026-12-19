@@ -2004,7 +2004,7 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
 .campaign,.lobby .arena{position:relative;isolation:isolate;overflow:hidden;border:1px solid #75dfff68;box-shadow:inset 0 1px #fff1,0 8px 16px #01040c40;border-radius:19px}
 .campaign{grid-row:span 2;display:flex;align-items:flex-end;background:#040b18}
 .campaign:before,.lobby .arena:before{content:"";position:absolute;inset:0;z-index:-2}
-.campaign:before{background:url("assets/story-trio.webp") center top / 100% auto no-repeat}
+.campaign:before{background:url("assets/story-trio.webp?v=2") center top / 100% auto no-repeat}
 .campaign:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#030a18 1%,#030c1bf0 16%,#0611228f 42%,transparent 62%),linear-gradient(30deg,#040b1ee6,transparent 56%)}
 .storyCopy{padding:clamp(20px,3vw,40px);width:100%;text-shadow:0 2px 7px #000}
 .storyCopy small,.lobby h3{font:bold 12px Arial;letter-spacing:.17em;color:var(--ice)}
@@ -15336,7 +15336,7 @@ function showRoster(value,rush=false){
  $("rankCaption").textContent=rush?"Gauntlet leaderboard":"Ranked Survival · Harder enemies";
  if(rush){
    $("runType").textContent="THE GAUNTLET";
-   $("allyNote").textContent="One life · Level 5 moves · 8% healing per clear. Six solos, then pairs, then triples from round 10. Earn Crown armor every six clears.";
+   $("allyNote").textContent="One life · Level 5 moves · 8% healing per clear. Six solos, then pairs, then triples from round 10. Rare+ Crown armor at rounds 5, 10, 16, 23, 31, 40, then every 10. Epic+ odds climb from 5% to 60%.";
  }else if(!value)$("allyNote").textContent=onlinePlayer?"80 stages on repeat. Ranked adds 35% enemy HP, 23% damage and faster attacks.":"80 stages on repeat. Sign in for Ranked Survival.";
  $("roster").style.display="flex";
  paintRoster();$("lockIn").focus({preventScroll:true});
@@ -19305,6 +19305,7 @@ function finishClearedWave(){
      wavePending=true;clearFrames=85;
      player.hp=Math.min(player.maxHp,player.hp+Math.ceil(player.maxHp*.08));
      msg("ROUND "+wave+" CLEAR · +8% HP");
+     pickmsg("Next Crown · Round "+crownMilestone(wave+1)[0]);
      return;
    }
    if(--clearFrames<=0){wave++;spawnWave()}
@@ -24770,7 +24771,7 @@ positionBossHud();
 const gearSlots=["Helm","Chest","Gloves","Legs","Boots"];
 const metal=["Common","Uncommon","Rare","Epic","Legendary","Mythic","Divine"];
 const shine=["#cedbe6","#76efac","#65bcff","#c596ff","#ffcb65","#ff627e","#9efffc"];
-const shardCost=[18,55,180,620,1900,5900,18000],salvage=[1,3,9,27,81,243,729];
+const shardCost=[125,375,1125,3375,10125,30375,91125],salvage=[1,3,9,27,81,243,729];
 const houses=["Storm Sovereign","Blood Moon","Sky Warden","Phoenix Empress","Nightmare Realm"];
 const bonuses=["Attack","Defense","Energy regen","Movement","Critical chance","Dodge recharge","HP per takedown"];
 const focusStats=[0,1,3,2,4],gearWeight=[1,2,3,4,5,6,7];
@@ -25124,6 +25125,20 @@ function waveTier(w,boss,r){
  for(let i=0;i<limits.length;i++)if(r<limits[i])return 6-i;
  return 0;
 }
+// Round and cumulative Epic+, Legendary+, Mythic+, Divine chances in basis points.
+const crownLadder=[
+ [5,500,50,0,0],[10,1200,200,20,0],[16,2000,500,100,10],
+ [23,3000,900,200,25],[31,4000,1400,400,50],[40,5000,2000,600,100],
+ [50,6000,2800,1000,200]
+];
+function crownMilestone(round){
+ const row=crownLadder.find(r=>r[0]>=round);
+ return row||[Math.ceil(round/10)*10,...crownLadder[crownLadder.length-1].slice(1)];
+}
+function crownTier(row,roll){
+ for(let i=4;i>0;i--)if(roll<row[i])return 2+i;
+ return 2;
+}
 function waveEquipment(){
  rankClear();
  if(!lootActive||lootWave!==wave||cheatRun)return false;
@@ -25132,10 +25147,10 @@ function waveEquipment(){
  if(gauntlet){
    const p=masterData.identity;
    if(wave>p.rushBest){p.rushBest=wave;saveMastery()}
-   if(wave%6===0){
-     addEquipment(gearKey(Math.floor(Math.random()*5),4,2,9),false);
-     return $("gearFilm").open;
-   }
+   const row=crownMilestone(wave);
+   if(wave!==row[0])return false;
+   addEquipment(gearKey(Math.floor(Math.random()*5),4,crownTier(row,Math.random()*10000),9),false);
+   return $("gearFilm").open;
  }
  if(!lootBoss&&wave!==1&&wave%3!==0)return false;
  const id=lootBoss?relics.findIndex(r=>r[0]===lootBoss):-1;
@@ -25331,7 +25346,10 @@ function paintArmory(){
  node("p",prior.stats.map((v,i)=>bonuses[i]+" +"+v+(i===6?"":"%")).join("  ·  "));
  node("p",prior.sets.map((v,i)=>v?houses[i]+" "+v+"/5":"").filter(Boolean).join("  ·  ")||"No armor equipped.");
  node("p",houses[f]+" boosts "+bonuses[focusStats[f]].toLowerCase()+". Wear 2 or 4 pieces from one set for +3% or +7% to its specialty. A full set adds 2 HP per takedown. Crits deal 1.5× damage.");
- node("p","Wave 1 and every third wave award armor. Boss clears award one signature piece from the last boss defeated. Epic or higher odds rise from 1.5% to 2.5%, 4% and 6% every 20 waves. Your loadouts share inventory.");
+ if(gauntlet&&!menuGear()){
+   const [at,epic,legend,myth,divine]=crownMilestone(wave+(wavePending?1:0));
+   node("p","Next Crown · Round "+at+" · Rare guaranteed or better. Epic+ "+epic/100+"% · Legendary+ "+legend/100+"% · Mythic+ "+myth/100+"% · Divine "+divine/100+"%");
+ }else node("p","Wave 1 and every third wave award armor. Boss clears award one signature piece from the last boss defeated. Epic or higher odds rise from 1.5% to 2.5%, 4% and 6% every 20 waves. Your loadouts share inventory.");
  if(focus>=0){
    const buttons=root.querySelectorAll("button");
    const candidate=buttons[focus];
@@ -25403,7 +25421,7 @@ const masteryKey="chosenPowerSurge.mastery.v1";
 const masteryRoster=["chosen","ember","levi"];
 const masteryTitles={chosen:"Storm Sovereign",ember:"Phoenix Queen",levi:"Sky Warden"};
 const shardStyles=[
- ["Original",null,0],["Bayou","#61ffd1",15],["Blood Moon","#ff4962",50],["Eclipse","#d293ff",120],["Thunder God","#73caff",75],["Phoenix","#ffa354",180],["Tempest","#97ffbe",90]
+ ["Original",null,0],["Bayou","#61ffd1",400],["Blood Moon","#ff4962",1000],["Eclipse","#d293ff",2400],["Thunder God","#73caff",1500],["Phoenix","#ffa354",3600],["Tempest","#97ffbe",1800]
 ];
 const milestones=[
  [5,"Prism","Alternate outfit colors"],
@@ -25436,11 +25454,11 @@ let masteryPreview=false,masteryLocal=true,masteryHero="chosen",masteryRun={xp:0
 // A single local identity shares the existing mastery wallet and inventory.
 const cardLooks=[
  ["Bourbon Street","#76eaff","#104364",0],
- ["Bayou Ghost","#75ffd3","#0c5947",3],
- ["Blood Moon","#ff8196","#841936",12],
- ["Storm Chaser","#ffe891","#81511d",24],
- ["Inferno Crown","#ffad60","#a03515",35],
- ["Eclipse Walker","#dfafff","#5a2687",50]
+ ["Bayou Ghost","#75ffd3","#0c5947",250],
+ ["Blood Moon","#ff8196","#841936",600],
+ ["Storm Chaser","#ffe891","#81511d",1200],
+ ["Inferno Crown","#ffad60","#a03515",2000],
+ ["Eclipse Walker","#dfafff","#5a2687",3500]
 ];
 function validHandle(name){return typeof name==="string"&&/^(?!.*  )[A-Za-z0-9_][A-Za-z0-9_ ]{1,14}[A-Za-z0-9_]$/.test(name)}
 function readIdentity(raw){
