@@ -1944,6 +1944,16 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
 #gate .gateGo,#playLocal{width:100%;font:bold 16px Arial;padding:13px}
 #gate .gateGo{background:#7eeaff;color:#021629;margin-top:16px}
 #gate #gateNotice{color:#ffda86}
+#security{width:min(425px,94vw);max-height:90dvh;overflow:auto;text-align:left;border-color:#49dfffb3;overscroll-behavior:contain}
+#security [hidden],#mode #managePassword[hidden]{display:none!important}
+#security label,#security p{display:block;font:15px/1.4 Arial;margin:12px 0;color:#dceafa}
+#security input{display:block;width:100%;margin-top:6px;padding:12px;background:#071222;border:1px solid #6285a4;color:white;font:16px Arial;border-radius:9px;touch-action:auto;user-select:text;-webkit-user-select:text}
+#security button,#forgotPass{width:100%;margin:8px 0;padding:12px;font:bold 15px Arial}
+#security #updatePass{background:#7eeaff;color:#021629}
+#security #securityStatus{color:#ffda86}
+#security #savedKey{font: bold 14px monospace;color:#7eeaff}
+#forgotPass{color:#8cedff;background:transparent;border:0}
+#mode #managePassword{margin-top:12px}
 #gate button:disabled{opacity:.5}
 #onlineBar{display:flex;align-items:center;justify-content:space-between;gap:8px}
 /* Armor arrivals */
@@ -2161,12 +2171,13 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
   <div class="layoutSwitch"><button id="loginTab">Sign in</button><button id="createTab">Create account</button></div>
   <form id="accountForm" method="post" autocomplete="on">
    <label for="loginName">Username</label>
-   <input id="loginName" name="username" maxlength="16" pattern="^(?!.*  )[A-Za-z0-9_][A-Za-z0-9_ ]{1,14}[A-Za-z0-9_]$" placeholder="3–16 letters, digits, spaces or _" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+   <input id="loginName" name="username" placeholder="3–16 letters, digits, spaces or _" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required>
    <label for="loginPass">Password</label>
    <input id="loginPass" name="password" type="password" autocomplete="current-password" required>
    <label><input type="checkbox" id="stayIn" checked> Remember me on this device</label>
    <button class="gateGo" id="submitLogin">Sign in</button>
   </form>
+  <button type="button" id="forgotPass">Forgot password?</button>
   <form id="reserveForm" hidden>
    <label for="cloudName">Your unique username</label>
    <input id="cloudName" readonly required maxlength="16" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="3–16 letters, digits, spaces or _">
@@ -2178,6 +2189,24 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
  <button id="playLocal">Play as guest</button>
 </dialog>
 
+<dialog id="security" class="card settingsPanel" aria-labelledby="securityHeading">
+ <header><small>CHOSEN / ACCOUNT</small><h2 id="securityHeading">Reset password</h2></header>
+ <p id="securityHint"></p>
+ <form id="resetForm" method="post" autocomplete="on">
+  <label>Username<input id="resetName" name="username" autocomplete="username" required autocapitalize="none" spellcheck="false"></label>
+  <label id="codeLabel">One-time recovery code<input id="resetKey" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="8 groups of 4 characters"></label>
+  <label>New password<input type="password" name="password" id="resetNew" autocomplete="new-password" minlength="10" required placeholder="At least 10 characters"></label>
+  <label>Confirm new password<input type="password" id="resetAgain" autocomplete="new-password" minlength="10" required></label>
+  <button id="updatePass">Reset password</button>
+ </form>
+ <section id="keyTools" hidden>
+  <p>Save a backup code privately in your password manager. A new code replaces the previous one.</p>
+  <button id="makeKey">Generate recovery code</button>
+  <label id="keyOutput" hidden>One-time code · Save before closing<input id="savedKey" readonly autocomplete="off"></label>
+ </section>
+ <p id="securityStatus" role="status"></p>
+ <button id="securityBack">Back</button>
+</dialog>
 <div class="overlay" id="mode" role="dialog" aria-modal="true" aria-label="Main menu">
  <div class="card lobby">
   <header>
@@ -2227,6 +2256,7 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
      <button id="recoverEmber" type="button">Cheat Code</button>
     </section>
    </div>
+   <button id="managePassword" hidden>Password &amp; recovery</button>
    <button id="signOutGame" hidden>Log out</button>
    <small id="restoreNotice" role="status"></small>
   </div>
@@ -3603,7 +3633,7 @@ function useCloud(data){
  }catch{}
  emberUnlocked=readNum(emberUnlockKey,0)===1;leviUnlocked=readNum(leviKey,0)===1;
  highScore=readNum("chosenPowerSurgeHighScore",0);bestWave=readNum("chosenPowerSurgeBestWave",1);
- sessionScores.clear();$("onlineBar").hidden=false;$("signOutGame").hidden=false;$("nameForm").hidden=true;
+ sessionScores.clear();$("onlineBar").hidden=false;$("signOutGame").hidden=false;$("managePassword").hidden=false;$("nameForm").hidden=true;
  $("accountTip").textContent="Cloud profile · Log out under More in the main menu. Your username is reserved.";
  cloudMessage("Cloud saved");
  setInterval(syncGame,15000);
@@ -3612,13 +3642,13 @@ function useCloud(data){
  enterGame();
 }
 function authTab(create){
- createMode=create;
+ createMode=create;$("forgotPass").hidden=create;
  $("loginTab").setAttribute("aria-pressed",String(!create));
  $("createTab").setAttribute("aria-pressed",String(create));
  $("loginPass").value="";$("loginPass").autocomplete=create?"new-password":"current-password";
  $("loginPass").minLength=create?10:1;
  $("submitLogin").textContent=create?"Create account":"Sign in";
- $("gateNotice").textContent=create?"Pick a unique username and a password of at least 10 characters. Save it in your password manager. Email resets are unavailable.":"Use your username and password. Signing in here ends your other game session.";
+ $("gateNotice").textContent=create?"Pick a unique username and a password of at least 10 characters. Save it in your password manager. After signup, save a recovery code under More → Password & recovery.":"Use your username and password. Signing in here ends your other game session.";
 }
 function resetAccess(){
  $("loginPass").value="";$("accountForm").hidden=false;$("reserveForm").hidden=true;
@@ -3636,10 +3666,10 @@ async function checkAccount(){
  const data=await profileRpc("load");
  if(data.state==="new"){
    $("accountForm").hidden=$("loginTab").hidden=$("createTab").hidden=true;
-   $("reserveForm").hidden=false;$("cloudName").value=data.handle;
+   $("forgotPass").hidden=true;$("reserveForm").hidden=false;$("cloudName").value=data.handle;
    $("gateNotice").textContent="Import your local progress or leave unchecked for a fresh start. Your local save stays separate.";
  }else if(data.state==="replaced"){
-   await psClient.auth.signOut({scope:"local"});psClient=null;resetAccess();
+   await psClient.auth.signOut({scope:"local"});psClient=null;resetAccess();authTab(false);
    $("gateNotice").textContent="Another device signed in. Sign in again to play here.";
  }else useCloud(data);
 }
@@ -3678,7 +3708,7 @@ $("accountForm").onsubmit=e=>{
  gateTask(async()=>{
    const remember=$("stayIn").checked;
    const client=await getAuth(remember);
-   const username=$("loginName").value.trim(),password=$("loginPass").value;
+   const username=cleanLogin($("loginName").value),password=$("loginPass").value;
    if(!validHandle(username)||new TextEncoder().encode(password).length>72){
      $("gateNotice").textContent="Use 3–16 letters, digits, single spaces or underscores and a password up to 72 bytes.";return
    }
@@ -3693,7 +3723,7 @@ $("accountForm").onsubmit=e=>{
      }
    }
    const {data,error}=await client.auth.signInWithPassword({email:username.toLowerCase().replaceAll(" ","-")+"@players.surge.invalid",password});
-   if(error||!data.session){$("gateNotice").textContent=createMode?"Account created. Select Sign in to continue.":"Sign-in failed. Check your username and password, then try again.";return}
+   if(error||!data.session){$("gateNotice").textContent=createMode?"Account created. Select Sign in to continue.":loginError(error);return}
    (remember?sessionStorage:localStorage).removeItem(sessionKey);
    $("loginPass").value="";
    await checkAccount();
@@ -3708,6 +3738,81 @@ $("reserveForm").onsubmit=e=>{
    const data=await profileRpc("create",{requested,payload});
    if(data.state!=="ok"){$("gateNotice").textContent="That username is taken. Try another.";return}
    useCloud(data);
+ });
+};
+function cleanLogin(value){return value.trim().replace(/\s+/g," ")}
+function loginError(error){
+ if(error?.status===429)return "Too many attempts. Wait a few minutes before trying again.";
+ if(error?.code==="invalid_credentials"||error?.message==="Invalid login credentials")return "Username or password didn’t match. Include spaces in your player name or select Forgot password?";
+ return "Sign-in service unavailable. Check your connection and retry.";
+}
+let securityBusy=false;
+function openSecurity(manage){
+ const form=$("resetForm");
+ form.reset();form.hidden=false;
+ $("securityHeading").textContent=manage?"Password & recovery":"Reset password";
+ $("securityHint").textContent=manage?"Change your password here or generate a one-time code for another device. Changing your password cancels your backup code.":"Still signed in elsewhere? On that device, open More → Password & recovery to change your password or generate a code. Without a code or signed-in device, check your saved passwords. Accounts have no linked email.";
+ $("resetName").value=manage?masterData.identity.name:cleanLogin($("loginName").value);
+ $("resetName").readOnly=manage;
+ $("codeLabel").hidden=manage;$("resetKey").required=!manage;$("resetKey").disabled=manage;
+ $("updatePass").textContent=manage?"Change password":"Reset password";
+ $("keyTools").hidden=!manage;$("keyOutput").hidden=true;
+ $("securityStatus").textContent="";$("security").showModal();
+}
+$("managePassword").onclick=()=>{if(onlinePlayer)openSecurity(true)};
+$("forgotPass").onclick=()=>{$("loginPass").value="";openSecurity(false)};
+$("securityBack").onclick=()=>$("security").close();
+$("security").oncancel=e=>{if(securityBusy)e.preventDefault()};
+$("security").onclose=()=>{$("resetForm").reset();$("savedKey").value="";$("keyOutput").hidden=true};
+async function securityTask(fn){
+ if(securityBusy)return;
+ securityBusy=true;$("security").inert=true;
+ const notice=$("securityStatus");notice.textContent="Connecting…";
+ try{await fn(notice)}catch{notice.textContent="Couldn’t confirm the change. Check your connection and try signing in before retrying."}
+ finally{securityBusy=false;$("security").inert=false}
+}
+async function storeKey(fingerprint){
+ if(!onlinePlayer||!await syncGame())return false;
+ const {data,error}=await psClient.rpc("surge_recovery_key",{account:onlinePlayer.id,fingerprint});
+ return !error&&data===true;
+}
+$("makeKey").onclick=()=>securityTask(async notice=>{
+ const hex=a=>Array.from(new Uint8Array(a),x=>x.toString(16).padStart(2,"0")).join("");
+ const code=hex(crypto.getRandomValues(new Uint8Array(16))).toUpperCase();
+ const digest=hex(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(code)));
+ if(!await storeKey(digest)){notice.textContent="Couldn’t create a code. Check cloud sync and retry.";return}
+ $("savedKey").value=code.match(/.{4}/g).join("-");
+ $("keyOutput").hidden=false;notice.textContent="Save this code now. It works once. Never share it.";
+});
+$("savedKey").onclick=()=>$("savedKey").select();
+$("resetForm").onsubmit=e=>{
+ e.preventDefault();
+ return securityTask(async notice=>{
+   const username=cleanLogin($("resetName").value),password=$("resetNew").value;
+   const code=$("resetKey").value.toUpperCase().replace(/[\s-]/g,"");
+   if(!validHandle(username)){notice.textContent="Use your full player name, including spaces.";return}
+   if(password.length<10||new TextEncoder().encode(password).length>72){notice.textContent="Use at least 10 characters and at most 72 bytes.";return}
+   if(password!==$("resetAgain").value){notice.textContent="Passwords don’t match.";return}
+   if(onlinePlayer){
+     if(!await storeKey(null)){notice.textContent="Check cloud sync and try again.";return}
+     $("savedKey").value="";$("keyOutput").hidden=true;
+     const {error}=await psClient.auth.updateUser({password});
+     if(error){notice.textContent="Password unchanged. Your old code was canceled. Try a different password or generate a recovery code and use Forgot password on the other device.";return}
+     $("resetForm").reset();$("resetForm").hidden=true;
+     notice.textContent="Password changed. Use it on your other device and save a fresh backup code.";
+   }else{
+     if(!/^[A-F0-9]{32}$/.test(code)){notice.textContent="Enter all 32 characters of your recovery code.";return}
+     const response=await fetch(accountService.url+"/functions/v1/surge-recover",{
+       method:"POST",headers:{"Content-Type":"application/json",apikey:accountService.publishableKey,Authorization:"Bearer "+accountService.edgeAnon},
+       body:JSON.stringify({username,code,password})
+     });
+     const result=await response.json();
+     if(!response.ok||result.state!=="updated"){
+       notice.textContent=result.state==="invalid"?"Check the player name and code. Each code works once.":result.state==="consumed"?"Code used but password update failed. Generate a new code on your signed-in device.":"Reset service unavailable. Please retry later.";return
+     }
+     $("security").close();authTab(false);$("loginName").value=username;
+     $("gateNotice").textContent="Password reset. Sign in with your new password, then save a new recovery code under More.";
+   }
  });
 };
 $("signOutGame").onclick=async()=>{
@@ -6153,14 +6258,14 @@ function pollMenuPad(){
    if(layoutDevice==="pad"&&press<64){consumedPad.add(press);assignBinding(press)}
    return;
  }
- const modal=$("gate").open?$("gate"):$("gearFilm").open?$("gearFilm"):$("setCinema").open?$("setCinema"):$("rewards").open?$("rewards"):$("armory").open?$("armory"):$("masterPanel").open?$("masterPanel"):$("codex").open?$("codex"):$("layoutPanel").open?$("layoutPanel"):$("leaderboard").open?$("leaderboard"):$("playerHub").open?$("playerHub"):null;
+ const modal=$("security").open?$("security"):$("gate").open?$("gate"):$("gearFilm").open?$("gearFilm"):$("setCinema").open?$("setCinema"):$("rewards").open?$("rewards"):$("armory").open?$("armory"):$("masterPanel").open?$("masterPanel"):$("codex").open?$("codex"):$("layoutPanel").open?$("layoutPanel"):$("leaderboard").open?$("leaderboard"):$("playerHub").open?$("playerHub"):null;
  if(!modal&&!pauseOpen&&gameStarted&&!gameOver&&layout.pad.pause.includes(press)){
    if(!paused)openPause();return;
  }
  const menu=modal||(choosing&&!picking?$("mode"):pauseOpen&&paused?$("pauseMenu"):gameOver?$("gameOver"):null);
  if(!menu||!menu.getClientRects().length)return;
  consumedPad.add(press);
- if(press===1){if(menu===$("mode")&&!$("morePage").hidden){menuPage(false);return}if(modal===$("gate")&&cloudBusy||modal===$("gearFilm")&&$("gearDone").disabled)return;if(modal)modal.close();else if(pauseOpen)closePause();return}
+ if(press===1){if(menu===$("mode")&&!$("morePage").hidden){menuPage(false);return}if(modal===$("security")&&securityBusy||modal===$("gate")&&cloudBusy||modal===$("gearFilm")&&$("gearDone").disabled)return;if(modal)modal.close();else if(pauseOpen)closePause();return}
  if(!modal&&pauseOpen&&layout.pad.pause.includes(press)&&press!==0&&!(press>=12&&press<=15)){closePause();return}
  if(modal===$("codex")&&(press===12||press===13)){
    modal.scrollBy(0,(press===12?-1:1)*modal.clientHeight*.55);return;
@@ -6194,7 +6299,7 @@ const keyState=
 document.addEventListener(
  "keydown",
  event=>{
-   if($("gate").open||$("gearFilm").open||$("setCinema").open||$("rewards").open||$("armory").open||$("masterPanel").open||$("codex").open||$("layoutPanel").open||$("playerHub").open||$("leaderboard").open||event.ctrlKey||event.altKey||event.metaKey)return;
+   if($("security").open||$("gate").open||$("gearFilm").open||$("setCinema").open||$("rewards").open||$("armory").open||$("masterPanel").open||$("codex").open||$("layoutPanel").open||$("playerHub").open||$("leaderboard").open||event.ctrlKey||event.altKey||event.metaKey)return;
    const binding=keyAction(event.code);
    if(choosing||chapterWon||gameOver){
      if(choosing&&!picking&&!$("morePage").hidden&&event.key==="Escape"){event.preventDefault();menuPage(false);return}
