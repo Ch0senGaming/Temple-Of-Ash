@@ -2004,8 +2004,8 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
 .campaign,.lobby .arena{position:relative;isolation:isolate;overflow:hidden;border:1px solid #75dfff68;box-shadow:inset 0 1px #fff1,0 8px 16px #01040c40;border-radius:19px}
 .campaign{grid-row:span 2;display:flex;align-items:flex-end;background:#040b18}
 .campaign:before,.lobby .arena:before{content:"";position:absolute;inset:0;z-index:-2}
-.campaign:before{background:url("assets/title-screen.PNG") right 48% / auto 245% no-repeat;-webkit-mask-image:linear-gradient(90deg,transparent,#000 38%);mask-image:linear-gradient(90deg,transparent,#000 38%)}
-.campaign:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#061226 3%,#071a30dc 24%,#02102138 60%,transparent 80%),linear-gradient(0deg,#031022c9,transparent 50%)}
+.campaign:before{background:url("assets/story-trio.webp") center top / 100% auto no-repeat}
+.campaign:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#030a18 1%,#030c1bf0 16%,#0611228f 42%,transparent 62%),linear-gradient(30deg,#040b1ee6,transparent 56%)}
 .storyCopy{padding:clamp(20px,3vw,40px);width:100%;text-shadow:0 2px 7px #000}
 .storyCopy small,.lobby h3{font:bold 12px Arial;letter-spacing:.17em;color:var(--ice)}
 .storyCopy small:before{content:"";display:inline-block;width:20px;height:2px;background:currentColor;vertical-align:middle;margin-right:8px}
@@ -2043,7 +2043,7 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
  #mode .lobby{max-width:510px}
  .arenas{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:minmax(clamp(218px,37vh,360px),auto) auto}
  .campaign{grid-column:1/-1;grid-row:1}
- .campaign:before{background-position:calc(100% + 4vw) 48%}
+ .campaign:before{background-position:center top}
  .storyCopy{padding:clamp(15px,5vw,24px)}
  .storyCopy h2{font-size:clamp(40px,12vw,60px)}
  .storyCopy p{max-width:67%;font-size:14px;margin-bottom:18px}
@@ -2101,6 +2101,30 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
  .storyCopy p{max-width:78%}
 }
 
+/* Preserve the three faces above the checkpoint and action buttons. */
+.campaign{container-type:inline-size}
+.storyCopy{padding:0 clamp(14px,5cqw,30px) clamp(14px,4cqw,24px);padding-top:min(32cqw,24vh)}
+.storyCopy h2{font-size:clamp(33px,10cqw,64px);margin:0 0 5px}
+.storyCopy small{position:absolute;left:12px;top:12px;font-size:10px;padding:6px 9px;border-radius:6px;background:#050c19db;border:1px solid #96e6ff44}
+.storyCopy small:before{display:none}
+.storyCopy p{font-size:clamp(13px,4cqw,16px);margin-bottom:clamp(9px,3cqw,16px);max-width:100%;line-height:1.3}
+@media(orientation:landscape) and (max-height:550px){
+ .campaign:before{background-size:auto 117%;background-position:right top}
+ .campaign:after{background:linear-gradient(0deg,#021022 0%,transparent 57%),linear-gradient(90deg,#040c1eee,transparent 43%)}
+ .storyCopy{padding:0 12px 10px}
+ .storyCopy small{font-size:9px;top:6px;left:8px;padding:3px 6px}
+ .storyCopy h2{font-size:clamp(20px,7vh,30px);margin:0}
+ .storyCopy p{font-size:12px;line-height:1.15;margin:3px 0 7px}
+}
+@media(orientation:landscape) and (max-height:350px){
+ .storyCopy h2{font-size:19px}
+ .storyCopy p{font-size:11px;margin:2px 0 4px}
+ .storyCopy{padding-bottom:6px}
+}
+@container (max-width:315px){
+ .storyChoices button,.resuming #storyStart{font-size:13px;padding-inline:9px;gap:5px}
+ .storyCopy small{font-size:9px;top:5px;left:6px;padding:4px 6px}
+}
 </style>
 </head>
  
@@ -2167,7 +2191,7 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
   </header>
   <div id="playPage">
    <div class="arenas">
-    <section class="campaign">
+    <section class="campaign" aria-label="Story with Levi, Chosen and Ember">
      <div class="storyCopy">
       <small id="chapterTag">CHAPTER 01</small>
       <h2>Story</h2>
@@ -25391,7 +25415,18 @@ const milestones=[
  [40,"Ascendant","Transformation rays"],
  [50,"Legend","Gold regalia and title"]
 ];
-const xpFloor=level=>(level-1)*(100+10*(level-2));
+const oldXpFloor=level=>(level-1)*(100+10*(level-2));
+const xpFloor=level=>(level-1)*(200+40*(level-2)+(level-2)**2);
+// Preserve both earned milestones and the fraction of the current level already filled.
+function readHeroXP(raw,version){
+ if(!Number.isSafeInteger(raw)||raw<=0)return 0;
+ if(version===2)return Math.min(raw,xpFloor(50));
+ if(raw>=oldXpFloor(50))return xpFloor(50);
+ let level=1;
+ while(raw>=oldXpFloor(level+1))level++;
+ const earned=raw-oldXpFloor(level),span=oldXpFloor(level+1)-oldXpFloor(level);
+ return xpFloor(level)+Math.round(earned*(xpFloor(level+1)-xpFloor(level))/span);
+}
 function masteryLevel(xp){
  let level=1;
  while(level<50&&xp>=xpFloor(level+1))level++;
@@ -25420,7 +25455,7 @@ function logShards(label,price){
 }
 
 function readMastery(){
- const clean={shards:0,owned:[0]};
+ const clean={xpVersion:2,shards:0,owned:[0]};
  let old;
  try{old=JSON.parse(progressStore.getItem(masteryKey)||"{}")}catch{masteryLocal=false}
  clean.identity=readIdentity(old?.identity);
@@ -25429,7 +25464,7 @@ function readMastery(){
  if(Number.isSafeInteger(old?.shards)&&old.shards>=0)clean.shards=old.shards;
  for(let i=1;i<shardStyles.length;i++)if(Array.isArray(old?.owned)&&old.owned.includes(i))clean.owned.push(i);
  for(const id of masteryRoster){
-   const h=old?.[id],xp=Number.isSafeInteger(h?.xp)?clamp(h.xp,0,xpFloor(50)):0;
+   const h=old?.[id],xp=readHeroXP(h?.xp,old?.xpVersion);
    clean[id]={xp,style:clean.owned.includes(h?.style)?h.style:0,
      equip:milestones.map(([n])=>n).filter(n=>n<=masteryLevel(xp)&&Array.isArray(h?.equip)&&h.equip.includes(n))};
  }
@@ -25439,7 +25474,8 @@ function readMastery(){
 const prizeWeights=[[470,340,160,24,4,1,1],[350,400,210,33,5,1,1],[0,350,500,125,20,4,1]];
 const errands=[
  [["waves",1,"Clear 1 wave"],["kills",10,"Defeat 10 enemies"],["waves",5,"Clear 5 waves"]],
- [["waves",20,"Clear 20 waves"],["kills",100,"Defeat 100 enemies"],["bosses",3,"Defeat 3 bosses"]]
+ [["waves",20,"Clear 20 waves"],["kills",100,"Defeat 100 enemies"],["bosses",3,"Defeat 3 bosses"],
+  ["waves",200,"Clear 200 waves"],["kills",1500,"Defeat 1,500 enemies"],["bosses",35,"Defeat 35 bosses"]]
 ];
 function rewardClock(date=new Date()){
  const day=Math.floor(Date.UTC(date.getFullYear(),date.getMonth(),date.getDate())/86400000);
@@ -25450,6 +25486,9 @@ function rewardBook(old,now=rewardClock()){
    const src=old?.[i]?.stamp===stamp?old[i]:{};
    const row={stamp};
    for(const field of ["waves","kills","bosses"])row[field]=Number.isSafeInteger(src[field])?Math.max(0,src[field]):0;
+   // Weekly slots 0–2 are old receipts. Only already-earned goals survive this week's change.
+   if(i)row.legacy=errands[1].slice(0,3).map(([field,n],j)=>row[field]>=n&&
+     (src.legacy?.[j]===true||(!src.legacy&&src.claims?.length===3)));
    row.claims=errands[i].map((_,j)=>validGear(src.claims?.[j])?src.claims[j]:null);
    row.spin=!i&&validGear(src.spin)?src.spin:null;
    return row;
@@ -25485,6 +25524,10 @@ function paintRewards(){
    title.textContent=i?"Weekly · Rare or better":"Daily challenges";
    root.append(title);
    errands[i].forEach(([field,n,label],j)=>{
+     if(i&&j<3){
+       if(!r.legacy[j]||r.claims[j])return;
+       label="Previous goal · "+label;
+     }
      const line=document.createElement("div"),got=r.claims[j],v=Math.min(n,r[field]);
      line.className="taskLine";
      line.innerHTML='<div>'+label+' · '+v+'/'+n+'<progress max="'+n+'" value="'+v+'"></progress>'+(got?prizeName(got):"")+'</div>';
@@ -25501,6 +25544,7 @@ function collectPrize(source,j,stamp){
  const row=currentRewards()[source?source-1:0];
  if(stamp!==row.stamp)return paintRewards();
  if(source){
+   if(source===2&&j<3&&!row.legacy[j])return;
    const [field,n]=errands[source-1][j];
    if(row.claims[j]||row[field]<n)return;
  }else if(row.spin)return;
