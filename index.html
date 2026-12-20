@@ -1860,10 +1860,10 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
 #hubLog div{padding:7px 0;border-top:1px solid #304663}
 #leaderboardTable td:nth-child(2){max-width:25vw;overflow-wrap:anywhere}
 #leaderboard [hidden],#rankOpt[hidden]{display:none!important}
-#rankOpt{display:block;padding:7px 4px;color:#9af6f0;cursor:pointer}
+#rankOpt{display:block;padding:5px 4px 0;color:#9af6f0}
 #rankMetric{display:grid;grid-template-columns:repeat(2,1fr)}
 #rankMetric button{min-width:0}
-#rankChoice{accent-color:#69ffe7;width:18px;height:18px;vertical-align:middle}
+
 #leaderboard .layoutSwitch{margin:7px 0;gap:4px}
 #leaderboard .layoutSwitch button{font-size:13px;padding:10px 3px}
 #leaderboard .rankName{display:block;color:#99f6ff;text-align:left;width:100%;overflow-wrap:anywhere;padding:6px 3px}
@@ -2010,9 +2010,9 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
 #profileName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #openProfile svg{color:var(--ice);width:18px;height:18px}
 #mode #onlineBar{font-size:12px;text-align:right;color:#a6deee;margin-top:4px}
-.arenas{display:grid;gap:var(--gap);grid-template-columns:1.65fr 1fr;grid-template-rows:repeat(2,minmax(clamp(146px,23vh,220px),auto))}
+.arenas{display:grid;gap:var(--gap);grid-template-columns:1.65fr 1fr;grid-template-rows:repeat(3,minmax(clamp(100px,15vh,155px),auto))}
 .campaign,.lobby .arena{position:relative;isolation:isolate;overflow:hidden;border:1px solid #75dfff68;box-shadow:inset 0 1px #fff1,0 8px 16px #01040c40;border-radius:19px}
-.campaign{grid-row:span 2;display:flex;align-items:flex-end;background:#040b18}
+.campaign{grid-row:span 3;display:flex;align-items:flex-end;background:#040b18}
 .campaign:before,.lobby .arena:before{content:"";position:absolute;inset:0;z-index:-2}
 .campaign:before{background:url("assets/story-trio.webp?v=2") center top / 100% auto no-repeat}
 .campaign:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#030a18 1%,#030c1bf0 16%,#0611228f 42%,transparent 62%),linear-gradient(30deg,#040b1ee6,transparent 56%)}
@@ -2135,6 +2135,36 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
  .storyChoices button,.resuming #storyStart{font-size:13px;padding-inline:9px;gap:5px}
  .storyCopy small{font-size:9px;top:5px;left:6px;padding:4px 6px}
 }
+#leaderboard #localFilters button{min-width:0;font-size:clamp(11px,3.2vw,13px)}
+#rankedStart{border-color:#58dded99;background:#032139}
+#rankedStart:before{background:linear-gradient(98deg,#03192c 3%,#08223ad9 50%,#07173442),url("assets/crescent-works.webp") center 0 / 100% auto}
+#rankedStart svg{color:var(--ice)}
+@media(min-width:700px),(orientation:landscape) and (min-width:561px){
+ .lobby .arena{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 13px;padding:12px clamp(12px,2vw,24px);align-content:center;align-items:center}
+ .arena strong{margin:0;font-size:clamp(18px,2.35vw,29px)}
+ .arena span{grid-column:2}
+ .arena svg,#rushStart svg{width:24px;height:24px}
+}
+@media(max-width:699px) and (orientation:portrait),(max-width:560px){
+ .lobby .arena{min-height:100px;gap:5px;padding:clamp(9px,3vw,15px)}
+ .arena strong{white-space:normal;font-size:clamp(15px,4.2vw,21px);line-height:1.06;margin:0}
+ .arena span{font-size:12px}
+ #rushStart{grid-column:1/-1;min-height:68px;display:grid;grid-template-columns:26px 1fr;align-content:center;align-items:center;gap:3px 10px}
+ #rushStart i{grid-row:span 2}
+ #rushStart span{grid-column:2}
+}
+@media(orientation:landscape) and (min-width:561px) and (max-height:550px){
+ .arenas{grid-template-rows:repeat(3,minmax(46px,calc((100dvh - 148px)/3)))}
+ .lobby .arena{padding:5px 10px;gap:2px 8px;min-height:0}
+ .arena strong{font-size:clamp(15px,2.4vw,20px)}
+ .arena span{font-size:11px;line-height:1.1}
+ .arena svg,#rushStart svg{width:18px;height:18px}
+ .arena>svg,.arena>i{grid-row:span 2}
+}
+@media(orientation:landscape) and (min-width:561px) and (max-height:350px){
+ .arenas{grid-template-rows:repeat(3,minmax(46px,calc((100dvh - 126px)/3)))}
+ .arena strong{font-size:15px}
+}
 </style>
 </head>
  
@@ -2154,7 +2184,7 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
  <button id="emberCard" disabled><canvas id="emberFace" width="260" height="240" aria-hidden="true"></canvas><span><small id="emberStatus">LOCKED</small><b>EMBER</b>Fire · Chain</span></button>
  </div>
  <div class="allyNote"><div id="allyNote"></div>
- <label id="rankOpt" hidden><input id="rankChoice" type="checkbox"> <span id="rankCaption"></span> · Publish my username, results and build</label></div>
+ <div id="rankOpt" hidden></div></div>
  <footer><button id="backMode">← Modes</button><button id="lockIn">Play as Chosen →</button></footer>
  </section>
 </div>
@@ -2232,7 +2262,8 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
       </div>
      </div>
     </section>
-    <button id="endlessStart" class="arena"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 12C7 4 2 6 2 12s5 8 10 0 10-6 10 0-5 8-10 0Z"/></svg><strong>Survival</strong><span>Endless waves · Solo or ranked</span></button>
+    <button id="endlessStart" class="arena"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 12C7 4 2 6 2 12s5 8 10 0 10-6 10 0-5 8-10 0Z"/></svg><strong>Survival</strong><span>Endless waves · Solo</span></button>
+    <button id="rankedStart" class="arena"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3h12v5a6 6 0 0 1-12 0zM6 5H2v1a5 5 0 0 0 5 5M18 5h4v1a5 5 0 0 1-5 5M12 14v6m-5 1h10"/></svg><strong>Ranked Survival</strong><span id="rankedHint">Global leaderboard</span></button>
     <button id="rushStart" class="arena"><i id="bossLock"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 10h14v11H5zM8 10V6a4 4 0 0 1 8 0v4m-4 4v3"/></svg></i><i id="bossReady" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3l4 1 13 14-2 2L4 7zM14 19l5-5M21 3l-4 1-3 4m2 2 4-3 1-4M4 18l4-4m2 2-4 4-2-2M5 14l5 5"/></svg></i><strong>The Gauntlet</strong><span id="rushHint"></span></button>
    </div>
    <nav aria-label="Player options">
@@ -3265,13 +3296,13 @@ LEADERBOARD
  <div class="layoutSwitch"><button id="worldBoard">Global</button><button id="localBoards">Personal</button></div>
  <div id="rankFilters"><div id="rankMetric" class="layoutSwitch"></div><div id="rankSpan" class="layoutSwitch"></div></div>
  <div id="buildView" hidden><button id="backRanks">‹ Rankings</button><div id="buildBody"></div></div>
- <div class="layoutSwitch" id="localFilters"><button id="survivalBoard">Survival</button><button id="storyBoard">Story</button><button id="gauntletBoard">Gauntlet</button></div>
+ <div class="layoutSwitch" id="localFilters"><button id="survivalBoard">Survival</button><button id="rankedBoard">Ranked</button><button id="storyBoard">Story</button><button id="gauntletBoard">Gauntlet</button></div>
  <p id="boardInfo"></p>
  <table id="leaderboardTable">
   <thead><tr><th>#</th><th>Player</th><th>Score</th><th>Wave</th><th>Kills</th></tr></thead>
   <tbody id="leaderboardBody"></tbody>
  </table>
- <p id="scoreStatus"></p><p id="rankHelp">Sign in and opt in before selecting a fighter in Survival or The Gauntlet. Only new clears count.</p>
+ <p id="scoreStatus"></p><p id="rankHelp">Signed-in Ranked Survival and Gauntlet clears post automatically.</p>
 </dialog>
 <!-- =======================================================
 GAME OVER
@@ -3453,7 +3484,7 @@ GAME
 ========================================================= */
  
 (()=>{
-let gauntlet=false,rushOrder=[];
+let gauntlet=false,rushOrder=[],rankedSurvival=false,rankAfterLogin=false;
  
 const $=
 id=>
@@ -3537,7 +3568,7 @@ const accountsOn=!!(accountService.url&&accountService.publishableKey);
 const syncedKeys=new Set(["chosenPowerSurge.mastery.v1","chosenPowerSurge.codex.1",
  "chosenPowerSurge.story.checkpoint.v1","chosenPowerSurge.chapter2.entry","chosenPowerSurge.chapter1.emberFreed",
  "chosenPowerSurge.casino.levi","chosenPowerSurgeBestWave","chosenPowerSurgeHighScore",
- "chosenPowerSurgeLeaderboard","chosenPowerSurgeStoryScores.v1","chosenPowerSurgeGauntletScores.v1"]);
+ "chosenPowerSurgeLeaderboard","chosenPowerSurgeStoryScores.v1","chosenPowerSurgeGauntletScores.v1","chosenPowerSurgeRankedScores.v1"]);
 let onlinePlayer=null,cloudTimer=0,cloudPending=null,staleCloud=false,cloudBusy=false;
 const progressStore={
  getItem(k){return onlinePlayer&&syncedKeys.has(k)?onlinePlayer.save[k]??null:window.localStorage.getItem(k)},
@@ -3618,7 +3649,10 @@ async function syncGame(){
  try{return await cloudPending}finally{cloudPending=null}
 }
 function enterGame(){
+ const goRanked=rankAfterLogin&&!!onlinePlayer;
+ rankAfterLogin=false;
  $("gate").close();$("titleScreen").style.display="none";chooseMode();
+ if(goRanked)showRoster(false,false,true);
 }
 function useCloud(data){
  if(!data.account||!validHandle(data.handle)||!data.progress||!Number.isSafeInteger(data.revision))throw Error("Invalid profile");
@@ -3671,10 +3705,12 @@ async function checkAccount(){
    $("gateNotice").textContent="Another device signed in. Sign in again to play here.";
  }else useCloud(data);
 }
-function startGameFromTitle(){
- if(choosing||gameStarted||$("gate").open)return;
+function startGameFromTitle(requestRanked=false){
+ if((choosing&&requestRanked!==true)||gameStarted||$("gate").open)return;
+ rankAfterLogin=requestRanked===true;
+ $("playLocal").hidden=rankAfterLogin;
  if(!accountsOn&&masterData.identity.name){enterGame();return}
- $("gateHeading").textContent=accountsOn?"Player account":"Choose your player name";
+ $("gateHeading").textContent=rankAfterLogin?"Sign in for Ranked Survival":accountsOn?"Player account":"Choose your player name";
  $("onlineEntry").hidden=!accountsOn;$("localEntry").hidden=accountsOn;
  $("gateNotice").textContent="";$("gate").showModal();
  if(!accountsOn)return;
@@ -3689,7 +3725,7 @@ function startGameFromTitle(){
 }
 $("gate").oncancel=e=>{if(cloudBusy)e.preventDefault()};
 $("gateBack").onclick=()=>$("gate").close();
-$("gate").onclose=()=>{$("loginPass").value=""};
+$("gate").onclose=()=>{rankAfterLogin=false;$("loginPass").value=""};
 $("playLocal").onclick=()=>{if(!cloudBusy)enterGame()};
 $("localForm").onsubmit=e=>{
  e.preventDefault();
@@ -6938,7 +6974,7 @@ LEADERBOARD
 ========================================================= */
  
 let scoreRunId="",lastRankMode="";
-const scoreKeys={gauntlet:"chosenPowerSurgeGauntletScores.v1",survival:"chosenPowerSurgeLeaderboard",story:"chosenPowerSurgeStoryScores.v1"};
+const scoreKeys={ranked:"chosenPowerSurgeRankedScores.v1",gauntlet:"chosenPowerSurgeGauntletScores.v1",survival:"chosenPowerSurgeLeaderboard",story:"chosenPowerSurgeStoryScores.v1"};
 const sessionScores=new Map();
 let boardMode="survival",recentRun=null;
 function rankRuns(a,b){
@@ -6959,7 +6995,7 @@ function getLeaderboard(mode){
  }
  return rows.sort(rankRuns).slice(0,10);
 }
-function runMode(){return gauntlet?"gauntlet":story||casino?"story":"survival"}
+function runMode(){return gauntlet?"gauntlet":story||casino?"story":rankedSurvival?"ranked":"survival"}
 function saveRun(){
  if(cheatRun||!scoreRunId||!(score>0))return;
  const mode=runMode(),board=getLeaderboard(mode);
@@ -6978,7 +7014,7 @@ function saveRun(){
  const best=board.slice(0,10);
  try{progressStore.setItem(scoreKeys[mode],JSON.stringify(best));sessionScores.delete(mode)}
  catch{sessionScores.set(mode,best)}
- if(mode==="survival"){
+ if(mode==="survival"||mode==="ranked"){
    highScore=Math.max(highScore,best[0].score);
    bestWave=Math.max(bestWave,wave,...best.map(r=>r.wave));
    writeNum("chosenPowerSurgeHighScore",highScore);writeNum("chosenPowerSurgeBestWave",bestWave);
@@ -6994,6 +7030,7 @@ function rankNote(r,text){
 function rankEvent(r,action,args){
  rankQueue=rankQueue.then(async()=>{
    if(r.failed)return;
+   if(action==="start"&&r.rush&&(onlinePlayer.dirty||cloudPending)&&!await syncGame())throw Error("Gauntlet unlock not synced");
    const {data,error}=await psClient.rpc("surge_rank",{action:r.rush&&action==="start"?"rush":action,run_id:r.ticket,...args});
    if(error||!data)throw Error("rank");
    if(action==="start"){
@@ -7009,7 +7046,7 @@ function rankEvent(r,action,args){
 }
 function beginRank(){
  ranked=null;$("rankMessage").hidden=$("rankOver").hidden=true;
- if(!onlinePlayer||cheatRun||story||casino||!$("rankChoice").checked||staleCloud)return;
+ if(!onlinePlayer||cheatRun||story||casino||(!gauntlet&&!rankedSurvival)||staleCloud)return;
  lastRankMode=runMode();
  ranked={rush:gauntlet,points:0,ticket:null,opened:1,cleared:0,best:0,failed:false};
  rankNote(ranked,gauntlet?"Connecting to The Gauntlet…":"Connecting to Ranked Survival…");
@@ -7116,7 +7153,7 @@ async function drawOnline(){
    if(seq!==boardSeq)return;
    if(!Array.isArray(rows))throw Error("invalid");
    const mine=rows.find(item=>item.mine);
-   $("rankHelp").textContent=mine?"Your best · #"+mine.rank+" · "+(boss?(mine.result/1000).toFixed(2)+"s":mine.result.toLocaleString()+" "+rankKinds[boardKind].toLowerCase()):"No placement here yet. "+(onlinePlayer?"":"Sign in, then ")+"Select "+(boardKind==="gauntlet"?"Gauntlet leaderboard":"Ranked Survival")+" before choosing a fighter. Personal scores stay separate.";
+   $("rankHelp").textContent=mine?"Your best · #"+mine.rank+" · "+(boss?(mine.result/1000).toFixed(2)+"s":mine.result.toLocaleString()+" "+rankKinds[boardKind].toLowerCase()):"No placement here yet. "+(onlinePlayer?"Play ":"Sign in and play ")+(boardKind==="gauntlet"?"The Gauntlet":"Ranked Survival")+" to post results automatically.";
    if(rows.length<8){
      $("scoreStatus").textContent="CPU rivals are generated targets. They never take ranks or rewards. "+$("scoreStatus").textContent;
      rows=withRivals(rows,boardKind,boardPeriod);
@@ -7157,7 +7194,7 @@ function renderLeaderboard(mode){
  const board=getLeaderboard(mode),body=$("leaderboardBody");
  body.replaceChildren();
  for(const id of Object.keys(scoreKeys))$(id+"Board").setAttribute("aria-pressed",String(mode===id));
- $("boardInfo").textContent=({story:"Story",survival:"Survival",gauntlet:"Gauntlet"})[mode]+" · Best score per run. Updates on wave clears. Global uses ranked points only.";
+ $("boardInfo").textContent=({story:"Story",survival:"Survival",ranked:"Ranked Survival",gauntlet:"Gauntlet"})[mode]+" · Best score per run. Updates on wave clears. Global uses ranked points only.";
  const live=gameStarted&&!gameOver&&runMode()===mode;
  let summary=cheatRun?"Test runs are unranked.":"";
  if(!cheatRun&&recentRun?.mode===mode)summary=(live?"Current run":"Last run")+" · "+recentRun.score.toLocaleString()+" · "+(recentRun.rank<=10?"Rank #"+recentRun.rank:"Outside the top 10");
@@ -7185,6 +7222,7 @@ function openLeaderboard(){
  $("leaderboard").style.removeProperty("display");$("leaderboard").showModal();
 }
 $("survivalBoard").onclick=()=>renderLeaderboard("survival");
+$("rankedBoard").onclick=()=>renderLeaderboard("ranked");
 $("gauntletBoard").onclick=()=>renderLeaderboard("gauntlet");
 $("storyBoard").onclick=()=>renderLeaderboard("story");
 for(const id of ["modeScores","leaderboardButton","gameOverLeaderboard","casinoScores"])$(id).onclick=openLeaderboard;
@@ -15451,9 +15489,10 @@ function chooseMode(){
  $("bossLock").hidden=leviUnlocked;
  $("bossReady").hidden=!leviUnlocked;
  runBuild=null;
- gauntlet=false;
+ gauntlet=false;rankedSurvival=false;
+ $("rankedHint").textContent=onlinePlayer?"Harder waves · Global":"Sign in to compete";
  $("rushStart").disabled=!leviUnlocked;
- $("rushHint").textContent=leviUnlocked?"Boss rush · Best "+masterData.identity.rushBest+" clears":"Win the Chapter 2 duel to unlock";
+ $("rushHint").textContent=leviUnlocked?(onlinePlayer?"Global":"Solo")+" · Best "+masterData.identity.rushBest+" clears":"Win the Chapter 2 duel to unlock";
  ranked=null;
  pauseOpen=false;
  resetHeroForms();
@@ -15492,25 +15531,26 @@ function paintRoster(){
    allyPose(c,row,0,130,226,208);
  }
 }
-function showRoster(value,rush=false){
+function showRoster(value,rush=false,competitive=false){
  if(!choosing||picking)return;
- gauntlet=rush;
+ if(competitive&&!onlinePlayer){startGameFromTitle(true);return}
+ gauntlet=rush;rankedSurvival=competitive&&!value&&!rush;
  picking=true;story=value;rosterChoice="chosen";
  $("leviCard").disabled=!leviUnlocked;
  $("leviStatus").textContent=leviUnlocked?(value?"ALTERNATE STORY":"PLAY"):"LOCKED";
  $("emberCard").disabled=!emberUnlocked;$("emberStatus").textContent=emberUnlocked?(value?"ALTERNATE STORY":"PLAY"):"LOCKED";
  $("allyNote").textContent=emberUnlocked?(value?"Chosen plays the original chapter. In Ember’s replay, Chosen takes her place at the pier.":"Choose Chosen or Ember to start Survival."):"Free Ember and complete Chapter 1 as Chosen to unlock her.";
  if(leviUnlocked)$("allyNote").textContent=value?"Choose your fighter. Levi follows Chosen’s trail and can spar with Chosen at the casino.":"Choose your Survival fighter.";
- $("rankOpt").hidden=value||!onlinePlayer;
+ $("rankOpt").hidden=!rankedSurvival&&!rush;
+ $("rankOpt").textContent=onlinePlayer?"Clears automatically publish your username, results and build.":"Guest run · Personal scores only. Sign in for global rankings.";
  
  $("mode").style.display="none";
  $("runType").textContent=value?"STORY   /   CHAPTER 1":"SURVIVAL   /   ENDLESS";
- $("rankChoice").checked=false;
- $("rankCaption").textContent=rush?"Gauntlet leaderboard":"Ranked Survival · Global leaderboard";
+ if(rankedSurvival)$("runType").textContent="RANKED SURVIVAL   /   GLOBAL";
  if(rush){
    $("runType").textContent="THE GAUNTLET";
    $("allyNote").textContent="One life · Level 5 moves · 8% healing per clear. Six solos, then pairs, then triples from round 10. Rare+ Crown armor at rounds 5, 10, 16, 23, 31, 40, then every 10. Epic+ odds rise from 1% to 6% per Crown.";
- }else if(!value)$("allyNote").textContent=onlinePlayer?"Solo scores go to Personal. Ranked adds 35% enemy HP, 23% damage and faster attacks. Clear waves to earn Global points.":"80 stages on repeat. Sign in for Ranked Survival.";
+ }else if(!value)$("allyNote").textContent=rankedSurvival?"Enemies have 35% more HP, deal 23% more damage and attack faster. Clear waves to earn rank points.":"80 stages on repeat. Scores go to your personal top 10.";
  $("roster").style.display="flex";
  paintRoster();$("lockIn").focus({preventScroll:true});
 }
@@ -15532,6 +15572,7 @@ $("backMode").onclick=chooseMode;
 $("storyStart").onclick=()=>showRoster(true);
 $("rushStart").onclick=()=>{if(leviUnlocked)showRoster(false,true)};
 $("endlessStart").onclick=()=>showRoster(false);
+$("rankedStart").onclick=()=>showRoster(false,false,true);
 function allyPose(g,row,pose,x,y,h){
  if(!teamSheet.naturalWidth)return;
  // Atlas pivots measured at the centre of the soles, in original 512px cells.
