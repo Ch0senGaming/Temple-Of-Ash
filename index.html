@@ -11376,22 +11376,22 @@ const domeRoster=[
 const domeZones=["Champions Square","Stadium gates","Main concourse","Locker room","Service tunnels","Luxury suites","The stands","The field"];
 const domePlaces=Array.from({length:40},(_,i)=>domeZones[Math.floor(i/5)]);
 const domeLines={
- 81:"Overlay the casino chart on the plaza. Those lines lead to the gates. We need an exit for the fans before the next blackout.",
+ 81:"The seating chart from the vault lines up with the gates. The Clan marked every exit.",
  84:"Gate A is chained shut. I’ve got families pressed against the glass.",
- 86:"Somebody sliced the chains clean through. The same crescent we saw at the casino. Why would he help us?",
+ 86:"Gate A just opened. See that crescent in the steel? Same cut as the vault. Levi, was that you?",
  89:"The captain tried to lead people out. His own teammate stopped him. Look under that helmet.",
- 91:"The captain got the gates open. Now listen. The fans stopped chanting, but I can still hear them over the speakers.",
- 94:"It’s a recording. Every time the drum hits, the marks on the floor light up. Trace that speaker cable.",
+ 91:"The captain’s getting families out. Hold on. The crowd stopped chanting. Why can I still hear them?",
+ 94:"They looped the chant. Watch the floor when the drum hits. Every mark lights up.",
  96:"Ember knows the mark on these lockers. Kooshma put one just like it on her wrist. She’s burning them off.",
- 99:"The team’s free. The captain’s taking them down to the field. He says we’ll have backup if we can silence that baton.",
+ 99:"The captain’s got his team back. He’ll meet us on the field. We’ve got a conductor to silence.",
  101:"The speakers are dead. That hum under your feet is the backup circuit. Follow the cables up to the suites.",
- 104:"I synced both casino cameras. The Reaper broke free before we got to the vault. He’s been tracking the woman who chained him.",
- 106:"Found her in the suites. She’s rerouting the charge into the stadium lights. The whole field is a trap.",
- 109:"The last link is right behind her. Break it and the Reaper stays free.",
- 111:"He cut through the binding. The Priestess slipped down the stairs. He’s going after her, straight through the crowd.",
+ 104:"I found a name on the casino ledger. “Void Reaper.” Next to it, somebody wrote “Binding failed.”",
+ 106:"The High Priestess is up in the suites. She’s feeding that chant into the floodlights. The whole field’s a seal.",
+ 109:"She’s got the same chains we found at the vault. If she gets that chant going again, she can bind him here.",
+ 111:"The Priestess ran for the field. The Reaper’s right behind her. Levi, get those people out of the aisle!",
  114:"Levi cleared the exits. Hear that guy at the rail? “You wreck our game and now you want our city?” Look out for the popcorn!",
  116:"The captain’s back with his linemen. They’ll put the Clan on the turf. You keep moving toward midfield.",
- 119:"There she is on the fifty. She’s got one last piece of the chain. He’s coming for her."
+ 119:"There! On the fifty. She kept a broken link. If he gets close enough, she can still use it."
 };
 const domeOrder=domePlaces.map((name,i)=>{
  const id="blackout-"+(81+i),k=(i+1)/10-1;
@@ -11425,12 +11425,12 @@ function enterDome(){
  }
 }
 function startDomeFilm(boss){
- const lines=!boss?["CHAPTER III   /   THE BLACKOUT","SPARK   /   That cut in the gate matches the vault. The Reaper’s here.","EMBER   /   I know those marks. The Clan wants him back in chains.","LEVI   /   Hear that? Every voice in the Dome is tightening the chain."]:
+ const lines=!boss?["CHAPTER III   /   THE BLACKOUT","EMBER   /   I know that mark. Kooshma burned it into my wrist.","LEVI   /   There’s one under every seat.","SPARK   /   Listen. The lights go out every time the crowd chants."]:
  [
  ["CAPTAIN   /   He’s our left tackle. Get that mark off him!","SPARK   /   Watch the shoulder. Step out of his lane."],
  ["CONDUCTOR   /   Sixty thousand voices. One baton.","SPARK   /   Step out of the marked lane before the beat drops."],
- ["PRIESTESS   /   He slipped his chains at the casino.","PRIESTESS   /   Tonight this city will put them back on."],
- ["PRIESTESS   /   One link is all I need. You belong to us!","REAPER   /   I remember every link.","CHOSEN   /   She’s finished.","REAPER   /   Move.","CHOSEN   /   I can’t let you do that.","REAPER   /   Then you’ll fall with her."]
+ ["EMBER   /   What did you do to the Void Reaper?","PRIESTESS   /   He broke my chains at the casino.","PRIESTESS   /   Let’s see him break sixty thousand voices."],
+ ["PRIESTESS   /   One link is enough. Kneel!","REAPER   /   You’ll never chain me again.","CHOSEN   /   Drop the blade. She’s beaten.","REAPER   /   Move.","CHOSEN   /   You want her dead. I want answers.","REAPER   /   Then you’ll fall with her."]
  ][boss.dome];
  legendIntro={boss,lines,time:0,dome:true};
  clearInput();hideGameUI();$("bossHud").style.display="none";$("casinoSkip").hidden=false;
@@ -11474,7 +11474,7 @@ function paintDomeFilm(a){
        if(t<215)domeArc(W*.52,y-h*.51,h*.65,(t-164)/51,"#78eaff");
      }
    }
-   if(i!==3||t>=95)domeSprite(i,x,y,h*1.36,-1,t,t<56?1:0,0,i===3&&t<159?4+Math.min(3,Math.floor((t-95)/16)):null);
+   if(i!==3||t>=95)domeSprite(i,x,y,h*(i===3?1:1.36),-1,t,t<56?1:0,0,i===3&&t<159?4+Math.min(3,Math.floor((t-95)/16)):null);
  }
  domeText(b?b.name+"  /  "+d[1].toUpperCase():"NEW ORLEANS   •   SUPERDOME",lines[Math.floor(t/106)]||(b?d[2]:"CHAMPIONS SQUARE"),d?.[5]||"#ffda86");
  g.restore();
@@ -11686,7 +11686,9 @@ const stadiumSheets=["enforcer","conductor","priestess","reaper","tackle"].map(i
 function loadDomeSet(id){
  const img=new Image();img.domePath="assets/dome-"+id+".webp";return img;
 }
+const domeBetween=new Image();
 function preloadDomeMotion(){
+ if(!domeBetween.src)domeBetween.src="assets/dome-tweens.webp";
  for(const sheet of [...extendedDome,...specialDome]){
    if(sheet?.domePath){sheet.src=sheet.domePath;sheet.domePath=null}
  }
@@ -11703,7 +11705,17 @@ function reaperPose(action,t,period=4,loop=false){
  const frames=reaperClips[action],step=Math.floor(Math.max(0,t)/period);
  return frames[loop?step%frames.length:Math.min(step,frames.length-1)];
 }
-const restPose=[8,4,4,8,0];
+const restPose=[8,4,4,32,0];
+// Each row of eight is an extra half-step between authored poses.
+function domeMotion(i,first,age,period,loop=false){
+ const count=first===16?8:4;
+ let step=Math.floor(Math.max(0,age)*2/period);
+ step=loop?step%(count*2):Math.min(step,2*count-2);
+ const frame=first+(step>>1);
+ if(!(step%2)||!domeBetween.naturalWidth)return frame;
+ const row=first===16?0:first===24?8:first===28?12:(first===32||(first===8&&i!==3))?16:20;
+ return 48+row+(step>>1);
+}
 function stadiumFrame(e){
  const i=e.dome,a=e.play;
  const demon=i===1&&e.awakened;
@@ -11714,11 +11726,11 @@ function stadiumFrame(e){
  if(e.locked||e.stun&&!a)return demon?44:e.awakened?11:8;
  if(!a){
    if(Math.abs(e.vx)+Math.abs(e.vy)>.65){
-     if(demon)return 32+Math.floor(fxTick/4)%4;
-     return i===3?reaperPose("run",fxTick,3,true):16+Math.floor(fxTick/3)%8;
+     if(demon)return domeMotion(i,32,fxTick,4,true);
+     return domeMotion(i,16,fxTick,3,true);
    }
    if(demon)return 44;
-   if(i===3)return reaperPose("idle",fxTick,10,true);
+   if(i===3)return domeMotion(i,32,30-Math.abs(fxTick%60-30),10);
    return e.awakened?11:restPose[i];
  }
  const beat=a.marks.find(z=>z.at+10>=a.age)||a.marks[a.marks.length-1],dt=a.age-beat.at;
@@ -11726,37 +11738,36 @@ function stadiumFrame(e){
    if(a.age<=12)return reaperPose("dodge",a.age-1,3);
    if(a.pull)return reaperPose("pull",dt+14,10);
    if(a.alt)return reaperPose("release",dt+12,5);
-   if(beat!==a.marks[0])return reaperPose("air",dt+9,4);
-   return reaperPose(e.rounds%4===1?"heavy":"light",dt+12,5);
+   if(beat!==a.marks[0])return domeMotion(i,28,dt+9,4);
+   return e.rounds%4===1?reaperPose("heavy",dt+12,5):domeMotion(i,24,dt+12,5);
  }
  if(demon){
    if(dt< -16)return 44;
-   return (a.alt?44:36)+clamp(Math.floor((dt+13)/5),0,3);
+   return a.alt?domeMotion(i,44,dt+13,5):36+clamp(Math.floor((dt+13)/5),0,3);
  }
  if(dt< -22)return e.awakened?11:restPose[i];
  if(!e.awakened){
-   const seq=a.alt?[28,29,30,31]:[24,25,26,27];
-   if(i===0&&!a.alt&&dt< -8)return 16+Math.floor(a.age/2)%8;
+   
+   if(i===0&&!a.alt&&dt< -8)return domeMotion(i,16,a.age,2,true);
    if(beat!==a.marks[0]&&a.marks.indexOf(beat)%2)return 4+clamp(Math.floor((dt+8)/4),0,3);
-   return seq[clamp(Math.floor((dt+15)/5),0,3)];
+   return domeMotion(i,a.alt?28:24,dt+15,5);
  }
- if(i===0&&e.awakened)return a.alt?(dt< -9?10:dt<0?14:15):(dt< -8?12:13);
-
- return (e.awakened&&i!==3?12:4)+(dt< -12?0:dt< -2?1:dt<6?2:3);
+ if(i===0)return a.alt?(dt< -8?10:dt<0?14:15):domeMotion(i,12,dt+8,4);
+ return domeMotion(i,12,dt+14,6);
 }
 function domeSprite(i,x,y,h,face,t,run=0,lean=0,pose=null){
  const g=ctx;
- const id=pose??(run?(i===4?Math.floor(t/6)%4:16+Math.floor(t/3)%8):restPose[i]);
- const alt=id>=32?specialDome[i]:id>=16?extendedDome[i]:null;
+ const id=pose??(run?(i===4?Math.floor(t/6)%4:domeMotion(i,16,t,3,true)):restPose[i]);
+ const alt=id>=48?domeBetween:id>=32?specialDome[i]:id>=16?extendedDome[i]:null;
  const sheet=alt?.naturalWidth?alt:stadiumSheets[i];
- const f=id<16||sheet===alt?id%16:id<24?Math.floor(id/2)%4:restPose[i];
- const size=h*[1.21,1.16,1.19,1.23,1.22][i];
+ const f=id>=48?24*i+id-48:id<16||sheet===alt?id%16:id<24?Math.floor(id/2)%4:restPose[i]%16;
+ const size=h*[1.21,1.16,1.19,1.08,1.22][i];
  g.save();g.translate(x,y);g.fillStyle="#06051999";g.beginPath();g.ellipse(0,0,h*.32,h*.063,0,0,7);g.fill();
  if(sheet.naturalWidth){
-   const w=sheet.naturalWidth/4,b=sheet.naturalHeight/4;
-   const pivot=i===3&&id<16?[.39,.39,.39,.39,.38,.43,.64,.62,.45,.45,.52,.53,.43,.4,.56,.55][f]:.5;
+   const cols=id>=48?8:4,w=sheet.naturalWidth/cols,b=sheet.naturalHeight/(id>=48?12:4);
+   const pivot=i===3&&id>=68?[.45,.48,.52,.53][id-68]:i===3&&id<16?[.39,.39,.39,.39,.38,.43,.64,.62,.45,.45,.52,.53,.43,.4,.56,.55][f]:.5;
    g.imageSmoothingEnabled=true;g.scale(-face,1);g.rotate(-lean);
-   g.drawImage(sheet,Math.round(f%4*w),Math.round(Math.floor(f/4)*b),Math.floor(w),Math.floor(b),-size*pivot,-size*.956,size,size);
+   g.drawImage(sheet,Math.round(f%cols*w),Math.round(Math.floor(f/cols)*b),Math.floor(w),Math.floor(b),-size*pivot,-size*.956,size,size);
  }else if(i===3){
    domeSeal(0,-h*.5,h*.33,t);
  }else if(domePeople.naturalWidth){
@@ -11807,11 +11818,16 @@ function drawBlitz(){
  const pose=a.hit&&age<34?[6,7,14,15,15,8,8,9,4][Math.floor(age/4)]:!a.hit&&Math.abs(a.target.x-a.x)<80?5:null;
  domeSprite(4,a.x,a.y,fighterWorldHeight(a.y)*1.09,a.dir,a.t,1,0,pose);
 }
+function beginDomePhase(e){
+ if(e.dome==null||e.awakened||e.dead||e.dying||respawning||gameOver||e.hp>e.maxHp*.5)return false;
+ e.awakened=true;e.play=null;e.stun=e.hit=e.locked=e.vx=e.vy=0;e.attackCd=32;
+ if(e.dome===2)e.rounds=1; // Open phase two with the paired summon.
+ startDomeScene(e,false);
+ return true;
+}
 function domeBossStep(e){
  const i=e.dome;
- if(!e.awakened&&e.hp<=e.maxHp*.5){
-   e.awakened=true;e.play=null;e.stun=0;e.attackCd=22;startDomeScene(e,false);return;
- }
+ if(respawning||gameOver||beginDomePhase(e))return;
  if(e.locked||e.stun&&!e.play)return;
  if(!e.play){
    const dx=player.x-e.x,dy=player.y-e.y;
@@ -11836,9 +11852,20 @@ function domeBossStep(e){
      const first=clamp(Math.floor((player.y-roadTop())/gap),0,2);
      for(let j=0;j<(e.awakened?4:3);j++)mark(W/2,roadTop()+gap*((first+j*(alt?2:1))%3+.5),W/2,gap*.46,j*(e.awakened?19:26),true);
    }else if(i===2){
-     mark(player.x,player.y,72,46);
-     for(const sign of [-1,1])mark(player.x+sign*106,clamp(player.y+sign*36,roadTop(),roadBottom()),52,39,16);
-     if(e.awakened&&alt&&enemies.filter(f=>!f.boss&&!f.dead).length<2)enemies.push(makeVoodoo(false,"runner"));
+     if(alt){
+       // Echoes belong to this cast. Interrupting it also removes all pending hits.
+       a.echo=(e.rounds/2-1)%2;
+       a.label=a.echo?"Echo • Downbeat":"Echo • Blindside";
+       a.targetX=player.x;
+       mark(W/2,player.y,W/2,25,0,true);
+       if(e.awakened){
+         const y=player.y>(roadTop()+roadBottom())/2?roadTop()+28:roadBottom()-28;
+         mark(W/2,y,W/2,24,34,true);
+       }
+     }else{
+       mark(player.x,player.y,72,46);
+       for(const sign of [-1,1])mark(player.x+sign*106,clamp(player.y+sign*36,roadTop(),roadBottom()),52,39,16);
+     }
    }else{
      const side=player.x<W/2?1:-1;
      a.destX=clamp(player.x+side*74,30,W-30);a.destY=player.y;e.facing=-side;
@@ -11866,7 +11893,7 @@ function domeBossStep(e){
      if(a.pull&&z===m&&player.hp<before&&!respawning){
        player.vx=clamp((e.x-player.x)*.16,-13,13);player.vy=(e.y-player.y)*.08;
      }
-     if(i===2&&player.hp<before&&!respawning){
+     if(i===2&&a.echo==null&&player.hp<before&&!respawning){
        e.hp=Math.min(e.maxHp,e.hp+Math.round(e.maxHp*.016));
        if(e.awakened)player.energy=Math.max(0,player.energy-12);
      }
@@ -11874,8 +11901,21 @@ function domeBossStep(e){
  }
  if(t>last.at+16){e.play=null;e.locked=[40,23,26,16][i];e.attackCd=e.locked+(e.awakened?20:37)}
 }
+function drawDomeEcho(a,m,dt){
+ if(dt< -42||dt>=16)return;
+ const i=m===a.marks[0]?a.echo:1-a.echo,dir=a.targetX<W/2?-1:1;
+ const h=fighterWorldHeight(m.y)*1.2;
+ const x0=dir>0?h*.48:W-h*.48;
+ const x=i?x0:dt<0?lerp(x0,a.targetX,routeEase((dt+15)/15)):lerp(a.targetX,W-x0,routeEase(dt/15));
+ ctx.save();ctx.globalAlpha*=.85*routeEase((dt+42)/12)*routeEase((16-dt)/12);
+ domeSeal(x,m.y,h*.43,a.age,true);
+ ctx.shadowColor="#ff60b9";ctx.shadowBlur=9;
+ domeSprite(i,x,m.y,h,dir,a.age,0,0,dt< -16?restPose[i]:domeMotion(i,24,dt+15,5));
+ if(i)domeArc(x+dir*h*.25,m.y-h*.5,h,clamp((dt+12)/24,0,1),"#ffbb64");
+ ctx.restore();
+}
 function paintDomeBoss(e){
- const g=ctx,i=e.dome,a=e.play,d=domeRoster[i],h=fighterWorldHeight(e.y)*[1.37,1.28,1.22,1.38][i];
+ const g=ctx,i=e.dome,a=e.play,d=domeRoster[i],h=fighterWorldHeight(e.y)*[1.37,1.28,1.22,1][i];
  g.save();
  if(e.awakened)domeSeal(e.x,e.y,h*.5,fxTick,true);
  if(e.hit>0)g.globalAlpha=.7;
@@ -11900,6 +11940,7 @@ function paintDomeBoss(e){
    }
    for(const m of a.marks){
      const dt=a.age-m.at;
+     if(a.echo!=null)drawDomeEcho(a,m,dt);
      if(dt<0&&dt>=-54)fightMarker(m.x,m.y,m.rx,m.ry,d[5],m===a.marks[0]?(a.label||d[e.awakened?3:2]):"",m.lane);
      if(dt>=0&&dt<16){
        g.save();g.globalAlpha*=1-dt/16;g.strokeStyle=d[5];g.lineWidth=4;
@@ -11917,43 +11958,102 @@ function paintDomeBoss(e){
  g.restore();
 }
 function startDomeScene(e,defeat){
- e.legendScene={t:0,defeat,duration:defeat?164:132,dome:true};
+ e.legendScene={t:0,defeat,duration:defeat?(e.dome===2?306:164):180,dome:true};
  if(defeat)e.releaseShown=true;
  bossSkipCue(e);clearInput();hideGameUI();$("bossHud").style.display="none";$("casinoSkip").hidden=false;
  combatFoley(defeat?"finish":"heavy");
 }
+// Stage the close-up independently of the frozen collision positions.
+function domeAwakening(e,t){
+ const g=ctx,i=e.dome,d=domeRoster[i],c=d[5],calm=impactReduced();
+ const focus=routeEase(t/38)*(1-routeEase((t-151)/29));
+ const x=lerp(e.x,W*.5,focus),y=lerp(e.y,H*.69,focus);
+ const h=lerp(fighterWorldHeight(e.y)*[1.37,1.28,1.22,1][i],Math.min(H*.37,W*.41),focus);
+ const charge=routeEase((t-16)/84),burst=routeEase((t-98)/45),r=h*(.24+.47*charge);
+ g.save();drawDome(0);drawPlayer();
+ domeBox(0,0,W,H,"rgba(4,2,16,"+focus*.86+")");
+ g.save();g.translate(x,y-h*.48);
+ const glow=g.createRadialGradient(0,0,0,0,0,h*1.22);
+ glow.addColorStop(0,c+"bc");glow.addColorStop(.5,c+"42");glow.addColorStop(1,c+"00");
+ g.globalAlpha=focus;g.fillStyle=glow;g.fillRect(-h*1.3,-h*1.3,h*2.6,h*2.6);
+ if(i===3){
+   g.shadowColor=c;g.shadowBlur=calm?0:22;g.fillStyle="#06020e";g.strokeStyle="#ebcdff";g.lineWidth=3;
+   g.beginPath();g.arc(0,-h*.28,r*.92,0,7);g.fill();g.stroke();g.shadowBlur=0;
+ }else if(i===2){
+   domeSeal(0,0,r,t);
+   for(const side of [-1,1]){
+     g.save();g.globalAlpha*=charge*(1-burst)*.65;
+     domeSprite(side>0?0:1,side*Math.min(W*.31,h*.9),h*.35,h*.7,-side,t,0,0,side>0?11:43);g.restore();
+   }
+ }
+ for(let n=0;n<24;n++){
+   const a=n*Math.PI/12+(calm?0:t*.009),dist=r*(1.06+(n%3)*.12+burst*.65);
+   g.save();g.rotate(a);g.translate(0,-dist);g.fillStyle=n%3?c:"#fff3df";
+   if(i===1){
+     g.rotate(-a);g.font="bold "+h*.13+"px serif";g.fillText(n%2?"♪":"♫",0,0);
+   }else if(i===2){
+     g.strokeStyle=c;g.lineWidth=2;g.beginPath();g.ellipse(0,0,r*.14,r*.05,n%2?.4:0,0,7);g.stroke();
+   }else g.fillRect(-2,0,i?2:5,-h*(.06+charge*(n%4)*.055));
+   g.restore();
+ }
+ g.restore();
+ if(i===0){
+   for(const side of [-1,1])for(let k=1;k<5;k++){
+     const w=h*k*.25*charge;
+     domeBox(x+side*w-2,y-h*charge*(.55+.12*k),4,h*charge*(.55+.12*k),c+"88");
+   }
+ }
+ const first=[8,40,8,8][i],age=t-32;
+ let f=t<32?restPose[i]:i===1?40+clamp(Math.floor(age/19),0,3):domeMotion(i,first,age,20);
+ if(i===3&&t<36)f=reaperPose("jump",t,9);
+ if(t>=100)f=i===3?reaperPose("release",t-100,11):domeMotion(i,i===1?44:12,t-100,12);
+ if(t>=146)f=i===3?32:i===1?44:11;
+ const lift=i&&!calm?h*.15*Math.sin(Math.PI*clamp((t-30)/110,0,1)):0;
+ domeSprite(i,x,y-lift,h,e.facing,t,0,0,f);
+ if(t>=98&&t<143&&!calm){
+   g.globalAlpha=1-burst;g.strokeStyle=c;g.lineWidth=5;
+   g.beginPath();g.ellipse(x,y,h*(.33+2.4*burst),h*(.1+.52*burst),0,0,7);g.stroke();
+   if(i===3)domeArc(x,y-h*.5,h*1.45,(t-98)/45,c);
+   g.globalAlpha=1;
+ }
+ domeText(e.name,t<97?d[1]:d[3].toUpperCase(),c);
+ g.restore();
+}
 function paintDomeScene(e){
  const g=ctx,{t,defeat}=e.legendScene,i=e.dome,d=domeRoster[i],h=fighterWorldHeight(e.y)*1.32;
+ if(!defeat)return domeAwakening(e,t);
  const p=routeEase((t-35)/90),r=h*(.3+p*.66);
+ const x=i===2?lerp(e.x,W*.33,routeEase(t/45)):e.x;
  g.save();drawDome(t);domeBox(0,0,W,H,"#10051a77");drawPlayer();
- if(!defeat||i===2)domeSeal(e.x,e.y,defeat?h*(1-p):r,t,true);
+ if(i===2)domeSeal(x,e.y,h*(1-p),t,true);
  g.save();
- if(defeat&&i===3)g.globalAlpha=1-p;
- let frame=defeat?(t<18?11:t<38?10:t<61?9:8):(t<15?restPose[i]:t<34?8:t<54?9:t<76?10:t<100?11:t<119?12:11);
- if(i===1)frame=defeat?(t<16?43:t<30?42:t<49?41:40):
-   t<14?4:t<31?40:t<52?41:t<73?42:t<97?43:t<107?45:t<117?46:t<125?47:44;
- if(i===3){
-   if(defeat)frame=t<55?reaperPose("down",t,12):t<84?reaperPose("rise",t-55,14):reaperPose("dodge",t-84,9);
-   else if(t<36)frame=reaperPose("jump",t,9);
-   else frame=t<99?reaperPose("eclipse",t-36,15):reaperPose("release",t-99,8);
- }
- const lift=!defeat&&i>0?Math.sin(Math.PI*clamp((t-36)/96,0,1))*h*.18:0;
- domeSprite(i,e.x,e.y-lift,h,e.facing,t,0,defeat&&i!==3?-.44*p:0,frame);
+ if(i===3)g.globalAlpha=1-p;
+ let frame=t<18?11:t<38?10:t<61?9:8;
+ if(i===1)frame=t<16?43:t<30?42:t<49?41:40;
+ if(i===3)frame=t<55?reaperPose("down",t,12):t<84?reaperPose("rise",t-55,14):reaperPose("dodge",t-84,9);
+ domeSprite(i,x,e.y,i===3?h/1.32:h,e.facing,t,0,i!==3?-.44*p:0,frame);
  g.restore();
- if(defeat&&i===2&&t>=38){
-   domeArc(e.x,e.y-h*.5,h*1.4,(t-38)/126,d[5]);
-   if(t>74){g.globalAlpha=p;domeSprite(3,clamp(e.x+e.facing*h,46,W-46),e.y,h,-e.facing,t);g.globalAlpha=1}
+ if(i===2&&t>=38){
+   if(t<126)domeArc(x,e.y-h*.5,h*1.4,(t-38)/88,d[5]);
+   if(t>74){
+     g.globalAlpha=routeEase((t-74)/36);
+     domeSprite(3,W*.68,e.y,h/1.32,-1,t,0,0,t<112?reaperPose("release",t-74,10):reaperPose("idle",t,10,true));
+     g.globalAlpha=1;
+   }
  }
  for(let n=0;n<22;n++){
-   const a=n*2.4+t*.035,x=e.x+r*Math.cos(a),y=e.y-h*.48+r*Math.sin(a)*.65;
+   const a=n*2.4+t*.035,px=x+r*Math.cos(a),y=e.y-h*.48+r*Math.sin(a)*.65;
    g.fillStyle=d[5];g.globalAlpha=.78;
-   if(i===0)g.fillRect(x,y,4,7);
-   if(i===1){g.font="bold 17px serif";g.fillText("♫",x,y)}
-   if(i===2)g.fillRect(x,y,2,14);
-   if(i===3){g.fillStyle=n%3?"#120921":"#8634ad";g.globalAlpha=.36;g.beginPath();g.arc(x,y,h*.17,0,7);g.fill()}
+   if(i===0)g.fillRect(px,y,4,7);
+   if(i===1){g.font="bold 17px serif";g.fillText("♫",px,y)}
+   if(i===2)g.fillRect(px,y,2,14);
+   if(i===3){g.fillStyle=n%3?"#120921":"#8634ad";g.globalAlpha=.36;g.beginPath();g.arc(px,y,h*.17,0,7);g.fill()}
  }
  g.globalAlpha=1;
- domeText(e.name,defeat?d[4]:d[3].toUpperCase(),d[5]);g.restore();
+ if(i===2&&t>=86){
+   if(t<192)domeText("LEVI","That scythe… You cut the gates open.","#9fffe4");
+   else domeText("VOID REAPER","I cut the chains. She’s still holding the other end.","#cd8aff");
+ }else domeText(e.name,d[4],d[5]);g.restore();
 }
 
 function domeBox(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
@@ -18946,7 +19046,7 @@ function bossSkipCue(boss){
  button.textContent=boss?"Skip":"Skip scene →";
  if(boss){
    const kind=legendIntros[boss.name]?.kind;
-   button.style.setProperty("--cue-color",originalPhases[boss.name]?.color||
+   button.style.setProperty("--cue-color",domeRoster[boss.dome]?.[5]||originalPhases[boss.name]?.color||
      (kind==="stalker"?"#8fffd4":kind==="spirits"?"#cbacff":"#ffbb68"));
  }
 }
@@ -19379,7 +19479,13 @@ function tickLegendScene(e){
  if(document.hidden||paused)return;
  const s=e.legendScene;
  s.t++;
- if(s.dome){if(s.t===68)combatFoley("heavy");if(s.t>=s.duration)finishLegendScene(e);return}
+ if(s.dome){
+   if(!s.defeat&&s.t===36)tone([73,196,147,55][e.dome],.72,.065,"triangle");
+   if(s.t===(s.defeat?68:100))combatFoley(s.defeat||e.dome===0?"heavy":"finish");
+   if(!s.defeat&&s.t===116)tone([49,392,294,82][e.dome],.46,.055,"triangle");
+   if(s.t>=s.duration)finishLegendScene(e);
+   return;
+ }
  if(s.defeat)scoreBossFinish(s);
  else if(s.t===86){
    if(originalPhases[e.name])bossSignature(e.name);
@@ -21369,6 +21475,8 @@ ability=
    return;
  }
  
+ // A burst can cross both the phase threshold and zero in one update.
+ if(enemy.dome!=null&&!enemy.awakened){enemy.hp=enemy.maxHp*.5;return}
  bookDefeat(enemy);
  if(enemy.officer&&!cheatRun&&gameStarted&&!gameOver&&Math.random()<.35){
    masterData.kit.dust++;pickmsg(enemy.officer.title.toUpperCase()+" · +1 FORGE FRAGMENT");
@@ -25862,7 +25970,9 @@ function update(){
    const follow=enemies.length&&!impactReduced()&&scene!==2&&scene!==5;
    wallDrift=lerp(wallDrift,follow?clamp((W*.5-player.x)*.055,-18,18):0,.085);
  }
+ if(atDome()&&enemies.some(beginDomePhase))return;
  updateEnemies();
+ if(activeLegendScene())return;
  tickBlitz();
  recordBook("combo",combo);
  tickRoomReactions();tickProps();
@@ -27591,7 +27701,7 @@ const bookRelics=[
 bookBosses.push(
  ["THE ENFORCER","The Enforcer","The mark on his helmet turns a protector into a jailer.","Leave his lane. Hit him while he recovers."],
  ["THE CONDUCTOR","The Conductor","His baton turns a stadium chant into a weapon.","Move into the lane he just struck."],
- ["HIGH PRIESTESS","High Priestess","The architect of the attempt to recapture the Reaper.","Dodge the blood seals to deny her healing."],
+ ["HIGH PRIESTESS","High Priestess","The architect of the attempt to recapture the Reaper.","Leave the glowing lane when she calls the Enforcer or Conductor. Blood seals heal her."],
  ["VOID REAPER","Void Reaper","Free since the casino. He wants justice on his own terms.","Sidestep Shadow Cleave. Dodge the chains of Void Pull and leave the marked lane for Reaper’s Release."]
 );
 bookTransmissions.push("07  /  Someone cut the gates from outside.","08  /  The crowd went quiet. The track kept playing.","09  /  Bring him back in chains.","10  /  There’s another one below the field.");
@@ -27657,7 +27767,7 @@ function paintEntryArt(badge,id){
  const idx=domeRoster.findIndex(d=>d[0]===id);
  if(idx>=0){
    const c=document.createElement("canvas");c.width=c.height=160;c.style.cssText="width:100%;height:100%;display:block";
-   const sheet=stadiumSheets[idx],f=restPose[idx];
+   const sheet=stadiumSheets[idx],f=idx===3?8:restPose[idx];
    const paint=()=>{
      const w=sheet.naturalWidth/4,h=sheet.naturalHeight/4;
      c.getContext("2d").drawImage(sheet,(f%4+.16)*w,(Math.floor(f/4)+.05)*h,w*.68,h*.68,0,0,160,160);
