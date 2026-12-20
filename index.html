@@ -2358,9 +2358,9 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
  <div class="card chapter">
  <small>BEYOND BOURBON STREET · WAVE 40</small>
  <h2>Chapter complete</h2>
- <p id="rescueResult">Jules and the other eleven captives are safe. Ember’s mark is gone. For the first time tonight, her shadow moves with her.</p>
+ <p id="rescueResult">All twelve captives are safe. Ember’s mark is gone. For the first time tonight, her shadow moves with her.</p>
  <div>Score <b id="winScore"></b> · Kills <b id="winKills"></b><br>Voltage earned <b id="winEarned"></b></div>
- <p><b>SPARK &nbsp; / &nbsp; CASINO CAM</b><br>“Jules saw the men who took him load chalk crates onto a second skiff. It’s pulling in at the casino landing. We can still catch them.”</p>
+ <p><b>SPARK &nbsp; / &nbsp; CASINO CAM</b><br>“The pier cameras are back. The crew that took those twelve just unloaded crates of ritual chalk at Crescent Casino.”</p>
  <button id="winModes">Choose a mode →</button>
  </div>
 </div>
@@ -2369,7 +2369,7 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
 <div id="chapterMarquee" hidden role="status" aria-label="Chapter 2: Crescent Casino"><div class="casinoTitle"><span class="crescentMoon" aria-hidden="true"></span><small>CRYPT STEPS · DOWNRIVER</small><small>CHAPTER II</small><strong>Crescent<br>Casino</strong></div></div>
 <div class="overlay" id="casinoBrief" role="dialog" aria-modal="true" aria-labelledby="duelTitle"><div class="card chapter">
 <small>CHAPTER 2 · CRESCENT CASINO</small><h2 id="duelTitle">The repaired staff</h2>
-<p><b>Spark</b><br>“Ledger’s with Jules. The Clan is out of the salon. You two have a minute while I check those names.”</p>
+<p><b>Spark</b><br>“I copied the ledger. The last page is encrypted. Give me a minute to crack it while you catch your breath.”</p>
 <p><b>Levi</b><br><span id="duelMemory"></span></p>
 <p id="duelAnswer"></p><button id="casinoBegin">Spar with Levi →</button></div></div>
 <div class="overlay" id="casinoReport" role="dialog" aria-modal="true" aria-labelledby="boutResult"><div class="card chapter"><small id="reportPlace">CRESCENT CASINO</small><h2 id="boutResult">Levi yields</h2><p id="casinoResult"></p><button id="nextDome" hidden>Chapter 3 · The Blackout →</button><button id="casinoScores">Local leaderboard</button><button id="casinoModes">Choose a mode →</button></div></div>
@@ -11160,7 +11160,7 @@ function clearCampaignSaves(){
 }
 function casinoCall(){
  const {name,line}=casinoRooms[roomAt()];
- if(atDome()&&isLevi()&&wave===114)return [name,"Your windbreak held, Levi. The last families are on the stairs.","I’ll hold it until the captain gives the all clear."];
+ if(atDome()&&isLevi()&&wave===114)return [name,"Your windbreak held, Levi. The captain’s got the families moving. Look at those fans fighting back!","I’ll hold it until they’re clear."];
  if(atDome()&&emberActive()&&wave===96)return [name,"Ember, you recognize these marks?","Kooshma put one on my wrist. Help me get these guys free."];
  if(isLevi()){
    if(roomAt()==="gaming-floor")return [name,"The courier brushed the roulette wheel. That white dust on his sleeve matches the crate. Follow him past the tables."];
@@ -11170,15 +11170,15 @@ function casinoCall(){
  return line?[name,line]:null;
 }
 const casinoRooms = {
- "river-landing": {"name": "River landing", "line": "All twelve from the chapel are safe. Jules is here with me. He recognized the skiff on camera. See the man lifting that chalk crate? That’s one of the men who took him.", "cast": "runner standard runner", "scenery": 0},
+ "river-landing": {"name": "River landing", "line": "That’s the skiff from the pier. See the white streak on the dock? Follow the chalk to the loading ramp.", "cast": "runner standard runner", "scenery": 0},
  "delivery-ramp": {"name": "Delivery ramp", "line": "I’ve got the courier on the ramp camera. Wait. Those beads behind him are still rolling. Mardi Gras followed you from Bourbon!", "cast": "guard runner standard runner", "scenery": 1},
  "casino-doors": {"name": "Casino doors", "line": "Now we know. The Voodoo Clan is summoning Louisiana myths and legends, then binding them to obey. They just called Mardi Gras back through that seal. Break their control!", "cast": "MARDI GRAS", "scenery": 2},
  "gaming-floor": {"name": "Gaming floor", "line": "The courier just passed the roulette wheel. Hang on, I’m backing up the footage. That guard had keys on his belt until a man with a staff went by.", "cast": "runner guard standard runner guard", "scenery": 3},
- "cashiers-cage": {"name": "Cashier’s cage", "line": "Jules sent me a photo of the cashier’s ledger. Same names as the chapel list. The guard with the carbon copy is heading downstairs.", "cast": "guard guard runner standard", "scenery": 4},
+ "cashiers-cage": {"name": "Cashier’s cage", "line": "The cage camera caught a page of the ledger. Same twelve names as the chapel. Follow the guard with the carbon copy.", "cast": "guard guard runner standard", "scenery": 4},
  "service-hall": {"name": "Service hall", "line": "I can hear claws on the other side of that fire door. Look at the gouges by the hinge. Rougaroux left marks like those at the dock. Back up!", "cast": "ROUXGAROUX", "scenery": 5},
- "counting-room": {"name": "Counting room", "line": "The ledger confirms it: each ritual calls a legend into our world. The markings are bindings that force them to obey. Three more names are in this ledger. We need to stop the next ritual before it finishes.", "cast": "runner guard standard guard runner", "scenery": 6},
- "vault-stairs": {"name": "Vault stairs", "line": "The lights went out, but the stairwell mic is still picking up someone counting. Jules just pulled my headset off. He heard that voice in the crypt. Whatever it asks you, stay quiet.", "cast": "guard runner runner guard", "scenery": 7},
- "vault-antechamber": {"name": "Vault antechamber", "line": "Kooshma came down the wire with you. Keep him here until Jules gets the ledger out.", "cast": "KOOSHMA", "scenery": 8},
+ "counting-room": {"name": "Counting room", "line": "Those twelve were the price of a summoning. Three more legends are listed here. Find the vault before the Clan can bind them.", "cast": "runner guard standard guard runner", "scenery": 6},
+ "vault-stairs": {"name": "Vault stairs", "line": "Hear that counting on the stairwell mic? Same voice we heard in the crypt. Whatever it asks, don’t answer.", "cast": "guard runner runner guard", "scenery": 7},
+ "vault-antechamber": {"name": "Vault antechamber", "line": "Kooshma followed us through the relay. Keep him off the switchboard until I get a copy of that ledger.", "cast": "KOOSHMA", "scenery": 8},
  "levi-duel": {"name": "Private salon", "line": "", "cast": "", "scenery": 9}
 };
 Object.assign(casinoRooms,{
@@ -11371,35 +11371,27 @@ const domeRoster=[
  ["THE ENFORCER","Fourth Down","Blindside","Goal Line Stand","Pads split. The turnstiles unlock.","#ffbd61"],
  ["THE CONDUCTOR","The Last Measure","Downbeat","Double Time","The baton falls. The crowd finds its own rhythm.","#ff6866"],
  ["HIGH PRIESTESS","Keeper of the Chain","Blood Seal","Possession","The binding breaks. A chain drags across concrete.","#ff60b9"],
- ["VOID REAPER","The Unbound","Umbra","Total Eclipse","You could have struck. You chose to stay your hand.","#cd8aff"]
+ ["VOID REAPER","The Unbound","Shadow Cleave","Total Eclipse","You could have struck. You chose to stay your hand.","#cd8aff"]
 ];
-const domePlaces=[
- "Champions Square","Poydras walk","The fan plaza","Torch steps","Gate A",
- "Ticket hall","North turnstiles","Security line","Players’ entrance","The barricade",
- "Main concourse","Brass corner","Merchandise row","The drumline","South ramp",
- "Equipment room","Home lockers","Training room","The huddle","Band room",
- "Service tunnels","Breaker room","Steam corridor","Relay station","The underpass",
- "Suite level","Press gallery","Broadcast booth","Owners’ box","The binding chamber",
- "Upper bowl","Section 313","Lower terrace","End zone seats","Players’ tunnel",
- "Home sideline","Red zone","The hash marks","Center field","The fifty"
-];
+const domeZones=["Champions Square","Stadium gates","Main concourse","Locker room","Service tunnels","Luxury suites","The stands","The field"];
+const domePlaces=Array.from({length:40},(_,i)=>domeZones[Math.floor(i/5)]);
 const domeLines={
- 81:"Jules found the missing page in the courier’s jacket. It’s a seating chart. Every aisle leads to the same mark.",
- 84:"The folks coming out say the lights blink whenever the crowd cheers. Keep the exits open.",
- 86:"The Clan welded the gates shut from inside. Somebody’s been cutting families a path out with a curved blade.",
- 89:"That big man used to guard the quarterback. Look at the seal under his helmet.",
- 91:"The crowd stopped chanting. Listen to the speakers. Somebody’s playing their voices back on a loop.",
- 94:"Follow the snare. The drummer misses the same beat every eight bars.",
- 96:"Ember recognized the marks on these lockers. Kooshma put the same one on her wrist.",
- 99:"The team captain’s cutting the seals off his teammates. He says they’ll meet you on the field.",
- 101:"The speakers are down. The chanting’s still coming through the pipes.",
- 104:"I pulled the casino feed. The Reaper broke out before we ever got to the vault. He followed the Clan here.",
- 106:"The missing page fits the glass in the suites. The seats form a collar. The field is where it locks.",
- 109:"Found her. She’s using the stadium lights to draw the last link.",
- 111:"He cut the circle open, but he’s still tracking her. Get down there before he reaches her.",
- 114:"Levi’s got a windbreak around the evacuation route. The last families are coming down now.",
- 116:"The home team kept their word. When they wrap up a Clan fighter, take the opening.",
- 119:"Everyone’s out. The Priestess is on the fifty. I hear chains."
+ 81:"Overlay the casino chart on the plaza. Those lines lead to the gates. We need an exit for the fans before the next blackout.",
+ 84:"Gate A is chained shut. I’ve got families pressed against the glass.",
+ 86:"Somebody sliced the chains clean through. The same crescent we saw at the casino. Why would he help us?",
+ 89:"The captain tried to lead people out. His own teammate stopped him. Look under that helmet.",
+ 91:"The captain got the gates open. Now listen. The fans stopped chanting, but I can still hear them over the speakers.",
+ 94:"It’s a recording. Every time the drum hits, the marks on the floor light up. Trace that speaker cable.",
+ 96:"Ember knows the mark on these lockers. Kooshma put one just like it on her wrist. She’s burning them off.",
+ 99:"The team’s free. The captain’s taking them down to the field. He says we’ll have backup if we can silence that baton.",
+ 101:"The speakers are dead. That hum under your feet is the backup circuit. Follow the cables up to the suites.",
+ 104:"I synced both casino cameras. The Reaper broke free before we got to the vault. He’s been tracking the woman who chained him.",
+ 106:"Found her in the suites. She’s rerouting the charge into the stadium lights. The whole field is a trap.",
+ 109:"The last link is right behind her. Break it and the Reaper stays free.",
+ 111:"He cut through the binding. The Priestess slipped down the stairs. He’s going after her, straight through the crowd.",
+ 114:"Levi opened a path to the exits. The fans behind the rail are throwing everything they’ve got at the Clan.",
+ 116:"The captain’s back with his linemen. They’ll put the Clan on the turf. You keep moving toward midfield.",
+ 119:"There she is on the fifty. She’s got one last piece of the chain. He’s coming for her."
 };
 const domeOrder=domePlaces.map((name,i)=>{
  const id="blackout-"+(81+i),k=(i+1)/10-1;
@@ -11423,7 +11415,7 @@ function enterDome(){
      return e;
    });
    if(wave===81)startDomeFilm(null);
-   else{msg(name.toUpperCase());receiveSpark(wave,"casinoRoom")}
+   else{if((wave-81)%5===0||!crossing&&wave===roomStage(duelLoadout.roomId)&&!railTravel)msg(name.toUpperCase());receiveSpark(wave,"casinoRoom")}
  }else{
    const b=makeBoss(cast,false,1);
    b.dome=i;b.home=false;b.rounds=0;b.awakened=false;
@@ -11432,12 +11424,12 @@ function enterDome(){
  }
 }
 function startDomeFilm(boss){
- const lines=!boss?["CHAPTER III   /   THE BLACKOUT","SPARK   /   The casino was just the start. He’s already here.","EMBER   /   I know that mark. They’re trying to bind him.","LEVI   /   Hear that? Every voice in the Dome is tightening the chain."]:
+ const lines=!boss?["CHAPTER III   /   THE BLACKOUT","SPARK   /   That cut in the gate matches the vault. The Reaper’s here.","EMBER   /   I know those marks. The Clan wants him back in chains.","LEVI   /   Hear that? Every voice in the Dome is tightening the chain."]:
  [
- ["CAPTAIN   /   We tried to stop him. He didn’t even see us.","SPARK   /   Watch the shoulder. Step out of his lane."],
- ["CONDUCTOR   /   Sixty thousand voices. One baton.","SPARK   /   Get off the gold lines before the beat drops."],
+ ["CAPTAIN   /   He’s our left tackle. Get that mark off him!","SPARK   /   Watch the shoulder. Step out of his lane."],
+ ["CONDUCTOR   /   Sixty thousand voices. One baton.","SPARK   /   Step out of the marked lane before the beat drops."],
  ["PRIESTESS   /   He slipped his chains at the casino.","PRIESTESS   /   Tonight this city will put them back on."],
- ["PRIESTESS   /   You belong to us!","REAPER   /   I remember what you did to me.","CHOSEN   /   She’s finished.","REAPER   /   Move.","CHOSEN   /   I can’t let you do that.","REAPER   /   Then you’ll fall with her."]
+ ["PRIESTESS   /   One link is all I need. You belong to us!","REAPER   /   I remember every link.","CHOSEN   /   She’s finished.","REAPER   /   Move.","CHOSEN   /   I can’t let you do that.","REAPER   /   Then you’ll fall with her."]
  ][boss.dome];
  legendIntro={boss,lines,time:0,dome:true};
  clearInput();hideGameUI();$("bossHud").style.display="none";$("casinoSkip").hidden=false;
@@ -11481,7 +11473,7 @@ function paintDomeFilm(a){
        if(t<215)domeArc(W*.52,y-h*.51,h*.65,(t-164)/51,"#78eaff");
      }
    }
-   if(i!==3||t>=95)domeSprite(i,x,y,h*1.36,-1,t,t<56?1:0,0);
+   if(i!==3||t>=95)domeSprite(i,x,y,h*1.36,-1,t,t<56?1:0,0,i===3&&t<159?4+Math.min(3,Math.floor((t-95)/16)):null);
  }
  domeText(b?b.name+"  /  "+d[1].toUpperCase():"NEW ORLEANS   •   SUPERDOME",lines[Math.floor(t/106)]||(b?d[2]:"CHAMPIONS SQUARE"),d?.[5]||"#ffda86");
  g.restore();
@@ -11491,32 +11483,33 @@ function domeEnd(){
  gameOver=paused=true;saveRun();clearInput();hideGameUI();music.pause();clearCampaignSaves();
  $("nextDome").hidden=true;$("reportPlace").textContent="CHAPTER III  /  THE BLACKOUT";
  $("boutResult").textContent="The Unbound";
- $("casinoResult").textContent="Umbra lowers. “I wasn’t imprisoned because I was a monster. I was imprisoned because I was hunting one.” The Reaper steps backward into smoke. Under the field lights, the captain helps the Priestess to her feet. Somewhere below them, a second chain pulls tight.";
+ $("casinoResult").textContent="Umbra lowers. “I wasn’t imprisoned because I was a monster. I was imprisoned because I was hunting one.” The Reaper steps backward into smoke. The captain escorts the Priestess off the field. Somewhere below them, a second chain pulls tight.";
  $("casinoReport").style.display="flex";$("casinoModes").focus();
 }
+// A five-wave stretch shares one elevation. Track the ground at foot speed,
+// and move the wall through its available crop independently of the lanes.
 function drawDome(clock=fxTick){
- const g=ctx,zone=Math.floor((wave-81)/5),p=crossing?clamp(scrollX/travelLength,0,1):0;
- const span=(wave-81)%5,edge=Math.round(H*.55),offset=crossing?scrollX:0;
- const next=span===4&&zone<7&&crossing,travel=next?routeEase(p):0;
- function section(k,progress){
-   const floor=k===7,h=Math.min(edge,Math.max(W*.3,fighterWorldHeight(H*.7)*(k===3?2.1:3.85)));
-   const w=Math.max(W*1.25,h*2),left=(W-w)*progress;
-   g.fillStyle="#09081d";g.fillRect(0,0,W,H);
+ const g=ctx,zone=Math.floor((wave-81)/5),span=(wave-81)%5,edge=Math.round(H*.55);
+ const offset=crossing?scrollX:0,p=crossing?clamp(offset/travelLength,0,1):0;
+ const change=crossing&&span===4&&zone<7;
+ const world=Math.ceil(W*.84)*span+offset,portal=Math.min(164,W*.26);
+ const seam=W+portal-(W+portal*2)*p;
+ function section(k,progress,shift){
+   const h=Math.min(edge,Math.max(W*.25,fighterWorldHeight(H*.7)*(k===3?2.05:3.85)));
+   const w=Math.max(W*1.4,h*2),left=(W-w)*progress;
+   g.save();g.translate(shift,0);
+   g.fillStyle="#09081d";g.fillRect(0,0,W,edge);
    if(domeArt.naturalWidth){
      const sx=k%2*627+4,sy=Math.floor(k/2)*313.5+4;
      g.drawImage(domeArt,sx,sy,619,305,left,edge-h,w,h);
      if(edge>h){
        g.fillStyle="#1c1831";g.fillRect(0,0,W,edge-h);
-       for(let j=0;j<edge-h;j+=24){
-         domeBox(0,j,W,2,"#574255");domeBox(0,j+3,W,3,"#0b081a");
-       }
+       for(let j=0;j<edge-h;j+=24)domeBox(0,j,W,2,"#574255");
        domeBox(0,edge-h-6,W,3,"#e8b55e");
-       const shade=g.createLinearGradient(0,0,0,edge-h+24);shade.addColorStop(0,"#04051a");shade.addColorStop(.87,"#09071ae0");shade.addColorStop(1,"#09071a00");
-       g.fillStyle=shade;g.fillRect(0,0,W,edge-h+24);
      }
    }
-   const shade=g.createLinearGradient(0,edge-h,0,edge);
-   shade.addColorStop(0,"#02062175");shade.addColorStop(.55,"#100b2930");shade.addColorStop(1,"#1306267d");
+   const shade=g.createLinearGradient(0,0,0,edge);
+   shade.addColorStop(0,"#03051bdd");shade.addColorStop(.62,"#100b2925");shade.addColorStop(1,"#13062688");
    g.fillStyle=shade;g.fillRect(0,0,W,edge);
    if(k>=6||k===0){
      for(let j=0;j<44;j++){
@@ -11525,35 +11518,133 @@ function drawDome(clock=fxTick){
        g.fillRect(x,y,2,2);
      }
    }
-   const ground=g.createLinearGradient(0,edge,0,H);
-   ground.addColorStop(0,floor?"#306d51":"#494055");ground.addColorStop(.48,floor?"#143c37":"#201e37");ground.addColorStop(1,"#060717");
-   g.fillStyle=ground;g.fillRect(0,edge,W,H-edge);
-   const step=floor?146:74,shift=(offset+railTravel*W)%step;
-   for(let x=-step-shift;x<=W+step;x+=step){
-     g.strokeStyle=floor?"#e1f2de9a":"#080c245e";g.lineWidth=floor?3:1;
-     g.beginPath();g.moveTo(x,edge);g.lineTo(x+(x-W/2)*.22,H);g.stroke();
-     if(floor)for(let j=1;j<5;j++)for(const f of [.08,.34])
-       domeBox(x+j*step/5+(x+j*step/5-W/2)*f*.49,edge+H*f,2,9,"#fff9");
-   }
-   for(let i=0;i<8;i++)domeBox(0,edge+i*i*H*.009,W,1,floor?"#96ffdb0c":"#ffc57722");
-   domeBox(0,edge,W,3,floor?"#efeacd":"#f2be6a96");
-   if(wave>=106||k===5){
-     const x=W*.5-offset;domeSeal(x,edge+H*.19,Math.min(W,H)*.36,clock,true);
-     if(crossing)domeSeal(x+travelLength,edge+H*.19,Math.min(W,H)*.36,clock,true);
-   }
+   if(k>=6){g.imageSmoothingEnabled=true;standFans(g,k,progress,edge,clock);}
+   g.restore();
  }
  g.save();
- section(zone,(span+(span<4?p:0))/4);
- if(next){
-   const x=W*(1-travel);
-   g.save();g.beginPath();g.rect(x,0,W,H);g.clip();section(zone+1,0);g.restore();
-   const beam=g.createLinearGradient(x-42,0,x+42,0);
-   ["#06031800","#110c22","#241438","#060718","#06031800"].forEach((c,i)=>beam.addColorStop(i/4,c));
-   g.globalAlpha=Math.min(1,travel*10,(1-travel)*10);g.fillStyle=beam;g.fillRect(x-42,0,84,H);
-   domeBox(x-6,0,12,H,"#080819");domeBox(x-6,0,2,H,"#e9be78");domeBox(x+5,0,1,H,"#b46fff");
+ const floor=g.createLinearGradient(0,edge,0,H);
+ floor.addColorStop(0,"#494055");floor.addColorStop(.48,"#201e37");floor.addColorStop(1,"#060717");
+ g.fillStyle=floor;g.fillRect(0,edge,W,H-edge);
+ const stride=74,phase=((wave-81-zone)*Math.ceil(W*.84)+zone*Math.ceil(W*1.28)+offset)%stride;
+ for(let x=-phase;x<=W;x+=stride){
+   g.strokeStyle="#080c245e";g.lineWidth=1;g.beginPath();g.moveTo(x,edge);g.lineTo(x+(x-W/2)*.22,H);g.stroke();
+ }
+ for(let i=0;i<8;i++)domeBox(0,edge+i*i*H*.009,W,1,"#ffc57722");
+ domeBox(0,edge,W,3,"#e9c38c");
+ if(zone===7)yardLines(g,edge,world);
+ if(zone>=5&&zone<7){
+   for(const x of [W*.5-offset,W*.5-offset+travelLength])if(x<W*1.3&&(!change||x<seam)&& (x<=W*.5||crossing))domeSeal(x,edge+H*.19,Math.min(W,H)*.32,clock,true);
+ }
+ if(!change)section(zone,(span+p)/4,0);
+ else{
+   // Both rooms scroll underneath a recessed entry with a continuous floor.
+   g.save();g.beginPath();g.rect(0,0,Math.max(0,seam),edge);g.clip();
+   section(zone,1,Math.min(0,seam-W));g.restore();
+   g.save();g.beginPath();g.rect(seam,0,W+portal,edge);g.clip();
+   section(zone+1,0,Math.max(0,seam));g.restore();
+   if(zone===6){
+     g.save();g.beginPath();g.rect(seam,edge,W+portal,H);g.clip();
+     yardLines(g,edge,-Math.max(0,seam));g.restore();
+     const ramp=g.createLinearGradient(seam-portal*.8,0,seam+portal*.8,0);
+     ["#100e2000","#131523de","#222131","#0d2023de","#0a191800"].forEach((c,i)=>ramp.addColorStop(i*.25,c));
+     g.fillStyle=ramp;g.fillRect(seam-portal*.8,edge,portal*1.6,H-edge);
+   }
+   const shadow=g.createLinearGradient(seam-portal,0,seam+portal,0);
+   ["#06031900","#0a081cef","#050818","#0a081cef","#06031900"].forEach((c,i)=>shadow.addColorStop(i*.25,c));
+   g.fillStyle=shadow;g.fillRect(seam-portal,0,portal*2,edge);
+   for(const dir of [-1,1]){
+     const x=seam+dir*portal*.48;
+     domeBox(x-7,0,14,edge,"#131226");domeBox(x-5,0,2,edge,"#ac8656");
+     domeBox(x+3,edge*.4,2,edge*.48,"#ffdf99");
+   }
+   domeBox(seam-portal*.48,0,portal*.96,edge*.34,"#110f22");
+   domeBox(seam-portal*.46,edge*.34,portal*.92,2,"#c59457");
+   g.fillStyle="#e2fff1";g.textAlign="center";g.font="bold 11px Arial";
+   g.fillText(zone===6?"FIELD  →":"→",seam,edge*.30,portal*.8);
+   const pool=g.createRadialGradient(seam,edge,0,seam,edge,portal);
+   pool.addColorStop(0,"#0d091cb0");pool.addColorStop(1,"#08072100");
+   g.fillStyle=pool;g.fillRect(seam-portal,edge,portal*2,H-edge);
  }
  g.restore();
 }
+function yardLines(g,edge,world){
+ const deep=H-edge,ten=Math.min(370,Math.ceil(W*.84)),half=ten/2;
+ // Span four first downs on phones, fit more markings on wide monitors.
+ const center=W/2+4*ten-world*ten/Math.ceil(W*.84);
+ const xAt=(x,u)=>x+(x-W*.5)*u*.16;
+ g.save();g.translate(0,edge);
+ const turf=g.createLinearGradient(0,0,0,deep);
+ turf.addColorStop(0,"#39765a");turf.addColorStop(.6,"#184939");turf.addColorStop(1,"#081b21");
+ g.fillStyle=turf;g.fillRect(0,0,W,deep);
+ for(let i=-Math.ceil(center/half)-1;i<=(W-center)/half+1;i++){
+   const x=center+i*half;
+   if(!(i%2)){
+     g.fillStyle="#adff9d10";g.beginPath();g.moveTo(x,0);g.lineTo(x+half,0);
+     g.lineTo(xAt(x+half,1),deep);g.lineTo(xAt(x,1),deep);g.fill();
+   }
+   g.strokeStyle="#f4fbeeab";g.lineWidth=i===0?4:2;
+   g.beginPath();g.moveTo(x,0);g.lineTo(xAt(x,1),deep);g.stroke();
+   for(let j=0;j<5;j++)for(const u of [.046,.43,.57,.94]){
+     domeBox(xAt(x+half*j/5,u),deep*u,2,Math.max(3,deep*.024),"#eaf9dfb8");
+   }
+   if(i%2===0){
+     const yd=50-Math.abs(((i/2%10+15)%10)-5)*10;
+     if(!yd)continue;
+     for(const u of [.188,.80]){
+       g.save();g.translate(xAt(x,u),deep*u);if(u<.5)g.rotate(Math.PI);
+       const size=clamp(deep*.15,14,48);
+       g.scale(1.14,.83);g.font="900 "+size+"px Arial";g.fillStyle="#f0f5dfd9";g.textBaseline="middle";g.textAlign="center";
+       g.fillText(yd/10,-size*.39,1);g.fillText("0",size*.39,1);
+       if(yd!==50){
+         const side=Math.sign(i)*(u<.5?-1:1)*(Math.abs(i)%20>10?-1:1);
+         g.beginPath();g.moveTo(side*size*.8,-size*.19);g.lineTo(side*size*1.07,-size*.08);g.lineTo(side*size*.8,size*.03);g.fill();
+       }
+       g.restore();
+     }
+   }
+ }
+ for(let j=0;j<320;j++)domeBox(((j*127-world)%W+W)%W,(j*59)%deep,2,1,j%2?"#ceffd126":"#09192936");
+ domeBox(0,0,W,4,"#faf6e1");domeBox(0,deep-6,W,4,"#faf6e1");
+ if(Math.abs(center-W*.5)<W)domeSeal(center,edge*.005+deep*.5,Math.min(W*.2,deep*.44),fxTick,true);
+ g.restore();
+}
+const fanSheet=new Image();fanSheet.src="assets/dome-fans.webp";
+function crowdScale(k){return clamp(H/610,.58,1.3)*(k===6?1:.71)}
+function standFans(g,k,progress,edge,t){
+ const s=crowdScale(k),gap=22*s,drift=W*.72*progress,first=Math.floor(drift/gap);
+ const colors=["#dda444","#202039","#fff1c2","#101322","#141326","#e6bb5b"];
+ const calm=impactReduced();if(calm)t=0;
+ for(let row=2;row>=0;row--){
+   const base=edge-(13+row*15)*s;
+   for(let n=first-1;n<=first+W/gap+1;n++){
+     const id=n+row*71,x=n*gap-drift+(row%2)*gap*.48;
+     const active=row===0&&paradeThrow?.stadium&&paradeThrow.seat===n&&paradeThrow.age<20;
+     const wavelet=Math.sin(t*.103-n*.27+row),rise=active?1:(1+Math.sin(id*41+t*.16+wavelet))*.5;
+     const y=base-(rise*5+Math.max(0,wavelet)*5)*s;
+     if(fanSheet.naturalWidth){
+       const cw=fanSheet.naturalWidth/4,ch=fanSheet.naturalHeight/4,
+         kind=Math.abs(id*17+Math.floor(id/4)*3)%4,
+         frame=active?3:Math.min(3,Math.floor(rise*4)),size=(row===0?36:32)*s;
+       g.drawImage(fanSheet,Math.round(frame*cw),Math.round(kind*ch),Math.floor(cw),Math.floor(ch),x-size*.5,y-size+10*s,size,size);
+       continue;
+     }
+     const skin=["#995f48","#e3ab77","#804536","#c7855d"][Math.abs(id*7)%4],shirt=colors[Math.abs(id*11)%6];
+     g.fillStyle=shirt;g.fillRect(x-6*s,y-14*s,12*s,base-y+15*s);
+     g.fillStyle="#171024";g.fillRect(x-5*s,y-23*s,10*s,9*s);
+     g.fillStyle=skin;g.fillRect(x-4*s,y-20*s,8*s,7*s);
+     if(id%3===0)domeBox(x-6*s,y-22*s,11*s,3*s,"#ffc952");
+     for(const dir of [-1,1]){
+       const dx=x+dir*(10+3*Math.sin(t*.17+id))*s,dy=y-(8+rise*18+dir*wavelet*3)*s;
+       g.strokeStyle=shirt;g.lineWidth=4*s;g.beginPath();g.moveTo(x+dir*4*s,y-11*s);g.lineTo(dx,dy);g.stroke();
+       domeBox(dx-2*s,dy-3*s,4*s,5*s,skin);
+       if(dir===1&&id%7===0)domeBox(dx-3*s,dy-13*s,6*s,12*s,"#ffca5a");
+     }
+     if(id%9===0)domeBox(x-12*s,y-(14+rise*18)*s,24*s,5*s,"#ffe597");
+   }
+ }
+ domeBox(0,edge-13*s,W,13*s,"#131321");domeBox(0,edge-14*s,W,2*s,"#ecba64");
+}
+
 function domeSeal(x,y,r,t,flat=false){
  const g=ctx;g.save();g.translate(x,y);if(flat)g.scale(1,.3);
  if(!impactReduced())g.rotate(t*.009);
@@ -11572,25 +11663,43 @@ function domeArc(x,y,h,p,color){
 }
 // Trimmed to the soles. Clip along the gaps between the plume, staff and cape.
 const domeCells=[[3,256,347,580],[349,161,249,675],[590,211,332,625],[905,164,324,672],[1210,330,326,506]];
-function domeSprite(i,x,y,h,face,t,run=0,lean=0){
- const g=ctx,[sx,sy,w,b]=domeCells[i],stride=Math.sin(t*.38)*run;
+const stadiumSheets=["enforcer","conductor","priestess","reaper","tackle"].map(id=>{
+ const sheet=new Image();sheet.src="assets/dome-"+id+".webp";return sheet;
+});
+// Atlas indices follow the combat clock, including skip, stagger and hit stop.
+const restPose=[8,4,4,8,0];
+function stadiumFrame(e){
+ const i=e.dome,a=e.play;
+ if(e.locked||e.stun&&!a)return e.awakened?11:8;
+ if(!a){
+   if(Math.abs(e.vx)+Math.abs(e.vy)>.65)return Math.floor(fxTick/6)%4;
+   return e.awakened?11:restPose[i];
+ }
+ const beat=a.marks.find(z=>z.at+10>=a.age)||a.marks[a.marks.length-1],dt=a.age-beat.at;
+ if(dt< -22)return e.awakened?11:restPose[i];
+ if(i===0&&e.awakened)return a.alt?(dt< -9?10:dt<0?14:15):(dt< -8?12:13);
+ if(i===3&&e.awakened&&a.alt)return dt< -13?12:dt< -3?13:dt<6?14:15;
+ return (e.awakened&&i!==3?12:4)+(dt< -12?0:dt< -2?1:dt<6?2:3);
+}
+function domeSprite(i,x,y,h,face,t,run=0,lean=0,pose=null){
+ const g=ctx,sheet=stadiumSheets[i];
+ const f=pose??(run?Math.floor(t/6)%4:restPose[i]);
+ const size=h*[1.21,1.16,1.19,1.23,1.22][i];
  g.save();g.translate(x,y);g.fillStyle="#06051999";g.beginPath();g.ellipse(0,0,h*.32,h*.063,0,0,7);g.fill();
- g.scale(-face*h/b,h/b);g.translate(0,-Math.abs(stride)*b*.045);
- g.rotate(-lean+.035*stride);g.scale(1,1+Math.sin(t*.085)*.009);
- if(domePeople.naturalWidth){
-   g.translate(-w/2,-b);
-   if(i===1||i===2||i===3||i===4){
-     g.beginPath();
-     const border=[null,[[349,161],[597,161],[597,531],[574,550],[599,727],[583,836],[349,836]],
-       [[590,211],[904,211],[904,599],[924,836],[589,836],[602,728],[590,650]],
-       [[905,164],[1210,164],[1210,550],[1230,836],[926,836],[905,488]],
-       [[1210,330],[1536,330],[1536,836],[1233,836],[1210,543]]][i];
-     for(const [a,c] of border)g.lineTo(a-sx,c-sy);g.closePath();g.clip();
-   }
-   g.drawImage(domePeople,sx,sy,w,b,0,0,w,b);
- }else{g.fillStyle=i===4?"#edd396":domeRoster[i][5];g.fillRect(-b*.18,-b,b*.36,b)}
+ if(sheet.naturalWidth){
+   const w=sheet.naturalWidth/4,b=sheet.naturalHeight/4;
+   const pivot=i===3?[.39,.39,.39,.39,.38,.43,.64,.62,.45,.45,.52,.53,.43,.4,.56,.55][f]:.5;
+   g.scale(-face,1);g.rotate(-lean);
+   g.drawImage(sheet,Math.round(f%4*w),Math.round(Math.floor(f/4)*b),Math.floor(w),Math.floor(b),-size*pivot,-size*.956,size,size);
+ }else if(i===3){
+   domeSeal(0,-h*.5,h*.33,t);
+ }else if(domePeople.naturalWidth){
+   const [sx,sy,w,b]=domeCells[i];g.scale(-face,1);
+   g.drawImage(domePeople,sx,sy,w,b,-w*h/b/2,-h,w*h/b,h);
+ }
  g.restore();
 }
+
 function tickBlitz(){
  if(!atDome()||wave<116||wave>=120||respawning||crossing||!enemies.length){blitz=null;return}
  if(!blitz){
@@ -11602,16 +11711,17 @@ function tickBlitz(){
  }
  const a=blitz,e=a.target;
  a.t++;
- if(!a.hit&&setTarget(e)){
+ if(!a.hit&&setTarget(e)&&!(e.windLift>fxTick)){
    a.y+=clamp(e.y-a.y,-5,5);
    if(Math.abs(a.x-e.x)<34&&Math.abs(a.y-e.y)<30&&!e.manualLift&&!e.skyLift){
      a.hit=a.t;e.attackCommitted=false;e.attackWindup=0;e.clanAction=e.cast=null;
-     e.stun=84;e.attackCd=96;e.vx=6*a.dir;e.hit=8;
+     e.stun=84;e.attackCd=96;e.vx=11*a.dir;e.hit=8;
+     e.tackle={start:fxTick,dir:a.dir};
      e.hp=Math.max(1,e.hp-Math.ceil(e.maxHp*.25));
      combatFoley("heavy");pickmsg("TACKLE  •  Follow up!");
    }
  }
- a.x+=a.dir*(a.hit&&a.t-a.hit<16?2:Math.max(8,W/64));
+ a.x+=a.dir*(a.hit&&a.t-a.hit<34?Math.max(0,5-(a.t-a.hit)*.28):Math.max(8,W/64));
  if(a.dir>0?a.x>W+60:a.x< -60){blitz=null;blitzWait=185}
 }
 function drawBlitz(){
@@ -11627,7 +11737,9 @@ function drawBlitz(){
    }
    ctx.stroke();ctx.restore();
  }
- domeSprite(4,a.x,a.y,fighterWorldHeight(a.y)*1.09,a.dir,a.t,1,a.hit&&a.t-a.hit<18?.48:.1);
+ const age=a.t-a.hit;
+ const pose=a.hit&&age<34?[6,7,14,15,15,8,8,9,4][Math.floor(age/4)]:!a.hit&&Math.abs(a.target.x-a.x)<80?5:null;
+ domeSprite(4,a.x,a.y,fighterWorldHeight(a.y)*1.09,a.dir,a.t,1,0,pose);
 }
 function domeBossStep(e){
  const i=e.dome;
@@ -11645,6 +11757,10 @@ function domeBossStep(e){
    const alt=++e.rounds%2===0;
    const wait=[44,40,53,34][i]-(e.awakened?6:0);
    const a=e.play={age:0,wait,alt,marks:[],x:e.x,y:e.y};
+   if(i===3){
+     a.pull=alt&&!e.awakened;
+     a.label=alt?(e.awakened?"Reaper’s Release":"Void Pull"):"Shadow Cleave";
+   }
    const mark=(x,y,rx,ry,delay=0,lane=false)=>a.marks.push({x,y,rx,ry,at:wait+delay,lane});
    if(i===0){
      if(alt){mark(player.x,player.y,98,55);if(e.awakened)mark(e.x,e.y,104,50,22)}
@@ -11677,6 +11793,9 @@ function domeBossStep(e){
    if(z.lane?Math.abs(dx)<=1&&Math.abs(dy)<=1:dx*dx+dy*dy<=1){
      const before=player.hp;
      damagePlayer(e.damage*(i===1?.65:i===3?.78:1),e);
+     if(a.pull&&z===m&&player.hp<before&&!respawning){
+       player.vx=clamp((e.x-player.x)*.16,-13,13);player.vy=(e.y-player.y)*.08;
+     }
      if(i===2&&player.hp<before&&!respawning){
        e.hp=Math.min(e.maxHp,e.hp+Math.round(e.maxHp*.016));
        if(e.awakened)player.energy=Math.max(0,player.energy-12);
@@ -11691,6 +11810,14 @@ function paintDomeBoss(e){
  if(e.awakened)domeSeal(e.x,e.y,h*.5,fxTick,true);
  if(e.hit>0)g.globalAlpha=.7;
  if(a){
+   if(a.pull){
+     const u=clamp(a.age/a.wait,0,1),m=a.marks[0];
+     for(let j=0;j<18;j++){
+       const p=j/18*u,x=lerp(e.x,m.x,p),y=lerp(e.y,m.y,p)-h*.49+Math.sin(p*8+a.age*.17)*9;
+       g.strokeStyle=j%2?"#d490ff":"#6c2493";g.lineWidth=2;
+       g.beginPath();g.ellipse(x,y,4,2,j*.4,0,7);g.stroke();
+     }
+   }
    if(i===3&&e.awakened&&a.alt){
      domeBox(0,0,W,H,"#09011c70");
      for(const m of a.marks)if(!m.lane&&a.age<m.at){
@@ -11700,7 +11827,7 @@ function paintDomeBoss(e){
    if(i===3&&a.age<16){g.globalAlpha*=1-a.age/16;domeSprite(i,a.x,a.y,h,e.facing,fxTick);g.globalAlpha=a.age/16}
    for(const m of a.marks){
      const dt=a.age-m.at;
-     if(dt<0&&dt>=-54)fightMarker(m.x,m.y,m.rx,m.ry,d[5],m===a.marks[0]?d[e.awakened?3:2]:"",m.lane);
+     if(dt<0&&dt>=-54)fightMarker(m.x,m.y,m.rx,m.ry,d[5],m===a.marks[0]?(a.label||d[e.awakened?3:2]):"",m.lane);
      if(dt>=0&&dt<16){
        g.save();g.globalAlpha*=1-dt/16;g.strokeStyle=d[5];g.lineWidth=4;
        if(m.lane)domeBox(0,m.y-m.ry,W,m.ry*2,d[5]+"99");
@@ -11711,8 +11838,9 @@ function paintDomeBoss(e){
      }
    }
  }
- const k=a?Math.sin(Math.PI*clamp((a.age-a.wait+9)/24,0,1)):0;
- domeSprite(i,e.x,e.y,h,e.facing,fxTick,a||e.locked?0:.75,e.locked?-.15:k*.42);
+ const pose=stadiumFrame(e);
+ const air=i===0&&a?.alt?Math.sin(Math.PI*clamp((a.age-a.wait+17)/17,0,1))*h*.36:0;
+ domeSprite(i,e.x,e.y-air,h,e.facing,fxTick,0,0,pose);
  g.restore();
 }
 function startDomeScene(e,defeat){
@@ -11728,7 +11856,9 @@ function paintDomeScene(e){
  if(!defeat||i===2)domeSeal(e.x,e.y,defeat?h*(1-p):r,t,true);
  g.save();
  if(defeat&&i===3)g.globalAlpha=1-p;
- domeSprite(i,e.x,e.y,h,e.facing,t,0,defeat&&i!==3?-.68*p:0);
+ const frame=defeat?(t<18?11:t<38?10:t<61?9:8):(t<15?restPose[i]:t<34?8:t<54?9:t<76?10:t<100?11:t<119?12:11);
+ const lift=!defeat&&i>0?Math.sin(Math.PI*clamp((t-36)/96,0,1))*h*.18:0;
+ domeSprite(i,e.x,e.y-lift,h,e.facing,t,0,defeat&&i!==3?-.44*p:0,frame);
  g.restore();
  if(defeat&&i===2&&t>=38){
    domeArc(e.x,e.y-h*.5,h*1.4,(t-38)/126,d[5]);
@@ -11848,7 +11978,7 @@ function reachCasinoDoor(){
  if(!casinoDoor){
    casinoDoor=true;crossing=!door;travelLength=casinoSpan();scrollX=0;streetStart=clamp(player.x/W,.025,.975);
    $("routeFill").style.width="0%";
-   $("routeName").textContent=door?"Crescent Casino • GO →":casinoRooms[roomAt(arenaStage()+1)].name+" • GO →";
+   $("routeName").textContent=door?"Crescent Casino • GO →":atDome()&&wave%5!==0?"Advance →":casinoRooms[roomAt(arenaStage()+1)].name+" • GO →";
    $("enemyText").textContent="AREA CLEAR";$("routeCue").hidden=false;
  }
  if(door){
@@ -12198,9 +12328,9 @@ duelLoadout={...chapterLoadout(),roomId:domeOrder[0],hp:player.maxHp,energy:getA
  $("nextDome").hidden=false;$("reportPlace").textContent="CRESCENT CASINO";
  const saved=readNum(leviKey,0)===1;
  $("casinoResult").textContent=(emberActive()?"Ember catches the staff in a loop of chain.":"Chosen catches the staff between his blades.")+
-   " Levi opens his hands. “That’s the part I needed to learn. I can stop a friend and still let go.” Spark keys the radio. “Jules has the ledger. Somebody tore out the last page. Get back to the landing before the courier leaves.” "+
+   " Levi opens his hands. “That’s the part I needed to learn. I can stop a friend and still let go.” Spark keys the radio. “I cracked the last page. It’s a seating chart for tonight’s game. That scythe cut on the vault door? I just found another at the Superdome.” "+
    (cheatRun?"Test complete. Your normal roster and checkpoint are unchanged.":saved?"Levi is playable in Story and Survival.":"Levi joins your roster for this session. Device storage is unavailable.");
- if(isLevi())$("casinoResult").textContent="Levi catches the flat of Chosen’s blade and eases it to the carpet. Chosen grins. “That’s the move you needed at the pier.” Spark cuts in. “Jules has the ledger. Meet me at the landing.”";
+ if(isLevi())$("casinoResult").textContent="Levi catches the flat of Chosen’s blade and eases it to the carpet. Chosen grins. “That’s the move you needed at the pier.” Spark cuts in. “The last page is a seating chart. Those same scythe marks just turned up at the Superdome. Meet us outside.”";
 if(!carried)$("casinoResult").textContent+=" Chapter 3 could not be saved. Continue now to keep playing.";
  $("boutResult").textContent=isLevi()?"Chosen yields":"Levi yields";recordBook("ending");voidEnding=1;
  ensureAudio();
@@ -13063,7 +13193,7 @@ function prepareCrescent(stage){
  for(const [group,sheet] of crescentSheets)if(!keep.has(sheet))crescentSheets.delete(group);
 }
 function casinoSpan(){
- if(atDome())return Math.ceil(W*1.24);
+ if(atDome())return wave%5===0?Math.ceil(W*1.28):Math.ceil(W*.84);
  const a=casinoGeometry(arenaStage()),b=casinoGeometry(arenaStage()+1);
  const delta=a.left-b.left+(a.scene===b.scene?0:a.width);
  // Never let background architecture overtake the floor on longer runs.
@@ -16503,59 +16633,59 @@ function chapterResults(){
 
 }
 Object.assign(sparkLines,{
- 1:["Bourbon Street","Jules called me from the club. I heard the lights blow, then the line went dead. His keys are still in the door. Chosen, my little brother wouldn’t leave them there.","Send me his last location. I’ll strip those marks off the boxes. See if you can get the cameras back."],
- 6:["Bourbon Street","When you cleared that first box, the club camera came back. There’s Jules holding the door for two strangers. The Clan took all three through the alley.","Keep bringing the cameras up. We’ll follow them."],
+ 1:["Bourbon Street","Chosen, the power just went out on Bourbon. Twelve people went into the club before the cameras died. The Clan’s locking the exits.","Show me the nearest relay. I’ll get your eyes back on the street."],
+ 6:["Bourbon Street","When you cleared that first box, the club camera came back. I can see the Clan marching people out the back. They’re heading for the river.","Keep bringing the cameras up. We’ll follow them."],
  11:["Bourbon Street","I know the Clan’s tags. These are different. On the footage a man chalks a circle, steps back, and something walks out of it. My grandma used to tell me stories about that thing.","She ever say how to send one back?"],
- 16:["Bourbon Street","I heard my brother’s voice coming out of that last box. The voice kept talking after I pulled the audio cable.","Whatever came through that circle knows who we’re looking for."],
- 19:["Bourbon Street","Levi and Ember cleared the Clan out of the loading dock together. They split up to cover more ground. Ember took the docks. Levi’s checking the bridge.","Tell him I’ve got Jules’s jacket on camera. Somebody carried it aboard a skiff."],
+ 16:["Bourbon Street","I heard one of the missing people calling for help through that last box. The voice kept talking after I pulled the audio cable.","Whatever came through that circle knows who we’re looking for."],
+ 19:["Bourbon Street","Levi and Ember cleared the Clan out of the loading dock together. They split up to cover more ground. Ember took the docks. Levi’s checking the bridge.","Tell him I can see the skiff. They’ve got people tied up on board."],
  21:["Lantern Bridge","Hold the rail. I can blow a gap in this fog. Once you’re across, I’m meeting Ember at the pier. She found the skiff.","Go. I’ve got the trail from here.","Levi"],
  22:["Pier radio","I found her. She’s standing barefoot in the water. I called her twice before she turned around. Ember hates putting her feet in this water.","Stay with her, Levi. I’m coming.","Levi"],
- 27:["Flooded Camp","The camp ledger has twelve names. Jules signed beside each one so we’d know who to look for. There’s one destination stamped on every page. The crypt.","Levi, take the skiff around. We’ll need room for twelve."],
+ 27:["Flooded Camp","The camp ledger has twelve names. They all match the missing persons report. There’s one destination stamped on every page. The crypt.","Levi, take the skiff around. We’ll need room for twelve."],
  29:["Camp relay","I can hear Ember breathing through the gate intercom. When the relay goes quiet, she taps three times. That’s our knock.","If she swings at me, keep the channel open. I want her to hear us."],
  31:["Cemetery gate","Chosen, duck! That first swing was meant for your head. I can hold my wrist steady for one more. Get clear of the lock.","Take the shot, Ember. I’ll go through.","Ember"],
  34:["Angel Walk","I saw her break the lock. Then that shadow closed around her wrist and she ran. The twelve people on the chapel camera are still asleep.","Leave the gate open for Levi. We’re bringing them out through there."],
  37:["Sunken Chapel","Every cleared box has a steady reading except the crypt. Twelve slow pulses on one wire. Something much stronger on the other.","Get Levi to the steps. When those twelve wake up, get them out."],
  39:["Crypt steps","Boat’s here. I brought twelve blankets. Spark made me count them twice.","Keep the engine running. I’ll give you the signal.","Levi"],
- rescue:["Crypt steps","Jules just said my name. All twelve are awake. Wait. The crypt’s gone cold, but the mark on Ember is burning brighter. Kooshma kept most of his power in her. Chosen, behind you!","Ember, I see the mark. When I open your guard, let go of the chain."],
- finale:["Crypt steps","That’s Ember calling on her own radio. I’ve got Jules beside me and eleven people wrapped in Levi’s blankets. Everybody’s here.","Tell Jules he can have his jacket back. And save Ember a seat."]
+ rescue:["Crypt steps","All twelve are awake. Wait. The crypt’s gone cold, but the mark on Ember is burning brighter. Kooshma kept most of his power in her. Chosen, behind you!","Ember, I see the mark. When I open your guard, let go of the chain."],
+ finale:["Crypt steps","Ember’s back on the radio. Levi’s got all twelve on board. I’m checking the pier footage for the crew that took them.","We’re clear. Save Ember a seat."]
 });
 Object.assign(sparkLines,{
  "legend/MARDI GRAS":["Bourbon Street","Chosen, zoom in on that mask. Mardi Gras?! My grandpa used to swear he saw that grin in the crowd. We used to laugh at him.","The Clan’s making room for him. Spark, get everybody off the parade route."],
  "legend/ROUXGAROUX":["Bourbon Street","Is that the Rougaroux?! I thought it was a myth. Chosen, you have to send that thing back where it came from!","It stepped right over the man who drew the circle. Look who it’s hunting instead. Me."],
- "legend/KOOSHMA":["Bourbon Street","Kooshma? My mama used to say his name when I woke up and couldn’t move. Chosen… I just heard him say Jules’s name.","I heard it too. Keep talking to me, Spark. If I go quiet, you yell."],
+ "legend/KOOSHMA":["Bourbon Street","Kooshma? My mama used to say his name when I woke up and couldn’t move. Chosen… I just heard him call me by my name.","I heard it too. Keep talking to me, Spark. If I go quiet, you yell."],
  "aura/MARDI GRAS":["Bourbon Street","See that gold around his mask? Every time his heel hits Bourbon, the streetlights dim. He’s drawing power straight out of the parade route.","There goes another lamp. Keep the crowd back, Spark. Let him come to me."],
  "aura/ROUXGAROUX":["Stillwater Bend","Chosen, look at the green light coming off his back. It’s in the water too. That thing was strong on Bourbon. Out here in its own swamp? Watch yourself.","I see it. Last time I could hear him coming. Out here the whole bank shakes."],
  "aura/KOOSHMA":["Burial Vault","That violet glow under his feet goes all the way through the graves. On Bourbon it took Kooshma a whole block to put folks to sleep. Here he’s holding twelve at once.","Then keep an eye on those twelve pulses. The second his grip slips, get them out."]
 });
 const emberStoryCalls={
- 1:["Bourbon Street","Ember, Jules left his keys in the club door. My little brother locks that place even when he takes out the trash. Can you look inside?","His coat’s here, Spark. Still warm. Get me a camera and I’ll get you light."],
+ 1:["Bourbon Street","Ember, twelve people are missing from the club. The Clan cut power to the block. Can you see the back door?","It’s chained shut from the outside. I can fix that. Get ready to check the cameras."],
  powerBox:["Bourbon Street","That paint conducts the curse. Can you lift it without melting the cabinet?","I make my own chain links. Give me an inch of clean metal."],
  19:["Bourbon Street","Levi and Chosen cleared the loading dock. They split up to cover more ground. Chosen followed the skiff. Levi’s at the bridge.","Tell Chosen to leave his radio on this time."],
- 21:["Lantern Bridge","Em, take the boards on your left. I’ll clear the fog. Chosen wants me to meet him at the mooring.","Tell him I found Jules’s jacket. We’re close.","Levi"],
+ 21:["Lantern Bridge","Em, take the boards on your left. I’ll clear the fog. Chosen wants me to meet him at the mooring.","Tell him I see the skiff. We’re close.","Levi"],
  22:["Pier radio","He’s here. Both blades are out. He keeps asking if I can hear somebody under the boards. There’s just water down there, Em.","Stay on the line with me, Levi.","Levi"],
  29:["Camp relay","Two blue flashes on the gate camera. That’s his signal. Then his shadow moved and he hadn’t taken a step.","Give him my channel. If he can hear anybody, he’ll hear me."],
  31:["Cemetery gate","Ember, down! I can turn the second blade. When the lock blows, get through that gate.","I’m through. Chosen? Spark, I lost him.","Chosen"],
  34:["Angel Walk","He cut the lock clean through. Then that violet mark closed over his sword hand. Twelve people in the crypt are still asleep.","He bought us a way in. Keep it open for Levi’s boat."],
- rescue:["Crypt steps","Jules is awake. All twelve are on their feet. Ember, the power Kooshma held back is in Chosen. His swords are lighting up right behind you!","Chosen, remember the dock? When my chain catches your blade, open your hand. I’ve got you."],
- finale:["Crypt steps","Chosen just asked if you could let go of his sword now. That sounded like him. Jules is laughing. I haven’t heard that all night.","He can have it back when we get on the boat."]
+ rescue:["Crypt steps","All twelve are on their feet. Ember, the power Kooshma held back is in Chosen. His swords are lighting up right behind you!","Chosen, remember the dock? When my chain catches your blade, open your hand. I’ve got you."],
+ finale:["Crypt steps","Chosen just asked if you could let go of his sword now. I think he’s back. All twelve are safe.","He can have it back when we get on the boat."]
 };
 function campaignLine(key){
  const line=sparkLines[key];
  if(isLevi()){
    const calls={
-     1:["Bourbon Street","Levi, Jules left his keys in the club door. His phone is still ringing inside. Can you get there?","I’m on the corner. Ember’s checking the river. Keep his phone ringing."],
+     1:["Bourbon Street","Levi, the Clan took twelve people from the club. The cameras went dark before I could see which way they went.","Ember’s checking the river. I’ll get those cameras working."],
      powerBox:["Power relay","That paint bridges two contacts. Can you lift it clean?","Give me a second. I can get the staff under the seal."],
      19:["Loading dock","Chosen went looking for the skiff. Ember says she saw its wake below the bridge.","I told him I’d meet him at the mooring. Keep the channel open."],
      21:["Lantern Bridge","Levi, I can barely see the bow. Can you clear the crossing?","Stay by the rail, Em. I’ll push the fog off the water.","Ember"],
      22:["Pier radio","Levi? That sounded like steel on wood. What happened?","He warned me to duck. Ember, bring the boat around. I lost him.","Ember"],
-     27:["Flooded camp","Jules marked all twelve names in the ledger. They were taken to the crypt.","Ember, take the skiff around. I’ll get the gates open."],
+     27:["Flooded camp","I matched all twelve names in the ledger. They were taken to the crypt.","Ember, take the skiff around. I’ll get the gates open."],
      29:["Camp relay","Two flashes from Chosen’s blade. Then his shadow moved while his hand was still.","He warned me the first time. He’s trying again."],
      31:["Cemetery gate","Levi, down! I can turn the second blade. Get through when the lock goes.","I’m clear. Hold on, Chosen.","Chosen"],
      34:["Angel Walk","He cut the lock clean through. The mark closed over his wrist again.","Tell Ember to bring the boat. We can reach the chapel from here."],
      37:["Sunken Chapel","Twelve pulses on one wire. The stronger one is on Chosen.","Tell Ember to bring the skiff to the steps."],
      39:["Crypt steps","Twelve blankets. Engine’s warm. You get him back here, Levi.","Keep the stern clear. I’ll bring him aboard.","Ember"],
-     rescue:["Crypt steps","Jules is awake. The other eleven are with him. Levi, Chosen’s blades are lighting up behind you!","I know that swing. This time I’ll catch the blade."],
-     finale:["Crypt steps","Chosen’s on his own radio again. Jules and the others are with Ember.","Tell her I’m taking the next watch. She’s earned some sleep."]
+     rescue:["Crypt steps","All twelve are awake and on the boat. Levi, Chosen’s blades are lighting up behind you!","I know that swing. This time I’ll catch the blade."],
+     finale:["Crypt steps","Chosen’s on his own radio again. The twelve are with Ember.","Tell her I’m taking the next watch. She’s earned some sleep."]
    };
    return calls[key]||line?.map(part=>typeof part==="string"?part.replace(/Chosen/g,"Levi"):part);
  }
@@ -22836,7 +22966,8 @@ function crowdTarget(e){
    !e.dead&&!e.dying&&!e.entering&&e.hp>1&&e.x>0&&e.x<W;
 }
 function tickParade(){
- if((inCrescent()?!lobbyCrowd():crossing||district(wave)!=="Bourbon")||respawning||gameOver||nightmare||bossIntroActive){
+ const stadium=atDome()&&wave>=111&&wave<120&&!crossing;
+ if((inCrescent()?!stadium&&!lobbyCrowd():crossing||district(wave)!=="Bourbon")||respawning||gameOver||nightmare||bossIntroActive){
    paradeThrow=null;return;
  }
  const block=inCrescent()?wave:blockIndex;
@@ -22846,6 +22977,7 @@ function tickParade(){
    if(++a.age===57){
      const e=a.foe;
      e.hp=Math.max(1,e.hp-Math.ceil(e.maxHp*.08));
+     if(a.stadium)combatFoley("foot");
      e.hit=Math.max(e.hit||0,5);
    }
    if(a.age>=74)paradeThrow=null;
@@ -22853,6 +22985,12 @@ function tickParade(){
  }
  const targets=enemies.filter(crowdTarget);
  if(!targets.length||--paradeWait>0)return;
+ if(stadium){
+   const gap=crowdScale(Math.floor((wave-81)/5))*22,drift=W*.72*((wave-81)%5)/4;
+   const seat=Math.round((drift+W*(.18+.64*((paradeTurn*7)%11)/10))/gap);
+   paradeThrow={stadium,seat,foe:targets[paradeTurn%targets.length],age:0,block,kind:paradeTurn%3};
+   paradeTurn++;paradeWait=102;return;
+ }
  const seats=[0,2,1,3].filter(k=>{
    const x=(inCrescent()?casinoSeat(arenaStage(),k):seatPosition(blockIndex,k,(W-streetSpan())/2)).x;return x>14&&x<W-14;
  });
@@ -22861,13 +22999,30 @@ function tickParade(){
  paradeThrow={seat,foe,age:0,block};paradeTurn++;paradeWait=230;
 }
 function drawParadeThrow(g){
- const a=paradeThrow;if(!a||a.age<15||crossing||(inCrescent()&&!lobbyCrowd()))return;
- const p=inCrescent()?casinoSeat(arenaStage(),a.seat):seatPosition(a.block,a.seat,Math.round((W-streetSpan())/2));
+ const a=paradeThrow;if(!a||a.age<15||crossing||(inCrescent()&&!a.stadium&&!lobbyCrowd()))return;
+ const s=crowdScale(Math.floor((wave-81)/5));
+ const p=a.stadium?{x:a.seat*22*s-W*.72*((wave-81)%5)/4,y:H*.55-43*s,s}:inCrescent()?casinoSeat(arenaStage(),a.seat):seatPosition(a.block,a.seat,Math.round((W-streetSpan())/2));
  const t=clamp((a.age-15)/42,0,1),burst=Math.max(0,(a.age-57)/17);
  const x=lerp(p.x+(p.x>W/2?-10:10)*p.s,a.foe.x,t);
  const y=lerp(p.y-7*p.s,a.foe.y-fighterWorldHeight(a.foe.y)*.57,t)-Math.min(H*.105,65)*4*t*(1-t);
  g.save();g.translate(x,y);g.globalAlpha=1-burst;
  g.rotate(t*4);g.strokeStyle="#2a123d";g.lineWidth=1;
+ if(a.stadium&&a.kind){
+   if(burst>0){
+     for(let j=0;j<14;j++){
+       const r=(20+j%5*6)*burst;
+       g.fillStyle=j%2?"#ffdc74":"#fff1c9";g.fillRect(Math.cos(j*4)*r,Math.sin(j*4)*r,4,4);
+     }
+   }else if(a.kind===1){
+     g.fillStyle="#e73849";g.fillRect(-7,-7,14,17);
+     g.fillStyle="#fff3e0";g.fillRect(-9,-9,18,3);g.fillRect(2,-16,2,7);g.fillRect(-6,-2,12,5);
+   }else{
+     g.fillStyle="#d73d39";g.fillRect(-9,-4,18,15);
+     for(let j=0;j<4;j++){g.fillStyle="#ffefbd";g.fillRect(-8+j*5,-4,2,15)}
+     for(let j=0;j<9;j++){g.beginPath();g.arc(-8+2*j,-5-j%3*2,3,0,7);g.fillStyle=j%2?"#fff8ba":"#ffc359";g.fill()}
+   }
+   g.restore();return;
+ }
  for(let j=0;j<18;j++){
    const angle=j*Math.PI/9,u=Math.cos(angle)*(8+burst*34),v=Math.sin(angle)*(13+burst*30);
    g.beginPath();g.arc(u,v,2.25,0,7);g.fillStyle=paradeColors[Math.floor(j/6)];g.fill();g.stroke();
@@ -23381,6 +23536,20 @@ function startEmberFight(){
 }
 function drawEnemy(enemy){
  if(enemy.releaseShown&&enemy.dying&&!enemy.legendScene)return;
+ if(enemy.tackle&&enemy.stun>0&&!enemy.manualLift&&!enemy.skyLift&&fxTick-enemy.tackle.start<64){
+   const g=ctx,t=fxTick-enemy.tackle.start,h=fighterWorldHeight(enemy.y)*.43,dir=enemy.tackle.dir;
+   const flight=Math.min(1,t/28),angle=dir*1.52*routeEase(t/23)*(1-routeEase((t-43)/21));
+   const lift=impactReduced()?0:4*flight*(1-flight)*h*1.55+(t>=28&&t<=38?Math.sin((t-28)*Math.PI/10)*9:0);
+   shadow(enemy,foeSize(enemy));g.save();
+   g.translate(enemy.x,enemy.y-lift-h*(.31+.69*Math.cos(angle)));g.rotate(angle);
+   g.translate(-enemy.x,h-enemy.y);drawEnemyBody(enemy,true);g.restore();
+   if(t>=28&&t<46){
+     const p=(t-28)/18;g.save();g.globalAlpha=1-p;
+     for(let j=-5;j<=5;j++)domeBox(enemy.x+j*(5+10*p),enemy.y-3-28*p*(1-p)*(j%3+2),4,2,"#cef0a1");
+     g.restore();
+   }
+   return;
+ }
  if(enemy.manualLift&&manualAir===enemy.manualLift){
    const height=manualAirHeight(manualAir)*depth(enemy.y);
    if(height>0){shadow(enemy,foeSize(enemy));ctx.save();ctx.translate(0,-height);drawEnemyBody(enemy,true);ctx.restore();return;}
@@ -27343,7 +27512,7 @@ bookBosses.push(
  ["THE ENFORCER","The Enforcer","The mark on his helmet turns a protector into a jailer.","Leave his lane. Hit him while he recovers."],
  ["THE CONDUCTOR","The Conductor","His baton turns a stadium chant into a weapon.","Move into the lane he just struck."],
  ["HIGH PRIESTESS","High Priestess","The architect of the attempt to recapture the Reaper.","Dodge the blood seals to deny her healing."],
- ["VOID REAPER","Void Reaper","Free since the casino. He wants justice on his own terms.","When Umbra disappears, move across the field. Watch for the return cut."]
+ ["VOID REAPER","Void Reaper","Free since the casino. He wants justice on his own terms.","Sidestep Shadow Cleave. Dodge the chains of Void Pull and leave the marked lane for Reaper’s Release."]
 );
 bookTransmissions.push("07  /  Someone cut the gates from outside.","08  /  The crowd went quiet. The track kept playing.","09  /  Bring him back in chains.","10  /  There’s another one below the field.");
 const bookTabs=["Records","Heroes","Bosses","Clan","Places","Relics"];
@@ -27408,9 +27577,12 @@ function paintEntryArt(badge,id){
  const idx=domeRoster.findIndex(d=>d[0]===id);
  if(idx>=0){
    const c=document.createElement("canvas");c.width=c.height=160;c.style.cssText="width:100%;height:100%;display:block";
-   const [x,y,w]=domeCells[idx];
-   const paint=()=>c.getContext("2d").drawImage(domePeople,x,y,w,w,0,0,160,160);
-   if(domePeople.naturalWidth)paint();else domePeople.addEventListener("load",paint,{once:true});
+   const sheet=stadiumSheets[idx],f=restPose[idx];
+   const paint=()=>{
+     const w=sheet.naturalWidth/4,h=sheet.naturalHeight/4;
+     c.getContext("2d").drawImage(sheet,(f%4+.16)*w,(Math.floor(f/4)+.05)*h,w*.68,h*.68,0,0,160,160);
+   };
+   if(sheet.naturalWidth)paint();else sheet.addEventListener("load",paint,{once:true});
    badge.append(c);return;
  }
  if(id==="bayou"||id==="crypt"){
