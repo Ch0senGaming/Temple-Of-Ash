@@ -11160,8 +11160,16 @@ function clearCampaignSaves(){
 }
 function casinoCall(){
  const {name,line}=casinoRooms[roomAt()];
- if(atDome()&&isLevi()&&wave===114)return [name,"Your windbreak held, Levi. The captain’s got the families moving. Look at those fans fighting back!","I’ll hold it until they’re clear."];
- if(atDome()&&emberActive()&&wave===96)return [name,"Ember, you recognize these marks?","Kooshma put one on my wrist. Help me get these guys free."];
+ if(atDome()){
+   if(wave===86)return [name,line,isLevi()?"Wasn’t me. Whoever did it just saved those families.":"Levi says it wasn’t him. Whoever it was, they just saved those families."];
+   if(wave===91)return [name,line,"Tell the coach to keep them moving. We’ll clear a path."];
+   if(wave===94)return [name,line,"Watch the marks. Every time the lights go out, they glow brighter."];
+   if(wave===96&&emberActive())return [name,"Ember, look at the marks on those lockers. Recognize them?","Kooshma put one just like that on my wrist. Stay on your toes."];
+   if(wave===109)return [name,line,"Wait. Those chains are reaching out of the seal. She’s trying to catch someone."];
+   if(wave===111&&isLevi())return [name,line,"I’ll get them to Gate A. Keep her away from the speakers!"];
+   if(wave===114&&isLevi())return [name,"You got them clear, Levi! The fans in the stands are cheering you on and throwing debris at the Clan. Move while they’re distracted!"];
+   return line?[name,line]:null;
+ }
  if(isLevi()){
    if(roomAt()==="gaming-floor")return [name,"The courier brushed the roulette wheel. That white dust on his sleeve matches the crate. Follow him past the tables."];
    if(roomAt()==="blackjack-row")return [name,"Two Clan guards under the table. I thought you had cleared this floor already.","I came in through the lobby. Whoever left them here is still ahead of us."];
@@ -11368,30 +11376,30 @@ const casinoOrder = ["river-landing", "mooring-posts", "ferry-steps", "baggage-q
 const domeArt=new Image(),domePeople=new Image();
 domeArt.src="assets/blackout.webp";domePeople.src="assets/unbound.webp";
 const domeRoster=[
- ["THE ENFORCER","Fourth Down","Blindside","Goal Line Stand","Pads split. The turnstiles unlock.","#ffbd61"],
+ ["THE ENFORCER","Fourth Down","Blindside","Goal Line Stand","The mark shatters. The left tackle recognizes his coach.","#ffbd61"],
  ["THE CONDUCTOR","The Last Measure","Downbeat","Infernal Cadence","The baton falls. The crowd finds its own rhythm.","#ff6866"],
  ["HIGH PRIESTESS","Keeper of the Chain","Blood Seal","Possession","The binding breaks. A chain drags across concrete.","#ff60b9"],
- ["VOID REAPER","The Unbound","Shadow Cleave","Total Eclipse","You could have struck. You chose to stay your hand.","#cd8aff"]
+ ["VOID REAPER","The Unbound","Shadow Cleave","Total Eclipse","You could have struck.","#cd8aff"]
 ];
 const domeZones=["Champions Square","Stadium gates","Main concourse","Locker room","Service tunnels","Luxury suites","The stands","The field"];
 const domePlaces=Array.from({length:40},(_,i)=>domeZones[Math.floor(i/5)]);
 const domeLines={
  81:"The seating chart from the vault lines up with the gates. The Clan marked every exit.",
  84:"Gate A is chained shut. I’ve got families pressed against the glass.",
- 86:"Gate A just opened. See that crescent in the steel? Same cut as the vault. Levi, was that you?",
- 89:"The captain tried to lead people out. His own teammate stopped him. Look under that helmet.",
- 91:"The captain’s getting families out. Hold on. The crowd stopped chanting. Why can I still hear them?",
- 94:"They looped the chant. Watch the floor when the drum hits. Every mark lights up.",
- 96:"Ember knows the mark on these lockers. Kooshma put one just like it on her wrist. She’s burning them off.",
- 99:"The captain’s got his team back. He’ll meet us on the field. We’ve got a conductor to silence.",
- 101:"The speakers are dead. That hum under your feet is the backup circuit. Follow the cables up to the suites.",
- 104:"I found a name on the casino ledger. “Void Reaper.” Next to it, somebody wrote “Binding failed.”",
- 106:"The High Priestess is up in the suites. She’s feeding that chant into the floodlights. The whole field’s a seal.",
- 109:"She’s got the same chains we found at the vault. If she gets that chant going again, she can bind him here.",
- 111:"The Priestess ran for the field. The Reaper’s right behind her. Levi, get those people out of the aisle!",
- 114:"Levi cleared the exits. Hear that guy at the rail? “You wreck our game and now you want our city?” Look out for the popcorn!",
- 116:"The captain’s back with his linemen. They’ll put the Clan on the turf. You keep moving toward midfield.",
- 119:"There! On the fifty. She kept a broken link. If he gets close enough, she can still use it."
+ 86:"Gate A just opened! Someone sliced right through the steel. Same cut as the vault. Levi, was that you?",
+ 89:"The coach tried to lead people out, but one of his players stopped him. Look under that helmet! The Clan’s controlling him!",
+ 91:"The coach is getting people out, but every exit except Gate A is still sealed. That cut is their only way through.",
+ 94:"Every time the crowd goes wild or the band plays, the lights cut out. What’s going on here?",
+ 96:"We know that mark on the lockers. Kooshma put one just like it on Ember’s wrist. Everybody stay on your toes!",
+ 99:"The coach got his team back together! He’ll meet us on the field. First we’ve got to silence the Conductor.",
+ 101:"The speakers went dead when the baton hit the floor. Hang on… I can still hear someone chanting on the feed from the suites.",
+ 104:"I found a name in the casino ledger. “Void Reaper.” Somebody wrote “Binding failed” next to it.",
+ 106:"It’s the High Priestess! She’s up in the suites trying to get the speakers back online. Stop her before the whole stadium hears that chant!",
+ 109:"This seal looks different. We’ve got to stop her before she takes control of whatever she’s summoning!",
+ 111:"The Priestess ran for the field. The Reaper’s right behind her! Levi, get as many people off the field as you can!",
+ 114:"Levi got everyone he could off the field. Hear those fans? They’re cheering you on and throwing debris at the Voodoo Clan! Move while the Clan’s distracted!",
+ 116:"The coach is back with his linemen! They’ll put the Clan on the turf. You keep moving toward midfield.",
+ 119:"There! On the fifty! She’s got a piece of the chain. She’s trying to take control of the Void Reaper again!"
 };
 const domeOrder=domePlaces.map((name,i)=>{
  const id="blackout-"+(81+i),k=(i+1)/10-1;
@@ -11425,14 +11433,17 @@ function enterDome(){
  }
 }
 function startDomeFilm(boss){
- const lines=!boss?["CHAPTER III   /   THE BLACKOUT","EMBER   /   I know that mark. Kooshma burned it into my wrist.","LEVI   /   There’s one under every seat.","SPARK   /   Listen. The lights go out every time the crowd chants."]:
+ const lines=!boss?["CHAPTER III   /   THE BLACKOUT","EMBER   /   I know that mark. Kooshma burned it into my wrist.","LEVI   /   There’s one under every seat.","SPARK   /   I’ve lost the stadium cameras. Can you see the gates?"]:
  [
- ["CAPTAIN   /   He’s our left tackle. Get that mark off him!","SPARK   /   Watch the shoulder. Step out of his lane."],
- ["CONDUCTOR   /   Sixty thousand voices. One baton.","SPARK   /   Step out of the marked lane before the beat drops."],
- ["EMBER   /   What did you do to the Void Reaper?","PRIESTESS   /   He broke my chains at the casino.","PRIESTESS   /   Let’s see him break sixty thousand voices."],
- ["PRIESTESS   /   One link is enough. Kneel!","REAPER   /   You’ll never chain me again.","CHOSEN   /   Drop the blade. She’s beaten.","REAPER   /   Move.","CHOSEN   /   You want her dead. I want answers.","REAPER   /   Then you’ll fall with her."]
+ ["COACH   /   He’s our left tackle. Please save him!","CHOSEN   /   We’ll get him back, Coach. Keep everyone behind you.","SPARK   /   Watch the shoulder. Step out of his lane."],
+ ["CONDUCTOR   /   Sixty thousand voices. One baton.","EMBER   /   He’s feeding the crowd’s energy into those marks!","SPARK   /   Step out of the marked lane before the beat drops."],
+ ["EMBER   /   What did you do to the Void Reaper?","PRIESTESS   /   He broke my chains at the casino.","PRIESTESS   /   Once they hear my chant, sixty thousand voices will bind him."],
+ ["PRIESTESS   /   One link is enough. Kneel!","REAPER   /   You’ll never chain me again.","CHOSEN   /   She’s beaten. Lower the blade.","REAPER   /   You saw what she did. Move.","CHOSEN   /   I saw it. I’m still not letting you kill her.","REAPER   /   Then you’ll fall with her."]
  ][boss.dome];
- legendIntro={boss,lines,time:0,dome:true};
+ // Leave short beats for the entrances and give longer lines time to read.
+ let end=0;
+ const cues=lines.map(line=>end+=Math.max(106,48+3*(line.split("   /   ")[1]||line).length));
+ legendIntro={boss,lines,cues,time:0,dome:true};
  clearInput();hideGameUI();$("bossHud").style.display="none";$("casinoSkip").hidden=false;
 }
 function domeFilmStep(a){
@@ -11440,7 +11451,7 @@ function domeFilmStep(a){
  if(!a.boss&&t<90&&t%15===1)tone(t%30===1?110:165,.16,.055,"triangle");
  if(t===92)combatFoley(a.boss?.dome===3?"finish":"heavy");
  if(t===185&&a.boss?.dome===3)combatFoley("heavy");
- if(t>=a.lines.length*106+64)finishLegendIntro();
+ if(t>=a.cues[a.cues.length-1]+64)finishLegendIntro();
 }
 function domeText(title,line,color){
  const g=ctx,size=clamp(Math.min(W/25,H/18),13,20);
@@ -11476,7 +11487,7 @@ function paintDomeFilm(a){
    }
    if(i!==3||t>=95)domeSprite(i,x,y,h*(i===3?1:1.36),-1,t,t<56?1:0,0,i===3&&t<159?4+Math.min(3,Math.floor((t-95)/16)):null);
  }
- domeText(b?b.name+"  /  "+d[1].toUpperCase():"NEW ORLEANS   •   SUPERDOME",lines[Math.floor(t/106)]||(b?d[2]:"CHAMPIONS SQUARE"),d?.[5]||"#ffda86");
+ domeText(b?b.name+"  /  "+d[1].toUpperCase():"NEW ORLEANS   •   SUPERDOME",lines[a.cues.findIndex(end=>t<end)]||(b?d[2]:"CHAMPIONS SQUARE"),d?.[5]||"#ffda86");
  g.restore();
 }
 function domeEnd(){
@@ -11484,7 +11495,7 @@ function domeEnd(){
  gameOver=paused=true;saveRun();clearInput();hideGameUI();music.pause();clearCampaignSaves();
  $("nextDome").hidden=true;$("reportPlace").textContent="CHAPTER III  /  THE BLACKOUT";
  $("boutResult").textContent="The Unbound";
- $("casinoResult").textContent="Umbra lowers. “I wasn’t imprisoned because I was a monster. I was imprisoned because I was hunting one.” The Reaper steps backward into smoke. The captain escorts the Priestess off the field. Somewhere below them, a second chain pulls tight.";
+ $("casinoResult").textContent="Umbra lowers. “I wasn’t imprisoned because I was a monster. I was imprisoned because I was hunting one.” The Reaper steps backward into smoke. The coach and his linemen escort the Priestess off the field. Somewhere below them, a second chain pulls tight.";
  $("casinoReport").style.display="flex";$("casinoModes").focus();
 }
 // A five-wave stretch shares one elevation. Track the ground at foot speed,
@@ -11957,8 +11968,24 @@ function paintDomeBoss(e){
  domeSprite(i,e.x,e.y-air,h,e.facing,fxTick,0,0,pose);
  g.restore();
 }
+// End times are combat ticks. The final line also sets the end of the scene.
+const domeFarewells={
+ 2:[
+   [86,"HIGH PRIESTESS",domeRoster[2][4]],
+   [236,"LEVI","That scythe… You cut open Gate A!"],
+   [462,"VOID REAPER","Yes. I cut the gate and the chains she tried to control me with."],
+   [600,"VOID REAPER","I’ll be cutting her next!"]
+ ],
+ 3:[
+   [120,"VOID REAPER",domeRoster[3][4]],
+   [265,"VOID REAPER","You spared us both. Why?"],
+   [440,"CHOSEN","She took your choices away. I won’t do that to you."],
+   [630,"VOID REAPER","I don’t understand your mercy."],
+   [830,"VOID REAPER","I’ll never forgive her for what she did to me."]
+ ]
+};
 function startDomeScene(e,defeat){
- e.legendScene={t:0,defeat,duration:defeat?(e.dome===2?306:164):180,dome:true};
+ e.legendScene={t:0,defeat,duration:defeat?(domeFarewells[e.dome]?.at(-1)[0]??164):180,dome:true};
  if(defeat)e.releaseShown=true;
  bossSkipCue(e);clearInput();hideGameUI();$("bossHud").style.display="none";$("casinoSkip").hidden=false;
  combatFoley(defeat?"finish":"heavy");
@@ -12023,15 +12050,16 @@ function paintDomeScene(e){
  const g=ctx,{t,defeat}=e.legendScene,i=e.dome,d=domeRoster[i],h=fighterWorldHeight(e.y)*1.32;
  if(!defeat)return domeAwakening(e,t);
  const p=routeEase((t-35)/90),r=h*(.3+p*.66);
- const x=i===2?lerp(e.x,W*.33,routeEase(t/45)):e.x;
+ const side=player.x<W*.5?1:-1;
+ const x=i===2?lerp(e.x,W*.33,routeEase(t/45)):i===3?lerp(e.x,W*(.5+side*.2),routeEase(t/36)):e.x;
  g.save();drawDome(t);domeBox(0,0,W,H,"#10051a77");drawPlayer();
  if(i===2)domeSeal(x,e.y,h*(1-p),t,true);
  g.save();
- if(i===3)g.globalAlpha=1-p;
+ if(i===3)g.globalAlpha=1-routeEase((t-790)/40);
  let frame=t<18?11:t<38?10:t<61?9:8;
  if(i===1)frame=t<16?43:t<30?42:t<49?41:40;
- if(i===3)frame=t<55?reaperPose("down",t,12):t<84?reaperPose("rise",t-55,14):reaperPose("dodge",t-84,9);
- domeSprite(i,x,e.y,i===3?h/1.32:h,e.facing,t,0,i!==3?-.44*p:0,frame);
+ if(i===3)frame=t<36?reaperPose("down",t,8):t<745?47:t<790?reaperPose("rise",t-745,22):reaperPose("dodge",t-790,10);
+ domeSprite(i,x,e.y,i===3?h/1.32:h,i===3?-side:e.facing,t,0,i!==3?-.44*p:0,frame);
  g.restore();
  if(i===2&&t>=38){
    if(t<126)domeArc(x,e.y-h*.5,h*1.4,(t-38)/88,d[5]);
@@ -12043,17 +12071,20 @@ function paintDomeScene(e){
  }
  for(let n=0;n<22;n++){
    const a=n*2.4+t*.035,px=x+r*Math.cos(a),y=e.y-h*.48+r*Math.sin(a)*.65;
-   g.fillStyle=d[5];g.globalAlpha=.78;
+   g.fillStyle=d[5];g.globalAlpha=.78*(1-routeEase((t-95)/65));
    if(i===0)g.fillRect(px,y,4,7);
    if(i===1){g.font="bold 17px serif";g.fillText("♫",px,y)}
    if(i===2)g.fillRect(px,y,2,14);
-   if(i===3){g.fillStyle=n%3?"#120921":"#8634ad";g.globalAlpha=.36;g.beginPath();g.arc(px,y,h*.17,0,7);g.fill()}
+   if(i===3){g.fillStyle=n%3?"#120921":"#8634ad";g.globalAlpha=.36*(1-routeEase((t-70)/70)+routeEase((t-770)/40));g.beginPath();g.arc(px,y,h*.17,0,7);g.fill()}
  }
  g.globalAlpha=1;
- if(i===2&&t>=86){
-   if(t<192)domeText("LEVI","That scythe… You cut the gates open.","#9fffe4");
-   else domeText("VOID REAPER","I cut the chains. She’s still holding the other end.","#cd8aff");
- }else domeText(e.name,d[4],d[5]);g.restore();
+ const cue=domeFarewells[i]?.find(([end])=>t<end);
+ if(cue){
+   const [,speaker,line]=cue;
+   const color={"VOID REAPER":"#cd8aff",LEVI:"#9fffe4",CHOSEN:"#78eaff"}[speaker]||d[5];
+   domeText(speaker,line,color);
+ }else domeText(e.name,d[4],d[5]);
+ g.restore();
 }
 
 function domeBox(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
