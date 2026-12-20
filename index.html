@@ -1852,6 +1852,18 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
 #idHero{font-size:12px;color:#e7f1ff}
 #handleField{min-width:0;flex:3;box-sizing:border-box;background:#060e21;border:1px solid #4d7092;border-radius:8px;color:white;padding:9px;font:16px Arial;user-select:text;-webkit-user-select:text;touch-action:auto}
 #playerHub #hubStats,#hubThemes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:12px 0}
+#honors{display:grid;gap:7px;margin:10px 0}
+#playerHub #honors button{display:grid;grid-template-columns:1fr auto;gap:5px 8px;align-items:center;text-align:left;background:linear-gradient(110deg,#132940,#10192b);border:1px solid #324965;border-radius:12px;padding:12px;color:#eefaff;font:bold 15px Arial}
+#playerHub #honors button:disabled{opacity:1;color:#c3d3e4}
+#honors small{color:#adbed3;grid-column:1/-1;font:13px/1.35 Arial}
+#honors span{font:bold 11px Arial;letter-spacing:.4px;color:#9eeffc}
+#honors progress{grid-column:1/-1;width:100%;height:6px;accent-color:#7cdfff}
+#playerHub #honors button[aria-pressed=true]{border-color:#ffda81;background:linear-gradient(110deg,#433022,#171d30);color:#ffdf96}
+#honorCount{color:#ffdb8f;float:right}
+#publicChoice{font:14px/1.45 Arial;color:#cde3f6}
+#publicChoice input{width:18px;height:18px;accent-color:#63eaff;vertical-align:middle}
+#honorToast{position:fixed;top:26%;left:50%;transform:translateX(-50%);z-index:9999;color:#ffe4a1;pointer-events:none;border:1px solid #ecbe64;background:linear-gradient(110deg,#302015,#101b31);border-radius:12px;padding:12px 18px;box-shadow:0 5px 26px #0009;text-align:center;font:bold 16px Arial;width:max-content;max-width:85vw}
+#honorToast:before{content:"✦  TITLE UNLOCKED  ✦";display:block;font:bold 10px Arial;letter-spacing:2px;margin-bottom:6px;color:#ffc35e}
 #hubStats div{background:#14293d;padding:10px;border-radius:8px;font-size:12px}
 #hubStats b{display:block;font-size:20px;color:#a6fff1}
 #hubThemes button{font: bold 13px Arial;border-left:5px solid var(--bar)}
@@ -3276,6 +3288,10 @@ LEADERBOARD
    <p id="nameHelp">3–16 letters, digits, single spaces or underscores. Your name appears on future local scores.</p>
   </form>
   <h3>Portrait</h3><div id="portraitChoices" class="layoutSwitch"></div>
+  <div id="publicChoice" hidden><label><input type="checkbox" id="shareCard"> Show my portrait, style, title and lifetime stats on global leaderboards</label></div>
+  <h3>Achievements <span id="honorCount"></span></h3>
+  <div id="honors"></div>
+  <h3>Career records</h3>
   <div id="hubStats"></div>
   <p id="accountTip">One profile per browser. Names are local. Clearing site data removes progress and purchases.</p>
  </section>
@@ -3293,6 +3309,7 @@ LEADERBOARD
  </section>
 </dialog>
 
+<div id="honorToast" role="status" hidden></div>
 <dialog id="leaderboard" class="card settingsPanel" aria-labelledby="scoresTitle">
  <header><div><small id="rankBanner">WORLD TOP 100</small><h2 id="scoresTitle">Leaderboard</h2></div><button id="closeLeaderboard">Close</button></header>
  <div class="layoutSwitch"><button id="worldBoard">Global</button><button id="localBoards">Personal</button></div>
@@ -3654,7 +3671,7 @@ async function syncGame(){
 function enterGame(){
  const goRanked=rankAfterLogin&&!!onlinePlayer;
  rankAfterLogin=false;
- $("gate").close();$("titleScreen").style.display="none";chooseMode();
+ $("gate").close();$("titleScreen").style.display="none";chooseMode();importCareer();
  if(goRanked)showRoster(false,false,true);
 }
 function useCloud(data){
@@ -7082,16 +7099,21 @@ function frameFor(n){
  return n>0&&n<=3?["#ffce68","Podium"]:n>0&&n<=10?["#dba2ff","Top 10"]:n>0&&n<=100?["#64efff","Top 100"]:null;
 }
 function inspectBuild(entry){
- const b=entry.build,look=cardLooks[b.look],frame=frameFor(entry.medal),body=$("buildBody");
+ const b=entry.build,c=entry.bot?null:entry.card,look=cardLooks[c?.look]||cardLooks[b.look],frame=frameFor(entry.medal),body=$("buildBody");
  $("buildView").hidden=false;$("leaderboardTable").hidden=true;body.replaceChildren();
  const add=(tag,txt,parent=body)=>{const el=document.createElement(tag);el.textContent=txt;parent.append(el);return el};
  const card=add("div","");card.className="rankCard";card.style.setProperty("--ring",frame?.[0]||look[1]);card.style.setProperty("--base",look[2]);
  const face=add("canvas","",card);face.width=face.height=180;
- setPose(face.getContext("2d"),b.hero,90,302,282,false);
+ setPose(face.getContext("2d"),c?.hero||b.hero,90,302,282,false);
  const caption=add("div","",card);
- add("small",look[0].toUpperCase(),caption);add("strong",(entry.bot?"CPU · ":"")+entry.name,caption);
+ add("small",(titleList[c?.title]?.[0]||look[0]).toUpperCase(),caption);add("strong",(entry.bot?"CPU · ":"")+entry.name,caption);
  add("div",b.hero.toUpperCase()+" · Mastery "+b.level,caption);
  if(frame)add("div","✦ "+frame[1]+" · Last week #"+entry.medal,caption);
+ if(c){
+   add("h3","Career records");
+   add("p",(c.kills||0).toLocaleString()+" enemies · "+(c.bosses||0).toLocaleString()+" bosses · "+(c.combo||0)+" best combo");
+   add("p","Survival wave "+(c.peakSurvival||0)+" · Ranked wave "+(c.peakRanked||0)+" · "+(c.rush||0)+" Gauntlet clears");
+ }
  add("h3","Wave "+entry.wave+"  /  "+shardStyles[b.sigil][0]+" sigil");
  add("p",sigTips[b.sigil]);
  if(!entry.bot&&boardKind==="gauntlet"&&entry.wave>=6)add("div",entry.wave>=10?"Gauntlet Sovereign":"Gauntlet Slayer",caption);
@@ -7175,7 +7197,7 @@ async function drawOnline(){
      const button=document.createElement("button");button.className="rankName";
      button.textContent=item.name+(item.mine?" · You":"");
      if(medal)button.style.borderColor=medal[0];
-     const hero=document.createElement("small");hero.textContent=item.build.hero.toUpperCase();button.append(hero);
+     const hero=document.createElement("small");hero.textContent=titleList[item.card?.title]?.[0]||item.build.hero.toUpperCase();button.append(hero);
      button.onclick=()=>{lastRankButton=button;inspectBuild(item)};row.insertCell().append(button);
      row.insertCell().textContent=boss?(item.result/1000).toFixed(2)+"s":item.result.toLocaleString();
      row.insertCell().textContent=item.wave;
@@ -10942,6 +10964,7 @@ function casinoRound(){
  wave=roomStage(duelLoadout.roomId);enterCasinoRoom();
 }
 function enterCasinoRoom(arrived=false){
+ hurtThisWave=false;
  passage=null;wallDrift=0;
  resetRoomReactions();prepareCrescent(wave);paradeThrow=null;paradeWait=78;
  crossing=false;scrollX=0;$("routeCue").hidden=true;
@@ -11325,6 +11348,7 @@ function drawVoidEnding(){
 function casinoProgress(){
  if(roomAt()!=="levi-duel"){reachCasinoDoor();return}
  if(!sparWon)return;
+ if(!cheatRun&&scoreRunId&&masterData.identity.cleanId===scoreRunId)awardOnce(5);
  gameOver=paused=true;saveRun();clearInput();hideGameUI();music.pause();
  clearCampaignSaves();
  const saved=readNum(leviKey,0)===1;
@@ -16096,6 +16120,7 @@ function spawnArenaBosses(){
  if(!gauntlet&&names.length===1)startLegendIntro(enemies[0]);
 }
 function spawnWave(){
+ hurtThisWave=false;
  if(!story&&!casino){
    const stage=arenaStage();
    if(stage||circuit(wave)===1&&wave>1){
@@ -16406,6 +16431,9 @@ source=
 }
  
 function handlePlayerDown(){
+ if(!cheatRun&&!respawning&&!gameOver&&(story||casino)&&masterData.identity.cleanId===scoreRunId){
+   masterData.identity.cleanId="";saveMastery();
+ }
  if(!gameOver&&!respawning&&!phoenixUsed&&(sigilOn(5)||activeSet()?.f===3)){
    phoenixUsed=true;player.hp=Math.ceil(player.maxHp*.25);player.inv=115;finishNight();phoenixBlast();
    pickmsg("PHOENIX · REVIVED");tone(880,.4,.04);
@@ -21241,8 +21269,12 @@ function resetRun(withOpening=false,checkpoint=null){
  masteryBursts=[];clearSetFX();
  if(!casino||!chapterTitleTicks)masteryRun={xp:0,shards:0};
  recentRun=null;lastRankMode="";
+ hurtThisWave=false;
  const resumeId=(casino?duelLoadout:checkpoint)?.scoreRunId;
  scoreRunId=typeof resumeId==="string"&&resumeId.length<=80&&resumeId?resumeId:Date.now()+"-"+Math.random().toString(36).slice(2);
+ if(!cheatRun){
+   if(story&&!casino&&!checkpoint){masterData.identity.cleanId=scoreRunId;saveMastery()}
+ }
  railTravel=0;passage=null;casinoDoor=false;propArea="";freeEnergy=fixtureHits=0;breakables.length=blasts.length=0;propPushes.clear();
  paradeThrow=null;paradeWait=78;paradeTurn=0;
  resetHeroForms();
@@ -25079,7 +25111,7 @@ function worn(){
  if(cachedFit!==fit){cachedFit=fit;cachedStats=kitStats(fit).stats}
  return cachedStats;
 }
-function armorHit(value){return worn()[1]?Math.max(1,value*(1-worn()[1]/100)):value}
+function armorHit(value){if(value>0)hurtThisWave=true;return worn()[1]?Math.max(1,value*(1-worn()[1]/100)):value}
 const awakenNames=["Thunder Dominion","Crimson Hunger","Tempest Step","Eternal Flame","Shadow Legion"];
 const awakenColors=["#54cdff","#ff4167","#67ffcc","#ff913e","#bd74ff"];
 function awakenInfo(f,t){
@@ -25685,6 +25717,8 @@ function validHandle(name){return typeof name==="string"&&/^(?!.*  )[A-Za-z0-9_]
 function readIdentity(raw){
  const styles=cardLooks.map((_,i)=>i).filter(i=>!i||Array.isArray(raw?.styles)&&raw.styles.includes(i));
  return {name:validHandle(raw?.name)?raw.name:"",hero:masteryRoster.includes(raw?.hero)?raw.hero:"chosen",
+   shareCard:raw?.shareCard===true,honor:Number.isInteger(raw?.honor)&&raw.honor>=1&&raw.honor<=6?raw.honor:0,
+   cleanId:typeof raw?.cleanId==="string"&&raw.cleanId.length<=80?raw.cleanId:"",
    rushBest:Number.isSafeInteger(raw?.rushBest)?Math.max(0,raw.rushBest):0,styles,look:styles.includes(raw?.look)?raw.look:0,
    log:Array.isArray(raw?.log)?raw.log.filter(o=>typeof o?.label==="string"&&Number.isSafeInteger(o.price)&&o.price>0&&Number.isFinite(o.time)).slice(0,20):[]};
 }
@@ -25845,6 +25879,66 @@ window.addEventListener("storage",e=>{
 });
 const hub=$("playerHub");
 let shopping=false,lookPreview=0,confirmLook=false;
+// IDs are persisted in the identity and in public cosmetics. Keep their order stable.
+const betaTitlesOpen=true;
+const titleList=[
+ null,
+ ["Day One","Play during the beta","betaPlayer",1],
+ ["Untouchable","Defeat a boss without taking damage during its wave","perfectBoss",1],
+ ["Clan Killer","Defeat 10,000 enemies","kills",10000],
+ ["Bayou Nightmare","Defeat Rougaroux 50 times","wins/ROUXGAROUX",50],
+ ["Against All Odds","Finish both Story chapters without dying","cleanStory",1],
+ ["The Executioner","Defeat 100 bosses in one Gauntlet run","rushBosses",100]
+];
+let hurtThisWave=false,honorTimer;
+function titleValue(i){return journal[titleList[i][2]]||0}
+function hasTitle(i){return !!titleList[i]&&titleValue(i)>=titleList[i][3]}
+function celebrateTitle(i){
+ if(cheatRun||!hasTitle(i))return;
+ const toast=$("honorToast");toast.textContent=titleList[i][0];toast.hidden=false;
+ clearTimeout(honorTimer);honorTimer=setTimeout(()=>toast.hidden=true,2800);
+ saveBook();
+}
+function awardOnce(i){
+ if(cheatRun||hasTitle(i))return;
+ recordBook(titleList[i][2]);celebrateTitle(i);
+}
+function importCareer(){
+ if(cheatRun)return;
+ for(const [mode,key] of [["survival","peakSurvival"],["ranked","peakRanked"]])
+   for(const r of getLeaderboard(mode))recordBook(key,r.wave);
+ // Six solos, three doubles and then triples. Only completed rounds count.
+ const n=masterData.identity.rushBest;
+ recordBook("rushBosses",n+Math.max(0,n-6)+Math.max(0,n-9));
+ if(betaTitlesOpen&&journal.kills)recordBook("betaPlayer");
+ saveBook();
+}
+function renderHonors(p,blocked){
+ const root=$("honors");root.replaceChildren();
+ $("publicChoice").hidden=!onlinePlayer;
+ $("shareCard").checked=p.shareCard;$("shareCard").disabled=blocked;
+ let count=0;
+ titleList.forEach((item,i)=>{
+   if(!item)return;
+   const [name,desc,key,goal]=item,done=hasTitle(i),on=done&&p.honor===i;
+   if(done)count++;
+   const btn=armButton(root,name,()=>{
+     if(cheatRun||!masteryLocal||!hasTitle(i))return;
+     p.honor=on?0:i;saveMastery();hubRender(on?"Default title restored":name+" equipped");
+     $("honors").children[i-1].focus({preventScroll:true});
+   },on,blocked||!done);
+   const state=document.createElement("span"),hint=document.createElement("small");
+   state.textContent=on?"✓ EQUIPPED":done?"EQUIP":goal===1?"LOCKED":titleValue(i).toLocaleString()+" / "+goal.toLocaleString();
+   hint.textContent=desc;btn.append(state,hint);
+   if(goal>1&&!done){const bar=document.createElement("progress");bar.max=goal;bar.value=titleValue(i);bar.setAttribute("aria-label",name);btn.append(bar)}
+ });
+ $("honorCount").textContent=count+" / "+(titleList.length-1);
+}
+$("shareCard").onchange=()=>{
+ if(!onlinePlayer||cheatRun||!masteryLocal)return;
+ masterData.identity.shareCard=$("shareCard").checked;saveMastery();
+ hubRender("Leaderboard visibility updates after cloud sync.");
+};
 function identityBadge(){
  $("profileName").textContent=masterData.identity.name||"Player profile";
 }
@@ -25853,7 +25947,7 @@ function paintBadge(){
  $("idCard").style.setProperty("--accent",accent);
  $("idCard").style.setProperty("--base",base);
  $("idName").textContent=p.name||"Guest";
- $("idTitle").textContent=!shopping&&p.rushBest>=6?(p.rushBest>=10?"GAUNTLET SOVEREIGN":"GAUNTLET SLAYER"):title.toUpperCase();
+ $("idTitle").textContent=!shopping&&hasTitle(p.honor)?titleList[p.honor][0].toUpperCase():!shopping&&p.rushBest>=6?(p.rushBest>=10?"GAUNTLET SOVEREIGN":"GAUNTLET SLAYER"):title.toUpperCase();
  $("idHero").textContent=id.toUpperCase()+"  ·  Mastery "+masteryLevel(masterData[id].xp);
  const g=$("idPortrait").getContext("2d");g.clearRect(0,0,180,180);
  setPose(g,id,90,302,282,false);
@@ -25875,8 +25969,9 @@ function hubRender(message=""){
    if(!masteryLocal||cheatRun)return;
    p.hero=id;saveMastery();hubRender("Portrait selected");
  },id===p.hero,blocked));
+ if(!shopping)renderHonors(p,blocked);
  const stats=$("hubStats");stats.replaceChildren();
- for(const [key,n] of [["Enemies defeated",journal.kills||0],["Bosses defeated",journal.bosses||0],["Armor pieces",Object.values(masterData.kit.items).reduce((a,b)=>a+b,0)],["Best combo",journal.combo||0]]){
+ for(const [key,n] of [["Enemies defeated",journal.kills||0],["Bosses defeated",journal.bosses||0],["Armor pieces",Object.values(masterData.kit.items).reduce((a,b)=>a+b,0)],["Best combo",journal.combo||0],["Survival wave",journal.peakSurvival||0],["Ranked wave",journal.peakRanked||0],["Gauntlet clears",p.rushBest],["Gauntlet boss streak",journal.rushBosses||0]]){
    const cell=document.createElement("div");cell.textContent=key;
    const count=document.createElement("b");count.textContent=n.toLocaleString();cell.prepend(count);stats.append(cell);
  }
@@ -26190,6 +26285,8 @@ function noteEncounter(e){
 }
 function tickBook(){
  if(cheatRun)return;
+ if(betaTitlesOpen&&!journal.betaPlayer)awardOnce(1);
+ if(!story&&!casino&&!gauntlet)recordBook(rankedSurvival?"peakRanked":"peakSurvival",wave);
  recordBook(activeCharacterId);recordBook(bookRegion());recordBook("combo",combo);
  for(const e of enemies)if(!e.dead&&!e.dying&&!e.entering)noteEncounter(e);
 }
@@ -26198,8 +26295,15 @@ function bookDefeat(e){
  noteEncounter(e);
  if(e.windDuel||e.trainingPartner||e.rescueTarget)return;
  tallyBook("kills");
+ if(journal.kills===10000)celebrateTitle(3);
  if(e.boss){
    tallyBook("bosses");tallyBook("wins/"+e.name);
+   if(!hurtThisWave)awardOnce(2);
+   if(e.name==="ROUXGAROUX"&&journal["wins/ROUXGAROUX"]===50)celebrateTitle(4);
+   if(gauntlet){
+     recordBook("rushBosses",kills+1);
+     if(kills+1===100&&journal.rushBosses===100&&!journal.executionToast){recordBook("executionToast");celebrateTitle(6)}
+   }
    if(journal["wins/"+e.name]===3)pickmsg("CODEX · "+e.name+" MASTERED");
  }
 }
