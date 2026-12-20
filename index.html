@@ -1641,6 +1641,11 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
 #pierDialog small{display:block;color:#a4b6c1;font-size:11px}
 #pierVoice{display:block;color:#b0ffe5;margin-top:3px}#pierLine{font-size:15px;line-height:1.3;margin:4px 0 8px}
 @media(max-height:490px){#pierDialog{top:max(8px,env(safe-area-inset-top));bottom:auto;left:12px;transform:none;width:min(68%,480px)}}
+#ultBtn{--u:#8cf;--p:0%;position:absolute;left:-4px;bottom:100%;margin-bottom:7px;width:88px;height:42px;border:1px solid var(--u);color:white;background:linear-gradient(to right,#ffffff18,#ffffff18),linear-gradient(to right,var(--u) var(--p),#162235 var(--p)) bottom/100% 5px no-repeat,#061022;border-radius:12px;font:bold 12px Arial;touch-action:none}
+#ultBtn.primed{background:var(--u);color:#071124;box-shadow:0 0 16px var(--u)}
+#ultLine{display:block;height:3px;margin-top:4px}
+@media(orientation:landscape){#ultBtn{left:auto;right:calc(100% + 4px);bottom:61px;margin:0;height:50px}}
+@media(orientation:portrait){#buttons #infernoBtn{width:96px;padding-inline:1px;height:42px}}
 #infernoBtn{position:absolute;right:1px;bottom:100%;margin-bottom:7px;background:#461b15;color:#ffdd98;font-size:12px;font-weight:bold;padding:10px;border:1px solid #ec8554;border-radius:12px}
 #movesPage.emberKit>.moveCard{display:none}
 #choices.emberShop{grid-template-rows:repeat(5,minmax(0,1fr))}
@@ -1682,7 +1687,8 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
  .statRow>span+span{grid-column:3;text-align:right}
  #playerPanel .bar{grid-column:2;height:5px;margin:0}
  #hpBarOuter{grid-row:2}
- #playerPanel .bar:last-child{grid-row:3}
+ #playerPanel .bar:last-of-type{grid-row:3}
+ #ultLine{grid-column:1/-1;grid-row:4;height:2px;margin:0}
  #dangerText.active{position:absolute;left:0;top:100%;margin:2px 0;background:#15030de6;padding:2px 4px;border-radius:4px}
  #centerPanel,#scorePanel{font-size:10px;line-height:12px;min-width:0}
  #centerPanel{max-width:27vw}
@@ -2495,7 +2501,7 @@ HUD
          id="energyFill"
        ></div>
  
-     </div>
+     </div><span id="ultLine"></span>
  
    </div>
  
@@ -2673,6 +2679,7 @@ CONTROLS
  </div>
  
  <div id="buttons">
+   <button id="ultBtn">ULT 0%</button>
    <button id="infernoBtn" hidden>🔥 INFERNO</button>
  
    <button
@@ -6232,12 +6239,12 @@ let dashHeld=
  
 // Physical codes keep movement working when Shift or another modifier is held.
 const controlNames={up:"Move up",down:"Move down",left:"Move left",right:"Move right",
- light:"Light",heavy:"Heavy",special:"Power",dash:"Dodge",form:"Transform",interact:"Power box",pause:"Pause"};
+ light:"Light",heavy:"Heavy",special:"Power",dash:"Dodge",form:"Transform",ultimate:"Ultimate",interact:"Power box",pause:"Pause"};
 const combatKeys=["light","heavy","special","dash"];
 const defaultLayout={
  keys:{up:["KeyW","ArrowUp"],down:["KeyS","ArrowDown"],left:["KeyA","ArrowLeft"],right:["KeyD","ArrowRight"],
- light:["KeyJ","KeyZ"],heavy:["KeyK","KeyX"],special:["KeyL","KeyC"],dash:["ShiftLeft","ShiftRight","Space"],form:["KeyF"],interact:["KeyE"],pause:["KeyP"]},
- pad:{up:[12],down:[13],left:[14],right:[15],light:[0],heavy:[1],special:[2],dash:[3,4,5,6,7],form:[9],interact:[11],pause:[8]}
+ light:["KeyJ","KeyZ"],heavy:["KeyK","KeyX"],special:["KeyL","KeyC"],dash:["ShiftLeft","ShiftRight","Space"],form:["KeyF"],ultimate:["KeyG"],interact:["KeyE"],pause:["KeyP"]},
+ pad:{up:[12],down:[13],left:[14],right:[15],light:[0],heavy:[1],special:[2],dash:[3,4,5,6,7],form:[9],ultimate:[10],interact:[11],pause:[8]}
 };
 const consumedPad=new Set();
 const padNames=["A / ×","B / ○","X / □","Y / △","LB / L1","RB / R1","LT / L2","RT / R2","View / Share","Start / Options","L3","R3","D-pad ↑","D-pad ↓","D-pad ←","D-pad →","Home"];
@@ -6249,6 +6256,11 @@ function loadLayout(){
    const saved=JSON.parse(progressStore.getItem(layoutKey));
    for(const device of ["keys","pad"]){
      const seen=new Set(),candidate={};
+     if(saved?.[device]&&!saved[device].ultimate){
+       const used=Object.values(saved[device]).flat();
+       const options=device==="keys"?["KeyG","KeyU","KeyQ","KeyV",...Array.from({length:26},(_,i)=>"Key"+String.fromCharCode(65+i))]:[10,11,6,7,4,5,3,2,1,0,9,8,12,13,14,15,16];
+       saved[device].ultimate=[options.find(k=>!used.includes(k))];
+     }
      const valid=Object.keys(controlNames).every(action=>{
        const list=saved?.[device]?.[action];candidate[action]=list;
        return Array.isArray(list)&&list.length>0&&list.length<=defaultLayout[device][action].length&&list.every(code=>{
@@ -6274,7 +6286,7 @@ function refreshGuide(){
  const kb=id=>layout.keys[id].map(keyName).join("/");
  const gp=id=>layout.pad[id].map(buttonName).join(", ");
  $("pcControlTip").textContent="MOVE "+["up","left","down","right"].map(a=>keyName(layout.keys[a][0])).join(" ")+
-   " • "+[...combatKeys,"form","pause"].map(a=>controlNames[a].toUpperCase()+" "+kb(a)).join(" • ");
+   " • "+[...combatKeys,"form","ultimate","pause"].map(a=>controlNames[a].toUpperCase()+" "+kb(a)).join(" • ");
  $("boxKeys").textContent="Free · "+kb("interact")+" / "+gp("interact");
  $("emberFormHelp").textContent="Tap Inferno, press "+kb("form")+", or use "+gp("form")+".";
  for(const [i,name] of combatKeys.entries())$("moveKey"+i).textContent=["A","H","S","⚡"][i]+" / "+kb(name);
@@ -6488,6 +6500,7 @@ document.addEventListener(
    if(paused||!gameStarted||!binding)return;
    event.preventDefault();
    if(event.repeat||!acceptsCombatInput())return;
+   if(binding==="ultimate"){fireUltimate();return}
    if(binding==="form")askInferno();
    if(combatKeys.includes(binding))queueAction(binding);
    keyState[event.code]=true;
@@ -6587,7 +6600,7 @@ function burstEnergy(){
  return Math.max(20,35-(upgrades.thunderBurst-1)*1.5);
 }
 function acceptsCombatInput(){
- return gameStarted && !passage && !heroFilm && !activeLegendScene() && !chapterTitleTicks && !legendIntro && !ritualFilm && !paused && !gameOver && !respawning && !bossIntroActive &&
+ return gameStarted && !passage && !ultimate && !heroFilm && !activeLegendScene() && !chapterTitleTicks && !legendIntro && !ritualFilm && !paused && !gameOver && !respawning && !bossIntroActive &&
         pierState!=="scene" && boxPhase!=="film" && !opening && !calling && !nightmare && !(assistFrame>0 && assistFrame<assistEnd);
 }
 function queueAction(action){
@@ -6921,7 +6934,7 @@ id
 }
  
 function openPause(){
- if(heroFilm)return;
+ if(ultimate||heroFilm)return;
  if(activeLegendScene()||chapterTitleTicks||legendIntro||ritualFilm||casino&&(casinoScene||$("casinoBrief").style.display==="flex"||$("sparYield").style.display==="flex"))return;
  if(pierState==="scene"||boxPhase==="film"||opening||calling||(assistFrame>0&&assistFrame<assistEnd))return;
  
@@ -8740,16 +8753,16 @@ const foeTiles=[];
 const clanSheets=new Map();
 // Recolor cloth and metal once per class, preserving the atlas shadows and skin tones.
 function clanSheet(e){
- const base=img.voodoo,role=e.classType;
+ const base=img.voodoo,role=e.classType,cache=e.officer?.title||role;
  if(e.boss||!classData[role]||!base.naturalWidth)return base;
- if(clanSheets.has(role))return clanSheets.get(role);
+ if(clanSheets.has(cache))return clanSheets.get(cache);
  const sheet=document.createElement("canvas");sheet.width=base.naturalWidth;sheet.height=base.naturalHeight;
  const g=sheet.getContext("2d");
  if(!g)return base;
  try{
    g.drawImage(base,0,0);
    const im=g.getImageData(0,0,sheet.width,sheet.height),d=im.data;
-   const tint=role==="guard"?[1,.66,.14]:role==="runner"?[1,.1,.26]:[.7,.34,1];
+   const tint=e.officer?[[1,.08,.13],[.72,.25,1],[1,.68,.14],[.06,1,.87],[1,.39,.04]][e.officer.i]:role==="guard"?[1,.66,.14]:role==="runner"?[1,.1,.26]:[.7,.34,1];
    for(let i=0;i<d.length;i+=4){
      if(!d[i+3])continue;
      const r=d[i],green=d[i+1],b=d[i+2];
@@ -8762,12 +8775,12 @@ function clanSheet(e){
      }
    }
    g.putImageData(im,0,0);
-   sheet.addEventListener("contextlost",()=>{clanSheets.delete(role);foeTiles.length=0});
-   clanSheets.set(role,sheet);return sheet;
+   sheet.addEventListener("contextlost",()=>{clanSheets.delete(cache);foeTiles.length=0});
+   clanSheets.set(cache,sheet);return sheet;
  }catch{return base}
 }
 function clanTrim(e,t){
- const role=e.classType,c=classData[role].color;
+ const role=e.classType,c=e.officer?.color||classData[role].color;
  ctx.save();ctx.strokeStyle="#110c20";ctx.lineWidth=1.4;ctx.fillStyle=c;
  const shape=pts=>{ctx.beginPath();for(const [x,y] of pts)ctx.lineTo(x,y);ctx.closePath();ctx.fill();ctx.stroke()};
  if(role==="guard"){
@@ -8844,7 +8857,7 @@ function drawFoeStride(e){
  const [id,cycle,lift,lean]=foeStyle(e);
  const image=[img.voodoo,img.mardi,img.roux][id];
  if(!image.complete || !image.naturalWidth)return false;
- const role=!e.boss&&classData[e.classType]?e.classType:null,key=role?({standard:3,runner:4,guard:5})[role]:id;
+ const role=!e.boss&&classData[e.classType]?e.classType:null,key=e.officer?6+e.officer.i:role?({standard:3,runner:4,guard:5})[role]:id;
  const p=foeTiles[key]||(foeTiles[key]=cutFoe(role?clanSheet(e):image,id));
  if(!p)return false;
  const [bx,by,hx,hy,kx,ky,ax,ay,sole,height,len]=p.joints;
@@ -9118,6 +9131,7 @@ secondary=
 }
  
 function legendDamageScale(e){
+ if(warded(e))return .5;
  if(e.name==="ROUXGAROUX")return e.exposed?1.25:.92;
  if(e.name==="HONEY ISLAND SWAMP MONSTER")return e.titanRecovery>0?1.35:.82;
  if(e.name==="FEU FOLLETS")return e.locked>0?1.2:(e.art ? .9 : 1);
@@ -10561,6 +10575,251 @@ function endInferno(){
  }
 }
 
+const finishArts={
+ chosen:["Heaven’s Wrath",1,"Lightning slashes stun survivors."],
+ ember:["Solar Flare",2,"The blast leaves the floor burning."],
+ levi:["Eye of the Storm",0,"Pull foes in, then launch them away."]
+};
+const artPanels=new Image();
+artPanels.src="assets/ultimates.webp";
+let charge=0,ultimate=null,ultHeld=false,embersLeft=0,ultReadout="";
+function buildCharge(n){
+ if(ultimate||respawning||gameOver||charge>=100||!gameStarted||!(n>0))return;
+ charge=Math.min(100,charge+n);
+ if(charge===100){tone(880,.18,.04);pickmsg(finishArts[activeCharacterId][0].toUpperCase()+" READY")}
+}
+function ultHud(){
+ const id=activeCharacterId,p=Math.floor(charge),ready=p>=100;
+ const txt=id+p+layout.keys.ultimate[0];
+ if(txt===ultReadout)return;
+ ultReadout=txt;
+ const b=$("ultBtn"),color=forms[id][1];
+ b.style.setProperty("--u",color);b.style.setProperty("--p",p+"%");
+ b.classList.toggle("primed",ready);
+ b.textContent=ready?"ULTIMATE":"ULT "+p+"%";
+ b.setAttribute("aria-label",finishArts[id][0]+" "+p+"%");
+ $("ultLine").style.background=color;$("ultLine").style.width=p+"%";
+}
+function fireUltimate(){
+ if(!acceptsCombatInput()||ultimate||casinoScene||manualAir||player.hp<=0||enemies.some(e=>e.dying&&e.boss))return;
+ const id=activeCharacterId;
+ if(charge<100){pickmsg("ULTIMATE · Build combos or perfect dodge");return}
+ if(!enemies.some(setTarget)){pickmsg("Wait for a target");return}
+ charge=0;
+ ultimate={id,t:0,boost:!!(id==="ember"?infernoTime:surgeTime),calm:impactReduced()};
+ hideGameUI();clearInput();$("bossHud").style.display="none";$("casinoSkip").hidden=false;
+ formSound(id,false);
+}
+$("ultBtn").onclick=fireUltimate;
+function ultHit(e,damage){
+ if(!setTarget(e))return;
+ const cap=e.boss?e.maxHp*.24:Infinity;
+ e.hp-=Math.min(cap,damage*legendDamageScale(e));
+ e.hit=10;effect("hit",e.x,e.y-40,2,14);
+ if(e.hp<=0)kill(e);
+}
+function resolveUltimate(){
+ if(!ultimate)return;
+ const {id,boost}=ultimate;
+ ultimate=null;$("casinoSkip").hidden=true;clearInput();showGameUI();
+ const power=(1+.10*(Math.min(10,upgrades.power)-1))*(1+worn()[0]/100)*(boost?1.45:1);
+ player.inv=Math.max(player.inv,36);
+ formSound(id,true);camera(boost?8:5,12);
+ for(const e of enemies.filter(setTarget)){
+   ultHit(e,(id==="chosen"?144:id==="ember"?120:136)*power);
+   if(e.dead||e.dying)continue;
+   if(!e.boss){
+     e.clanAction=null;e.cast=null;e.attackCommitted=false;e.styleCd=100;e.attackCd=70;
+     if(id==="levi"){e.windLift=fxTick+24;e.x=lerp(e.x,player.x,.7);e.vx=(Math.sign(e.x-player.x)||1)*(boost?25:18);constrain(e)}
+   }
+   if(!e.boss||!armored(e))e.stun=Math.max(e.stun||0,id==="chosen"?(e.boss?20:boost?120:78):22);
+ }
+ if(id==="ember")embersLeft=boost?240:150;
+}
+function ultStep(){
+ const u=ultimate;
+ if(paused||document.hidden)return;
+ u.t++;
+ if(u.t===36||u.t===79)formSound(u.id,true);
+ if(u.t>=78&&u.t<120&&u.id==="levi"){
+   for(const e of enemies)if(setTarget(e)&&!e.boss){e.x=lerp(e.x,player.x,.047);e.y=lerp(e.y,player.y,.047)}
+ }
+ if(u.id==="chosen"&&[82,90,98,106].includes(u.t))combatFoley("electricHit",2);
+ if(u.t>=120)resolveUltimate();
+}
+function burnStep(){
+ if(!embersLeft||respawning||nightmare)return;
+ if(embersLeft%30===0)for(const e of enemies)ultHit(e,10);
+ embersLeft--;
+}
+function fireFloor(g){
+ if(!embersLeft)return;
+ g.save();g.globalAlpha=Math.min(.68,embersLeft/40);
+ const y=roadTop(),v=g.createLinearGradient(0,y,0,H);
+ v.addColorStop(0,"#f5411020");v.addColorStop(1,"#ff510097");
+ g.fillStyle=v;g.fillRect(0,y,W,H-y);
+ g.fillStyle="#ffb43f";
+ for(let i=0;i<35;i++){
+   const x=(i*.618%1)*W,h=y+((i*.371)%1)*(H-y);
+   g.beginPath();g.moveTo(x,h);g.quadraticCurveTo(x-10,h-5,x+4,h-19-6*Math.sin(i+fxTick*.15));g.lineTo(x+4,h);g.fill();
+ }
+ g.restore();
+}
+function drawUltimate(){
+ const {id,t,boost,calm}=ultimate,[name,col]=finishArts[id],g=ctx;
+ const [,light,dark]=forms[id],color=boost?"#ffdc85":light,wide=W>H*1.12;
+ const unit=Math.min(W,H),a=calm?45:t;
+ g.save();
+ if(t<78){
+   g.fillStyle="#030712";g.fillRect(0,0,W,H);
+   const w=Math.min(W,H*.75),x=wide?W*.29:W*.5;
+   const aura=g.createRadialGradient(x,H*.42,0,x,H*.42,W*.85);
+   aura.addColorStop(0,dark);aura.addColorStop(1,"#020411");g.fillStyle=aura;g.fillRect(0,0,W,H);
+   g.save();g.translate(x,H*.45);formEnergy(g,id,a,unit*.94,calm);g.restore();
+   const k=w*(calm?1:1+.001*a);g.imageSmoothingEnabled=true;
+   if(artPanels.naturalWidth){
+     const sw=artPanels.naturalWidth/3;
+     g.drawImage(artPanels,sw*col+3,0,sw-6,artPanels.naturalHeight,x-k/2,Math.min(0,H*.45-k),k,2*k);
+   }else setPose(g,id,x,H*.8,unit*.62,true);
+   const fade=wide?g.createLinearGradient(x,0,x+w*.5,0):g.createLinearGradient(0,H*.46,0,H*.86);
+   fade.addColorStop(0,"#03071200");fade.addColorStop(1,"#030712");
+   g.fillStyle=fade;g.fillRect(0,0,W,H);
+   const mid=wide?W*.71:W/2,y=wide?H*.56:H*.78;
+   g.textAlign="center";g.fillStyle=color;g.font="bold "+unit*.041+"px Arial";
+   g.fillText((boost?forms[id][0]+"  /  ":"")+id.toUpperCase()+"   ◆   ULTIMATE",mid,y-unit*.113,W*.46);
+   g.fillStyle="white";g.shadowBlur=16;g.shadowColor=dark;g.font="italic 1000 "+unit*.094+"px Arial";
+   g.fillText(name.toUpperCase(),mid,y,wide?W*.51:W*.93);
+   g.fillStyle=color;g.fillRect(mid-unit*.14,y+unit*.045,unit*.28,3);
+ }else{
+   drawArena(true);
+   const p=(t-78)/42;
+   g.fillStyle="#02051199";g.fillRect(0,0,W,H);g.strokeStyle=color;g.shadowColor=light;g.shadowBlur=boost?16:8;
+   g.lineWidth=boost?4:2;
+   if(id==="ember"){
+     const r=unit*(.12+p*p*.43),y=H*(.16+.59*p*p);
+     const sun=g.createRadialGradient(W/2,y,0,W/2,y,r);
+     sun.addColorStop(0,"white");sun.addColorStop(.5,color);sun.addColorStop(.83,dark);sun.addColorStop(1,"#ff550000");
+     g.fillStyle=sun;g.fillRect(W/2-r,y-r,r*2,r*2);
+   }
+   if(id==="levi"){
+     for(const side of [-1,1]){
+       const cx=player.x+side*(1-p)*W*.31;
+       for(let n=0;n<12;n++){
+         const v=n/12,r=(14+v*55)*(boost?1.3:1),spin=a*.29+v*4;
+         g.beginPath();g.ellipse(cx+Math.sin(spin)*8,player.y-12-v*unit*.37,r,r*.23,-.2,spin,spin+4.8);g.stroke();
+       }
+     }
+   }
+   for(const e of enemies.filter(setTarget)){
+     g.save();g.translate(e.x,e.y-40);
+     if(id==="chosen"){
+       g.beginPath();
+       if(p<.7){const d=t%16<8?1:-1;g.moveTo(-65,-54*d);g.lineTo(65,54*d)}
+       else{g.moveTo(0,40);for(let j=1;j<=16;j++)g.lineTo(Math.sin(j*14+a)*20,-j*H/16)}
+       g.stroke();
+     }else formEnergy(g,id,a,boost?138:102,calm);
+     g.restore();
+   }
+   if(!calm&&t>114){g.globalAlpha=(t-114)*.075;g.fillStyle=color;g.fillRect(0,0,W,H)}
+ }
+ g.restore();
+}
+
+// Specials replace one patrol member. The older purple-bar veterans still spawn normally.
+const officers=[
+ ["Executioner","runner","#ff3848","The red cleaver cannot be interrupted once raised.","Leave the marked lane before the blade falls."],
+ ["Phantom","standard","#cf85ff","Violet smoke marks a jump behind you.","Dodge away from the second silhouette."],
+ ["Warden","guard","#ffca48","His gold barrier halves damage to nearby Clan fighters.","Take out the Warden or lure his squad away."],
+ ["Hexbinder","standard","#2cf5dc","A teal seal drains energy when it closes.","Move out of the ring or interrupt the cast."],
+ ["Bloodhound","runner","#ff7a2e","His claw rush follows you until the final windup.","Sidestep after the orange marker stops tracking."]
+];
+function officerRoll(n,hard){
+ if(n<10)return -1;
+ const p=n<20?10:n<40?20:n<60?30:n<=80?40:50;
+ return Math.random()*100<p+(hard?10:0)?Math.floor(Math.random()*5):-1;
+}
+function makeOfficer(i){
+ const [title,role,color]=officers[i],e=makeVoodoo(true,role);
+ e.officer={i,title,color};e.hp=e.maxHp=Math.ceil(e.hp*1.85);
+ e.powerWait=32;e.styleCd=90;
+ if(i===4)e.speed*=1.28;
+ if(!i)e.speed*=.78;
+ return e;
+}
+function warded(e){
+ return !e.boss&&!e.officer&&enemies.some(w=>w.officer?.i===2&&!w.entering&&!w.dead&&!w.dying&&Math.hypot(e.x-w.x,e.y-w.y)<155);
+}
+function officerAI(e){
+ const {i,title}=e.officer;
+ if(!e.seenOfficer){e.seenOfficer=true;msg("ELITE  /  "+title.toUpperCase());tone(112,.28,.06,"triangle")}
+ if(e.powerWait>0)e.powerWait--;
+ if(i===2)return false;
+ if(e.stun>0&&!(i===0&&e.cast)){
+   if(e.cast){e.cast=null;e.powerWait=80}
+   return false;
+ }
+ const dx=player.x-e.x,dy=player.y-e.y;
+ if(!e.cast){
+   if(e.powerWait||e.clanAction||e.attackCommitted||e.locked>0||Math.abs(dx)>[95,300,0,275,210][i]||Math.abs(dy)>(i===0?32:92))return false;
+   e.facing=Math.sign(dx)||1;e.vx=e.vy=0;
+   const max=[44,50,0,54,38][i];
+   e.evaded=false;e.cast={left:max,max,x:i===0?e.x+e.facing*48:player.x,y:i===0?e.y:player.y,oldX:e.x,oldY:e.y};
+   tone(i===3?650:215,.13,.03);
+ }
+ const a=e.cast;
+ e.vx=e.vy=0;state(e,"attack");anim(e,animBase);
+ if(i===0)e.stun=0;
+ if(i===1&&a.left===30){
+   e.x=clamp(a.x-player.facing*39,26,W-26);e.y=a.y;constrain(e);e.facing=Math.sign(a.x-e.x)||1;
+ }
+ if(i===4){
+   if(a.left>18){a.x=player.x;a.y=player.y}
+   else if(a.left<=9){e.x=lerp(e.x,a.x,1/a.left);e.y=lerp(e.y,a.y,1/a.left);constrain(e)}
+ }
+ if(--a.left===0){
+   const x=player.x-a.x,y=player.y-a.y;
+   const hit=i===0?Math.abs(x)<65&&Math.abs(y)<29:Math.hypot(x,y)<(i===3?56:38);
+   e.cast=null;e.powerWait=i===4?92:155;e.locked=26;e.attackCd=52;e.styleCd=64;
+   effect("hit",a.x,a.y-20,2,14);
+   if(hit&&!e.evaded&&player.inv<=0){
+     if(i===3){player.energy=Math.max(0,player.energy-25);pickmsg("HEX  /  −25 ENERGY")}
+     else damagePlayer(Math.round(e.damage*(i===0?1.55:1)),e);
+   }
+ }
+ return true;
+}
+function officerArt(e,size){
+ const g=ctx,{i,color,title}=e.officer,a=e.cast,s=size*depth(e.y);
+ g.save();g.strokeStyle=color;g.fillStyle=color;g.lineWidth=2;
+ const oval=(x,y,w,h)=>{g.beginPath();g.ellipse(x,y,w,h,0,0,7);g.stroke()};
+ if(i===2){g.globalAlpha=.48;oval(e.x,e.y,155,55);g.globalAlpha=1}
+ if(a){
+   g.globalAlpha=.32+.6*(1-a.left/a.max);
+   const r=i===3?56:38;
+   if(i===0){g.strokeRect(a.x-65,a.y-29,130,58);g.globalAlpha=.21;g.fillRect(a.x-65,a.y-29,130,58)}
+   else{oval(a.x,a.y,r,r);oval(a.x,a.y,r*a.left/a.max,r*a.left/a.max)}
+   if(i===1&&a.left<=30){g.globalAlpha=.35;drawAtlas(img.voodoo,{...e,x:a.oldX,y:a.oldY},animBase,size)}
+ }
+ g.restore();g.save();g.translate(e.x,e.y);g.scale(e.facing*s,s);
+ g.fillStyle=color;g.shadowColor=color;g.shadowBlur=6;g.strokeStyle=color;g.lineWidth=2;
+ if(i===0){
+   g.translate(16,-32);g.rotate(a?-.45+1.95*(1-a.left/a.max)**5:.55);
+   g.fillRect(-1,-18,3,26);g.fillRect(-3,-58,12,41);g.fillStyle="#471a25";g.fillRect(-3,-57,8,38);
+ }else if(i===1){
+   for(let n=0;n<6;n++){g.globalAlpha=.3;oval(-14-n*2,-13-6*n+Math.sin(fxTick*.1+n)*5,6+n,6)}
+ }else if(i===2){
+   g.beginPath();g.moveTo(1,-40);g.lineTo(15,-44);g.lineTo(28,-40);g.lineTo(26,-20);g.lineTo(15,-12);g.lineTo(3,-20);g.closePath();g.fill();
+   g.fillStyle="#552907";g.font="bold 18px Arial";g.fillText("⚜",6,-22);
+ }else if(i===3){
+   for(let j=-1;j<=1;j++){g.save();g.translate(j*29,-51+Math.abs(j)*13+Math.sin(fxTick*.08+j)*4-15);g.scale(.57,1);g.rotate(.785);g.strokeRect(-6,-6,12,12);g.restore()}
+ }else for(let j=0;j<3;j++){g.beginPath();g.moveTo(11,-24+j*4);g.lineTo(36,-34+j*6);g.stroke()}
+ g.restore();
+ if(e.entering)return;
+ g.save();g.font="bold 11px Arial";g.textAlign="center";
+ const text=title.toUpperCase(),w=g.measureText(text).width+14,x=clamp(e.x,w/2,W-w/2),y=e.y-102*s;
+ g.fillStyle="#080614ed";g.fillRect(x-w/2,y-17,w,17);g.fillStyle=color;g.fillText(text,x,y-5);g.restore();
+}
+
 let heroFilm=null,surgeTime=0,surgeRest=0;
 const forms={
  chosen:["OVERLOAD","#3de4ff","#164fe1","ATTACK  +25%"],
@@ -10569,7 +10828,8 @@ const forms={
 };
 function resetHeroForms(){
  bossSkipCue(null);
- if(heroFilm)$("casinoSkip").hidden=true;
+ if(heroFilm||ultimate)$("casinoSkip").hidden=true;
+ ultimate=null;embersLeft=0;
  heroFilm=null;surgeTime=surgeRest=0;formRequested=false;
 }
 function igniteEmber(){
@@ -10992,7 +11252,7 @@ function duelInvitation(){
  $("sparTitle").textContent=isLevi()?"Chosen offers a hand":"Levi offers a hand";
  paused=true;clearInput();hideGameUI();$("casinoBrief").style.display="flex";$("casinoBegin").focus();
 }
-$("casinoSkip").onclick=()=>{if(heroFilm){finishHeroFilm();return;}const scene=activeLegendScene();if(scene)finishLegendScene(scene);else if(legendIntro)finishLegendIntro();else if(casinoScene)duelInvitation()};
+$("casinoSkip").onclick=()=>{if(ultimate){resolveUltimate();return}if(heroFilm){finishHeroFilm();return;}const scene=activeLegendScene();if(scene)finishLegendScene(scene);else if(legendIntro)finishLegendIntro();else if(casinoScene)duelInvitation()};
 $("casinoBegin").onclick=()=>{
  if(!casino||roomAt()!=="levi-duel"||$("casinoBrief").style.display!=="flex")return;
  $("casinoBrief").style.display="none";paused=false;showGameUI();clearInput();ensureAudio();spawnTrainingRival();
@@ -15396,7 +15656,7 @@ function launchCheat(target){
  }else{
    casino=false;choosing=picking=false;story=gameStarted=true;
    $("mode").style.display="none";$("roster").style.display="none";
-   const data={version:1,wave:stage,fighter:hero,...stats,nextLife:50000,upgrades:ranks,formLevel:rank,formTime:0,formRest:0,heard:[],block:Math.floor((stage-1)/3),seed:0,nextCross:stage+2,visits:Object.fromEntries(Object.keys(turf).map(name=>[name,0]))};
+   const data={version:1,wave:stage,fighter:hero,...stats,nextLife:50000,upgrades:ranks,formLevel:rank,formTime:0,formRest:0,heard:target.officer!=null?[stage]:[],block:Math.floor((stage-1)/3),seed:0,nextCross:stage+2,visits:Object.fromEntries(Object.keys(turf).map(name=>[name,0]))};
    ensureAudio();resetRun(false,data);
  }
  pickmsg("CHEAT TEST · Wave "+stage+" · No progress saved");
@@ -15410,7 +15670,7 @@ $("recoverEmber").onclick=()=>{
    $("restoreNotice").textContent="Access denied.";
    return;
  }
- const code=window.prompt("CHEAT CODE • TEST MODE\nCHAPTER-1 or CHAPTER-2\nSURGE-24 (any wave 1–"+(40+casinoOrder.length)+")\nSURGE-80-LEVI (choose fighter)\nSURGE-80-EMBER-5 (optional upgrade rank 1–10)\nExisting Ember recovery code still works.");
+ const code=window.prompt("CHEAT CODE • TEST MODE\nCHAPTER-1 or CHAPTER-2\nSURGE-24 (any wave 1–"+(40+casinoOrder.length)+")\nSURGE-80-LEVI (choose fighter)\nSURGE-80-EMBER-5 (optional upgrade rank 1–10)\nELITE-1-CHOSEN (1–5, full Ultimate)");
  if(code===null)return;
  const input=code.trim().toUpperCase();
  if(input==="JULES-EMBER-40"){
@@ -15418,6 +15678,8 @@ $("recoverEmber").onclick=()=>{
    $("restoreNotice").textContent=saved?"Ember restored. Choose Story or Survival.":"Ember is playable now. Storage unavailable.";
    syncCheckpointMenu();return;
  }
+ const trial=/^ELITE-([1-5])(?:-(CHOSEN|EMBER|LEVI))?$/.exec(input);
+ if(trial){launchCheat({stage:11,hero:(trial[2]||"CHOSEN").toLowerCase(),rank:3,officer:Number(trial[1])-1});return}
  const chapter=/^CHAPTER-([12])$/.exec(input);
  const match=/^SURGE-([0-9]+)(?:-(CHOSEN|EMBER|LEVI))?(?:-([0-9]+))?$/.exec(input);
  const stage=chapter?(chapter[1]==="1"?1:41):match?Number(match[1]):0;
@@ -16164,7 +16426,7 @@ function spawnArenaBosses(){
  if(!gauntlet&&names.length===1)startLegendIntro(enemies[0]);
 }
 function spawnWave(){
- hurtThisWave=false;
+ embersLeft=0;hurtThisWave=false;
  if(!story&&!casino){
    const stage=arenaStage();
    if(stage||circuit(wave)===1&&wave>1){
@@ -16322,6 +16584,7 @@ function spawnWave(){
      cap
    );
  
+ const officer=cheatRun&&cheatStart?.officer!=null&&wave===11?cheatStart.officer:officerRoll(wave,rankedSurvival&&!story&&!casino);
  stageProps(count);
  pending=
    count;
@@ -16362,7 +16625,7 @@ function spawnWave(){
        }
  
        enemies.push(
-         makeVoodoo(
+         i===0&&officer>=0?makeOfficer(officer):makeVoodoo(
            wave>=
            4 &&
            i%
@@ -17030,9 +17293,13 @@ function closeDistance(e,dx,dy,range){
  e.vx=lerp(e.vx,Math.sign(dx)*Math.min(pace,gap*.16),.24);
  e.vy=lerp(e.vy,clamp(dy*.14,-3.2,3.2),.24);
 }
-function armored(e){return (e.name==="ROUXGAROUX"&&!e.exposed)||(e.brace>0&&!e.locked)||(e.name==="LETICHE"&&e.attackCommitted)||(e.name==="HONEY ISLAND SWAMP MONSTER"&&!e.titanRecovery)||!!(e.rescueTarget||e.trainingPartner||e.windDuel)||!!(e.art||e.chosenKit?.attack)||tracking(e)||nightmare?.boss===e||!!(e.duel&&(e.duel.dodge||e.duel.ignite||e.duel.attack))}
+function armored(e){return (e.officer?.i===0&&!!e.cast)||(e.name==="ROUXGAROUX"&&!e.exposed)||(e.brace>0&&!e.locked)||(e.name==="LETICHE"&&e.attackCommitted)||(e.name==="HONEY ISLAND SWAMP MONSTER"&&!e.titanRecovery)||!!(e.rescueTarget||e.trainingPartner||e.windDuel)||!!(e.art||e.chosenKit?.attack)||tracking(e)||nightmare?.boss===e||!!(e.duel&&(e.duel.dodge||e.duel.ignite||e.duel.attack))}
+function closeCast(e){
+ const a=e.cast;
+ return !!a&&!e.dead&&!e.dying&&!e.evaded&&a.left<=12&&Math.abs(player.x-a.x)<70&&Math.abs(player.y-a.y)<52;
+}
 function dodgeTarget(){
- return enemies.find(e=>tracking(e)&&!e.evaded&&e.specialWindup<=DODGE_WINDOW);
+ return enemies.find(e=>tracking(e)&&!e.evaded&&e.specialWindup<=DODGE_WINDOW)||enemies.find(closeCast);
 }
 function specialReady(e){
  return e.boss && !e.attackCommitted && !e.specialQueued && !e.locked &&
@@ -17043,7 +17310,7 @@ function drawDodgeCue(){
  const e=enemies.find(tracking),cue=$("dodgeCue");
  cue.hidden=!e||gameOver;
  const now=e&&!e.evaded&&e.specialWindup<=DODGE_WINDOW;
- $("dashBtn").classList.toggle("timed",!!now);
+ $("dashBtn").classList.toggle("timed",!!now||enemies.some(closeCast));
  if(cue.hidden)return;
  cue.classList.toggle("timed",!!now);
  const name=e.rescueTarget?(e.name==="EMBER"?"Chain Lash":"Volt Cross"):e.sleepCast?"Night Terror":e.name==="MARDI GRAS"?"Parade Crash":"Swamp Leap";
@@ -18745,7 +19012,7 @@ function updateEnemies(){
      if(enemy.boss&&!enemy.dead&&!enemy.dying)bossBalance(enemy);
      if(nightmare?.boss===enemy)return;
      if(respawning||enemy.dead||enemy.dying||gameOver){
-       enemy.art=null;enemy.linkedLeap=null;enemy.clanAction=null;
+       enemy.art=null;enemy.linkedLeap=null;enemy.clanAction=null;enemy.cast=null;
        if(enemy.chosenKit){enemy.chosenKit.attack=null;enemy.chosenKit.queue=[];enemy.chosenKit.wait=24}
      }
      if(enemy.bead && (respawning||enemy.dead||enemy.dying||nightmare))enemy.bead=null;
@@ -18999,6 +19266,7 @@ function updateEnemies(){
      if(enemy.name==="HONEY ISLAND SWAMP MONSTER"){tickTitanMove(enemy);return;}
      if(enemy.earnedArt&&specialReady(enemy)&&enemy.stun<=0){startLegendArt(enemy);return}
      if(enemy.chosenKit&&!enemy.specialQueued){tickChosenDuel(enemy);return}
+     if(enemy.officer&&officerAI(enemy))return;
      if(tickClanStyle(enemy))return;
      if(enemy.duel&&!enemy.specialQueued){tickDuelEmber(enemy);return}
      if(enemy.bead && tickBeads(enemy))return;
@@ -20324,7 +20592,10 @@ ability=
  }
  
  bookDefeat(enemy);
- earnMastery(enemy.boss?100:10,enemy.boss?10:1,enemy);
+ if(enemy.officer&&!cheatRun&&gameStarted&&!gameOver&&Math.random()<.35){
+   masterData.kit.dust++;pickmsg(enemy.officer.title.toUpperCase()+" · +1 FORGE FRAGMENT");
+ }
+ earnMastery(enemy.boss?100:enemy.officer?30:10,enemy.boss?10:enemy.officer?3:1,enemy);
  recordEquipmentKill(enemy);
  if(
    enemy.boss &&
@@ -21308,6 +21579,7 @@ $("playAgainButton").onclick=
 };
  
 function resetRun(withOpening=false,checkpoint=null){
+ charge=cheatRun&&cheatStart?.officer!=null?100:0;ultReadout="";ultHeld=false;
  ranked=null;$("rankOver").hidden=$("rankMessage").hidden=true;
  lootActive=false;phoenixUsed=!!(casino?duelLoadout?.phoenixUsed:checkpoint?.phoenixUsed);
  masteryBursts=[];clearSetFX();
@@ -22749,6 +23021,7 @@ function drawEnemyBody(enemy,skipShadow=false){
  if(uniform){
    ctx.save();ctx.translate(enemy.x,0);ctx.scale(classData[enemy.classType].width,1);ctx.translate(-enemy.x,0);
    if(!drawFoeStride(enemy))drawAtlas(img.voodoo,enemy,animBase,size);
+   if(enemy.officer)officerArt(enemy,size);
    ctx.restore();
  }else if((enemy.rescueTarget||enemy.trainingPartner)&&enemy.name==="CHOSEN"){
    if(!enemy.trainingPartner)shadowFlame(enemy.x,enemy.y,fighterWorldHeight(enemy.y),fxTick);
@@ -22884,7 +23157,7 @@ function drawEnemyBody(enemy,skipShadow=false){
    );
  
    ctx.fillStyle=
-     enemy.elite
+     enemy.officer?enemy.officer.color:warded(enemy)?"#ffe589":enemy.elite
        ?
        "#a546db"
        :
@@ -24517,6 +24790,7 @@ HUD
 ========================================================= */
  
 function updateHud(){
+ ultHud();
  emberControls();
  const powerCost=emberActive()?(infernoTime?9:32):burstEnergy();
  const burstLabel=(emberActive()?(infernoTime?"STORM":"RING"):isLevi()?"GUST":"POWER")+" · "+powerCost;
@@ -24620,6 +24894,7 @@ UPDATE
  
 function update(){
  if($("gearFilm").open)return;
+ if(ultimate){ultStep();return}
  if(heroFilm){
    if(document.hidden||paused)return;
    if(++heroFilm.frame===36)formSound(heroFilm.id,true);
@@ -24664,6 +24939,9 @@ function update(){
    resolveInput();captureActionBuffers();return;
  }
  if(acceptsCombatInput()){
+   const held=padHeld(activePad(),"ultimate");
+   if(held&&!ultHeld)fireUltimate();
+   ultHeld=held;if(ultimate)return;
    tickForm();if(heroFilm)return;
  }
  if(
@@ -24737,7 +25015,7 @@ function update(){
  
  }
  
- tickBook();fxTick++;tickSet();if(bossRest>0)bossRest--;
+ tickBook();burnStep();fxTick++;tickSet();if(bossRest>0)bossRest--;
  updateRespawn();
  
  if(
@@ -24813,6 +25091,7 @@ DRAW
 ========================================================= */
  
 function draw(){
+ if(ultimate){drawUltimate();return}
  if(heroFilm){paintHeroFilm(ctx,W,H,heroFilm.id,heroFilm.frame,heroFilm.calm,emberLevel);return;}
  const scene=activeLegendScene();
  if(scene){drawLegendScene(scene);return}
@@ -24923,6 +25202,7 @@ function drawArena(frozen,finishing=null){
  
    ];
  
+   fireFloor(ctx);
    actors.sort(
      (a,b)=>
        a.y-
@@ -25194,6 +25474,7 @@ function setDamage(e,d){
  if(e.hp<=0)kill(e);
 }
 function setStrike(e,dealt,hit,crit){
+ if(dealt>0)buildCharge(Math.min(5,dealt*.085)*(1+Math.min(combo,20)*.025));
  const a=activeSet();
  if(!a||dealt<=0||respawning||gameOver)return;
  const {f,t}=a;
@@ -25226,6 +25507,7 @@ function setStrike(e,dealt,hit,crit){
  }
 }
 function setDodge(threat){
+ buildCharge(14);
  const a=activeSet();
  if(a?.f===2)setEvent(a,threat.x,threat.y);
 }
@@ -26450,6 +26732,8 @@ const bookClan=[
  ["runner","Runner","Watch the red scarves on your flank. When a runner stops to line up a rush, change lanes."],
  ["guard","Guard","Gold guards block frontal light strikes. Break the guard with a heavy or slip behind the bash."]
 ];
+const officerKey=i=>"elite/"+officers[i][0].toLowerCase();
+officers.forEach(([name,role,color,body,tip],i)=>bookClan.push([officerKey(i),"Elite · "+name,body,tip]));
 const bookRelics=[
  ["street","Burned fuse","The wire melted from the inside. A tiny copy of the Clan mark sits in the glass."],
  ["bayou","Pier log","“Two came down to the water. The boy with the staff left alone. I could hear him saying sorry.”"],
@@ -26462,6 +26746,7 @@ const bookTabs=["Records","Heroes","Bosses","Clan","Places","Relics"];
 const bookGroups=[[],bookHeroes,bookBosses,bookClan,bookAreas,bookRelics];
 const bookPages=bookGroups.flat();
 function noteEncounter(e){
+ if(e.officer){recordBook(officerKey(e.officer.i));return}
  if(e.windDuel||e.trainingPartner||e.rescueTarget)recordBook(e.name.toLowerCase());
  else recordBook(e.boss?e.name:e.classType);
 }
@@ -26513,6 +26798,7 @@ const bookArt={
 ["street","bayou","crypt","quay","floor","vault"].forEach((key,i)=>{
  bookArt["find/"+key]=["files","317% 530%",[1,50,99][i%3]+"% "+(i<3?74:99)+"%"];
 });
+officers.forEach((_,i)=>bookArt[officerKey(i)]=["elites","305% 204%",[1,50,99][i%3]+"% "+(i<3?1:99)+"%"]);
 function paintEntryArt(badge,id){
  if(id==="bayou"||id==="crypt"){
    // Both gates are drawn by the level renderer, with no static background file.
@@ -26576,7 +26862,7 @@ function paintBook(){
      if(!known){
        card.className="sealed";
        line(card,"small","FILE  0"+(i+1)+"   /   SEALED");
-       line(card,"p",bookTab===5?tip+"   ·   Break objects   "+(journal["break/"+bookAreas[i][0]]||0)+"/2":bookTab===4?(i<3?"Chapter I":"Chapter II")+"   ·   Explore this area.":hints[bookTab]);
+       line(card,"p",bookTab===5?tip+"   ·   Break objects   "+(journal["break/"+bookAreas[i][0]]||0)+"/2":bookTab===3&&i>=3?"Encounter an elite patrol after wave 9.":bookTab===4?(i<3?"Chapter I":"Chapter II")+"   ·   Explore this area.":hints[bookTab]);
        return;
      }
      if(bookTab===2){
@@ -26588,6 +26874,7 @@ function paintBook(){
      line(card,"b",name);line(card,"p",body);
      if(bookTab===2&&journal["wins/"+id]>=3)line(card,"p",bookTransmissions[i]);
      if(tip&&bookTab!==5)line(card,"strong",tip);
+     if(bookTab===1)line(card,"p",finishArts[id][0]+" · "+finishArts[id][2]+" Charge ULT with hits, combos and perfect dodges. Transform first for extra power.");
    });
  }
  $("codex").scrollTop=0;
