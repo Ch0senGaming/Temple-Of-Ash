@@ -2179,6 +2179,40 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
  .arenas{grid-template-rows:repeat(3,minmax(46px,calc((100dvh - 126px)/3)))}
  .arena strong{font-size:15px}
 }
+#bookList article:not(.sealed) .bookBadge{width:clamp(96px,35%,180px);aspect-ratio:1;margin:0 14px 6px 0;border-radius:9px;box-shadow:0 0 0 1px #92dbff60,0 8px 15px #03091860;background-repeat:no-repeat}
+#bookList article.sealed .bookBadge{width:65px;height:65px;clip-path:none;filter:grayscale(1) brightness(.37);background-repeat:no-repeat}
+#bookList article.sealed .bookBadge:before{content:"?";display:block;color:white}
+#bookList .mastered .bookBadge{outline:2px solid #ffd87a}
+#armory.hot{background:radial-gradient(ellipse at 60% 8%,#652916,transparent 55%),#140f16;border-color:#b26134}
+#armory.hot header{background:#190f12;border-color:#9f4e24}
+#armory.hot button[aria-pressed=true],#armorBody .stoke{background:linear-gradient(120deg,#ffdc84,#ff913f);color:#28140e;border-color:#ffc464;box-shadow:none}
+#armory.hot p{color:#efdaca}
+.smithBanner{background:#2e130e url(assets/brass.webp) 0 0/201% 201%;aspect-ratio:1.5;position:relative;overflow:hidden;border-radius:14px;margin:10px auto;width:min(100%,54dvh);border:1px solid #f6ae58}
+.smithBanner div{position:absolute;bottom:0;left:0;right:0;text-align:left;background:linear-gradient(transparent,#170805ee 65%);padding:35px 12px 12px;color:#ffd480;font:bold 11px Arial;letter-spacing:2px}
+.smithBanner b{display:block;font:italic 900 clamp(18px,4vw,26px) Arial;color:#fff;margin-top:4px;letter-spacing:0}
+#armorBody .forgeList{display:grid;gap:5px;max-height:185px;overflow:auto;touch-action:pan-y;margin:10px 0}
+#armorBody .forgeList button{display:flex;align-items:center;text-align:left;padding:7px;gap:10px;border-left:4px solid var(--ore);font-size:13px}
+.forgeList svg{width:36px;flex:none}
+.forgeList span{margin-left:auto;white-space:nowrap}
+#armory .odds{padding:12px 14px;background:#140c0eaa;border-radius:12px;border:1px solid #774127;text-align:left}
+#armory .odds b{font-size:16px;color:#ffce75}
+#armory .odds progress{height:9px;width:100%;accent-color:#ffb83e;margin:8px 0 0}
+#bellows{margin:auto;border:0;padding:0;background:#0b0607;color:#fff;width:100vw;height:100dvh;max-width:none;max-height:none;overflow:hidden}
+#bellows[open]{display:flex;justify-content:center;align-items:center;flex-direction:column;background:radial-gradient(ellipse,#913208,#090407 75%)}
+#bellows::backdrop{background:black}
+#foundryShot{width:min(100vw,112dvh,1024px);aspect-ratio:1.5;position:relative;overflow:hidden;background:#300d03;border-block:1px solid #db792e}
+#hotFrame{position:absolute;inset:0;background:url(assets/brass.webp) 0 0/201% 201%}
+#bellows #slag{position:absolute;width:100%;height:100%;inset:0;pointer-events:none;mix-blend-mode:screen}
+#hotPiece{position:absolute;left:39%;top:27%;width:22%;filter:drop-shadow(0 0 15px orange)}
+#hotPiece svg{width:100%;display:block}
+#hotLine{margin:14px 0;color:#ffd482;letter-spacing:2px;font:bold clamp(10px,2.3vmin,18px) Arial;text-align:center}
+#hotName{max-width:94vw;text-align:center;font:italic 900 clamp(16px,4vmin,28px) Arial;margin:12px auto}
+#bellows button{position:absolute;right:5vw;top:max(5dvh,env(safe-area-inset-top));background:#100909bd;color:#ffdfb9;border:1px solid #ffd9aa60;padding:10px 18px;border-radius:30px}
+#armory .depot{background:linear-gradient(90deg,#1f1010 5%,#200d0899 52%,transparent),url(assets/brass.webp) 100% 9%/201% auto;border-radius:12px;padding:18px 14px;text-align:left;font:bold 16px Arial;color:#ffdc93}
+#bookList .smithFile .bookBadge{background:url(assets/brass.webp) 8% 0/300% 201%}
+#bookList article.sealed .bookBadge{position:relative}
+#bookList article.sealed .bookBadge:before{position:absolute;inset:0;background:#00192f88;text-align:center}
+#armory.hot .forgeList button:focus-visible{outline:2px solid white;outline-offset:-3px}
 </style>
 </head>
  
@@ -3242,6 +3276,11 @@ LEADERBOARD
 <div id="setChoices"><div id="setFamily"></div><div id="setTier"></div>
 <p>Equip all five pieces of one set. The lowest rarity determines its power and effects. Previewing leaves your gear unchanged.</p></div>
 </dialog>
+<dialog id="bellows" aria-labelledby="hotName">
+ <div id="hotLine"></div>
+ <div id="foundryShot"><div id="hotFrame"></div><div id="hotPiece"></div><canvas id="slag" width="768" height="512"></canvas></div>
+ <div id="hotName"></div><button id="skipHeat">Skip ›</button>
+</dialog>
 <dialog id="gearFilm" class="card" aria-labelledby="gearName" aria-describedby="gearRank gearStats">
  <div id="gearKicker"></div><div id="gearWheel"><div id="gearStage"></div><div id="gearPrize"></div></div>
  <section><div id="gearStar"></div><h2 id="gearRank"></h2><div id="gearName"></div><div id="gearStats"></div></section>
@@ -3304,7 +3343,7 @@ LEADERBOARD
  <div role="status" id="hubNote"></div>
  <section id="hubMore" hidden>
   <h3>Gear and abilities</h3>
-  <div class="layoutSwitch"><button id="shopArmor">Shop armor →</button><button id="shopSigils">Shop Sigils →</button></div>
+  <div class="layoutSwitch"><button id="shopFurnace">Forge</button><button id="shopArmor">Shop armor →</button><button id="shopSigils">Shop Sigils →</button></div>
   <h3>Recent Shard purchases</h3><div id="hubLog"></div>
  </section>
 </dialog>
@@ -6312,7 +6351,7 @@ function pollMenuPad(){
    if(layoutDevice==="pad"&&press<64){consumedPad.add(press);assignBinding(press)}
    return;
  }
- const modal=$("security").open?$("security"):$("gate").open?$("gate"):$("gearFilm").open?$("gearFilm"):$("setCinema").open?$("setCinema"):$("rewards").open?$("rewards"):$("armory").open?$("armory"):$("masterPanel").open?$("masterPanel"):$("codex").open?$("codex"):$("layoutPanel").open?$("layoutPanel"):$("leaderboard").open?$("leaderboard"):$("playerHub").open?$("playerHub"):null;
+ const modal=$("bellows").open?$("bellows"):$("security").open?$("security"):$("gate").open?$("gate"):$("gearFilm").open?$("gearFilm"):$("setCinema").open?$("setCinema"):$("rewards").open?$("rewards"):$("armory").open?$("armory"):$("masterPanel").open?$("masterPanel"):$("codex").open?$("codex"):$("layoutPanel").open?$("layoutPanel"):$("leaderboard").open?$("leaderboard"):$("playerHub").open?$("playerHub"):null;
  if(!modal&&!pauseOpen&&gameStarted&&!gameOver&&layout.pad.pause.includes(press)){
    if(!paused)openPause();return;
  }
@@ -25490,7 +25529,108 @@ function gearProtected(k){
  const kit=masterData.kit;
  return kit.locks[k]?kit.items[k]:Number(masteryRoster.some(id=>kit.wear[id].includes(k)));
 }
+// Two matching spares risk one copy. Three matching spares still guarantee an upgrade.
+const meltOdds=[45,38,30,20,12,6,0];
+function hotter(k){
+ const [s,f,t,id]=gearParts(k);
+ return t<6?gearKey(s,f,t+1,id):k;
+}
+function spareCount(k){return Math.max(0,(masterData.kit.items[k]||0)-gearProtected(k))}
+function furnacePanel(node,kit){
+ recordBook("bellows");
+ const list=Object.keys(kit.items).filter(k=>gearParts(k)[2]<6).sort((a,b)=>spareCount(b)-spareCount(a));
+ if(!list.includes(forgeKey))forgeKey=list[0]||"1-0-0";
+ 
+ forgeSlot=gearParts(forgeKey)[0];
+ const k=forgeKey,t=gearParts(k)[2],n=spareCount(k),odds=meltOdds[t];
+ const banner=node("div","","smithBanner");
+ banner.innerHTML='<div>MASTER SMITH<b>Bastien “Bellows” Baptiste</b></div>';
+ const preview=node("div","","gearRow");
+ armButton(preview,"Preview forging · Free",()=>smithFilm(k,hotter(k),"preview"));
+ node("p","“Bring me two of a kind and I’ll try for better. Bring three and I’ll make it certain.”");
+ node("h3","Choose matching spares");
+ node("p","Locked stacks, Divine gear and the last equipped copy are protected. Boss signatures stay on your gear.");
+ if(!list.length){node("p","No eligible pieces yet. Find duplicates or buy matching armor in the Store.");return}
+ const rack=node("div","","forgeList");
+ for(const key of list){
+   const btn=armButton(rack,prizeName(key),()=>{
+     forgeKey=key;forgeSlot=gearParts(key)[0];forgeAsk=forgeMsg="";paintArmory();
+   },key===k);
+   btn.style.setProperty("--ore",shine[gearParts(key)[2]]);
+   const icon=document.createElement("div");icon.innerHTML=gearArt(key);btn.prepend(icon);
+   const qty=document.createElement("span");qty.textContent=kit.locks[key]?"Locked":spareCount(key)+" spare";btn.append(qty);
+ }
+ const box=node("div","","odds");
+ box.innerHTML="<b>"+prizeName(k)+"</b><progress aria-label='Upgrade chance' max='100' value='"+odds+"'></progress>";
+ const detail=document.createElement("p");
+ detail.textContent="Melt 2 → "+odds+"% for 1 "+metal[t+1]+" · "+(100-odds)+"% for 1 "+metal[t]+". Same set and slot. Two spares become one.";
+ box.append(detail);
+ if(forgeAsk){
+   const merge=forgeAsk==="merge";
+   node("p","Consume "+(merge?3:2)+" × "+prizeName(k)+"? "+(merge?"Guaranteed "+metal[t+1]+".":"You may get just one "+metal[t]+" back."),"gearDelta");
+ }
+ const row=node("div","","gearGrid");
+ for(const [op,label,count] of [["melt","Melt 2 · "+odds+"%",2],["merge","Merge 3 · 100%",3]]){
+   if(forgeAsk&&forgeAsk!==op)continue;
+   armButton(row,(forgeAsk?"Confirm · ":"")+label,()=>forgeAction(op),false,n<count||!masteryLocal||staleCloud).className=n>=count?"stoke":"";
+ }
+ if(forgeAsk)armButton(row,"Cancel",()=>{forgeAsk="";paintArmory()});
+ if(n<2)node("p","Need "+(2-n)+" more unprotected "+(n?"copy":"copies")+" to melt.");
+ if(forgeMsg)node("p",forgeMsg,"gearDelta");
+}
+function smithFilm(input,output,op){
+ const d=$("bellows"),frame=$("hotFrame"),piece=$("hotPiece"),g=$("slag").getContext("2d");
+ if(d.open)return;
+ const demo=op==="preview",reduced=impactReduced(),melt=op==="melt"||demo;
+ const cues=[0,930,2000,2670],labels=[op==="craft"?"THE BRASS FURNACE":"INTO THE FIRE","POURING THE METAL","RAISE THE HAMMER","TEMPER THE STEEL"];
+ const start=performance.now();let stage=-1,raf;
+ $("hotName").textContent=op==="craft"?"Forging "+prizeName(input):prizeName(input);
+ piece.innerHTML=op==="craft"?"":gearArt(input);
+ d.onclose=()=>{
+   cancelAnimationFrame(raf);
+   showGearFilm(output,demo);
+   $("gearKicker").textContent=demo?"FORGE PREVIEW":melt&&input===output?"TIER HELD · ONE RETURNED":op==="craft"?"FORGED":"TIER UPGRADED";
+ };
+ $("skipHeat").onclick=()=>d.close();
+ d.showModal();
+ function animate(now){
+   if(!d.open)return;
+   const ms=(now-start)*(reduced?2:1);
+   if(ms>=3650){d.close();return}
+   const i=ms<930?0:ms<2000?1:ms<2670?2:3,u=(ms-cues[i])/((cues[i+1]||3650)-cues[i]);
+   g.clearRect(0,0,768,512);
+   if(i===1&&!reduced){
+     for(let j=0;j<20;j++){const y=(u*900+j*23)%295;g.fillStyle="rgba(255,170,33,.33)";g.fillRect(292+Math.sin(j)*10+y*.023,155+y,6,34)}
+   }
+   if(i!==stage){
+     stage=i;frame.style.backgroundPosition=(i%2*100)+"% "+(i>=2?100:0)+"%";
+     $("hotLine").textContent=(demo?"PREVIEW  /  ":"")+labels[i];
+     if(!quickMuted&&!sfxMuted)try{
+       tone([92,122,180,74][i],.4,.045,"triangle");
+       if(i===3)for(const hz of [572,921,1570])tone(hz,.55,.032);
+     }catch{}
+   }
+
+   piece.style.opacity=i?"0":String(Math.min(1,(1-u)*4));
+   if(!reduced){
+     piece.style.transform="translateY("+(u*u*140)+"%) scale("+(1-.55*u)+")";
+     piece.style.filter="brightness("+(1+5*u*u)+") drop-shadow(0 0 18px #ff8a00)";
+     frame.style.transform="scale("+(1.01+.065*u)+") translateY("+(i===3?Math.sin(u*82)*2*Math.exp(-u*9):0)+"%)";
+     if(i===3){g.fillStyle="rgba(255,221,142,"+Math.max(0,.72-u*5)+")";g.fillRect(0,0,768,512)}
+     for(let j=0;j<88;j++){
+       const burst=i===3,v=burst?u:(u+j*.618)%1;
+       const x=burst?310+Math.cos(j*17)*v*(260+j*7):((j*139)%768)+Math.sin(j+v*5)*20;
+       const y=burst?400-(210+j*13)*v+650*v*v:512-v*(240+j*4);
+       g.fillStyle=j%3?"#ff852e":"#fff597";g.globalAlpha=1-v;g.fillRect(x,y,2,3+j%7);
+     }
+     g.globalAlpha=1;
+   }
+   raf=requestAnimationFrame(animate);
+ }
+ animate(start);
+}
 function forgeAction(op){
+ if($("bellows").open||$("gearFilm").open)return;
  if(!menuGear()&&op!=="preview")return;
  const kit=masterData.kit,k=forgeKey,[s,f,t]=gearParts(k),amount=kit.items[k]||0;
  const wear=kit.wear[forgeHero],free=amount-gearProtected(k);
@@ -25500,19 +25640,29 @@ function forgeAction(op){
  const previousSet=awakening(wear);
  if(op==="equip"&&amount)kit.wear[forgeHero]=wear.map((v,i)=>i===s?(v===k?null:k):v);
  else if(op==="lock"&&amount)kit.locks[k]=!kit.locks[k];
- else if(op==="buy"||op==="craft"||op==="merge"||op==="scrap"){
+ else if(op==="buy"||op==="craft"||op==="merge"||op==="melt"||op==="scrap"){
+   if(op==="melt"&&(forgeTab!==2||free<2||t>=6||!masteryLocal||staleCloud))return;
    if(op==="buy"&&masterData.shards<shardCost[t]||op==="craft"&&kit.dust<craftCost(t)||
       op==="merge"&&(free<3||t===6)||op==="scrap"&&free<1)return;
    if(forgeAsk!==op){forgeAsk=op;paintArmory();return}
    forgeAsk="";
    if(op==="buy"){masterData.shards-=shardCost[t];logShards(prizeName(k),shardCost[t])}
    if(op==="craft")kit.dust-=craftCost(t);
-   if(op==="merge"||op==="scrap"){
-     kit.items[k]-=op==="merge"?3:1;
+   if(op==="merge"||op==="melt"||op==="scrap"){
+     kit.items[k]-=op==="merge"?3:op==="melt"?2:1;
      if(!kit.items[k])delete kit.items[k];
    }
    if(op==="scrap"){kit.dust+=salvage[t];forgeMsg="Recovered "+salvage[t]+" fragments"}
-   else{addEquipment(op==="merge"?gearKey(s,f,t+1,gearParts(k)[3]):k,true);return}
+   else if(op==="buy"){addEquipment(k,true);return}
+   else{
+     const result=op==="merge"||(op==="melt"&&Math.random()*100<meltOdds[t])?hotter(k):k;
+     kit.items[result]=(kit.items[result]||0)+1;
+     saveMastery();
+     forgeSlot=s;forgeKey=result;
+     if(forgeTab!==2)forgeTab=0;
+     forgeMsg=(op==="craft"?"Forged ":result===k?"Returned ":"Upgraded to ")+prizeName(result);
+     paintArmory();smithFilm(k,result,op);return;
+   }
  }else return;
  forgeAsk="";saveMastery();paintArmory();
  const complete=awakening(kit.wear[forgeHero]);
@@ -25525,14 +25675,15 @@ function armButton(parent,label,fn,selected=false,disabled=false){
 }
 function paintArmory(){
  const editable=menuGear();
- $("forgeTitle").textContent=editable?"The Armory":"Run gear";
+ $("forgeTitle").textContent=editable?["The Armory","Armor Store","The Brass Furnace"][forgeTab]:"Run gear";
+ $("armory").classList.toggle("hot",editable&&forgeTab===2);
  if(!editable){forgeTab=0;forgeHero=activeCharacterId;forgeAsk=""}
- if(forgeTab&&relicOf(forgeKey))forgeKey=gearParts(forgeKey).slice(0,3).join("-");
+ if(forgeTab===1&&relicOf(forgeKey))forgeKey=gearParts(forgeKey).slice(0,3).join("-");
  const kit=masterData.kit,wear=editable?kit.wear[forgeHero]:combatGear(),root=$("armorBody"),panel=$("armory");
  const [s,f,t]=gearParts(forgeKey),amount=kit.items[forgeKey]||0,free=amount-gearProtected(forgeKey);
  const prior=kitStats(wear),next=kitStats(wear.map((k,i)=>i===s?forgeKey:k));
  const focus=Array.from(root.querySelectorAll("button")).indexOf(document.activeElement);
- const scroll=panel.scrollTop;
+ const scroll=panel.scrollTop,oldTop=panel.querySelector(".forgeList")?.scrollTop||0;
  root.replaceChildren();
  const node=(tag,txt="",cls="")=>{const el=document.createElement(tag);el.className=cls;el.textContent=txt;root.append(el);return el};
  const strip=(labels,index,change,cls="gearRow")=>{
@@ -25543,6 +25694,26 @@ function paintArmory(){
  const keys=Object.keys(kit.items).filter(k=>gearParts(k)[0]===forgeSlot).sort((a,b)=>gearParts(b)[2]-gearParts(a)[2]);
  const select=()=>{forgeKey=wear[forgeSlot]||keys[0]||gearKey(forgeSlot,0,0)};
  $("forgeBalance").textContent="◆ "+masterData.shards+"   /   "+kit.dust+" fragments";
+ if(editable)strip(["Inventory","Store","Forge"],forgeTab,i=>{
+   forgeTab=i;panel.scrollTop=0;
+   if(i===2){
+     const eligible=Object.keys(kit.items).filter(k=>gearParts(k)[2]<6&&spareCount(k)>=2);
+     if(!eligible.includes(forgeKey)&&eligible.length)forgeKey=eligible[0];
+   }else if(!i)select();
+ });
+ if(editable&&forgeTab===2){
+
+   furnacePanel(node,kit);
+   const rack=panel.querySelector(".forgeList");
+   if(rack)rack.scrollTop=oldTop;
+   if(focus>=0){
+     const target=forgeAsk?root.querySelector(".odds + p + div button:last-child"):root.querySelectorAll("button")[focus];
+     if(target&&!target.disabled)target.focus({preventScroll:true});
+   }
+   panel.scrollTop=scroll;
+   return;
+ }
+ if(forgeTab===1)node("div","Buy with shards or craft with fragments","depot");
  node("p",editable?"Gear changes apply to new runs. Continue Story keeps your saved gear.":"Gear locked · New drops go to inventory. Equip them in the main menu before your next run.","gearDelta");
  if(editable)strip(["Chosen","Ember","Levi"],masteryRoster.indexOf(forgeHero),i=>{forgeHero=masteryRoster[i];forgeKey=kit.wear[forgeHero][forgeSlot]||keys[0]||gearKey(forgeSlot,0,0)});
  const full=awakening(wear);
@@ -25558,9 +25729,9 @@ function paintArmory(){
    b.innerHTML=(piece?gearArt(piece):'<em>+</em>')+gearSlots[i]+" · "+total;
    b.title=piece?houses[gearParts(piece)[1]]+" "+metal[gearParts(piece)[2]]:"Empty";
  });
- if(editable)strip(["Inventory","Store & forge"],forgeTab,i=>{forgeTab=i;if(!i)select()});
+
  if(!forgeTab){
-   if(!keys.length)node("p",editable?"Nothing here yet. Choose Store & forge to make or buy a piece.":"No pieces in inventory for this slot.");
+   if(!keys.length)node("p",editable?"Nothing here yet. Choose Store to make or buy a piece.":"No pieces in inventory for this slot.");
    else {
      const list=strip(keys.map(k=>{const [,a,b]=gearParts(k);return metal[b]+" · "+pieceTitle(k)+" ×"+kit.items[k]+(wear[s]===k?" ✓":"")+(kit.locks[k]?" 🔒":"")}),keys.indexOf(forgeKey),i=>forgeKey=keys[i],"gearGrid bagGrid");
      Array.from(list.children).forEach((b,i)=>b.style.borderColor=shine[gearParts(keys[i])[2]]);
@@ -25587,12 +25758,12 @@ function paintArmory(){
    }else if(editable){
      action("equip",wear[s]===forgeKey?"Unequip":"Equip");
      action("lock",kit.locks[forgeKey]?"Unlock stack":"Lock stack");
-     if(t<6)action("merge","Merge 3 → "+metal[t+1],free<3);
+     if(t<6)armButton(actions,"Open forge →",()=>{forgeTab=2;forgeAsk=forgeMsg="";panel.scrollTop=0;paintArmory()});
      action("scrap","Salvage 1 · +"+salvage[t],free<1);
    }
    action("preview","Preview reveal");
    if(forgeAsk)armButton(actions,"Cancel",()=>{forgeAsk="";paintArmory()});
-   if(editable&&!forgeTab)node("p",free+" spare • Merge three matching spares. Locked stacks and the last equipped copy are protected.");
+   if(editable&&!forgeTab)node("p",free+" spare • Forge with two matching spares or merge three for a guaranteed upgrade. Locked stacks and the last equipped copy are protected.");
  }
  node("p",cheatRun?"Test run · Read only":!masteryLocal?"Storage unavailable · Session only":forgeMsg,"gearDelta").setAttribute("role","status");
  node("h3","Equipped bonuses");
@@ -25956,6 +26127,7 @@ function hubRender(message=""){
  const p=masterData.identity,blocked=!masteryLocal||cheatRun;
  identityBadge();paintBadge();
  $("hubWallet").textContent="◆ "+masterData.shards.toLocaleString()+" SURGE SHARDS";
+ $("shopFurnace").hidden=!menuGear();
  $("shopArmor").textContent=menuGear()?"Shop armor →":"View run gear →";
  $("shopSigils").textContent=menuGear()?"Shop Sigils →":"View sigils →";
  $("hubHeading").textContent=shopping?"Surge Store":"Player profile";
@@ -26022,6 +26194,7 @@ $("myProfile").onclick=()=>hubView(false);
 $("myShop").onclick=()=>hubView(true);
 $("hubExit").onclick=()=>hub.close();
 hub.onclose=()=>clearInput();
+$("shopFurnace").onclick=()=>{if(menuGear()){$("modeGear").click();forgeTab=2;paintArmory()}};
 $("shopArmor").onclick=()=>{$("modeGear").click();if(menuGear()){forgeTab=1;paintArmory()}};
 $("shopSigils").onclick=()=>$("modeMaster").click();
 for(const el of [$("armory"),$("masterPanel")])el.addEventListener("close",()=>{if(hub.open){confirmLook=false;hubRender()}});
@@ -26325,9 +26498,19 @@ function paintBook(){
  const line=(el,tag,t)=>{const n=document.createElement(tag);n.textContent=t;el.append(n);return n};
  if(!bookWritable||cheatRun)line(root,"p",cheatRun?"Test run · Progress is paused.":"Storage unavailable · This session only.");
  if(!bookTab){
+   const cover=line(root,"div","");
+   cover.style.cssText="aspect-ratio:2.6;background:url(assets/story-trio.webp) center 33%/cover;border-radius:12px;margin-bottom:12px";
    const row=document.createElement("section");root.append(row);
    for(const [id,title] of [["kills","Enemies defeated"],["bosses","Boss victories"],["combo","Best combo"],["dodges","Perfect dodges"]]){
      const stat=line(row,"div",title);line(stat,"b",String(journal[id]||0));
+   }
+   if(journal.bellows){
+     const file=line(root,"article","");file.className="smithFile";
+     line(file,"div","").className="bookBadge";
+     line(file,"small","ALLIES   /   THE BRASS FURNACE");
+     line(file,"b","Bastien “Bellows” Baptiste");
+     line(file,"p","When the lights went out on Bourbon Street, Bastien kept his furnace burning. He can melt a curse out of steel without losing the signature of the boss who wore it.");
+     line(file,"strong","Visit the Forge in the Armory.");
    }
    const missing=bookRelics.find(([id])=>!journal[id]);
    const mastery=bookBosses.filter(([id])=>journal["wins/"+id]>=3).length;
@@ -26348,18 +26531,19 @@ function paintBook(){
    group.forEach(([id,name,body,tip],i)=>{
      const known=journal[id],card=line(root,"article","");
      const badge=line(card,"div","");badge.className="bookBadge";
+     const tile=bookTab===3?i:bookTab===4?3+i:bookTab===5?9+i:i;
+     const hero=bookTab===1,boss=bookTab===2;
+     badge.style.backgroundImage="url(assets/"+(hero?"story-trio":boss?"legends":"files")+".webp)";
+     badge.style.backgroundSize=hero?"310% auto":boss?"305% 204%":"317% 530%";
+     badge.style.backgroundPosition=hero?["54% 34%","99% 25%","2% 25%"][i]:
+       [1,50,99][tile%3]+"% "+(boss?[1,99]:[.7,25.3,50,74,99])[Math.floor(tile/3)]+"%";
+     badge.setAttribute("aria-hidden","true");
      if(!known){
        card.className="sealed";
        line(card,"small","FILE  0"+(i+1)+"   /   SEALED");
        line(card,"p",bookTab===5?tip+"   ·   Break objects   "+(journal["break/"+bookAreas[i][0]]||0)+"/2":bookTab===4?(i<3?"Chapter I":"Chapter II")+"   ·   Explore this area.":hints[bookTab]);
        return;
      }
-     if(bookTab===1){
-       const c=document.createElement("canvas");c.width=180;c.height=226;badge.append(c);
-       const g=c.getContext("2d");
-       if(id==="chosen"){if(chosenArt.naturalWidth)paintChosenPose(g,0,90,216,197)}
-       else allyPose(g,id==="ember"?1:0,0,90,216,197);
-     }else badge.textContent=bookTab===2?["♛","☾","◈","◢","✦","▲"][i]:bookTab===3?"◇":bookTab===4?"⌖":"◆";
      if(bookTab===2){
        const n=journal["wins/"+id]||0;
        if(n>=3)card.className="mastered";
