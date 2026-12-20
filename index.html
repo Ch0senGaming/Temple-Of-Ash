@@ -1641,10 +1641,9 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
 #pierDialog small{display:block;color:#a4b6c1;font-size:11px}
 #pierVoice{display:block;color:#b0ffe5;margin-top:3px}#pierLine{font-size:15px;line-height:1.3;margin:4px 0 8px}
 @media(max-height:490px){#pierDialog{top:max(8px,env(safe-area-inset-top));bottom:auto;left:12px;transform:none;width:min(68%,480px)}}
-#ultBtn{--u:#8cf;--p:0%;position:absolute;left:-4px;bottom:100%;margin-bottom:7px;width:88px;height:42px;border:1px solid var(--u);color:white;background:linear-gradient(to right,#ffffff18,#ffffff18),linear-gradient(to right,var(--u) var(--p),#162235 var(--p)) bottom/100% 5px no-repeat,#061022;border-radius:12px;font:bold 12px Arial;touch-action:none}
+#ultBtn{--u:#8cf;--p:0%;display:block;pointer-events:auto;margin-top:5px;width:100%;height:44px;padding:0;opacity:1;border:1px solid var(--u);color:white;background:linear-gradient(to right,#ffffff18,#ffffff18),linear-gradient(to right,var(--u) var(--p),#162235 var(--p)) bottom/100% 5px no-repeat,#061022;border-radius:12px;font:bold 12px Arial;touch-action:none}
 #ultBtn.primed{background:var(--u);color:#071124;box-shadow:0 0 16px var(--u)}
-#ultLine{display:block;height:3px;margin-top:4px}
-@media(orientation:landscape){#ultBtn{left:auto;right:calc(100% + 4px);bottom:61px;margin:0;height:50px}}
+
 @media(orientation:portrait){#buttons #infernoBtn{width:96px;padding-inline:1px;height:42px}}
 #infernoBtn{position:absolute;right:1px;bottom:100%;margin-bottom:7px;background:#461b15;color:#ffdd98;font-size:12px;font-weight:bold;padding:10px;border:1px solid #ec8554;border-radius:12px}
 #movesPage.emberKit>.moveCard{display:none}
@@ -1688,8 +1687,9 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
  #playerPanel .bar{grid-column:2;height:5px;margin:0}
  #hpBarOuter{grid-row:2}
  #playerPanel .bar:last-of-type{grid-row:3}
- #ultLine{grid-column:1/-1;grid-row:4;height:2px;margin:0}
- #dangerText.active{position:absolute;left:0;top:100%;margin:2px 0;background:#15030de6;padding:2px 4px;border-radius:4px}
+ #playerPanel{position:relative}
+ #playerPanel #ultBtn{position:absolute;top:calc(100% + 6px);left:0;width:84px;margin:0;font-size:11px}
+ #dangerText.active{position:absolute;left:90px;top:100%;margin:2px 0;background:#15030de6;padding:2px 4px;border-radius:4px}
  #centerPanel,#scorePanel{font-size:10px;line-height:12px;min-width:0}
  #centerPanel{max-width:27vw}
  #scorePanel{justify-self:end;margin-right:90px;white-space:nowrap}
@@ -1699,7 +1699,7 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
  }
  #pauseButton{right:max(6px,env(safe-area-inset-right))}
  #quickMuteButton{right:calc(max(6px,env(safe-area-inset-right)) + 45px)}
- #bossHud[style*="display: block"]{display:flex!important;gap:8px;width:65vw;max-width:840px}
+ #bossHud[style*="display: block"]{display:flex!important;gap:8px;width:min(65vw,calc(100vw - 2 * (var(--edgeLeft) + 92px)));max-width:840px}
  .bossRow{flex:1;min-width:0;margin:0}
  .bossName{font-size:9px;letter-spacing:0;line-height:11px}
  .bossBarOuter{height:6px;margin-top:1px}
@@ -2501,7 +2501,8 @@ HUD
          id="energyFill"
        ></div>
  
-     </div><span id="ultLine"></span>
+     </div>
+     <button id="ultBtn" disabled>ULT 0%</button>
  
    </div>
  
@@ -2679,7 +2680,7 @@ CONTROLS
  </div>
  
  <div id="buttons">
-   <button id="ultBtn">ULT 0%</button>
+
    <button id="infernoBtn" hidden>🔥 INFERNO</button>
  
    <button
@@ -10581,30 +10582,26 @@ const finishArts={
  levi:["Eye of the Storm",0,"Pull foes in, then launch them away."]
 };
 let charge=0,ultimate=null,ultHeld=false,embersLeft=0,ultReadout="";
-// Meter budgets follow the whole encounter. Multi-hit moves split the same HP.
-let meterWave=-1,meterSpent=0,meterLoss=0,meterUnits=1;
-function meterRound(n){
- meterWave=wave;meterSpent=meterLoss=0;meterUnits=Math.max(1,n);
-}
-function meterBudget(){
- return gauntlet?42:story||casino?20:rankedSurvival?17:22;
-}
-function buildCharge(n){
- if(ultimate||respawning||gameOver||charge>=100||!gameStarted||!(n>0))return;
- if(meterWave!==wave)meterRound(enemies.length+pending);
- const limit=(gauntlet?50:story||casino?25:rankedSurvival?20:25)*(gauntlet?meterUnits:1);
- const amount=Math.min(n,Math.max(0,limit-meterSpent),100-charge);
- meterSpent+=amount;charge+=amount;
- if(charge>=99.99999){charge=100;tone(880,.18,.04);pickmsg(finishArts[activeCharacterId][0].toUpperCase()+" READY")}
-}
-function chargeHit(e,dealt){
- if(!(dealt>0&&e.maxHp>0))return;
- if(meterWave!==wave)meterRound(enemies.length+pending);
- buildCharge(meterBudget()*Math.min(1,dealt/e.maxHp)*(1+.01*Math.min(15,combo))/(gauntlet?1:meterUnits));
-}
-function shakeCharge(){
- if(gameStarted&&!ultimate&&!respawning&&!gameOver&&charge<100&&charge>0&&meterLoss<2){
-   meterLoss++;charge=Math.max(0,charge-1);
+// Keep partial seconds across waves, but never count time outside a fight.
+let ultStamp=null,ultElapsed=0;
+document.addEventListener("visibilitychange",()=>{ultStamp=null});
+function tickUltimateClock(now){
+ if(charge>=100||document.hidden||$("gearFilm").open||!acceptsCombatInput()||
+    casinoScene||voidEnding||player.hp<=0||!enemies.some(e=>e.hp>0&&!e.entering&&!e.dead&&!e.dying)){
+   ultStamp=null;
+   return;
+ }
+ const prev=ultStamp;
+ ultStamp=now;
+ if(prev===null||now<=prev)return;
+ ultElapsed+=now-prev;
+ const pct=Math.floor(ultElapsed/1000);
+ if(!pct)return;
+ ultElapsed-=pct*1000;
+ charge=Math.min(100,charge+pct);
+ if(charge===100){
+   ultStamp=null;ultElapsed=0;
+   tone(880,.18,.04);pickmsg(finishArts[activeCharacterId][0].toUpperCase()+" READY");
  }
 }
 function ultHud(){
@@ -10617,14 +10614,14 @@ function ultHud(){
  b.classList.toggle("primed",ready);
  b.textContent=ready?"ULTIMATE":"ULT "+p+"%";
  b.setAttribute("aria-label",finishArts[id][0]+" "+p+"%");
- $("ultLine").style.background=color;$("ultLine").style.width=p+"%";
+ b.disabled=!ready;
 }
 function fireUltimate(){
  if(!acceptsCombatInput()||ultimate||casinoScene||manualAir||player.hp<=0||enemies.some(e=>e.dying&&e.boss))return;
  const id=activeCharacterId;
- if(charge<100){pickmsg("ULTIMATE · Build combos or perfect dodge");return}
+ if(charge<100){pickmsg("ULTIMATE · +1% per second in combat");return}
  if(!enemies.some(setTarget)){pickmsg("Wait for a target");return}
- charge=0;
+ charge=0;ultStamp=null;ultElapsed=0;
  ultimate={id,t:0,boost:!!(id==="ember"?infernoTime:surgeTime),calm:impactReduced()};
  hideGameUI();clearInput();$("bossHud").style.display="none";$("casinoSkip").hidden=false;
  formSound(id,false);
@@ -11423,7 +11420,7 @@ function enterCasinoRoom(arrived=false){
  const {name,cast}=casinoRooms[roomAt()];
  const boss=bossNames.includes(cast)||["LETICHE","FEU FOLLETS","HONEY ISLAND SWAMP MONSTER"].includes(cast);
  enemies=boss?[makeBoss(cast,false,1)]:cast.split(" ").map((kind,i)=>makeVoodoo(i===2,kind));
- meterRound(enemies.length);
+ 
  stageProps(boss?0:enemies.length);
  // Casino squads use chapter difficulty. Upgrades still buy their full advantage.
  const pressure=clamp((wave-41)/39,0,1);
@@ -11533,7 +11530,7 @@ function spawnTrainingRival(){
    delete rival.windDuel;
    Object.assign(rival,{name:"CHOSEN",trainingPartner:true,chosenKit:{attack:null,index:0,wait:34,queue:[]}});
  }
- enemies=[rival];meterRound(1);$("enemyText").textContent="TRAINING DUEL";msg("LEVI • A WARRIOR’S RESOLVE");pickmsg(isLevi()?"Watch his blades. Move between the arcs.":"Watch his staff. Step out of the wind lane.");
+ enemies=[rival];$("enemyText").textContent="TRAINING DUEL";msg("LEVI • A WARRIOR’S RESOLVE");pickmsg(isLevi()?"Watch his blades. Move between the arcs.":"Watch his staff. Step out of the wind lane.");
 }
 // Story-only introductions: the same battle instance resumes after the film or Skip.
 const legendIntros={
@@ -16606,7 +16603,7 @@ function spawnWave(){
  
  if(gauntlet||(inCrescent()&&isBossWave())){
    if(!gauntlet)stageProps(0);
-   spawnArenaBosses();meterRound(enemies.length);return;
+   spawnArenaBosses();return;
  }
  if(
    wave===
@@ -16665,7 +16662,7 @@ function spawnWave(){
    isBossWave()
  ){
  
-   stageProps(0);spawnBossWave();meterRound(enemies.length);
+   stageProps(0);spawnBossWave();
  
    return;
  
@@ -16726,7 +16723,7 @@ function spawnWave(){
    );
  
  const officer=cheatRun&&cheatStart?.officer!=null&&wave===11?cheatStart.officer:officerRoll(wave,rankedSurvival&&!story&&!casino);
- meterRound(count);stageProps(count);
+ stageProps(count);
  pending=
    count;
  
@@ -18713,11 +18710,6 @@ function drawBossFinish(e,s){
  if(t>=95&&seal<1&&kind==="titan"){
    g.save();g.globalAlpha=1-seal;
    paintLegendBurst({kind,x,y,rx:r,ry:r*.36},seal);g.restore();
- }
- if(!calm&&s.t>=66&&s.t<78){
-   // A short accent keeps the boss-specific finisher in the original framing.
-   const inkAge=(s.t-66)*3.65;
-   inkBeat(g,hero,px,py-ph*.52,ph,inkAge,(c,k)=>paintFinishHero(c,s,0,0,Math.sign(x-px)||face,k),.58);
  }
  const bar=clamp(H*.075,26,48);
  g.globalAlpha=hold;g.fillStyle="#050617d9";g.fillRect(0,0,W,bar);
@@ -21725,7 +21717,7 @@ $("playAgainButton").onclick=
 };
  
 function resetRun(withOpening=false,checkpoint=null){
- meterWave=-1;meterLoss=meterSpent=0;
+ ultStamp=null;ultElapsed=0;
  charge=cheatRun&&cheatStart?.officer!=null?100:0;ultReadout="";ultHeld=false;
  ranked=null;$("rankOver").hidden=$("rankMessage").hidden=true;
  lootActive=false;phoenixUsed=!!(casino?duelLoadout?.phoenixUsed:checkpoint?.phoenixUsed);
@@ -25421,6 +25413,7 @@ function gameLoop(
 now
 ){
  pollMenuPad();
+ tickUltimateClock(now);
  if($("masterPanel").open)animateSeal(now);
  if($("gearFilm").open){lastFrame=now;accumulator=0;requestAnimationFrame(gameLoop);return}
 
@@ -25593,7 +25586,7 @@ function worn(){
  if(cachedFit!==fit){cachedFit=fit;cachedStats=kitStats(fit).stats}
  return cachedStats;
 }
-function armorHit(value){if(value>0){hurtThisWave=true;shakeCharge()}return worn()[1]?Math.max(1,value*(1-worn()[1]/100)):value}
+function armorHit(value){if(value>0)hurtThisWave=true;return worn()[1]?Math.max(1,value*(1-worn()[1]/100)):value}
 const awakenNames=["Thunder Dominion","Crimson Hunger","Tempest Step","Eternal Flame","Shadow Legion"];
 const awakenColors=["#54cdff","#ff4167","#67ffcc","#ff913e","#bd74ff"];
 function awakenInfo(f,t){
@@ -25632,7 +25625,6 @@ function setDamage(e,d){
  if(e.hp<=0)kill(e);
 }
 function setStrike(e,dealt,hit,crit){
- chargeHit(e,dealt);
  const a=activeSet();
  if(!a||dealt<=0||respawning||gameOver)return;
  const {f,t}=a;
@@ -25665,7 +25657,6 @@ function setStrike(e,dealt,hit,crit){
  }
 }
 function setDodge(threat){
- buildCharge(2);
  const a=activeSet();
  if(a?.f===2)setEvent(a,threat.x,threat.y);
 }
@@ -27032,7 +27023,7 @@ function paintBook(){
      line(card,"b",name);line(card,"p",body);
      if(bookTab===2&&journal["wins/"+id]>=3)line(card,"p",bookTransmissions[i]);
      if(tip&&bookTab!==5)line(card,"strong",tip);
-     if(bookTab===1)line(card,"p",finishArts[id][0]+" · "+finishArts[id][2]+" Deal damage, chain hits and perfect dodge to charge ULT. Taking hits costs up to 2% per wave until ready. Transform first for extra power.");
+     if(bookTab===1)line(card,"p",finishArts[id][0]+" · "+finishArts[id][2]+" ULT gains 1% per second of combat. Tap Ultimate below your energy bar when full. Transform first for extra power.");
    });
  }
  $("codex").scrollTop=0;
