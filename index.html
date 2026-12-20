@@ -2209,7 +2209,7 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
 #hotName{max-width:94vw;text-align:center;font:italic 900 clamp(16px,4vmin,28px) Arial;margin:12px auto}
 #bellows button{position:absolute;right:5vw;top:max(5dvh,env(safe-area-inset-top));background:#100909bd;color:#ffdfb9;border:1px solid #ffd9aa60;padding:10px 18px;border-radius:30px}
 #armory .depot{background:linear-gradient(90deg,#1f1010 5%,#200d0899 52%,transparent),url(assets/brass.webp) 100% 9%/201% auto;border-radius:12px;padding:18px 14px;text-align:left;font:bold 16px Arial;color:#ffdc93}
-#bookList .smithFile .bookBadge{background:url(assets/brass.webp) 8% 0/300% 201%}
+#bookList .smithFile .bookBadge{background:url(assets/brass.webp) 8% 0/301% 201%}
 #bookList article.sealed .bookBadge{position:relative}
 #bookList article.sealed .bookBadge:before{position:absolute;inset:0;background:#00192f88;text-align:center}
 #armory.hot .forgeList button:focus-visible{outline:2px solid white;outline-offset:-3px}
@@ -25544,7 +25544,7 @@ function furnacePanel(node,kit){
  forgeSlot=gearParts(forgeKey)[0];
  const k=forgeKey,t=gearParts(k)[2],n=spareCount(k),odds=meltOdds[t];
  const banner=node("div","","smithBanner");
- banner.innerHTML='<div>MASTER SMITH<b>Bastien “Bellows” Baptiste</b></div>';
+ banner.innerHTML='<div>MASTER SMITH<b>Cruz</b></div>';
  const preview=node("div","","gearRow");
  armButton(preview,"Preview forging · Free",()=>smithFilm(k,hotter(k),"preview"));
  node("p","“Bring me two of a kind and I’ll try for better. Bring three and I’ll make it certain.”");
@@ -26489,6 +26489,37 @@ function findRelic(hero){
    recordBook(key);pickmsg("CODEX  +  "+bookRelics.find(r=>r[0]===key)[1]);
  }
 }
+// Portrait crops follow permanent discovery IDs, independent of tab and list order.
+const bookArt={
+ chosen:["story-trio","310% auto","54% 34%"],ember:["story-trio","310% auto","99% 25%"],levi:["story-trio","310% auto","2% 25%"],
+ standard:["clan","305% auto","0% center"],runner:["clan","305% auto","50% center"],guard:["clan","305% auto","100% center"],
+ street:["bourbon","cover","50% center"],
+ quay:["crescent-river","auto 407%","65% .25%"],
+ floor:["crescent-floor","auto 407%","50% .25%"],
+ vault:["crescent-vault","auto 407%","50% .25%"]
+};
+["MARDI GRAS","ROUXGAROUX","KOOSHMA","LETICHE","FEU FOLLETS","HONEY ISLAND SWAMP MONSTER"].forEach((key,i)=>{
+ bookArt[key]=["legends","305% 204%",[1,50,99][i%3]+"% "+(i<3?1:99)+"%"];
+});
+["street","bayou","crypt","quay","floor","vault"].forEach((key,i)=>{
+ bookArt["find/"+key]=["files","317% 530%",[1,50,99][i%3]+"% "+(i<3?74:99)+"%"];
+});
+function paintEntryArt(badge,id){
+ if(id==="bayou"||id==="crypt"){
+   // Both gates are drawn by the level renderer, with no static background file.
+   const stage=regionScreen(id==="bayou"?"Swamp0":"Graveyard0",0);
+   const thumb=document.createElement("canvas"),side=Math.min(W,H*.6);
+   thumb.width=thumb.height=360;
+   thumb.style.cssText="display:block;width:100%;height:100%;border-radius:inherit";
+   thumb.getContext("2d").drawImage(stage,(W-side)/2,Math.max(0,H*.57-side),side,side,0,0,360,360);
+   badge.append(thumb);
+   return;
+ }
+ const [asset,size,position]=bookArt[id];
+ badge.style.backgroundImage="url(assets/"+asset+".webp)";
+ badge.style.backgroundSize=size;
+ badge.style.backgroundPosition=position;
+}
 function paintBook(){
  const group=bookGroups[bookTab],count=bookPages.filter(([key])=>journal[key]).length;
  $("bookCount").textContent=count+" / "+bookPages.length+" DISCOVERED";
@@ -26508,8 +26539,8 @@ function paintBook(){
      const file=line(root,"article","");file.className="smithFile";
      line(file,"div","").className="bookBadge";
      line(file,"small","ALLIES   /   THE BRASS FURNACE");
-     line(file,"b","Bastien “Bellows” Baptiste");
-     line(file,"p","When the lights went out on Bourbon Street, Bastien kept his furnace burning. He can melt a curse out of steel without losing the signature of the boss who wore it.");
+     line(file,"b","Cruz");
+     line(file,"p","Cruz grew up in a Hispanic family of smiths in New Orleans. His abuelo taught him to read steel by its color. When Bourbon Street went dark, Cruz kept the furnace burning. He can melt a curse out of steel without losing the signature of the boss who wore it.");
      line(file,"strong","Visit the Forge in the Armory.");
    }
    const missing=bookRelics.find(([id])=>!journal[id]);
@@ -26531,12 +26562,7 @@ function paintBook(){
    group.forEach(([id,name,body,tip],i)=>{
      const known=journal[id],card=line(root,"article","");
      const badge=line(card,"div","");badge.className="bookBadge";
-     const tile=bookTab===3?i:bookTab===4?3+i:bookTab===5?9+i:i;
-     const hero=bookTab===1,boss=bookTab===2;
-     badge.style.backgroundImage="url(assets/"+(hero?"story-trio":boss?"legends":"files")+".webp)";
-     badge.style.backgroundSize=hero?"310% auto":boss?"305% 204%":"317% 530%";
-     badge.style.backgroundPosition=hero?["54% 34%","99% 25%","2% 25%"][i]:
-       [1,50,99][tile%3]+"% "+(boss?[1,99]:[.7,25.3,50,74,99])[Math.floor(tile/3)]+"%";
+     paintEntryArt(badge,id);
      badge.setAttribute("aria-hidden","true");
      if(!known){
        card.className="sealed";
