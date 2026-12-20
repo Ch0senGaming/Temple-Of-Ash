@@ -11369,7 +11369,7 @@ const domeArt=new Image(),domePeople=new Image();
 domeArt.src="assets/blackout.webp";domePeople.src="assets/unbound.webp";
 const domeRoster=[
  ["THE ENFORCER","Fourth Down","Blindside","Goal Line Stand","Pads split. The turnstiles unlock.","#ffbd61"],
- ["THE CONDUCTOR","The Last Measure","Downbeat","Double Time","The baton falls. The crowd finds its own rhythm.","#ff6866"],
+ ["THE CONDUCTOR","The Last Measure","Downbeat","Infernal Cadence","The baton falls. The crowd finds its own rhythm.","#ff6866"],
  ["HIGH PRIESTESS","Keeper of the Chain","Blood Seal","Possession","The binding breaks. A chain drags across concrete.","#ff60b9"],
  ["VOID REAPER","The Unbound","Shadow Cleave","Total Eclipse","You could have struck. You chose to stay your hand.","#cd8aff"]
 ];
@@ -11389,7 +11389,7 @@ const domeLines={
  106:"Found her in the suites. She’s rerouting the charge into the stadium lights. The whole field is a trap.",
  109:"The last link is right behind her. Break it and the Reaper stays free.",
  111:"He cut through the binding. The Priestess slipped down the stairs. He’s going after her, straight through the crowd.",
- 114:"Levi opened a path to the exits. The fans behind the rail are throwing everything they’ve got at the Clan.",
+ 114:"Levi cleared the exits. Hear that guy at the rail? “You wreck our game and now you want our city?” Look out for the popcorn!",
  116:"The captain’s back with his linemen. They’ll put the Clan on the turf. You keep moving toward midfield.",
  119:"There she is on the fifty. She’s got one last piece of the chain. He’s coming for her."
 };
@@ -11403,6 +11403,7 @@ const storyRooms=casinoOrder.concat(domeOrder);
 function atDome(){return casino&&wave>=81&&wave<=120}
 let blitz=null,blitzWait=0,blitzSide=1;
 function enterDome(){
+ preloadDomeMotion();
  blitz=null;blitzWait=38;blitzSide=wave%2?1:-1;
  breakables.length=blasts.length=0;propPushes.clear();
  const {name,cast}=casinoRooms[roomAt()],i=domeRoster.findIndex(d=>d[0]===cast);
@@ -11608,6 +11609,7 @@ function yardLines(g,edge,world){
  if(Math.abs(center-W*.5)<W)domeSeal(center,edge*.005+deep*.5,Math.min(W*.2,deep*.44),fxTick,true);
  g.restore();
 }
+const angryFans=new Image();angryFans.src="assets/dome-angry.webp";
 const fanSheet=new Image();fanSheet.src="assets/dome-fans.webp";
 function crowdScale(k){return clamp(H/610,.58,1.3)*(k===6?1:.71)}
 function standFans(g,k,progress,edge,t){
@@ -11618,13 +11620,19 @@ function standFans(g,k,progress,edge,t){
    const base=edge-(13+row*15)*s;
    for(let n=first-1;n<=first+W/gap+1;n++){
      const id=n+row*71,x=n*gap-drift+(row%2)*gap*.48;
-     const active=row===0&&paradeThrow?.stadium&&paradeThrow.seat===n&&paradeThrow.age<20;
+     const active=row===0&&paradeThrow?.stadium&&paradeThrow.seat===n&&paradeThrow.age<40;
      const wavelet=Math.sin(t*.103-n*.27+row),rise=active?1:(1+Math.sin(id*41+t*.16+wavelet))*.5;
      const y=base-(rise*5+Math.max(0,wavelet)*5)*s;
+     if(active&&angryFans.naturalWidth)continue; // draw the thrower in front of the row
      if(fanSheet.naturalWidth){
        const cw=fanSheet.naturalWidth/4,ch=fanSheet.naturalHeight/4,
          kind=Math.abs(id*17+Math.floor(id/4)*3)%4,
          frame=active?3:Math.min(3,Math.floor(rise*4)),size=(row===0?36:32)*s;
+       const pointing=row===0&&paradeThrow?.stadium&&Math.abs(paradeThrow.seat-n)<=2&&angryFans.naturalWidth;
+       if(pointing){
+         g.drawImage(angryFans,0,Math.round(kind*angryFans.naturalHeight/4),Math.floor(angryFans.naturalWidth/4),Math.floor(angryFans.naturalHeight/4),x-size*.5,y-size+5*s,size,size);
+         continue;
+       }
        g.drawImage(fanSheet,Math.round(frame*cw),Math.round(kind*ch),Math.floor(cw),Math.floor(ch),x-size*.5,y-size+10*s,size,size);
        continue;
      }
@@ -11641,6 +11649,13 @@ function standFans(g,k,progress,edge,t){
      }
      if(id%9===0)domeBox(x-12*s,y-(14+rise*18)*s,24*s,5*s,"#ffe597");
    }
+ }
+ if(paradeThrow?.stadium&&paradeThrow.age<40&&angryFans.naturalWidth){
+   const {age,seat,kind}=paradeThrow,frame=age<7?0:age<15?1:age<23?2:3;
+   const row=kind===0&&seat%2?3:kind,x=seat*gap-drift;
+   const w=angryFans.naturalWidth/4,h=angryFans.naturalHeight/4;
+   const size=Math.min(84,64*s)*(1+.12*Math.sin(Math.PI*age/40));
+   g.drawImage(angryFans,Math.round(frame*w),Math.round(row*h),Math.floor(w),Math.floor(h),x-size/2,edge-size-8*s,size,size);
  }
  domeBox(0,edge-13*s,W,13*s,"#131321");domeBox(0,edge-14*s,W,2*s,"#ecba64");
 }
@@ -11667,29 +11682,80 @@ const stadiumSheets=["enforcer","conductor","priestess","reaper","tackle"].map(i
  const sheet=new Image();sheet.src="assets/dome-"+id+".webp";return sheet;
 });
 // Atlas indices follow the combat clock, including skip, stagger and hit stop.
+// 0–15 original, 16–31 extended movement, 32–47 character-specific poses.
+function loadDomeSet(id){
+ const img=new Image();img.domePath="assets/dome-"+id+".webp";return img;
+}
+function preloadDomeMotion(){
+ for(const sheet of [...extendedDome,...specialDome]){
+   if(sheet?.domePath){sheet.src=sheet.domePath;sheet.domePath=null}
+ }
+}
+const extendedDome=["stride0","stride1","stride2","stride3"].map(loadDomeSet);
+const specialDome=[null,loadDomeSet("infernal"),null,loadDomeSet("motion")];
+const reaperClips={
+ idle:[32,33,34,35,34,33],run:[16,17,18,19,20,21,22,23],dodge:[36,37,38,39],
+ jump:[40,41,42,43],hurt:[44,45],down:[44,45,46,46,47],rise:[47,32],
+ light:[24,25,26,27],heavy:[4,5,6,7],air:[28,29,30,31],
+ pull:[12,13],release:[12,13,14,15],eclipse:[8,9,10,11]
+};
+function reaperPose(action,t,period=4,loop=false){
+ const frames=reaperClips[action],step=Math.floor(Math.max(0,t)/period);
+ return frames[loop?step%frames.length:Math.min(step,frames.length-1)];
+}
 const restPose=[8,4,4,8,0];
 function stadiumFrame(e){
  const i=e.dome,a=e.play;
- if(e.locked||e.stun&&!a)return e.awakened?11:8;
+ const demon=i===1&&e.awakened;
+ if(i===3&&!a){
+   if(e.stun||e.hit>0)return reaperPose("hurt",e.hit||0,3);
+   if(e.locked)return reaperPose("rise",16-e.locked,7);
+ }
+ if(e.locked||e.stun&&!a)return demon?44:e.awakened?11:8;
  if(!a){
-   if(Math.abs(e.vx)+Math.abs(e.vy)>.65)return Math.floor(fxTick/6)%4;
+   if(Math.abs(e.vx)+Math.abs(e.vy)>.65){
+     if(demon)return 32+Math.floor(fxTick/4)%4;
+     return i===3?reaperPose("run",fxTick,3,true):16+Math.floor(fxTick/3)%8;
+   }
+   if(demon)return 44;
+   if(i===3)return reaperPose("idle",fxTick,10,true);
    return e.awakened?11:restPose[i];
  }
  const beat=a.marks.find(z=>z.at+10>=a.age)||a.marks[a.marks.length-1],dt=a.age-beat.at;
+ if(i===3){
+   if(a.age<=12)return reaperPose("dodge",a.age-1,3);
+   if(a.pull)return reaperPose("pull",dt+14,10);
+   if(a.alt)return reaperPose("release",dt+12,5);
+   if(beat!==a.marks[0])return reaperPose("air",dt+9,4);
+   return reaperPose(e.rounds%4===1?"heavy":"light",dt+12,5);
+ }
+ if(demon){
+   if(dt< -16)return 44;
+   return (a.alt?44:36)+clamp(Math.floor((dt+13)/5),0,3);
+ }
  if(dt< -22)return e.awakened?11:restPose[i];
+ if(!e.awakened){
+   const seq=a.alt?[28,29,30,31]:[24,25,26,27];
+   if(i===0&&!a.alt&&dt< -8)return 16+Math.floor(a.age/2)%8;
+   if(beat!==a.marks[0]&&a.marks.indexOf(beat)%2)return 4+clamp(Math.floor((dt+8)/4),0,3);
+   return seq[clamp(Math.floor((dt+15)/5),0,3)];
+ }
  if(i===0&&e.awakened)return a.alt?(dt< -9?10:dt<0?14:15):(dt< -8?12:13);
- if(i===3&&e.awakened&&a.alt)return dt< -13?12:dt< -3?13:dt<6?14:15;
+
  return (e.awakened&&i!==3?12:4)+(dt< -12?0:dt< -2?1:dt<6?2:3);
 }
 function domeSprite(i,x,y,h,face,t,run=0,lean=0,pose=null){
- const g=ctx,sheet=stadiumSheets[i];
- const f=pose??(run?Math.floor(t/6)%4:restPose[i]);
+ const g=ctx;
+ const id=pose??(run?(i===4?Math.floor(t/6)%4:16+Math.floor(t/3)%8):restPose[i]);
+ const alt=id>=32?specialDome[i]:id>=16?extendedDome[i]:null;
+ const sheet=alt?.naturalWidth?alt:stadiumSheets[i];
+ const f=id<16||sheet===alt?id%16:id<24?Math.floor(id/2)%4:restPose[i];
  const size=h*[1.21,1.16,1.19,1.23,1.22][i];
  g.save();g.translate(x,y);g.fillStyle="#06051999";g.beginPath();g.ellipse(0,0,h*.32,h*.063,0,0,7);g.fill();
  if(sheet.naturalWidth){
    const w=sheet.naturalWidth/4,b=sheet.naturalHeight/4;
-   const pivot=i===3?[.39,.39,.39,.39,.38,.43,.64,.62,.45,.45,.52,.53,.43,.4,.56,.55][f]:.5;
-   g.scale(-face,1);g.rotate(-lean);
+   const pivot=i===3&&id<16?[.39,.39,.39,.39,.38,.43,.64,.62,.45,.45,.52,.53,.43,.4,.56,.55][f]:.5;
+   g.imageSmoothingEnabled=true;g.scale(-face,1);g.rotate(-lean);
    g.drawImage(sheet,Math.round(f%4*w),Math.round(Math.floor(f/4)*b),Math.floor(w),Math.floor(b),-size*pivot,-size*.956,size,size);
  }else if(i===3){
    domeSeal(0,-h*.5,h*.33,t);
@@ -11775,7 +11841,7 @@ function domeBossStep(e){
      if(e.awakened&&alt&&enemies.filter(f=>!f.boss&&!f.dead).length<2)enemies.push(makeVoodoo(false,"runner"));
    }else{
      const side=player.x<W/2?1:-1;
-     e.x=clamp(player.x+side*74,30,W-30);e.y=player.y;e.facing=-side;
+     a.destX=clamp(player.x+side*74,30,W-30);a.destY=player.y;e.facing=-side;
      mark(player.x,player.y,93,39);
      if(e.awakened||alt)mark(player.x+side*74,player.y,83,46,18);
      if(e.awakened&&alt)mark(W/2,player.y,W*.5,29,42,true);
@@ -11783,6 +11849,10 @@ function domeBossStep(e){
    tone(115+i*56,.24,.05,"triangle");
  }
  const a=e.play,t=++a.age,m=a.marks[0],last=a.marks[a.marks.length-1];
+ if(i===3){
+   const u=routeEase((t-1)/11);
+   e.x=lerp(a.x,a.destX,u);e.y=lerp(a.y,a.destY,u);
+ }
  if(i===0){
    const p=routeEase((t-a.wait+10)/10);
    e.x=lerp(a.x,m.lane?(e.facing===1?W-42:42):m.x,p);e.y=lerp(a.y,m.y,p);constrain(e);
@@ -11824,7 +11894,10 @@ function paintDomeBoss(e){
        g.save();g.globalAlpha=.38;domeSprite(3,m.x,m.y,h,-e.facing,fxTick);g.restore();
      }
    }
-   if(i===3&&a.age<16){g.globalAlpha*=1-a.age/16;domeSprite(i,a.x,a.y,h,e.facing,fxTick);g.globalAlpha=a.age/16}
+   if(i===3&&a.age<12&&!impactReduced()){
+     g.save();g.globalAlpha*=.48*(1-a.age/12);
+     domeSprite(i,a.x,a.y,h,e.facing,fxTick,0,0,37);g.restore();
+   }
    for(const m of a.marks){
      const dt=a.age-m.at;
      if(dt<0&&dt>=-54)fightMarker(m.x,m.y,m.rx,m.ry,d[5],m===a.marks[0]?(a.label||d[e.awakened?3:2]):"",m.lane);
@@ -11856,7 +11929,14 @@ function paintDomeScene(e){
  if(!defeat||i===2)domeSeal(e.x,e.y,defeat?h*(1-p):r,t,true);
  g.save();
  if(defeat&&i===3)g.globalAlpha=1-p;
- const frame=defeat?(t<18?11:t<38?10:t<61?9:8):(t<15?restPose[i]:t<34?8:t<54?9:t<76?10:t<100?11:t<119?12:11);
+ let frame=defeat?(t<18?11:t<38?10:t<61?9:8):(t<15?restPose[i]:t<34?8:t<54?9:t<76?10:t<100?11:t<119?12:11);
+ if(i===1)frame=defeat?(t<16?43:t<30?42:t<49?41:40):
+   t<14?4:t<31?40:t<52?41:t<73?42:t<97?43:t<107?45:t<117?46:t<125?47:44;
+ if(i===3){
+   if(defeat)frame=t<55?reaperPose("down",t,12):t<84?reaperPose("rise",t-55,14):reaperPose("dodge",t-84,9);
+   else if(t<36)frame=reaperPose("jump",t,9);
+   else frame=t<99?reaperPose("eclipse",t-36,15):reaperPose("release",t-99,8);
+ }
  const lift=!defeat&&i>0?Math.sin(Math.PI*clamp((t-36)/96,0,1))*h*.18:0;
  domeSprite(i,e.x,e.y-lift,h,e.facing,t,0,defeat&&i!==3?-.44*p:0,frame);
  g.restore();
@@ -23001,9 +23081,9 @@ function tickParade(){
 function drawParadeThrow(g){
  const a=paradeThrow;if(!a||a.age<15||crossing||(inCrescent()&&!a.stadium&&!lobbyCrowd()))return;
  const s=crowdScale(Math.floor((wave-81)/5));
- const p=a.stadium?{x:a.seat*22*s-W*.72*((wave-81)%5)/4,y:H*.55-43*s,s}:inCrescent()?casinoSeat(arenaStage(),a.seat):seatPosition(a.block,a.seat,Math.round((W-streetSpan())/2));
+ const p=a.stadium?{x:a.seat*22*s-W*.72*((wave-81)%5)/4,y:Math.round(H*.55)-s-Math.min(84,64*s)*.55,s}:inCrescent()?casinoSeat(arenaStage(),a.seat):seatPosition(a.block,a.seat,Math.round((W-streetSpan())/2));
  const t=clamp((a.age-15)/42,0,1),burst=Math.max(0,(a.age-57)/17);
- const x=lerp(p.x+(p.x>W/2?-10:10)*p.s,a.foe.x,t);
+ const x=lerp(p.x+(a.stadium?-10:p.x>W/2?-10:10)*p.s,a.foe.x,t);
  const y=lerp(p.y-7*p.s,a.foe.y-fighterWorldHeight(a.foe.y)*.57,t)-Math.min(H*.105,65)*4*t*(1-t);
  g.save();g.translate(x,y);g.globalAlpha=1-burst;
  g.rotate(t*4);g.strokeStyle="#2a123d";g.lineWidth=1;
