@@ -5151,6 +5151,9 @@ type=
    const n=(d,a,f,h,q=1,delay=0,attack=.008)=>combatLayer(d,a*v,f*p,h*p,q,delay,"bandpass",attack);
    const o=(d,a,f,h,type="sine",delay=0)=>combatLayer(d,a*v,f*p,h*p,1,delay,type,.004);
    switch(kind){
+    case "thunderCleave": n(.19,.32,3700,560,.8);o(.17,.14,290,55,"triangle");o(.16,.03,1150,680,"sine",.03);break;
+    case "risingStorm": n(.22,.22,560,5800,1.35);o(.19,.085,145,980,"triangle");n(.09,.14,6400,1900,2,.1);break;
+    case "thunderfall": n(.36,.32,2400,90,.72);o(.39,.24,124,34);n(.16,.21,7200,650,1,.045);o(.25,.12,85,37,"triangle",.1);break;
     case "slash": n(.12,.25,1300,5700,.75,0,.027);n(.07,.12,6700,2600,2,.025);o(.07,.022,1650,870,"triangle",.02);break;
     case "heavy": n(.21,.28,650,3000,.8,0,.045);n(.11,.17,4600,1100,1.5,.035);o(.16,.085,210,65,"triangle");break;
     case "bladeHit": n(.085,.29,3600,850,.9);n(.15,.12,6300,2700,4);o(.12,.12,170,65);o(.11,.035,2320,1710,"triangle");break;
@@ -8281,8 +8284,19 @@ function drawFighterMotion(e,scale){
 // Combat 2.0 phase 2A: authored pose timing and foot-pivot transforms.
 // Rows: normalized time, existing atlas cell, forward shift, lift, lean, x/y scale.
 const chosenMotionClips=Object.freeze({
-  wideCut:{duration:26,keys:[[0,11,0,1,0,1,1],[.18,12,-4,2,-.10,1,.95],[.27,13,-2,3,-.05,1,.94],[.35,14,8,3,.12,1.09,.92],[.5,15,8,1,.09,1.03,.96],[.75,7,2,0,.02,1,1],[1,23,0,0,0,1,1]]},
-  thunderfall:{duration:26,keys:[[0,16,-3,1,-.1,1,.98],[.18,17,0,-18,-.13,1,1],[.32,19,5,-28,.06,1,1],[.42,21,7,-15,.08,1,1],[.5,22,10,2,.11,1.06,.92],[.7,11,6,1,.08,1,1],[1,23,0,0,0,1,1]]},
+  thunderCleave:{duration:24,keys:[
+   [0,8,0,1,0,1,1],[.13,4,-4,-2,-.08,1,1],[.23,9,-7,-4,-.15,1,1],
+   [.32,9,-3,-3,-.06,1,1],[.375,10,10,2,.14,1.05,.95],[.5,11,12,3,.13,1,.94],
+   [.72,22,5,1,.04,1,1],[1,8,0,0,0,1,1]]},
+  risingStorm:{duration:22,keys:[
+   [0,11,0,0,0,1,1],[.1,12,-2,4,.06,1,.92],[.23,12,2,5,.12,1,.9],
+   [.31,13,7,-2,-.04,1,1],[.4,14,9,-13,-.18,1,1.04],[.54,14,8,-19,-.22,1,1],
+   [.68,15,6,-10,-.09,1,1],[.86,22,2,2,.04,1,.97],[1,16,0,2,0,1,.96]]},
+  thunderfall:{duration:34,keys:[
+   [0,16,0,3,.05,1,.95],[.08,17,0,-18,-.05,1,1],[.16,18,1,-80,-.08,1,1],
+   [.25,20,3,-165,-.12,1,1],[.31,21,4,-194,-.13,1,1],[.39,9,6,-172,-.18,1,1],
+   [.455,9,8,-88,.03,1,1],[.5,10,11,4,.26,1.04,.94],[.59,11,13,6,.29,1,.91],
+   [.73,12,8,3,.1,1,1],[.88,22,3,0,0,1,1],[1,23,0,0,0,1,1]]},
   flashRise:{duration:13,keys:[[0,16,-3,1,-.09,1,.96],[.2,17,-1,-2,-.12,1,1],[.38,18,5,-10,.03,1.04,1],[.54,19,7,-14,.08,1,1],[.8,21,4,-6,.06,1,1],[1,23,0,0,0,1,1]]},
   stormSplit:{duration:22,keys:[[0,21,0,-4,0,1,1],[.15,8,-3,-9,-.11,1,1],[.3,9,0,-7,-.06,1,1],[.41,10,10,2,.12,1.06,.92],[.55,11,7,2,.1,1,.95],[.75,22,3,0,.02,1,1],[1,23,0,0,0,1,1]]},
   light:{duration:12,keys:[[0,4,-2,0,-.055,.98,1.02],[.17,4,-1,1,-.08,.96,1.03],[.27,5,3,-1,.025,1.03,.99],[.333,6,6,0,.07,1.045,.97],[.53,6,5,0,.055,1.025,.99],[.75,7,2,0,.015,1,1],[1,7,0,0,0,1,1]]},
@@ -8463,6 +8477,9 @@ function drawChosenHeavyArcs(g,e,scale,m,move,progress){
 // Combat 2.0 phase 4C: independent tapered katana ribbons, fixed to world-space strike positions.
 // The existing hit frames spawn these visual-only effects; no extra damage or attack timing.
 const katanaTrailProfiles=Object.freeze({
+ thunderCleave:[[1,-62,92,47,.64,-1.85,.87,14,0],[6,-57,81,45,.64,-1.82,.88,6,.06]],
+ risingStorm:[[2,-77,74,80,.15,1.08,-1.58,13,0],[6,-69,55,87,.18,1.12,-1.62,6,.1]],
+ thunderfall:[[10,-85,65,91,-.18,-1.38,1.43,10,0],[14,-85,53,91,-.18,-1.38,1.43,7,.02]],
  light:[[9,-47,69,30,-.38,-1.45,1.02,6,0]],
  backhand:[[9,-47,69,30,.38,1.45,-1.02,6,0]],
  heavy:[[5,-58,84,47,-.58,-1.85,.95,10,0],[12,-46,73,35,.34,1.48,-.78,7,.12]],
@@ -8549,6 +8566,7 @@ function drawChosenCombatRemaster(e,scale){
       e.state==="dash"?Math.max(0,7-e.locked):(e.frame||0)*(animBase[e.state]||animBase.light).speed+(e.ft||0);
     progress=clamp(age/clip.duration,0,1);
     m=sampleChosenMotion(clip,progress);
+    if(move==="thunderfall"&&impactReduced())m.bob*=.45;
   }else if(e.state==="walk"||e.state==="idle"){
     m=sampleChosenLocomotion(gait.phase,gait.run,e.state==="walk",fxTick);
     art=m.art;
@@ -14768,7 +14786,7 @@ function emberControls(){
  const hudKey=[isLevi(),ember,Math.ceil(surgeTime/60),Math.ceil(surgeRest/60),Math.ceil(infernoTime/60),Math.ceil(infernoRest/60)].join("/");
  if(hudKey===emberHudKey)return;
  emberHudKey=hudKey;
- $("heavyDetails").textContent=isLevi()?"Cyclone Break · Slam, reverse spin, then plant the staff to release a cyclone.":ember?infernoTime?"Solar Hammer · Lance, spiral, then raise a wall of fire.":"Forge Quake · Slam, hook low, then leap into a ground smash.":"Thunderfall · Heavy cut, crosscut, then a leaping twin-blade slam.";
+ $("heavyDetails").textContent=isLevi()?"Cyclone Break · Slam, reverse spin, then plant the staff to release a cyclone.":ember?infernoTime?"Solar Hammer · Lance, spiral, then raise a wall of fire.":"Forge Quake · Slam, hook low, then leap into a ground smash.":"Thunder Cleave → Rising Storm → Thunderfall · Cut down, launch enemies, then leap and slam both blades into the ground.";
  $("tapDetails").textContent=isLevi()?"Gale Breaker · Jab, low sweep, rising flick, then a diving strike.":ember?infernoTime?"Sunburst · Chain four fiery shots into a piercing lance.":"Cinder Crash · Lash, circle, pull, then smash the ground.":"Storm Split · Slash, reverse, rise, then bring both swords down.";
  const button=$("infernoBtn");
  button.hidden=false;
@@ -15362,6 +15380,112 @@ function drawFireFx(f){
  }
  ctx.restore();
 }
+// Heavy taps have independent recovery and contact frames. The launcher is
+// self-contained, so releasing Heavy after the second tap always lands the target.
+function risingStormHit(e){
+ if(e.flight){if(e.dying)e.flight.uppercut=true;return}
+ if(!skyCircuitLaunchable(e)||e.manualLift||e.skyLift||e.drill)return;
+ e.stormLift={age:0,height:0};
+ e.vx=e.vy=e.attackWindup=e.locked=e.windLift=0;
+ e.attackCommitted=false;e.cast=e.clanAction=e.bead=e.tackle=null;
+ e.attackCd=Math.max(e.attackCd||0,28);
+}
+function tickStormLift(e){
+ const a=e.stormLift;
+ if(e.dead||e.dying||respawning||gameOver||e.flight||e.manualLift||e.skyLift){
+   e.stormLift=null;return false;
+ }
+ a.age++;
+ const slam=Math.abs(e.x-player.x)<150&&Math.abs(e.y-player.y)<68&&combatMotion?.clip==="thunderfall"&&player.state==="heavy"&&combatMotion.age<combatMotion.impact;
+ if(slam&&a.slam!==combatMotion){
+   a.slam=combatMotion;a.start=a.height;
+ }
+ if(slam){
+   const t=combatMotion.age;
+   a.height=lerp(a.start,1,routeEase(t/9))*(1-routeEase((t-11)/6));
+ }else{
+   if(a.slam||a.age>=36){e.stormLift=null;e.stun=5;return false}
+   a.height=1-((a.age-18)/18)**2;
+ }
+ e.vx=e.vy=0;e.hit=0;state(e,"idle");
+ return true;
+}
+function drawStormLift(e){
+ const g=ctx,h=fighterWorldHeight(e.y),a=e.stormLift;
+ const up=a.height*h*(impactReduced()?.4:.86);
+ const face=-e.facing;
+ shadow(e,foeSize(e));
+ g.save();g.translate(e.x,e.y-up-h*.46);g.rotate(face*a.height*.68);
+ g.translate(-e.x,h*.46-e.y);drawEnemyBody(e,true,true);g.restore();
+ g.save();g.translate(e.x,e.y-up);
+ g.fillStyle="#221129";g.fillRect(-22,-h-10,44,4);
+ g.fillStyle=e.elite?"#c061ff":"#e44251";g.fillRect(-22,-h-10,44*clamp(e.hp/e.maxHp,0,1),4);
+ if(!impactReduced()){
+   g.strokeStyle=col(upgrades.power).main;g.lineWidth=1.6;
+   for(const d of [-1,1]){
+     g.beginPath();
+     for(let i=0;i<8;i++)g.lineTo(h*(d*.26+.055*Math.sin(a.age*.8+i*47)),h*(i*.101-.55));
+     g.stroke();
+   }
+ }
+ g.restore();
+}
+function startStormHeavy(beat){
+ const final=beat===3,rise=beat===2,rank=upgrades.power;
+ const clip=[null,"thunderCleave","risingStorm","thunderfall"][beat];
+ const duration=chosenMotionClips[clip].duration,impact=[0,9,7,17][beat];
+ const range=[0,106,114,142][beat];
+ const travel=heavyAttackTravel();
+ if(final){
+   finishFlurry("Thunderfall");
+   const victim=enemies.find(e=>e.stormLift&&setTarget(e)&&Math.abs(e.x-player.x)<165&&Math.abs(e.y-player.y)<65);
+   if(victim){
+     const dx=victim.x-player.x;
+     player.facing=Math.sign(dx)||player.facing;
+     travel.dx=player.facing*clamp(Math.abs(dx)-45,0,48);
+     travel.dy=clamp(victim.y-player.y,-16,16);
+   }
+ }
+ player.locked=duration;
+ player.heavyCd=Math.max(14,Math.floor([0,29,26,38][beat]*speedMult()));
+ player.electric=duration;player.electricLevel=rank;
+ state(player,"heavy");player.frame=player.ft=0;
+ beginCombatMotion("heavy",duration,impact,travel,facing=>{
+   emitKatanaTrail(clip,facing);
+   emitElementEvolution("electric","heavy",rank,range,facing);
+   combatFoley(clip,rank);
+   if(final)effect("stormGround",player.x,player.y,rank,21,{range});
+   const hits=hitEnemies(range,[0,29,31,50][beat],final?27:rise?0:5,null,.45,false,false,0,
+     {heavy:true,onHit:rise?risingStormHit:null});
+   if(hits)camera(final?5:rise?2:3,final?8:4);
+ });
+ combatMotion.clip=clip;combatMotion.final=final;
+}
+function drawStormGround(g,f,q){
+ const radius=f.range*(1-(1-q)**3),color=col(f.level).main,calm=impactReduced();
+ g.save();g.translate(f.x,f.y);g.lineJoin="round";g.globalAlpha=(1-q)**.8;
+ for(const [ink,width] of [[color,5],["#f2ffff",1.4]]){
+   g.strokeStyle=ink;g.lineWidth=width;
+   g.beginPath();g.ellipse(0,0,Math.max(1,radius),Math.max(1,radius*.32),0,0,Math.PI*2);g.stroke();
+   if(calm)continue;
+   for(let j=0;j<10;j++){
+     const a=j*Math.PI/5;
+     g.beginPath();g.moveTo(0,0);
+     for(let i=1;i<9;i++){
+       const r=i*radius/8,b=a+.2*Math.sin(39*j+i*23);
+       g.lineTo(r*Math.cos(b),r*.38*Math.sin(b));
+     }
+     g.stroke();
+   }
+   if(q<.52)for(const d of [-1,1]){
+     g.beginPath();g.moveTo(d*24,0);
+     for(let i=1;i<=9;i++)g.lineTo(d*(24+i*2+Math.sin(i*17+q*9)*11),-i*19*(1-q*1.6));
+     g.stroke();
+   }
+ }
+ g.restore();
+}
+
 function updatePlayer(){
  if(sigilOn(1)&&fxTick%300===0&&enemies.some(e=>!e.dead&&!e.dying))recoverGear(1);
  tickFinisher();
@@ -15858,23 +15982,7 @@ function updatePlayer(){
  
    const beat=heavyBeat();
    nextLight("heavy");if(!registerCombo("H")){
-   if(beat===3)finishFlurry("Thunderfall");
-   state(
-     player,
-     "heavy"
-   );
- 
-   player.frame=player.ft=0;
-   const final=beat===3;
-   beginCombatMotion("heavy",26,[0,5,9,13][beat],heavyAttackTravel(),facing=>{
-     emitKatanaTrail([null,"heavy","twinThunder","slam"][beat],facing);
-     emitElementEvolution("electric","heavy",upgrades.power,final?142:106,facing);
-     sfx("heavy");
-     const hits=hitEnemies(final?142:106,[0,29,31,50][beat],final?27:6,null,.45,false,false,0,{heavy:true});
-     if(hits)camera(final?5:3,final?8:5);
-   });
-   combatMotion.clip=[null,"heavy","wideCut","thunderfall"][beat];
-   combatMotion.final=final;
+     startStormHeavy(beat);
    }
  
  }
@@ -21130,7 +21238,7 @@ function drawFlight(e){
  const p=clamp(t/f.span,0,1),rest=clamp((t-f.span)/13,0,1),u=f.age/f.end;
  const fire=f.hero==="ember",wind=f.hero==="levi",voided=f.hero==="reaper"&&e.dying;
  const arc=fire?Math.sin(Math.PI*p**1.65):4*p*(1-p);
- const lift=f.calm?0:h*arc*(wind?1.29:fire?.94:.6);
+ const lift=f.calm?0:h*arc*(f.uppercut?1.12:wind?1.29:fire?.94:.6);
  const shake=t<=0&&!f.calm?Math.sin(t*4)*4:0;
  const rot=f.calm?0:d*(wind?Math.PI*2*p:0)+d*1.46*routeEase(p*1.35)*(e.dying?1:1-routeEase(rest));
  const fade=e.dying?(voided?routeEase((u-.24)/.67):routeEase(rest)):0;
@@ -21227,6 +21335,7 @@ function updateEnemies(){
  
  enemies.forEach(
    enemy=>{
+     if(enemy.stormLift&&tickStormLift(enemy))return;
      if(enemy.impactDummy&&!enemy.flight){if(enemy.hit>0)enemy.hit--;return}
      if(enemy.flight&&!enemy.dead){tickFlight(enemy);return}
      if(!enemy.dead&&!enemy.dying&&tickRivalEvade(enemy))return;
@@ -24836,11 +24945,17 @@ function drawPlayerAura(){
  if(!player.electric)return;
  const c=col(player.electricLevel),s=depth(player.y);
  const run=player.state==="walk"?gait.run:0;
- ctx.save();ctx.translate(player.x,player.y);ctx.scale(s*player.facing,s);
+ const move=player.state==="heavy"&&combatMotion?.clip;
+ const aerial=move==="thunderfall"||move==="risingStorm";
+ const clip=aerial&&chosenMotionClips[move];
+ const pose=clip&&sampleChosenMotion(clip,combatMotion.age/clip.duration);
+ const k=fighterWorldHeight(player.y)/116;
+ const lift=pose?pose.bob*k*(move==="thunderfall"&&impactReduced()?.45:1):0;
+ ctx.save();ctx.translate(player.x+(pose?pose.shift*k*player.facing:0),player.y+lift);ctx.scale(s*player.facing,s);
  ctx.transform(1,0,-.31*run,1-.24*run,0,0);
  // Hold branching contours across frames; stagger discharges instead of
  // resampling noisy bolts every redraw. Three batched strokes, no blur filters.
- const fade=Math.min(1,player.electric/9);
+ const fade=Math.min(1,player.electric/9)*(aerial||move==="thunderCleave"?.58:1);
  ctx.globalAlpha=fade;
  ctx.lineJoin="round";ctx.lineCap="round";ctx.beginPath();
  for(let i=0;i<4;i++){
@@ -25074,6 +25189,7 @@ function startEmberFight(){
 }
 function drawEnemy(enemy){
  if(enemy.flight){drawFlight(enemy);return}
+ if(enemy.stormLift){drawStormLift(enemy);return}
  if(enemy.releaseShown&&enemy.dying&&!enemy.legendScene)return;
  if(enemy.tackle&&enemy.stun>0&&!enemy.manualLift&&!enemy.skyLift&&fxTick-enemy.tackle.start<64){
    const g=ctx,t=fxTick-enemy.tackle.start,h=fighterWorldHeight(enemy.y)*.43,dir=enemy.tackle.dir;
@@ -25742,6 +25858,7 @@ function drawEffects(list=effects){
      const progress=
        1-
        ratio;
+     if(effectItem.type==="stormGround"){drawStormGround(ctx,effectItem,progress);return}
      if(effectItem.type==="chainCount"){
        const f=effectItem;
        ctx.save();ctx.textAlign="center";ctx.lineWidth=3;ctx.font="italic 900 14px Arial";
