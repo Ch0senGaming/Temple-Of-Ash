@@ -21093,14 +21093,16 @@ function tickFlight(e){
        f.contacts.add(other);
        impactBurst(other.x,other.y-34,"foe",d);
        if(f.contacts.size>1)effect("chainCount",other.x,other.y,1,32,{count:f.contacts.size});
-       crashDamage(other,18,d);
+       // Each collision sheds momentum. Keep the stun and shove at full strength.
+       const damage=Math.max(2,8-2*f.contacts.size);
+       crashDamage(other,damage,d);
      }
    }
    if(distance<delta){
      f.stopped=true;
      if(f.strong){
        impactBurst(e.x,e.y-32,kind,d);
-       crashDamage(e,kind==="cab"?26:22,d);
+       crashDamage(e,kind==="cab"?12:10,d);
      }
    }
  }
