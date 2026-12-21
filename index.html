@@ -1648,7 +1648,7 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
 
 @media(orientation:portrait){#buttons #infernoBtn{width:96px;padding-inline:1px;height:42px}}
 #infernoBtn{position:absolute;right:1px;bottom:100%;margin-bottom:7px;background:#461b15;color:#ffdd98;font-size:12px;font-weight:bold;padding:10px;border:1px solid #ec8554;border-radius:12px}
-#movesPage.emberKit>.moveCard{display:none}
+#movesPage.emberKit>.moveCard:not(#tapGuide){display:none}
 #choices.emberShop{grid-template-rows:repeat(5,minmax(0,1fr))}
 @media(orientation:landscape){#infernoBtn{right:100%;bottom:12px}}
 #nextDome[hidden],#domeReplay[hidden],#casinoMode[hidden],#choices button[hidden]{display:none}
@@ -2859,6 +2859,7 @@ PAUSE
      class="page"
      id="movesPage"
    >
+     <div id="tapGuide" class="moveCard"><b>A → A → A → A</b><p id="tapDetails"></p><b>H → H → H</b><p id="heavyDetails"></p></div>
      <section id="voidMoves" hidden><h3>Void Reaper · Practice</h3>
      <div class="moveCard"><b>A · Shadow Cleave</b><p>Tap once per swing. Dodge to cancel queued attacks.</p></div>
      <div class="moveCard"><b>H · Reap</b><p>Drive Umbra forward for a heavy cut.</p></div>
@@ -6623,13 +6624,38 @@ function burstEnergy(){
  return Math.max(20,35-(upgrades.thunderBurst-1)*1.5);
 }
 function acceptsCombatInput(){
- return gameStarted && !passage && !ultimate && !heroFilm && !activeLegendScene() && !chapterTitleTicks && !legendIntro && !ritualFilm && !paused && !gameOver && !respawning && !bossIntroActive &&
+ return gameStarted && !guestScene && !passage && !ultimate && !heroFilm && !activeLegendScene() && !chapterTitleTicks && !legendIntro && !ritualFilm && !paused && !gameOver && !respawning && !bossIntroActive &&
         pierState!=="scene" && boxPhase!=="film" && !opening && !calling && !nightmare && !(assistFrame>0 && assistFrame<assistEnd);
+}
+// Pointer and keyboard already send one event per press. Poll only pad edges.
+const heroTaps=[];
+let padStrikeMask=0,lightStep=0,lastLight=-100;
+function stopFlurry(){
+ heroTaps.length=0;lightStep=0;actionBuffer.light=actionBuffer.heavy=0;
+}
+function heavyBeat(){
+ const prev=comboSequenceTimer>0?comboSequence.join(""):"";
+ return prev.endsWith("HH")?3:prev.endsWith("H")?2:1;
+}
+function nextLight(key){
+ if(key!=="light"){lightStep=0;return 0}
+ if(!comboSequence.length||fxTick-lastLight>40)lightStep=0;
+ lastLight=fxTick;
+ lightStep=lightStep%4+1;
+ return lightStep;
+}
+function finishFlurry(name){
+ comboSequence=[];comboSequenceTimer=0;lightStep=0;
+ pickmsg(name.toUpperCase());
 }
 function queueAction(action){
  // Pointer and keyboard already deliver a press here, even between frames.
  if(voidTrial&&(action==="light"||action==="heavy")){
    if(voidTrial.taps.length<4)voidTrial.taps.push(action);
+   return;
+ }
+ if(!voidTrial&&!manualAir&&(action==="light"||action==="heavy")){
+   if(heroTaps.length<4)heroTaps.push(action);
    return;
  }
  actionBuffer[action]=BUFFER_FRAMES[action];
@@ -6648,26 +6674,13 @@ function captureActionBuffers(){
    voidTrial.padMask=mask;
  }
  
- if(
-   !voidTrial && input.light &&
-   !lightHeld
- ){
- 
-   actionBuffer.light=
-     BUFFER_FRAMES.light;
- 
+ if(!voidTrial){
+   const mask=(gamepadInput.light?1:0)|(gamepadInput.heavy?2:0);
+   if(mask&~padStrikeMask&1)queueAction("light");
+   if(mask&~padStrikeMask&2)queueAction("heavy");
+   padStrikeMask=mask;
+   if(heroTaps.length)actionBuffer[heroTaps[0]]=BUFFER_FRAMES[heroTaps[0]];
  }
- 
- if(
-   !voidTrial && input.heavy &&
-   !heavyHeld
- ){
- 
-   actionBuffer.heavy=
-     BUFFER_FRAMES.heavy;
- 
- }
- 
  if(
    input.special &&
    !specialHeld
@@ -6703,6 +6716,7 @@ function captureActionBuffers(){
 }
  
 function tickActionBuffers(){
+ if(heroTaps.length&&!actionBuffer[heroTaps[0]])heroTaps.shift();
  
  Object.keys(
    actionBuffer
@@ -6968,6 +6982,7 @@ id
 }
  
 function openPause(){
+ if(guestScene)return;
  if(ultimate||heroFilm)return;
  if(activeLegendScene()||chapterTitleTicks||legendIntro||ritualFilm||casino&&(casinoScene||$("casinoBrief").style.display==="flex"||$("sparYield").style.display==="flex"))return;
  if(pierState==="scene"||boxPhase==="film"||opening||calling||(assistFrame>0&&assistFrame<assistEnd))return;
@@ -7361,6 +7376,7 @@ let joyPointer=
  null;
  
 function clearInput(){
+ stopFlurry();padStrikeMask=0;
  if(voidTrial){voidTrial.taps.length=0;voidTrial.padMask=0}
  for(const code of Object.keys(keyState))delete keyState[code];
  
@@ -7978,6 +7994,9 @@ function drawFighterMotion(e,scale){
 // Combat 2.0 phase 2A: authored pose timing and foot-pivot transforms.
 // Rows: normalized time, existing atlas cell, forward shift, lift, lean, x/y scale.
 const chosenMotionClips=Object.freeze({
+  thunderfall:{duration:26,keys:[[0,16,-3,1,-.1,1,.98],[.18,17,0,-18,-.13,1,1],[.32,19,5,-28,.06,1,1],[.42,21,7,-15,.08,1,1],[.5,22,10,2,.11,1.06,.92],[.7,11,6,1,.08,1,1],[1,23,0,0,0,1,1]]},
+  flashRise:{duration:13,keys:[[0,16,-3,1,-.09,1,.96],[.2,17,-1,-2,-.12,1,1],[.38,18,5,-10,.03,1.04,1],[.54,19,7,-14,.08,1,1],[.8,21,4,-6,.06,1,1],[1,23,0,0,0,1,1]]},
+  stormSplit:{duration:22,keys:[[0,21,0,-4,0,1,1],[.15,8,-3,-9,-.11,1,1],[.3,9,0,-7,-.06,1,1],[.41,10,10,2,.12,1.06,.92],[.55,11,7,2,.1,1,.95],[.75,22,3,0,.02,1,1],[1,23,0,0,0,1,1]]},
   light:{duration:12,keys:[[0,4,-2,0,-.055,.98,1.02],[.17,4,-1,1,-.08,.96,1.03],[.27,5,3,-1,.025,1.03,.99],[.333,6,6,0,.07,1.045,.97],[.53,6,5,0,.055,1.025,.99],[.75,7,2,0,.015,1,1],[1,7,0,0,0,1,1]]},
   backhand:{duration:12,keys:[[0,12,-2,1,-.06,1.01,.98],[.17,12,-1,1,-.07,1.01,.98],[.27,13,2,0,.025,1.02,1],[.333,14,5,-1,.055,1.04,.99],[.53,14,4,0,.04,1.02,1],[.75,15,1,0,.01,1,1],[1,15,0,0,0,1,1]]},
   heavy:{duration:26,keys:[[0,8,-3,1,-.07,1.02,.96],[2/26,9,-4,-1,-.105,.98,1.035],[4/26,9,1,-2,-.03,1,1.02],[5/26,10,8,1,.13,1.065,.945],[8/26,10,7,0,.10,1.04,.97],[12/26,11,4,1,.06,1.02,.99],[17/26,22,1,0,-.025,1.01,.99],[21/26,23,0,0,0,1,1],[1,23,0,0,0,1,1]]},
@@ -8233,7 +8252,7 @@ function drawChosenCombatRemaster(e,scale){
     // The Rising Blade trail is emitted on its simulation hit frame.
     ctx.drawImage(motionSheet,pose%4*256,Math.floor(pose/4)*232,256,232,-128*k,-214*k,256*k,232*k);ctx.restore();return true;
   }
-  const move=e.state==="light"&&e.backhand?"backhand":e.state;
+  const move=combatMotion?.move===e.state&&combatMotion.clip?combatMotion.clip:e.state==="light"&&e.backhand?"backhand":e.state;
   const clip=chosenMotionClips[move];
   let m,art=false,progress=0;
   if(clip){
@@ -9415,15 +9434,15 @@ options=null
  }
  if(contact&&!secondary&&emberActive()&&player.state!=="dash"){
    const key=emberStrike?.key||player.state,rank=emberStrike?.hot?emberLevel:emberStrike?.rank||clamp(upgrades.power,1,10);
-   const kind=key.length===3||key==="special"?"finisher":key==="heavy"?"heavy":"light";
+   const kind=emberStrike?.step===4||emberStrike?.beat===3||key.length===3||key==="special"?"finisher":key==="heavy"?"heavy":"light";
    requestCinematicImpact(kind,contact.x,contact.y,player.facing,rank,"fire");
  }
  if(contact&&!secondary&&isLevi()&&player.state!=="dash"){
    const key=windStrike?.key||player.state;
-   windImpactAt(key==="heavy"||key==="sweep"?"heavy":key==="special"||windForms[key]?"finisher":"light",contact.x,contact.y,player.facing,windRank(key));
+   windImpactAt(windStrike?.step===4||windStrike?.beat===3?"finisher":key==="heavy"||key==="sweep"?"heavy":key==="special"||windForms[key]?"finisher":"light",contact.x,contact.y,player.facing,windRank(key));
  }
  if(contact&&!secondary&&!isLevi()&&!emberActive()){
-   const kind=impactKind(player.state,damage);
+   const kind=combatMotion?.move===player.state&&combatMotion.final?"finisher":impactKind(player.state,damage);
    if(kind)requestCinematicImpact(kind,contact.x,contact.y,player.facing,ability?upgrades[ability]||1:1);
  }
  return hits;
@@ -10316,7 +10335,7 @@ function startManualAir(){
  manualAir={age:0,targets:new Set(),candidates:new Set(targets),strikes:0,strike:null,lastStrike:-99,nextInput:9,landingAt:null,landingHeight:0,slam:false};
  player.vx=player.vy=0;state(player,"manualAir");player.locked=2;
  player.electric=Math.max(player.electric,35);player.electricLevel=1;
- actionBuffer.heavy=0;actionBuffer.light=0;
+ stopFlurry();
  msg("⚡ RISING BLADE · SLASH / HEAVY");
  return true;
 }
@@ -11531,12 +11550,128 @@ function paintDomeFilm(a){
  domeText(b?b.name+"  /  "+d[1].toUpperCase():"NEW ORLEANS   •   SUPERDOME",lines[a.cues.findIndex(end=>t<end)]||(b?d[2]:"CHAMPIONS SQUARE"),d?.[5]||"#ffda86");
  g.restore();
 }
+// Chapter III uses a temporary combat kit. The campaign hero never changes.
+let guestScene=null;
+const guestLines=[
+ [
+  [175,"SPARK","Wait. There’s another seal under the fifty. It just opened!"],
+  [345,"LEVI","Clan reinforcements! They’re cutting off the tunnel. Coach is still in there!"],
+  [495,"CHOSEN","Ember, Levi, cover the tunnel. I’ll hold midfield."],
+  [655,"VOID REAPER","Go with them. You gave me a choice. I’m making it."],
+  [855,"PLAY AS VOID REAPER   /   LEVEL 10","Hold midfield. Tap Veil, pull them in with S, then unleash Total Eclipse."]
+ ],
+ [
+  [150,"SPARK","Coach is clear. The whole team made it out."],
+  [315,"CHOSEN","You could’ve walked away. Why come back?"],
+  [510,"VOID REAPER","Don’t mistake my assistance for allegiance."],
+  [710,"VOID REAPER","I wasn’t imprisoned because I was a monster. I was imprisoned because I was hunting one."],
+  [845,"CHAPTER III   /   THE BLACKOUT","TO BE CONTINUED…"]
+ ]
+];
+function guestFilm(end){
+ guestScene={end,t:0,lines:guestLines[+end]};
+ resetCinematicImpact();clearInput();hideGameUI();$("bossHud").style.display="none";$("casinoSkip").hidden=false;
+ combatFoley(end?"finish":"chainDrag");
+}
+function guestAdvance(){
+ const end=guestScene.end;
+ guestScene=null;$("casinoSkip").hidden=true;
+ if(!end){guestBattle();return}
+ leaveGuest();domeEnd();
+}
+function leaveGuest(){
+ guestScene=null;
+ if(!voidTrial?.guest)return;
+ Object.assign(player,voidTrial.original);
+ voidTrial=null;emberHudKey=ultReadout="";
+ $("voidMoves").hidden=true;$("playerNameDisplay").textContent=masteryLabel();
+ emberControls();
+}
+function guestBattle(){
+ const original=voidTrial?.original||{hp:player.hp,maxHp:player.maxHp,energy:player.energy,maxEnergy:player.maxEnergy};
+ voidTrial={guest:true,original,rank:10,round:120,wait:42,clock:0,rest:0,veil:0,sequence:"",taps:[],padMask:0};
+ clearShadows(voidTrial);
+ ++spawnId;pending=0;effects=[];pickups=[];comboSequence=[];combo=comboTimer=0;
+ clearSkyCircuit(activeFinish);activeFinish=combatMotion=windStrike=emberStrike=null;
+ resetHeroForms();clearSetFX();infernoTime=infernoRest=0;
+ resetCinematicImpact();clearInput();
+ Object.assign(player,{maxHp:250,hp:250,maxEnergy:160,energy:160,inv:90,locked:0,hitFlash:0,
+   dashCd:0,lightCd:0,heavyCd:0,specialCd:0,x:W*.5,y:(roadTop()+roadBottom())*.5,vx:0,vy:0,facing:1});
+ state(player,"idle");initSteps(player);
+ charge=100;ultElapsed=0;ultStamp=null;ultReadout=emberHudKey="";
+ enemies=["guard","runner","standard","guard","runner","standard"].map((kind,i)=>{
+   const e=makeVoodoo(kind==="guard",kind),side=i%2?1:-1;
+   e.x=W*(.5+side*(.16+Math.floor(i/2)*.13));e.facing=-side;e.entering=false;
+   e.y=lerp(roadTop(),roadBottom(),[.45,.57,.75,.24,.29,.82][i]);
+   e.hp=e.maxHp=kind==="guard"?475:kind==="runner"?288:358;
+   e.attackCd=75+i*10;e.damage=14;e.styleCd=115+i*12;
+   return e;
+ });
+ $("enemyText").textContent="HOLD MIDFIELD";$("playerNameDisplay").textContent="VOID REAPER";
+ showGameUI();updateHud();msg("VOID REAPER   ·   LEVEL 10");pickmsg("VEIL  →  S PULL  →  ECLIPSE");
+}
+function guestSupport(v){
+ const n=++v.clock;
+ if(n%90===40){
+   const target=enemies.filter(setTarget).sort((a,b)=>b.hp-a.hp)[0];
+   if(!target)return;
+   v.cover={target,start:n,hero:Math.floor(n/90)%3};
+ }
+ const a=v.cover;
+ if(!a)return;
+ if(n-a.start===14&&setTarget(a.target)){
+   const e=a.target;
+   e.hp=Math.max(1,e.hp-26);e.stun=Math.max(e.stun,18);e.hit=8;
+   effect("hit",e.x,e.y-36,2,10);combatFoley(["bladeHit","fireHit","windSwing"][a.hero]);
+ }
+ if(n-a.start>28)v.cover=null;
+}
+function paintAllies(v){
+ const g=ctx,a=v?.cover;
+ for(let i=0;i<3;i++){
+   const age=a?.hero===i?v.clock-a.start:-1,e=age>=0?a.target:null;
+   const x=W*[.19,.32,.81][i],y=H*.535,h=fighterWorldHeight(y)*.85,face=(e?e.x:W*.5)>x?1:-1;
+   g.save();g.translate(x,y);g.scale(face,1);
+   if(i===0&&chosenArt.naturalWidth){g.shadowBlur=9;g.shadowColor="#7edbff";paintChosenPose(g,age>=6&&age<21?7:0,0,0,h)}
+   if(i===1)paintEmber(g,0,0,h,1,false,0,e?{move:emberMoves.light,rank:5,duration:28,impact:14,age}:null,false);
+   if(i===2)paintLevi(g,0,0,h,1,false,0,e?{key:"light",age,impact:14,duration:28}:null,5);
+   g.restore();
+   if(!e||age<6||age>19)continue;
+   const c=["#56ddff","#ff8439","#adffdf"][i],p=Math.min(1,(age-6)/8);
+   g.save();g.globalAlpha=Math.min(1,(20-age)/6);g.shadowColor=c;g.shadowBlur=8;
+   g.beginPath();
+   for(let j=0;j<=12;j++){
+     const f=i===0?j/12*p:lerp(Math.max(0,p-.27),p,j/12);
+     g.lineTo(lerp(x,e.x,f),lerp(y-h*.45,e.y-36,f)+(i===0?Math.sin(j*7+age)*5:-Math.sin(f*Math.PI)*h*.32));
+   }
+   g.lineWidth=i===0?3:6;g.strokeStyle=c;g.stroke();g.lineWidth=1.3;g.strokeStyle="#fff";g.stroke();g.restore();
+ }
+}
+function paintGuestScene(){
+ const {t,end,lines}=guestScene,g=ctx,y=H*.68,h=fighterWorldHeight(y);
+ g.save();drawDome(t);domeBox(0,0,W,H,"#09041788");paintAllies(null);
+ if(!end)domeSeal(W*.56,y,h*.84,t,true);
+ const fade=end?routeEase((t-655)/85):1-routeEase((t-358)/90);
+ g.save();g.globalAlpha=1-fade;
+ domeSprite(3,W*.56,y,h,-1,t,0,0,reaperPose("idle",t,9,true));g.restore();
+ if(fade>0&&fade<1){
+   for(let i=0;i<26;i++){
+     const r=h*(.07+.09*Math.sin(i*.3)**2),p=end?fade:1-fade;
+     g.fillStyle=i%2?"#261039a8":"#090513ce";g.beginPath();
+     g.arc(W*.56+h*Math.sin(i*2.3+p)*(.18+p*.35),y-h*(i%7*.11+p*.52),r*Math.sin(Math.PI*p),0,7);g.fill();
+   }
+ }
+ if(end&&t>700)domeBox(0,0,W,H,"rgba(3,1,10,"+routeEase((t-700)/55)+")");
+ const [,speaker,line]=lines.find(row=>t<row[0]);
+ domeText(speaker,line,speaker==="SPARK"?"#76efff":"#ddaaff");g.restore();
+}
+
 function domeEnd(){
  if(gameOver)return;
  gameOver=paused=true;saveRun();clearInput();hideGameUI();music.pause();clearCampaignSaves();
  $("nextDome").hidden=true;$("reportPlace").textContent="CHAPTER III  /  THE BLACKOUT";
- $("boutResult").textContent="The Unbound";
- $("casinoResult").textContent="Umbra lowers. “I wasn’t imprisoned because I was a monster. I was imprisoned because I was hunting one.” The Reaper steps backward into smoke. The coach and his linemen escort the Priestess off the field. Somewhere below them, a second chain pulls tight.";
+ $("boutResult").textContent="The Unbound · To be continued";
+ $("casinoResult").textContent="The Reaper vanishes into smoke. The coach and his linemen escort the Priestess off the field. Somewhere below them, a second chain pulls tight.";
  $("casinoReport").style.display="flex";$("casinoModes").focus();
 }
 // A five-wave stretch shares one elevation. Track the ground at foot speed,
@@ -12167,7 +12302,7 @@ function duelInvitation(){
  $("sparTitle").textContent=isLevi()?"Chosen offers a hand":"Levi offers a hand";
  paused=true;clearInput();hideGameUI();$("casinoBrief").style.display="flex";$("casinoBegin").focus();
 }
-$("casinoSkip").onclick=()=>{if(ultimate){resolveUltimate();return}if(heroFilm){finishHeroFilm();return;}const scene=activeLegendScene();if(scene)finishLegendScene(scene);else if(legendIntro)finishLegendIntro();else if(casinoScene)duelInvitation()};
+$("casinoSkip").onclick=()=>{if(guestScene){guestAdvance();return}if(ultimate){resolveUltimate();return}if(heroFilm){finishHeroFilm();return;}const scene=activeLegendScene();if(scene)finishLegendScene(scene);else if(legendIntro)finishLegendIntro();else if(casinoScene)duelInvitation()};
 $("casinoBegin").onclick=()=>{
  if(!casino||roomAt()!=="levi-duel"||$("casinoBrief").style.display!=="flex")return;
  $("casinoBrief").style.display="none";paused=false;showGameUI();clearInput();ensureAudio();spawnTrainingRival();
@@ -12191,7 +12326,7 @@ function enterCasinoRoom(arrived=false){
  player.x=arrived?clamp(player.x,W*.025,W*.82):W*.23;if(!arrived)player.y=H*.73;player.vx=player.vy=0;player.facing=1;initSteps(player);
  const saved=rememberCasino();
  if(saved&&chapterTitleTicks)eraseCheckpoint();
- if(atDome()){enterDome();return}
+ if(atDome()){if(cheatRun&&cheatStart?.epilogue){preloadDomeMotion();guestFilm(false)}else enterDome();return}
  if(roomAt()==="levi-duel"){
    stageProps(0);casinoScene=1;sceneExtras=Array.from({length:3},()=>makeVoodoo());hideGameUI();
    $("casinoSkip").hidden=false;return;
@@ -12570,7 +12705,7 @@ function drawVoidEnding(){
 }
 
 function casinoProgress(){
- if(wave===120){domeEnd();return}
+ if(wave===120){guestFilm(false);return}
  if(roomAt()!=="levi-duel"){reachCasinoDoor();return}
  if(!sparWon)return;
  if(!cheatRun&&scoreRunId&&masterData.identity.cleanId===scoreRunId)awardOnce(5);
@@ -12897,9 +13032,17 @@ function windCombat(ix,iy){
    if(++a.age===a.impact){
      const rank=a.rank||windRank(a.key);
      const range=m.reach+(rank-1)*6;
-     emitWindTrail(a,rank);
+     emitWindTrail(a.beat>1?{...a,key:a.beat===2?"sweep":"rising"}:a.step>1?{...a,key:[null,null,"sweep","rising","heavy"][a.step]}:a,rank);
      combatFoley(a.key==="heavy"?"windHeavy":a.key==="special"||windForms[a.key]?"windPower":"windSwing",rank);
      if(windForms[a.key])castWindForm(player,a.key,rank);
+     else if(a.beat){
+       hitEnemies(a.beat===3?range+45:range,[0,34,35,54][a.beat]+(rank-1)*3,a.beat===3?27:7,null,.45,false,false,a.beat===1?a.facing:0);
+     }
+     else if(a.step){
+       const final=a.step===4;
+       hitEnemies(range+(final?26:0),[0,17,17,19,35][a.step]+(rank-1)*3,final?21:3,null,a.step===1?.29:.42,false,true,a.step===2?0:a.facing);
+       if(final)combatFoley("windHeavy",rank);
+     }
      else hitEnemies(range,m.damage+(rank-1)*3,m.knock+(a.key==="special"&&rank>=5?12:0),null,a.key==="light"?.29:a.key==="heavy"?.43:.55,false,a.key==="light",["light","heavy"].includes(a.key)?a.facing:0);
      if(a.key==="special"&&rank===10)vortexPair(player,rank);
      else emitElementEvolution("wind",a.key,rank,range,a.facing);
@@ -12921,8 +13064,15 @@ function windCombat(ix,iy){
    else faceCombatTarget();
    const sweep=key==="heavy"&&iy>.55;
    if(sweep){comboSequence=[];comboSequenceTimer=0;}
-   const moveKey=sweep?"sweep":windCombo(key),m=windMoves[moveKey],dur=Math.max(7,Math.round(m.duration*speedMult()));
-   windStrike={key:moveKey,rank:windRank(moveKey),age:0,impact:Math.max(1,Math.round(m.impact*speedMult())),duration:dur,facing:player.facing};
+   if(key==="dash"||key==="special")stopFlurry();
+   let step=nextLight(key);
+   const beat=key==="heavy"&&!sweep?heavyBeat():0;
+   const moveKey=sweep?"sweep":windCombo(key),m=windMoves[moveKey];
+   if(moveKey!=="light")step=lightStep=0;
+   if(step===4)finishFlurry("Gale Breaker");
+   const dur=Math.max(7,Math.round((step?[0,13,14,15,23][step]:m.duration)*speedMult()));
+   if(beat===3)finishFlurry("Cyclone Break");
+   windStrike={key:moveKey,step,beat:moveKey==="heavy"?beat:0,rank:windRank(moveKey),age:0,impact:Math.max(1,Math.round((step?[0,4,6,6,10][step]:m.impact)*speedMult())),duration:dur,facing:player.facing};
    if(key==="dash")emitLeviGhost(true);
    player.locked=dur;player[key+"Cd"]=key==="dash"?36:key==="special"?54:dur;
    if(key==="dash")quickstep();
@@ -13152,6 +13302,8 @@ function paintTempestBreaker(g,a,rank){
 }
 
 function paintLevi(g,x,y,h,face,walking,phase,a,rank=1){
+ if(a?.beat>1)a={...a,key:a.beat===2?"sweep":"rising"};
+ if(a?.step>1)a={...a,key:[null,null,"sweep","rising","heavy"][a.step]};
  const t=a?clamp(a.age/a.duration,0,1):0,key=a?.key;
  const stroke=Math.sin(Math.PI*t),p=walking?Math.sin(phase):0;
  g.save();g.translate(x,y);g.scale(face*h/100,h/100);
@@ -14205,11 +14357,14 @@ function drawCasino(){
  if(b)detail(b,left-nextLeft,routeEase(p),!same);
 }
 function emberControls(){
+ $("tapGuide").hidden=!!voidTrial;
  if(voidTrial){voidControls();return}
  const ember=emberActive();
  const hudKey=[isLevi(),ember,Math.ceil(surgeTime/60),Math.ceil(surgeRest/60),Math.ceil(infernoTime/60),Math.ceil(infernoRest/60)].join("/");
  if(hudKey===emberHudKey)return;
  emberHudKey=hudKey;
+ $("heavyDetails").textContent=isLevi()?"Cyclone Break · Slam, sweep, then launch a rising vortex.":ember?infernoTime?"Solar Hammer · Lance, spiral, then raise a wall of fire.":"Forge Quake · Slam, reel them in, then crack the ground.":"Thunderfall · Heavy cut, crosscut, then a leaping twin-blade slam.";
+ $("tapDetails").textContent=isLevi()?"Gale Breaker · Thrust, sweep, rise, then slam the staff.":ember?infernoTime?"Sunburst · Chain four fiery shots into a piercing lance.":"Cinder Crash · Lash, circle, pull, then smash the ground.":"Storm Split · Slash, reverse, rise, then bring both swords down.";
  const button=$("infernoBtn");
  button.hidden=false;
    const [name,color]=forms[activeCharacterId];
@@ -14283,7 +14438,7 @@ function emberImpact(strike,owner=player){
        damagePlayer(Math.round((damage+3*(rank-1))*(strike.hot?.86:.48)),owner);
        if(shape==="pull"&&contact)player.vx-=Math.sign(dx)*11;
      }
-   }else hitEnemies(radius,(damage+3*(rank-1))*(strike.hot?1.85:1),shape==="pull"?0:shape==="slam"?17:9,null,.45,false,key==="light");
+   }else hitEnemies(radius,(damage+3*(rank-1))*(strike.hot?1.85:1),shape==="pull"?0:strike.beat===3?26:strike.step===4?21:shape==="slam"?7:strike.step?3:9,null,.45,false,key==="light");
    effect("emberArc",owner.x,owner.y-34,4,["pillars","eruption","crater"].includes(shape)?26:14,{shape,radius,facing,rank,formRank:strike.hot?(owner===player?emberLevel:1):0});
  }
  const echo=forgeEcho(key,rank,owner.x,owner.y,facing,chainRange(move,rank,upgrades.power),strike.hot);
@@ -14299,19 +14454,37 @@ function emberCombat(dx,dy){
  }
  const moves=infernoTime?infernoMoves:emberMoves;
  for(const key of ["dash","special","heavy","light"]){
-   const automatic=infernoTime&&key!=="dash"&&input[key];
+   const automatic=infernoTime&&key!=="dash"&&input[key]&&!heroTaps.length;
    if(!actionBuffer[key]&&!automatic)continue;
    const threat=key==="dash"&&actionBuffer.dash===BUFFER_FRAMES.dash&&dodgeTarget();
    if(!threat&&(player.locked>0||player[key+"Cd"]>0))continue;
-   if(player.energy<moves[key][5])continue;
-   let id=key;
+   if(player.energy<moves[key][5]){
+     if(heroTaps[0]===key){stopFlurry();pickmsg("Recover energy to attack")}
+     continue;
+   }
+   if(key==="dash"||key==="special")stopFlurry();
+   const beat=key==="heavy"?heavyBeat():0;
+   let step=nextLight(key),id=key;
    if(key==="light"||key==="heavy"){
      comboSequence.push(key==="light"?"A":"H");comboSequence=comboSequence.slice(-3);
      comboSequenceTimer=48;
      const code=comboSequence.join("");
      if(moves[code]){id=code;comboSequence=[];comboSequenceTimer=0;}
    }else comboSequence=[];
-   const move=moves[id],rank=clamp(upgrades[fireRanks[id]||"power"],1,10);
+   if(id!=="light")step=lightStep=0;
+   let move=moves[id];
+   if(id==="heavy"&&beat>1){
+     move=infernoTime?(beat===2?["Flame Wheel","spiral",225,36,16,5]:["Solar Hammer","pillars",312,51,22,5]):
+       beat===2?["Forge Hook","pull",148,32,21,0]:["Forge Quake","crater",178,48,28,0];
+     if(beat===3)finishFlurry(move[0]);
+   }
+   if(step>1){
+     const hot=!!infernoTime;
+     move=hot?[null,null,["Flare","pierce",245,17,9,2],["Ember Arc","bolt",255,19,10,2],["Sunburst","pierce",320,34,16,2]][step]:
+       [null,null,["Chainwheel","wheel",122,16,13,0],["Hook","pull",136,18,14,0],["Cinder Crash","crater",151,34,22,0]][step];
+     if(step===4)finishFlurry(move[0]);
+   }
+   const rank=clamp(upgrades[fireRanks[id]||"power"],1,10);
    const duration=Math.max(6,Math.round(move[4]*speedMult()));
    if(key==="dash"){
      if(threat){tallyBook("dodges");earnMastery(5,0);setDodge(threat);threat.evaded=true;threat.landingX=player.x;threat.landingY=player.y;}
@@ -14323,7 +14496,7 @@ function emberCombat(dx,dy){
    player.energy-=move[5];actionBuffer[key]=0;player.locked=duration;
    player[key+"Cd"]=Math.max(player[key+"Cd"],duration);
    state(player,key);player.frame=player.ft=0;
-   emberStrike={move,key:id,rank,hot:!!infernoTime,facing:player.facing,age:0,duration,impact:Math.max(1,Math.floor(duration*emberImpactBeat(move[1])))};
+   emberStrike={move,step,beat,key:id,rank,hot:!!infernoTime,facing:player.facing,age:0,duration,impact:Math.max(1,Math.floor(duration*emberImpactBeat(move[1])))};
    if(key==="dash"){quickstep();emitEmberGhost(true)}
    break; // Foley plays at the chain contact frame.
  }
@@ -14438,7 +14611,7 @@ function combatTile(index,form){
  attackTiles.set(key,tile);return tile;
 }
 function emberChainPose(strike,h,power){
- const shape=strike.move[1],seq=chainSequences[shape];
+ const shape=strike.move[1],seq=strike.hot&&strike.step===3?chainSequences.fan:strike.hot&&strike.step===4?chainSequences.pillars:chainSequences[shape];
  const t=clamp(strike.age/strike.duration,0,1);
  const hit=clamp(strike.impact?strike.impact/strike.duration:emberImpactBeat(shape),.12,.86);
  const wind=t/hit, recoil=clamp((t-hit)/(1-hit),0,1);
@@ -15018,7 +15191,7 @@ function updatePlayer(){
    if(threat && actionBuffer.dash===BUFFER_FRAMES.dash){
      tallyBook("dodges");earnMastery(5,0);setDodge(threat);threat.evaded=true;threat.landingX=player.x;threat.landingY=player.y;
    }
-   actionBuffer.dash=0;
+   actionBuffer.dash=0;stopFlurry();comboSequence=[];
    player.energy-=dodgeEnergy;
  
    const level=
@@ -15189,8 +15362,7 @@ function updatePlayer(){
    actionStarted=
      true;
  
-   actionBuffer.special=
-     0;
+   actionBuffer.special=0;stopFlurry();comboSequence=[];
  
    faceCombatTarget();
  
@@ -15277,21 +15449,25 @@ function updatePlayer(){
    player.electricLevel=
      1;
  
-   if(!registerCombo("H")){
+   const beat=heavyBeat();
+   nextLight("heavy");if(!registerCombo("H")){
+   if(beat===3)finishFlurry("Thunderfall");
    state(
      player,
      "heavy"
    );
  
    player.frame=player.ft=0;
-   beginCombatMotion("heavy",26,5,heavyAttackTravel(),facing=>{
-     emitKatanaTrail("heavy",facing);
-     emitElementEvolution("electric","heavy",upgrades.power,106,facing);
+   const final=beat===3;
+   beginCombatMotion("heavy",26,[0,5,9,13][beat],heavyAttackTravel(),facing=>{
+     emitKatanaTrail([null,"heavy","electricCross","slam"][beat],facing);
+     emitElementEvolution("electric","heavy",upgrades.power,final?142:106,facing);
      sfx("heavy");
-     const hits=hitEnemies(106,29,18,null,.45,false,false,0,{heavy:true});
-     if(hits)camera(3,5);
+     const hits=hitEnemies(final?142:106,[0,29,31,50][beat],final?27:6,null,.45,false,false,0,{heavy:true});
+     if(hits)camera(final?5:3,final?8:5);
    });
- 
+   combatMotion.clip=[null,"heavy","electricCross","thunderfall"][beat];
+   combatMotion.final=final;
    }
  
  }
@@ -15318,34 +15494,24 @@ function updatePlayer(){
  
    // Spread the existing assisted step across the anticipation frames.
    const travel=slashCombatStep();
-   player.backhand=player.nextBackhand;
-   player.nextBackhand=!player.backhand;
-   player.locked=12;
- 
-   player.lightCd=
-     Math.max(
-       7,
-       Math.floor(
-         14*
-         speedMult()
-       )
-     );
- 
+   const step=nextLight("light"),final=step===4,duration=final?22:step===3?13:12;
+   player.backhand=step===2;
+   player.locked=duration;
+   player.lightCd=Math.max(7,Math.floor(14*speedMult()));
    if(!registerCombo("A")){
-   state(
-     player,
-     "light"
-   );
- 
-   player.frame=player.ft=0;
-   const backhand=player.backhand;
-   beginCombatMotion("light",12,4,travel,facing=>{
-     emitKatanaTrail(backhand?"backhand":"light",facing);
-     emitElementEvolution("electric","light",upgrades.power,90,facing);
-     sfx("slash");
-     hitEnemies(90,15,9,null,.45,false,true);
-   });
+     state(player,"light");player.frame=player.ft=0;
+     if(final)finishFlurry("Storm Split");
+     const range=[0,90,96,105,128][step];
+     beginCombatMotion("light",duration,final?9:step===3?5:4,travel,facing=>{
+       emitKatanaTrail([null,"light","backhand","rising","electricCross"][step],facing);
+       emitElementEvolution("electric","light",upgrades.power,range,facing);
+       sfx(final?"heavy":"slash");
+       hitEnemies(range,[0,15,16,18,33][step],final?20:3,null,.45,false,true);
+     });
+     combatMotion.clip=[null,"light","backhand","flashRise","stormSplit"][step];
+     combatMotion.final=final;
    }else if(activeFinish){
+     lightStep=0;
      // Preserve the original assisted step for combo finishers as well.
      beginCombatMotion(activeFinish.state,activeFinish.duration,4,travel,null);
    }
@@ -16571,7 +16737,7 @@ function saveEmberUnlock(){
  return readNum(emberUnlockKey,0)===1;
 }
 // Test runs use real story entry points, but never write campaign or roster progress.
-// Developer sparring only. No new fighter ID enters a save or roster.
+// Developer sparring and a single guest battle. No new fighter ID enters a save or roster.
 let voidTrial=null;
 function startVoidRound(){
  const v=voidTrial;
@@ -16599,6 +16765,7 @@ function voidControls(){
  $("movesPage").classList.add("emberKit");
  $("leviMoves").hidden=$("emberMoves").hidden=true;
  $("voidMoves").hidden=false;
+ $("voidMoves").querySelector("h3").textContent=v.guest?"Void Reaper · Hold Midfield":"Void Reaper · Practice";
  $("lightLabel").textContent="CLEAVE";$("heavyLabel").textContent="REAP";
  $("dodgeCostLabel").textContent="STEP · 14";
  b.hidden=false;b.disabled=!!v.rest;
@@ -17017,9 +17184,10 @@ $("recoverEmber").onclick=()=>{
    $("restoreNotice").textContent="Access denied.";
    return;
  }
- const code=window.prompt("CHEAT CODE • TEST MODE\nREAPER-5 (practice only · 1, 5, 10)\nCHAPTER-1, CHAPTER-2 or CHAPTER-3\nSURGE-24 (any wave 1–"+(40+storyRooms.length)+")\nSURGE-80-LEVI (choose fighter)\nSURGE-80-EMBER-5 (optional upgrade rank 1–10)\nELITE-1-CHOSEN (1–5, full Ultimate)");
+ const code=window.prompt("CHEAT CODE • TEST MODE\nEPILOGUE (Chapter 3 finale)\nREAPER-5 (practice only · 1, 5, 10)\nCHAPTER-1, CHAPTER-2 or CHAPTER-3\nSURGE-24 (any wave 1–"+(40+storyRooms.length)+")\nSURGE-80-LEVI (choose fighter)\nSURGE-80-EMBER-5 (optional upgrade rank 1–10)\nELITE-1-CHOSEN (1–5, full Ultimate)");
  if(code===null)return;
  const input=code.trim().toUpperCase();
+ if(input==="EPILOGUE"){launchCheat({stage:120,hero:"chosen",rank:10,epilogue:true});return}
  const preview=/^REAPER(?:-(1|5|10))?$/.exec(input);
  if(preview){launchCheat({stage:11,hero:"chosen",rank:Number(preview[1]||5),preview:true});return}
  if(input==="JULES-EMBER-40"){
@@ -17168,6 +17336,7 @@ function menuPage(more,focus=true){
 $("moreMenu").onclick=()=>menuPage(true);
 $("backPlay").onclick=()=>menuPage(false);
 function chooseMode(){
+ leaveGuest();
  menuPage(false,false);
  $("bossLock").hidden=leviUnlocked;
  $("bossReady").hidden=!leviUnlocked;
@@ -18114,6 +18283,8 @@ source=
 }
  
 function handlePlayerDown(){
+ if(voidTrial?.guest){voidTrial.retry=true;player.inv=90;return}
+ stopFlurry();
  if(voidTrial){voidTrial.move=null;voidTrial.sequence="";voidTrial.taps.length=0;voidTrial.veil=0}
  if(!cheatRun&&!respawning&&!gameOver&&(story||casino)&&masterData.identity.cleanId===scoreRunId){
    masterData.identity.cleanId="";saveMastery();
@@ -21239,7 +21410,7 @@ function drawShock(){
 function finishClearedWave(){
  if(manualAir)return;
  if (enemies.length || pending || gameOver || respawning || bossIntroActive || paused) return;
- if(voidTrial){if(--voidTrial.wait<=0)startVoidRound();return}
+ if(voidTrial){if(--voidTrial.wait<=0){if(voidTrial.guest)guestFilm(true);else startVoidRound()}return}
  if(cheatRun&&cheatShopPending&&!(atDome()&&wave===120)){
    cheatShopPending=false;cheatShopOpen=true;openShop();return;
  }
@@ -21981,6 +22152,7 @@ ability=
  
  // A burst can cross both the phase threshold and zero in one update.
  if(enemy.dome!=null&&!enemy.awakened){enemy.hp=enemy.maxHp*.5;return}
+ if(voidTrial?.guest){enemy.dead=true;effect("hit",enemy.x,enemy.y-35,2,15);return}
  bookDefeat(enemy);
  if(enemy.officer&&!cheatRun&&gameStarted&&!gameOver&&Math.random()<.35){
    masterData.kit.dust++;pickmsg(enemy.officer.title.toUpperCase()+" · +1 FORGE FRAGMENT");
@@ -22969,6 +23141,7 @@ $("playAgainButton").onclick=
 };
  
 function resetRun(withOpening=false,checkpoint=null){
+ leaveGuest();
  ultStamp=null;ultElapsed=0;
  charge=cheatRun&&cheatStart?.officer!=null?100:0;ultReadout="";ultHeld=false;
  ranked=null;$("rankOver").hidden=$("rankMessage").hidden=true;
@@ -26331,6 +26504,10 @@ UPDATE
 ========================================================= */
  
 function update(){
+ if(guestScene){
+   if(!document.hidden&&!paused&&++guestScene.t>=guestScene.lines.at(-1)[0])guestAdvance();
+   return;
+ }
  if($("gearFilm").open)return;
  if(ultimate){ultStep();return}
  if(heroFilm){
@@ -26477,8 +26654,10 @@ function update(){
  }
  if(atDome()&&enemies.some(beginDomePhase))return;
  updateEnemies();
+ if(voidTrial?.retry){guestBattle();return}
  if(activeLegendScene())return;
  tickBlitz();
+ if(voidTrial?.guest)guestSupport(voidTrial);
  recordBook("combo",combo);
  tickRoomReactions();tickProps();
  tickParade();
@@ -26533,6 +26712,7 @@ DRAW
 ========================================================= */
  
 function draw(){
+ if(guestScene){paintGuestScene();return}
  if(ultimate){drawUltimate();return}
  if(heroFilm){paintHeroFilm(ctx,W,H,heroFilm.id,heroFilm.frame,heroFilm.calm,emberLevel);return;}
  const scene=activeLegendScene();
@@ -26615,6 +26795,7 @@ function drawArena(frozen,finishing=null){
      ctx.restore();return;
    }
    drawOriginalField();
+   if(voidTrial?.guest)paintAllies(voidTrial);
    enemies.forEach(legendFloor);
    if(ultimate){
      for(const p of breakables)if(p.hp||fxTick-p.broken<106)drawProp(p);
