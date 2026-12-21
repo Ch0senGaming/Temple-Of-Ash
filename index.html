@@ -2860,8 +2860,12 @@ PAUSE
      id="movesPage"
    >
      <section id="voidMoves" hidden><h3>Void Reaper · Practice</h3>
-     <div class="moveCard"><b>A · Shadow Cleave</b><p>Quick cut. Tap A twice, then H for a full circle sweep.</p></div>
+     <div class="moveCard"><b>A · Shadow Cleave</b><p>Tap once per swing. Dodge to cancel queued attacks.</p></div>
      <div class="moveCard"><b>H · Reap</b><p>Drive Umbra forward for a heavy cut.</p></div>
+     <div class="moveCard"><b>A → A → A → A · Midnight Fall</b><p>Low cut, reverse swing, rising spin, then an overhead slam.</p></div>
+     <div class="moveCard"><b>H → H → H · Gravebreaker</b><p>Two heavy swings set up a ground shockwave.</p></div>
+     <div class="moveCard"><b>A → H → A · Phantom Pass</b><p>Hook your target, then cut through to the other side.</p></div>
+     <div class="moveCard"><b>A → A → H · Soul Harvest</b><p>Sweep all around you. Try Void Pull first.</p></div>
      <div class="moveCard"><b>S · Void Pull</b><p>Gather nearby foes in front of you for 30 energy.</p></div>
      <div class="moveCard"><b>Dodge · Shadow Step</b><p>Slip through attacks for 14 energy.</p></div>
      <div class="moveCard"><b>Veil / Total Eclipse</b><p>Veil adds 25% damage for 8 seconds. Use Ultimate to strike everyone. Each new practice round refills it.</p></div>
@@ -6622,6 +6626,11 @@ function acceptsCombatInput(){
         pierState!=="scene" && boxPhase!=="film" && !opening && !calling && !nightmare && !(assistFrame>0 && assistFrame<assistEnd);
 }
 function queueAction(action){
+ // Pointer and keyboard already deliver a press here, even between frames.
+ if(voidTrial&&(action==="light"||action==="heavy")){
+   if(voidTrial.taps.length<4)voidTrial.taps.push(action);
+   return;
+ }
  actionBuffer[action]=BUFFER_FRAMES[action];
 }
 function checkEnergy(action,cost,label){
@@ -6631,9 +6640,15 @@ function checkEnergy(action,cost,label){
  }
 }
 function captureActionBuffers(){
+ if(voidTrial){
+   const mask=(gamepadInput.light?1:0)|(gamepadInput.heavy?2:0);
+   if(mask&~voidTrial.padMask&1)queueAction("light");
+   if(mask&~voidTrial.padMask&2)queueAction("heavy");
+   voidTrial.padMask=mask;
+ }
  
  if(
-   input.light &&
+   !voidTrial && input.light &&
    !lightHeld
  ){
  
@@ -6643,7 +6658,7 @@ function captureActionBuffers(){
  }
  
  if(
-   input.heavy &&
+   !voidTrial && input.heavy &&
    !heavyHeld
  ){
  
@@ -6771,7 +6786,7 @@ function impactKind(move,damage){
 function requestCinematicImpact(kind,x,y,facing,level=1,element="electric"){
  const p=impactProfile(kind),reduce=impactReduced();
  const rank=Math.max(1,Math.min(10,Math.round(level)||1));
- const tint=element==="fire"?emberFlame(rank).main:element==="wind"?windTint(rank):col(rank).main;
+ const tint=element==="void"?"#d494ff":element==="fire"?emberFlame(rank).main:element==="wind"?windTint(rank):col(rank).main;
  if(!reduce){
   impactHold=Math.max(impactHold,p.hold);impactSlow=Math.max(impactSlow,p.slow);
   if(!impactKick||p.kick>=impactKick.strength)impactKick={strength:p.kick,age:0,facing:facing||1};
@@ -7345,6 +7360,7 @@ let joyPointer=
  null;
  
 function clearInput(){
+ if(voidTrial){voidTrial.taps.length=0;voidTrial.padMask=0}
  for(const code of Object.keys(keyState))delete keyState[code];
  
  Object.assign(
@@ -10641,7 +10657,7 @@ function fireUltimate(){
  if(!enemies.some(setTarget)){pickmsg("Wait for a target");return}
  charge=0;ultStamp=null;ultElapsed=0;
  ultimate={id,t:0,boost:!!(id==="ember"?infernoTime:surgeTime),calm:impactReduced()};
- if(voidTrial){ultimate.id="reaper";ultimate.boost=!!voidTrial.veil;voidTrial.move=null;player.locked=0}
+ if(voidTrial){ultimate.id="reaper";ultimate.boost=!!voidTrial.veil;voidTrial.move=null;voidTrial.sequence="";player.locked=0}
  hideGameUI();clearInput();$("bossHud").style.display="none";$("casinoSkip").hidden=false;
  if(voidTrial)tone(73,.6,.08);else formSound(id,false);
 }
@@ -14930,7 +14946,7 @@ function updatePlayer(){
    );
  if(manualAirCooldown>0)manualAirCooldown--;
  if(voidTrial){
-   if(!voidTrial.move)state(player,Math.hypot(player.vx,player.vy)>.35?"walk":"idle");
+   if(!voidTrial.move||voidTrial.move.age>=voidTrial.move.duration)state(player,Math.hypot(player.vx,player.vy)>.35?"walk":"idle");
    voidCombat(ix,iy);return;
  }
  if(manualAir){
@@ -16564,7 +16580,7 @@ function startVoidRound(){
  clearInput();player.dashCd=player.specialCd=0;combo=comboTimer=0;
  player.hp=player.maxHp;player.energy=player.maxEnergy;player.inv=60;
  player.x=W*.45;player.y=(roadTop()+roadBottom())/2;
- player.vx=player.vy=player.locked=0;v.move=null;v.chain=0;initSteps(player);
+ player.vx=player.vy=player.locked=0;v.move=null;v.sequence="";initSteps(player);
  enemies=["runner","standard","guard","standard"].map((kind,i)=>{
    const e=makeVoodoo(i===2,kind);
    e.x=W*[.13,.64,.83,.28][i];e.y=lerp(roadTop(),roadBottom(),[.25,.5,.7,.8][i]);
@@ -16574,7 +16590,7 @@ function startVoidRound(){
  effects=[];pickups=[];charge=100;ultElapsed=0;
  $("enemyText").textContent="PRACTICE";
  msg("VOID REAPER · LV "+v.rank+" · ROUND "+v.round);
- pickmsg("Pull → A → A → H  •  Pause for moves");
+ pickmsg("Tap A four times · Pause for combos");
 }
 function voidControls(){
  const v=voidTrial,b=$("infernoBtn");
@@ -16590,61 +16606,105 @@ function voidControls(){
  b.style.color=b.style.borderColor="#dfaaff";b.style.background="#190e2d";
  b.textContent=v.veil?"VEIL "+Math.ceil(v.veil/60)+"s":v.rest?"WAIT "+Math.ceil(v.rest/60)+"s":"VEIL";
 }
+// [animation, duration, contact, base damage, reach, lane radius, finisher]
+const voidChains={
+ A:["low",12,5,19,112,42],
+ AA:["reverse",13,6,22,120,45],
+ AAA:["rise",16,8,25,132,54],
+ AAAA:["fall",26,13,71,152,65,"Midnight Fall"],
+ H:["heavy",23,10,43,138,47],
+ HH:["return",22,11,46,142,51],
+ HHH:["quake",31,16,85,181,79,"Gravebreaker"],
+ AH:["hook",19,9,34,147,50],
+ AHA:["pass",23,11,61,166,50,"Phantom Pass"],
+ AAH:["spin",29,12,64,150,70,"Soul Harvest"]
+};
+function voidMove(v,button){
+ if(button==="dash"||button==="special"){
+   v.sequence="";
+   if(button==="dash")v.taps.length=0;
+   return button==="dash"?["dash",13,6,18,72,42]:["pull",26,8,14,v.rank>=5?275:210,95];
+ }
+ const letter=button==="light"?"A":"H";
+ let path=v.sequence+letter;
+ while(!voidChains[path])path=path.slice(1);
+ const move=voidChains[path];
+ v.sequence=move[6]?"":path;
+ v.until=fxTick+move[1]+31;
+ return move;
+}
 function voidStrike(v,m,echo=false){
- const pull=m.key==="pull",spin=m.key==="spin",dash=m.key==="dash";
- const range=pull?(v.rank>=5?275:210):spin?150:dash?72:m.key==="heavy"?138:110;
- let landed=false;
+ const pull=m.key==="pull",spin=m.key==="spin",dash=m.key==="dash",pass=m.key==="pass";
+ const radial=pull||spin||dash||m.key==="quake";
+ let contact=null;
  for(const e of enemies){
    if(!setTarget(e))continue;
-   const dx=(e.x-player.x)*m.face,dy=e.y-player.y;
-   if(Math.abs(dx)>range||Math.abs(dy)>(pull?95:spin?70:42)||(!pull&&!spin&&!dash&&dx< -20))continue;
-   const dmg=({light:21,heavy:43,spin:64,pull:14,dash:18})[m.key];
+   const dx=(e.x-(pass?m.x:player.x))*m.face,dy=e.y-player.y;
+   if(Math.abs(dx)>m.range||Math.abs(dy)>m.lane||(!radial&&dx< -20))continue;
+   const dmg=m.dmg;
+   if(!contact)contact={x:e.x,y:e.y-34};
    const marked=e.umbraUntil>fxTick&&!pull;
    const hit=Math.round(dmg*(1+.065*(v.rank-1))*(echo?.45:1)*(v.veil?1.25:1)*(marked?1.6:1));
    if(marked)e.umbraUntil=0;
    if(pull&&v.rank>=10)e.umbraUntil=fxTick+145;
-   e.hp-=hit;e.hit=8;e.stun=pull?45:spin?32:16;
+   e.hp-=hit;e.hit=8;e.stun=pull?45:m.finish?34:m.key==="rise"?28:22;
    e.attackCommitted=false;e.attackWindup=0;e.cast=e.clanAction=null;
-   e.vx=pull?0:m.face*(spin?12:m.key==="heavy"?8:2);e.vy=0;
+   const away=Math.sign(e.x-player.x)||m.face;
+   e.vx=pull?0:m.finish?away*(echo?9:spin?6:15):m.key==="hook"?-m.face*4:m.face*1.1;e.vy=0;
+   if(m.key==="rise")e.windLift=fxTick+19;
    if(pull)m.targets.push({e,x:e.x,y:e.y});
    effect("hit",e.x,e.y-35,2,12);
    if(e.hp<=0)kill(e);
-   landed=true;
  }
- if(landed){
-   combo++;comboTimer=100;charge=Math.min(100,charge+(spin?18:8));
-   camera(spin?4:2,5);combatFoley(spin?"heavy":"slash");
+ if(!contact)return;
+ combo++;comboTimer=100;charge=Math.min(100,charge+(m.finish?18:8));
+ const big=m.finish&&!echo;
+ if(big){
+   pickmsg(m.finish.toUpperCase());
+   requestCinematicImpact("finisher",contact.x,contact.y,m.face,v.rank,"void");
+   tone(m.key==="pass"?145:78,.19,.05,"triangle");
  }
+ if(!impactReduced())camera(big?5:1,big?8:3);
+ combatFoley(big?"bladeHeavyHit":pull?"chainHit":m.key==="rise"?"chainHeavy":"bladeHit");
 }
 function voidCombat(ix,iy){
  const v=voidTrial;
  if(v.rest)v.rest--;if(v.veil)v.veil--;
- if(fxTick>v.until)v.chain=0;
+ // Hold the final pose through the last recovery tick, then link directly.
+ if(v.move&&v.move.age>=v.move.duration)v.move=null;
+ if(fxTick>v.until)v.sequence="";
  player.energy=Math.min(player.maxEnergy,player.energy+.12);
  checkEnergy("dash",14,"Shadow Step");checkEnergy("special",30,"Void Pull");
  const dodge=actionBuffer.dash&&player.dashCd<=0;
  if(dodge||(!v.move&&player.locked<=0)){
-   const button=dodge?"dash":actionBuffer.special&&player.specialCd<=0?"special":actionBuffer.heavy?"heavy":actionBuffer.light?"light":null;
+   const button=dodge?"dash":actionBuffer.special&&player.specialCd<=0?"special":v.taps.shift();
    if(button){
      actionBuffer[button]=0;
-     const key=dodge?"dash":button==="special"?"pull":button==="heavy"&&v.chain>=2?"spin":button;
+     const [key,duration,impact,dmg,range,lane,finish]=voidMove(v,button);
      if(!dodge&&Math.abs(ix)<.2)faceCombatTarget();
-     const [duration,impact]=({light:[15,6],heavy:[26,12],spin:[29,12],pull:[26,8],dash:[13,6]})[key];
      const len=Math.hypot(ix,iy);
-     v.move={key,duration,impact,age:0,targets:[],face:player.facing,x:player.x,y:player.y,
+     v.move={key,duration,impact,dmg,range,lane,finish,age:0,targets:[],face:player.facing,x:player.x,y:player.y,
        dx:len>.2?ix/len:player.facing,dy:len>.2?iy/len:0};
      player.locked=duration;player.vx=player.vy=0;
      if(dodge){player.energy-=14;player.inv=Math.max(player.inv,17);player.dashCd=22}
      else if(key==="pull"){player.energy-=30;player.specialCd=52}
-     v.chain=key==="light"?Math.min(2,v.chain+1):0;v.until=fxTick+50;
+
      if(dodge){actionBuffer.light=actionBuffer.heavy=actionBuffer.special=0}
      state(player,dodge?"dash":button);
-     combatFoley(key==="pull"?"chainSwing":"slash");
+     combatFoley(key==="pull"||key==="reverse"?"chainSwing":finish||button==="heavy"?"heavy":"slash");
    }
  }
  const m=v.move;
  if(m){
    const t=++m.age;
+   if(m.key==="pass"){
+     player.x=m.x+m.face*Math.min(W*.38,176)*routeEase((t-3)/12);
+     if(t<=15)player.inv=Math.max(player.inv,2);
+     constrain(player);
+   }else if(["low","reverse","rise","fall"].includes(m.key)){
+     const travel=m.key==="fall"?22:9;
+     player.x=m.x+m.face*travel*routeEase(t/m.impact);constrain(player);
+   }
    if(m.key==="dash"){
      const d=routeEase(t/13)*Math.min(W*.32,150);
      player.x=m.x+m.dx*d;player.y=m.y+m.dy*d*.65;constrain(player);
@@ -16656,23 +16716,68 @@ function voidCombat(ix,iy){
      const p=routeEase((t-8)/13);
      e.x=lerp(x,player.x+m.face*(50+i*9),p);e.y=lerp(y,player.y+(i%2?9:-9),p);constrain(e);
    });
-   if(t>=m.duration)v.move=null;
+
  }
- // Queue the follow-up through the recovery of Pull, even on a fast tap.
- for(const k in actionBuffer){
-   if((m?.key==="light"||(m?.key==="pull"&&m.age>=8))&&(k==="light"||k==="heavy"))continue;
-   if(actionBuffer[k]>0)actionBuffer[k]--;
+ for(const k in actionBuffer)if(actionBuffer[k]>0)actionBuffer[k]--;
+}
+// Motion follows combat ticks, including hit stop. Mirror trails with the striking hand.
+function voidSwing(g,m,x,y,h){
+ const t=m.age,p=t/m.duration,k=m.key,dt=t-m.impact;
+ const lift=k==="fall"&&!impactReduced()?Math.sin(Math.PI*clamp(t/m.impact,0,1))*h*.46:0;
+ let pose;
+ switch(k){
+   case "low":pose=domeMotion(3,24,t-1,3);break;
+   case "reverse":pose=t<=8?7-Math.floor((t-1)/2):domeMotion(3,24,t-9,2);break;
+   case "rise":pose=domeMotion(3,28,t,6);break;
+   case "fall":pose=t<9?reaperPose("jump",t,3):t<11?29:t<13?30:t<21?31:43;break;
+   case "return":pose=domeMotion(3,24,Math.max(0,17-t),5);break;
+   case "quake":pose=t<10?reaperPose("eclipse",t,3):t<14?13:t<16?14:15;break;
+   case "hook":pose=reaperPose("release",t,5);break;
+   case "pass":pose=t<9?reaperPose("dodge",t,3):domeMotion(3,24,t-8,4);break;
+   case "spin":pose=domeMotion(3,28,t,7);break;
+   default:pose=reaperPose("heavy",t,5);
  }
+ g.save();g.translate(x,y-lift);g.scale(m.face,1);
+ const q=clamp(.5+dt/(m.finish?19:13),0,1);
+ if(k==="fall"||k==="quake"){
+   if(t>=m.impact-5&&dt<6)domeArc(h*.38,-h*.48,h*1.8,(dt+5)/11,"#f4beff");
+   if(dt>=0){
+     const u=dt/(m.duration-m.impact);
+     g.globalAlpha=1-u;g.strokeStyle="#ebccff";g.lineWidth=3;
+     g.beginPath();g.ellipse(k==="fall"?h*.45:0,0,m.range*(.2+.8*routeEase(u)),h*(.08+.22*u),0,0,7);g.stroke();
+     if(!impactReduced())for(let j=0;j<14;j++){
+       const angle=j*2.4,r=h*(.18+u*(.65+j%4*.22));
+       g.fillStyle=j%2?"#e4acff":"#a95aff";
+       g.fillRect(h*.4+Math.cos(angle)*r,-Math.abs(Math.sin(angle))*r+u*u*h*.5,3,8);
+     }
+   }
+ }else if(k==="pass"){
+   if(!impactReduced()){
+     g.globalAlpha=Math.sin(Math.PI*p);g.strokeStyle="#d999ff";g.lineWidth=3;
+     g.beginPath();g.moveTo((m.x-x)*m.face,-h*.18);g.lineTo(h*.35,-h*.72);g.stroke();
+   }
+ }else{
+   const reverse=k==="reverse"||k==="return";
+   const wide=k==="spin"||k==="rise";
+   g.translate(wide?0:h*.45,-h*(k==="low"?.27:k==="rise"?.28+q*.55:.52));
+   if(reverse)g.scale(1,-1);
+   if(k==="low"||k==="return")g.scale(1,.45);
+   if(k==="rise")g.rotate(-Math.PI*.45);
+   domeArc(0,0,h*(wide?1.95:1.36),q,reverse?"#faadff":"#bd7aff");
+   if(k==="spin"){g.scale(-1,1);domeArc(0,0,h*2,q,"#e8cbff")}
+ }
+ g.restore();
+ return {pose,lift};
 }
 function paintVoidTrial(){
  const g=ctx,v=voidTrial,m=v.move,h=fighterWorldHeight(player.y),x=player.x,y=player.y;
  const face=m?.face||player.facing;
- let pose=player.hitFlash?44:player.state==="walk"?domeMotion(3,16,fxTick,3,true):reaperPose("idle",fxTick,9,true);
+ let lift=0,pose=player.hitFlash?44:player.state==="walk"?domeMotion(3,16,fxTick,3,true):reaperPose("idle",fxTick,9,true);
  g.save();
  if(v.veil)domeSeal(x,y,h*.58,fxTick,true);
  for(const e of enemies)if(e.umbraUntil>fxTick)domeSeal(e.x,e.y-h*.97,h*.085,fxTick);
  if(m){
-   const t=m.age,p=t/m.duration;
+   const t=m.age;
    if(m.key==="dash"){
      pose=reaperPose("dodge",t-1,3);
      if(!impactReduced())for(let j=0;j<3;j++){
@@ -16687,16 +16792,12 @@ function paintVoidTrial(){
        g.beginPath();g.moveTo(x,y-h*.52);g.quadraticCurveTo((x+e.x)/2,y-h*.12,e.x,e.y-h*.4);g.stroke();
      }
    }else{
-     pose=m.key==="spin"?domeMotion(3,28,t,7):m.key==="heavy"?reaperPose("heavy",t,6):domeMotion(3,24,t,4);
-     g.save();g.translate(x,y-h*.44);g.scale(face,1);
-     domeArc(m.key==="spin"?0:h*.48,0,m.key==="spin"?h*2:h*1.36,p,"#c080ff");
-     if(m.key==="spin"){g.scale(-1,1);domeArc(0,0,h*2,p,"#e8cbff")}
-     g.restore();
+     ({pose,lift}=voidSwing(g,m,x,y,h));
    }
  }
  if(player.inv&&fxTick%6<3)g.globalAlpha=.72;
  if(v.veil){g.shadowColor="#bf62ff";g.shadowBlur=14}
- domeSprite(3,x,y,h,face,fxTick,0,0,pose);g.restore();
+ domeSprite(3,x,y-lift,h,face,fxTick,0,0,pose);g.restore();
 }
 function paintTotalEclipse(u){
  const g=ctx,h=Math.min(W*.5,H*.39),x=W*.5,y=H*.68,t=u.t;
@@ -16710,7 +16811,7 @@ function paintTotalEclipse(u){
 }
 
 function launchCheat(target){
- voidTrial=target.preview?{rank:target.rank,round:0,move:null,rest:0,veil:0,chain:0}:null;
+ voidTrial=target.preview?{rank:target.rank,round:0,move:null,rest:0,veil:0,sequence:"",taps:[],padMask:0}:null;
  if(voidTrial)preloadDomeMotion();
  const {stage,hero,rank}=target;
  cheatRun=true;cheatStart={...target};
@@ -17835,7 +17936,7 @@ source=
 }
  
 function handlePlayerDown(){
- if(voidTrial){voidTrial.move=null;voidTrial.chain=0;voidTrial.veil=0}
+ if(voidTrial){voidTrial.move=null;voidTrial.sequence="";voidTrial.taps.length=0;voidTrial.veil=0}
  if(!cheatRun&&!respawning&&!gameOver&&(story||casino)&&masterData.identity.cleanId===scoreRunId){
    masterData.identity.cleanId="";saveMastery();
  }
@@ -23379,6 +23480,7 @@ function crowdTarget(e){
    !e.dead&&!e.dying&&!e.entering&&e.hp>1&&e.x>0&&e.x<W;
 }
 function tickParade(){
+ if(voidTrial){paradeThrow=null;return}
  const stadium=atDome()&&wave>=111&&wave<120&&!crossing;
  if((inCrescent()?!stadium&&!lobbyCrowd():crossing||district(wave)!=="Bourbon")||respawning||gameOver||nightmare||bossIntroActive){
    paradeThrow=null;return;
