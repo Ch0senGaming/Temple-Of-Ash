@@ -7994,6 +7994,7 @@ function drawFighterMotion(e,scale){
 // Combat 2.0 phase 2A: authored pose timing and foot-pivot transforms.
 // Rows: normalized time, existing atlas cell, forward shift, lift, lean, x/y scale.
 const chosenMotionClips=Object.freeze({
+  wideCut:{duration:26,keys:[[0,11,0,1,0,1,1],[.18,12,-4,2,-.10,1,.95],[.27,13,-2,3,-.05,1,.94],[.35,14,8,3,.12,1.09,.92],[.5,15,8,1,.09,1.03,.96],[.75,7,2,0,.02,1,1],[1,23,0,0,0,1,1]]},
   thunderfall:{duration:26,keys:[[0,16,-3,1,-.1,1,.98],[.18,17,0,-18,-.13,1,1],[.32,19,5,-28,.06,1,1],[.42,21,7,-15,.08,1,1],[.5,22,10,2,.11,1.06,.92],[.7,11,6,1,.08,1,1],[1,23,0,0,0,1,1]]},
   flashRise:{duration:13,keys:[[0,16,-3,1,-.09,1,.96],[.2,17,-1,-2,-.12,1,1],[.38,18,5,-10,.03,1.04,1],[.54,19,7,-14,.08,1,1],[.8,21,4,-6,.06,1,1],[1,23,0,0,0,1,1]]},
   stormSplit:{duration:22,keys:[[0,21,0,-4,0,1,1],[.15,8,-3,-9,-.11,1,1],[.3,9,0,-7,-.06,1,1],[.41,10,10,2,.12,1.06,.92],[.55,11,7,2,.1,1,.95],[.75,22,3,0,.02,1,1],[1,23,0,0,0,1,1]]},
@@ -11948,12 +11949,15 @@ function domeSprite(i,x,y,h,face,t,run=0,lean=0,pose=null){
  const alt=id>=48?domeBetween:id>=32?specialDome[i]:id>=16?extendedDome[i]:null;
  const sheet=alt?.naturalWidth?alt:stadiumSheets[i];
  const f=id>=48?24*i+id-48:id<16||sheet===alt?id%16:id<24?Math.floor(id/2)%4:restPose[i]%16;
- const size=h*[1.21,1.16,1.19,1.08,1.22][i];
+ // Scale only the guest and practice art around the planted feet.
+ const playable=i===3&&!!voidTrial;
+ const size=h*[1.21,1.16,1.19,playable?1.27:1.08,1.22][i];
  g.save();g.translate(x,y);g.fillStyle="#06051999";g.beginPath();g.ellipse(0,0,h*.32,h*.063,0,0,7);g.fill();
  if(sheet.naturalWidth){
    const cols=id>=48?8:4,w=sheet.naturalWidth/cols,b=sheet.naturalHeight/(id>=48?12:4);
    const pivot=i===3&&id>=68?[.45,.48,.52,.53][id-68]:i===3&&id<16?[.39,.39,.39,.39,.38,.43,.64,.62,.45,.45,.52,.53,.43,.4,.56,.55][f]:.5;
    g.imageSmoothingEnabled=true;g.scale(-face,1);g.rotate(-lean);
+   if(playable&&!voidTrial.veil&&!impactReduced()){g.shadowColor="#c377ff";g.shadowBlur=4}
    g.drawImage(sheet,Math.round(f%cols*w),Math.round(Math.floor(f/cols)*b),Math.floor(w),Math.floor(b),-size*pivot,-size*.956,size,size);
  }else if(i===3){
    domeSeal(0,-h*.5,h*.33,t);
@@ -13032,7 +13036,8 @@ function windCombat(ix,iy){
    if(++a.age===a.impact){
      const rank=a.rank||windRank(a.key);
      const range=m.reach+(rank-1)*6;
-     emitWindTrail(a.beat>1?{...a,key:a.beat===2?"sweep":"rising"}:a.step>1?{...a,key:[null,null,"sweep","rising","heavy"][a.step]}:a,rank);
+     const trail=a.beat===3?"cyclone":a.beat===2?"wheel":a.step===4?"gust":a.step===3?"flick":a.step===2?"sweep":a.key;
+     emitWindTrail({...a,key:trail},rank);
      combatFoley(a.key==="heavy"?"windHeavy":a.key==="special"||windForms[a.key]?"windPower":"windSwing",rank);
      if(windForms[a.key])castWindForm(player,a.key,rank);
      else if(a.beat){
@@ -13167,7 +13172,7 @@ function windImpactAt(kind,x,y,facing,rank){
  requestCinematicImpact(kind,x,y,facing,rank,"wind");
 }
 function emitWindTrail(a,rank){
- const m=windMoves[a.key],h=fighterWorldHeight(player.y);
+ const m=windMoves[a.key]||windMoves[a.beat?"heavy":"light"],h=fighterWorldHeight(player.y);
  effect("leviWindTrail",player.x,player.y,rank,a.key==="heavy"?22:19,{key:a.key,facing:a.facing,h,reach:m.reach+(rank-1)*6});
 }
 function emitLeviGust(){
@@ -13213,6 +13218,19 @@ function paintLeviWindTrail(g,f,t){
     // Follow-through is a ground pressure front, not a second floating weapon swing.
     const x=Math.min(104,r*.72),rx=8+t*(24+j*8);
     g.ellipse(x+t*12,-3-j*5,rx,3+t*8+j*3,0,-Math.PI*.9,Math.PI*.72);
+   }else if(key==="cyclone"){
+     const front=23+t*(r+45/k-23),height=70+12*Math.sin(t*Math.PI);
+     for(let n=0;n<=30;n++){
+       const z=n/30,angle=z*9+t*10+j*2.1;
+       g.lineTo(front+Math.cos(angle)*(8+z*26),-height*z+Math.sin(angle)*6);
+     }
+   }else if(key==="wheel"){
+     g.ellipse(4,-42+j*6,42+t*r*.59,11+t*19,-.17,6*t+j*2,6*t+j*2+3.6);
+   }else if(key==="flick"){
+     g.arc(13,-59,48+j*6+t*18,.65-t*.9,-.4-t*.8,true);
+   }else if(key==="gust"){
+     const x=38+t*r*.74;
+     g.moveTo(x-27,-81+j*10);g.quadraticCurveTo(x+41,-42,x-10,-20+j*6);
    }else if(key==="light"||key==="lance"||key==="crescent"){
     const tip=20+r*(.55+.45*t)-j*11,y=-64+j*6;
     g.moveTo(12+t*24,y+(j-1)*7);g.bezierCurveTo(tip*.48,y-15+j*6,tip*.82,y+9-j*3,tip,y);
@@ -13301,9 +13319,105 @@ function paintTempestBreaker(g,a,rank){
  paintTempestSwing(g,t,rank);
 }
 
+// Lift the brass ferrule behind the glove, then pin it to the turf on contact.
+function plantWindStaff(g,a,rank){
+ const t=tempestClock(a),color=windTint(rank);
+ const lift=routeEase(t/.66)*(1-routeEase((t-.66)/.34));
+ const brace=routeEase((t-.76)/.24)*(1-routeEase((t-1.12)/.54));
+ if(t<.18&&leviMotion.naturalWidth){leviCell(g,4);return}
+ const k=100/233;
+ g.save();g.scale(k,k);g.translate(-129,-242);
+ g.save();g.translate(126,242);g.scale(1+.035*brace,1-.062*brace);g.translate(-126,-242);
+ // Keep the front shoe and gripping hand stationary while the staff slides.
+ g.beginPath();g.moveTo(0,0);g.lineTo(164,0);g.lineTo(170,127);g.lineTo(176,221);g.lineTo(181,245);g.lineTo(0,245);g.clip();
+ g.drawImage(teamSheet,0,0,256,256,0,0,256,256);g.restore();
+ g.save();g.translate(0,-32*lift);
+ g.drawImage(teamSheet,164,0,24,76,164,0,24,76+32*lift+9*brace);
+ g.drawImage(teamSheet,168,99,24,100,168,99+32*lift+9*brace,24,100-32*lift-9*brace);
+ g.drawImage(teamSheet,176,199,18,44,176,199,18,44);
+ g.restore();
+ g.drawImage(teamSheet,159,76,26,23,159,76+9*brace,26,23);
+ g.restore();
+ g.save();g.translate(23,-2);g.strokeStyle=color;
+ for(let i=0;i<3;i++){
+   const r=4+(t<1?1-t:t-1)*(38+12*i);
+   g.globalAlpha=clamp(Math.min((t-.18)*3,(2-t)*2),0,1);
+   g.lineWidth=2.3-i*.45;g.beginPath();
+   g.ellipse(0,-(1+lift*15+i*5),r,r*.24,0,t*7+i*2,t*7+i*2+4);g.stroke();
+ }
+ g.restore();
+}
+// The gripping hands travel with the shaft. The shoulder turns separately
+// from the waist so the feet stay planted during a change of direction.
+// Beat, shoulder angle, waist angle, advance, vertical lift.
+const staffRoutes={
+ flick:[[0,1,.08,0,0],[.42,1.46,.22,-3,0],[.76,.89,.12,2,0],[1,.18,-.02,6,0],[1.24,-.17,-.09,7,0],[1.65,.5,0,3,0],[2,.95,.08,0,0]],
+ dive:[[0,.5,0,0,0],[.43,.14,-.14,-2,9],[.74,.08,0,4,17],[1,.92,.19,14,9],[1.24,1.14,.23,16,0],[1.62,.88,.1,7,0],[2,.6,0,0,0]],
+ wheel:[[0,1.27,.23,0,0],[.29,1.42,.17,-3,0],[.6,.94,-.11,-7,0],[.86,.38,-.17,0,0],[1,.62,.13,9,0],[1.24,1,.2,12,0],[1.6,.78,.04,3,0],[2,.45,0,0,0]]
+};
+function staffSample(path,t){
+ let k=1;
+ while(k<path.length-1&&t>path[k][0])k++;
+ const a=path[k-1],b=path[k],q=routeEase((t-a[0])/(b[0]-a[0]));
+ return [1,2,3,4].map(i=>lerp(a[i],b[i],q));
+}
+function paintStaffRoute(g,a,rank,route){
+ const t=tempestClock(a),path=staffRoutes[route];
+ const [swing,lean,x,lift]=staffSample(path,t);
+ const color=windTint(rank),wheel=route==="wheel";
+ const unit=100/213;
+ // Use the diagonal stance. Its front glove, sleeve and brass tip form one piece.
+ g.save();g.translate(x,-lift);g.scale(unit,unit);g.translate(-117,-242);
+ function piece(points){
+   g.save();g.beginPath();for(const [px,py] of points)g.lineTo(px,py);
+   g.closePath();g.clip();g.drawImage(teamSheet,512,0,256,256,0,0,256,256);g.restore();
+ }
+ piece([[0,125],[113,119],[137,123],[256,143],[256,256],[0,256]]);
+ g.translate(114,128);g.rotate(lean);g.translate(-114,-128);
+ piece([[0,0],[128,0],[121,61],[112,73],[94,76],[93,95],[120,93],[130,108],[126,130],[0,169]]);
+ // Under the rotated sleeve, continue the white jacket and green lapel.
+ g.fillStyle="#413d38";g.beginPath();g.moveTo(87,78);g.lineTo(114,69);g.lineTo(128,109);g.lineTo(101,119);g.lineTo(85,110);g.fill();
+ g.fillStyle="#bcb6af";g.beginPath();g.moveTo(89,78);g.lineTo(112,71);g.lineTo(120,112);g.lineTo(92,115);g.fill();
+ g.fillStyle="#f4ede2";g.beginPath();g.moveTo(91,106);g.lineTo(112,78);g.lineTo(108,96);g.fill();
+ g.translate(96,83);g.rotate(swing);g.translate(-96,-83);
+ if(wheel){
+   // Reverse grip. The trailing end comes around the hip to lead the strike.
+   g.save();g.translate(149,84);g.rotate(-.63+(t<1?-Math.PI*routeEase((t-.25)/.75):Math.PI));
+   g.lineCap="round";
+   for(const [w,c] of [[10,"#18190e"],[6,"#546c34"],[2,"#b1bb74"]]){
+     g.lineWidth=w;g.strokeStyle=c;g.beginPath();g.moveTo(-105,0);g.lineTo(112,0);g.stroke();
+   }
+   g.fillStyle="#e9bf55";for(const i of [-107,-99,95,103])g.fillRect(i,-5,5,10);g.restore();
+ }
+ piece([[83,82],[92,74],[108,71],[119,71],[142,62],[161,58],[170,54],...(wheel?[]:[[237,5],[245,24],[183,69]]),[175,74],[159,82],[156,94],[138,98],[128,91],[106,100],[89,102]]);
+ g.restore();
+ if(t<.48||t>1.68)return;
+ g.save();g.strokeStyle=color;g.lineCap="round";
+ for(let j=0;j<3;j++){
+   const p=clamp((t-.48)/.7,0,1);
+   g.beginPath();
+   if(wheel)g.ellipse(4,-45+j*6,67+j*5,15+j*3,-.15,p*5+j*2-2,p*5+j*2+.8);
+   else{
+     const cx=route==="dive"?3:0,cy=route==="dive"?-87:-69;
+     const start=route==="dive"?-.93:1.09,sign=route==="dive"?1:-1;
+     g.arc(cx,cy,67+j*4,start+sign*Math.max(0,p-.58)*1.55,start+sign*p*1.55,sign<0);
+   }
+   const opacity=clamp((1.68-t)*2,0,1);
+   g.globalAlpha=opacity*.22;g.lineWidth=8;g.stroke();
+   g.globalAlpha=opacity*.9;g.lineWidth=2;g.stroke();
+ }
+ g.restore();
+}
+
 function paintLevi(g,x,y,h,face,walking,phase,a,rank=1){
- if(a?.beat>1)a={...a,key:a.beat===2?"sweep":"rising"};
- if(a?.step>1)a={...a,key:[null,null,"sweep","rising","heavy"][a.step]};
+ const route=a?.beat===2?"wheel":a?.beat===3?"launch":a?.step===3?"flick":a?.step===4?"dive":null;
+ if(route&&teamSheet.naturalWidth){
+   g.save();g.translate(x,y);g.scale(face*h/100,h/100);
+   if(route==="launch")plantWindStaff(g,a,rank);
+   else paintStaffRoute(g,a,rank,route);
+   g.restore();return;
+ }
+ if(a?.step===2)a={...a,key:"sweep"};
  const t=a?clamp(a.age/a.duration,0,1):0,key=a?.key;
  const stroke=Math.sin(Math.PI*t),p=walking?Math.sin(phase):0;
  g.save();g.translate(x,y);g.scale(face*h/100,h/100);
@@ -13325,8 +13439,9 @@ function paintLevi(g,x,y,h,face,walking,phase,a,rank=1){
  if(spin)g.scale(Math.cos(t*Math.PI*2)*.78+.22,1);
  if(up||throwing)g.rotate((up?-.13:.14)*stroke);
  g.rotate(key==="heavy"?-.10*stroke:key==="dash"?.13:key==="light"?.08*stroke:.025*p);
- const pose=up?(t<.40?2:t<.8?1:0):spin?(t<.35?2:t<.75?1:0):throwing?(t<.4?1:t<.82?2:0):key?(key==="special"?1:key==="heavy"&&t>.32?2:t>.22&&t<.80?1:0):walking&&p>.1?2:0;
- if(key==="light"||key==="sweep")leviStaffStroke(g,key==="sweep"?"heavy":key,t);
+ const pose=up||spin||throwing||key==="special"?(t>.18&&t<.82?2:0):0;
+ if(key==="dash"&&leviMotion.naturalWidth)leviCell(g,2);
+ else if(key==="light"||key==="sweep")leviStaffStroke(g,key==="sweep"?"heavy":key,t);
  else allyPose(g,0,pose,0,0,100);
  if(windForms[key])paintWindArt(g,key,throwing?28+36*t:0,0,1,t,rank);
  if(a&&t>.12&&t<.92){
@@ -14363,8 +14478,8 @@ function emberControls(){
  const hudKey=[isLevi(),ember,Math.ceil(surgeTime/60),Math.ceil(surgeRest/60),Math.ceil(infernoTime/60),Math.ceil(infernoRest/60)].join("/");
  if(hudKey===emberHudKey)return;
  emberHudKey=hudKey;
- $("heavyDetails").textContent=isLevi()?"Cyclone Break · Slam, sweep, then launch a rising vortex.":ember?infernoTime?"Solar Hammer · Lance, spiral, then raise a wall of fire.":"Forge Quake · Slam, reel them in, then crack the ground.":"Thunderfall · Heavy cut, crosscut, then a leaping twin-blade slam.";
- $("tapDetails").textContent=isLevi()?"Gale Breaker · Thrust, sweep, rise, then slam the staff.":ember?infernoTime?"Sunburst · Chain four fiery shots into a piercing lance.":"Cinder Crash · Lash, circle, pull, then smash the ground.":"Storm Split · Slash, reverse, rise, then bring both swords down.";
+ $("heavyDetails").textContent=isLevi()?"Cyclone Break · Slam, reverse spin, then plant the staff to release a cyclone.":ember?infernoTime?"Solar Hammer · Lance, spiral, then raise a wall of fire.":"Forge Quake · Slam, hook low, then leap into a ground smash.":"Thunderfall · Heavy cut, crosscut, then a leaping twin-blade slam.";
+ $("tapDetails").textContent=isLevi()?"Gale Breaker · Jab, low sweep, rising flick, then a diving strike.":ember?infernoTime?"Sunburst · Chain four fiery shots into a piercing lance.":"Cinder Crash · Lash, circle, pull, then smash the ground.":"Storm Split · Slash, reverse, rise, then bring both swords down.";
  const button=$("infernoBtn");
  button.hidden=false;
    const [name,color]=forms[activeCharacterId];
@@ -14611,7 +14726,7 @@ function combatTile(index,form){
  attackTiles.set(key,tile);return tile;
 }
 function emberChainPose(strike,h,power){
- const shape=strike.move[1],seq=strike.hot&&strike.step===3?chainSequences.fan:strike.hot&&strike.step===4?chainSequences.pillars:chainSequences[shape];
+ const shape=strike.move[1],seq=strike.key==="heavy"&&!strike.hot&&strike.beat===2?[8,9,3,4,0]:strike.hot&&strike.step===3?chainSequences.fan:strike.hot&&strike.step===4?chainSequences.pillars:chainSequences[shape];
  const t=clamp(strike.age/strike.duration,0,1);
  const hit=clamp(strike.impact?strike.impact/strike.duration:emberImpactBeat(shape),.12,.86);
  const wind=t/hit, recoil=clamp((t-hit)/(1-hit),0,1);
@@ -14624,7 +14739,7 @@ function emberChainPose(strike,h,power){
  const unit=.305,rank=strike.rank??power;
  const swing=Math.sin(Math.PI*.5*clamp(wind,0,1))**2*(1-recoil*recoil);
  const thrust=(shape==="rush"||shape==="comet"?13:shape==="pull"?-5:4)*swing;
- const liftY=shape==="crater"&&t<hit?-14*Math.sin(Math.PI*wind):0;
+ const liftY=shape==="crater"&&strike.beat===3&&t<hit?-28*Math.sin(Math.PI*wind):0;
  const handX=(gx-hip)*unit,handY=(gy-floor)*unit;
  const reach=chainRange(strike.move,rank,power)*100/h;
  const angle=t<hit?lerp(-2.6,0,wind):lerp(0,1.5,recoil);
@@ -14643,7 +14758,8 @@ function emberChainPose(strike,h,power){
  }else if(shape==="rush"||shape==="comet"){
    endX=handX-28-58*swing;endY=-8;lift=13;
  }else if(shape==="pull"){
-   endY=handY+Math.sin(angle)*13;lift=-32*(1-recoil);
+   const hook=strike.beat===2;
+   endY=handY+Math.sin(angle)*13+(hook?18:0);lift=(hook?16:-32)*(1-recoil);
  }
  const pts=[];
  for(let i=0;i<=16;i++){
@@ -15460,13 +15576,13 @@ function updatePlayer(){
    player.frame=player.ft=0;
    const final=beat===3;
    beginCombatMotion("heavy",26,[0,5,9,13][beat],heavyAttackTravel(),facing=>{
-     emitKatanaTrail([null,"heavy","electricCross","slam"][beat],facing);
+     emitKatanaTrail([null,"heavy","twinThunder","slam"][beat],facing);
      emitElementEvolution("electric","heavy",upgrades.power,final?142:106,facing);
      sfx("heavy");
      const hits=hitEnemies(final?142:106,[0,29,31,50][beat],final?27:6,null,.45,false,false,0,{heavy:true});
      if(hits)camera(final?5:3,final?8:5);
    });
-   combatMotion.clip=[null,"heavy","electricCross","thunderfall"][beat];
+   combatMotion.clip=[null,"heavy","wideCut","thunderfall"][beat];
    combatMotion.final=final;
    }
  
