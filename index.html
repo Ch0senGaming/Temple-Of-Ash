@@ -2868,7 +2868,8 @@ PAUSE
      <div class="moveCard"><b>A → A → H · Soul Harvest</b><p>Sweep all around you. Try Void Pull first.</p></div>
      <div class="moveCard"><b>S · Void Pull</b><p>Gather nearby foes in front of you for 30 energy.</p></div>
      <div class="moveCard"><b>Dodge · Shadow Step</b><p>Slip through attacks for 14 energy.</p></div>
-     <div class="moveCard"><b>Veil / Total Eclipse</b><p>Veil adds 25% damage for 8 seconds. Use Ultimate to strike everyone. Each new practice round refills it.</p></div>
+     <div class="moveCard"><b>Shadow Veil</b><p>Phase through hits for 8 seconds and deal 25% more damage. Two shadows repeat your scythe attacks at 25% base damage each. Cooldown starts on activation and lasts 20 seconds.</p></div>
+     <div class="moveCard"><b>Total Eclipse</b><p>Spears, swords and scythes strike every target in three waves. Cast during Veil for 25% more damage. Each round refills your Ultimate.</p></div>
      <div class="moveCard"><b>Upgrades</b><p>Lv 5 adds a second sweep hit, a wider pull and a damaging step. Lv 10 marks pulled enemies for a stronger next hit and repeats the heavy cut.</p></div></section>
      <section id="leviMoves" hidden><h3>Levi · Wind Staff</h3><div class="staffGuide"><section><h4>Basic moves</h4><div id="leviBasics"></div></section><section><h4>Three-hit combos</h4><div id="leviChains"></div></section></div><details class="staffControls"><summary>Keyboard &amp; controller inputs</summary><p>A · Light — J / Z or bottom face button<br>H · Heavy — K / X or right face button<br>S · Power — L / C or left face button<br>⚡ · Dodge — Shift / Space or top face button</p></details></section>
      <div id="emberMoves" hidden><h3>Ember · Flaming Chain</h3><p><span id="emberFormHelp"></span> Hold an attack in Inferno to repeat it.</p><div class="moveCard"><b>A</b><p>Chain Snap → Firebolt</p></div><div class="moveCard"><b>H</b><p>Anvil Drop → Magma Lance</p></div><div class="moveCard"><b>S</b><p>Cinder Ring → Firestorm</p></div><div class="moveCard"><b>Dodge</b><p>Hotstep → Comet Step</p></div><div class="moveCard"><b>A → A → H</b><p>Furnace Hook → Phoenix Fan</p></div><div class="moveCard"><b>A → H → A</b><p>Chainwheel → Solar Flare</p></div><div class="moveCard"><b>H → A → H</b><p>Foundry Break → Caldera</p></div><div class="moveCard"><b>H → A → A</b><p>Rising Coil → Fire Spiral</p></div></div><div class="moveCard"><div class="moveTitle"><span>SKY CIRCUIT</span><span>H → A → A</span></div>
@@ -10657,7 +10658,11 @@ function fireUltimate(){
  if(!enemies.some(setTarget)){pickmsg("Wait for a target");return}
  charge=0;ultStamp=null;ultElapsed=0;
  ultimate={id,t:0,boost:!!(id==="ember"?infernoTime:surgeTime),calm:impactReduced()};
- if(voidTrial){ultimate.id="reaper";ultimate.boost=!!voidTrial.veil;voidTrial.move=null;voidTrial.sequence="";player.locked=0}
+ if(voidTrial){
+   ultimate.id="reaper";ultimate.boost=!!voidTrial.veil;
+   clearShadows(voidTrial);voidTrial.move=null;voidTrial.sequence="";player.locked=0;
+   conjureArsenal(ultimate);
+ }
  hideGameUI();clearInput();$("bossHud").style.display="none";$("casinoSkip").hidden=false;
  if(voidTrial)tone(73,.6,.08);else formSound(id,false);
 }
@@ -10671,15 +10676,14 @@ function ultHit(e,damage){
 }
 function resolveUltimate(){
  if(!ultimate)return;
- const {id,boost}=ultimate;
+ const {id,boost,shots}=ultimate;
  ultimate=null;$("casinoSkip").hidden=true;clearInput();showGameUI();
  const power=(1+.10*(Math.min(10,upgrades.power)-1))*(1+worn()[0]/100)*(boost?1.45:1);
  player.inv=Math.max(player.inv,36);
  if(id==="reaper"){
-   combatFoley("finish");camera(5,10);
-   for(const e of enemies.filter(setTarget)){
-     ultHit(e,(145+voidTrial.rank*9)*(boost?1.25:1));e.stun=70;
-   }
+   // Skip applies only the weapons still in flight.
+   for(const s of shots)eclipseHit(s);
+   combatFoley("finish");if(!impactReduced())camera(4,8);
    return;
  }
  formSound(id,true);camera(boost?8:5,12);
@@ -10698,12 +10702,7 @@ function ultStep(){
  const u=ultimate;
  if(paused||document.hidden)return;
  u.t++;
- if(u.id==="reaper"){
-   if(u.t===36)tone(110,.35,.06);
-   if(u.t===78)combatFoley("slash");
-   if(u.t>=120)resolveUltimate();
-   return;
- }
+ if(u.id==="reaper")return tickArsenal(u);
  if(u.t===15)combatFoley({chosen:"bladeHit",ember:"chainSwing",levi:"windPower"}[u.id],4);
  if(u.t===36)combatFoley("heavy",5);
  if(u.t===60)tone(95,.21,.06);
@@ -11118,7 +11117,7 @@ function tickForm(){
  if(padDown&&!formPadHeld)askInferno();
  formPadHeld=padDown;
  if(voidTrial){
-   if(formRequested&&!voidTrial.rest){voidTrial.veil=480;voidTrial.rest=1200;tone(94,.33,.07);pickmsg("Shadow Veil · +25% damage")}
+   if(formRequested&&!voidTrial.rest){clearShadows(voidTrial);voidTrial.veil=480;voidTrial.rest=1200;tone(94,.33,.07);pickmsg("INTANGIBLE · TWIN SHADOWS")}
    formRequested=false;return;
  }
  if(surgeRest>0)surgeRest--;
@@ -16576,7 +16575,7 @@ function saveEmberUnlock(){
 let voidTrial=null;
 function startVoidRound(){
  const v=voidTrial;
- ++spawnId;pending=0;v.round++;v.wait=60;v.rest=v.veil=0;
+ ++spawnId;pending=0;v.round++;v.wait=60;v.rest=v.veil=0;clearShadows(v);
  clearInput();player.dashCd=player.specialCd=0;combo=comboTimer=0;
  player.hp=player.maxHp;player.energy=player.maxEnergy;player.inv=60;
  player.x=W*.45;player.y=(roadTop()+roadBottom())/2;
@@ -16667,6 +16666,72 @@ function voidStrike(v,m,echo=false){
  if(!impactReduced())camera(big?5:1,big?8:3);
  combatFoley(big?"bladeHeavyHit":pull?"chainHit":m.key==="rise"?"chainHeavy":"bladeHit");
 }
+// Two delayed copies of the fighter. Only the real hit can mark, pull or charge.
+function clearShadows(v){
+ v.trail=[];v.twins=[];v.phase=0;
+}
+function shadowPartners(v){
+ if(!v.veil){if(v.trail.length)clearShadows(v);return}
+ if(v.phase)v.phase--;
+ const m=v.move;
+ const attack=m&&m.key!=="dash"&&m.key!=="pull";
+ v.trail.unshift({x:player.x,y:player.y,face:m?.face||player.facing,
+   pose:m?.key==="dash"?reaperPose("dodge",m.age,3):m?.key==="pull"?reaperPose("release",m.age,6):
+     player.state==="walk"?domeMotion(3,16,fxTick,3,true):reaperPose("idle",fxTick,9,true),
+   swing:attack?{key:m.key,age:m.age,duration:m.duration,impact:m.impact,range:m.range,
+     lane:m.lane,dmg:m.dmg,face:m.face,x:m.x,finish:m.finish}:null});
+ if(v.trail.length>9)v.trail.pop();
+ v.twins=[];
+ for(const side of [-1,1]){
+   const f=v.trail[side<0?4:8];if(!f)continue;
+   const h=fighterWorldHeight(f.y),offset=side*Math.min(h*.62,W*.13);
+   const x=clamp(f.x+offset,h*.18,W-h*.18),y=f.y-h*(side<0?.12:.055);
+   const a=f.swing;
+   v.twins.push({x,y,h,f});
+   if(!a||a.age!==a.impact)continue;
+   let hit=false;
+   for(const e of enemies){
+     if(!setTarget(e))continue;
+     const dx=e.x-x;
+     if(Math.abs(dx)>a.range||Math.abs(e.y-f.y)>a.lane)continue;
+     if(dx*a.face< -h*.65&&!["quake","spin","pass"].includes(a.key))continue;
+     e.hp-=Math.round(a.dmg*(1+.065*(v.rank-1))*.25);
+     e.hit=Math.max(e.hit,5);hit=true;
+     effect("hit",e.x,e.y-h*.42,1,7);
+     if(e.hp<=0)kill(e);
+   }
+   if(hit)tone(side<0?260:330,.07,.025,"triangle");
+ }
+}
+function paintShadowPartners(g,v){
+ const calm=impactReduced();
+ for(const {x,y,h,f} of v.twins){
+   g.save();
+   g.globalAlpha=.43*Math.min(1,v.veil/22);
+   g.shadowBlur=calm?0:8;g.shadowColor="#a75aff";
+   let pose=f.pose,lift=0;
+   if(f.swing){
+     const a=f.swing;
+     g.save();g.globalAlpha*=.54;
+     ({pose,lift}=voidSwing(g,{...a,x:a.x+(x-f.x)},x,y,h*.92));g.restore();
+   }
+   domeSprite(3,x,y-lift,h*.92,f.face,fxTick,0,0,pose);
+   g.restore();
+ }
+}
+function phaseMist(g,x,y,h,v){
+ const u=1-v.phase/21;
+ g.save();g.translate(x,y-h*.46);
+ g.globalAlpha=.8*(1-u);
+ if(impactReduced()){domeSeal(0,0,h*.41,0);g.restore();return}
+ for(let j=0;j<15;j++){
+   const a=j*2.4+u*1.8,r=h*(.08+.58*u);
+   g.fillStyle=j%3?"#180531bf":"#bb77ffa8";
+   g.beginPath();g.arc(Math.cos(a)*r,Math.sin(a)*r-h*u*.27,h*(.09+(j%4)*.03),0,7);g.fill();
+ }
+ g.restore();
+}
+
 function voidCombat(ix,iy){
  const v=voidTrial;
  if(v.rest)v.rest--;if(v.veil)v.veil--;
@@ -16718,6 +16783,7 @@ function voidCombat(ix,iy){
    });
 
  }
+ shadowPartners(v);
  for(const k in actionBuffer)if(actionBuffer[k]>0)actionBuffer[k]--;
 }
 // Motion follows combat ticks, including hit stop. Mirror trails with the striking hand.
@@ -16774,7 +16840,7 @@ function paintVoidTrial(){
  const face=m?.face||player.facing;
  let lift=0,pose=player.hitFlash?44:player.state==="walk"?domeMotion(3,16,fxTick,3,true):reaperPose("idle",fxTick,9,true);
  g.save();
- if(v.veil)domeSeal(x,y,h*.58,fxTick,true);
+ if(v.veil){paintShadowPartners(g,v);domeSeal(x,y,h*.58,fxTick,true)}
  for(const e of enemies)if(e.umbraUntil>fxTick)domeSeal(e.x,e.y-h*.97,h*.085,fxTick);
  if(m){
    const t=m.age;
@@ -16796,18 +16862,113 @@ function paintVoidTrial(){
    }
  }
  if(player.inv&&fxTick%6<3)g.globalAlpha=.72;
- if(v.veil){g.shadowColor="#bf62ff";g.shadowBlur=14}
+ if(v.veil){
+   if(v.phase){phaseMist(g,x,y,h,v);g.globalAlpha*=.22+.78*(1-v.phase/21)}
+   g.shadowColor="#bf62ff";g.shadowBlur=14;
+ }
  domeSprite(3,x,y-lift,h,face,fxTick,0,0,pose);g.restore();
 }
+// One spear, sword and scythe per target. The same clock drives contact and flight.
+function conjureArsenal(u){
+ const foes=enemies.filter(setTarget).sort((a,b)=>a.x-b.x);
+ u.shots=[];
+ const damage=(145+voidTrial.rank*9)*(u.boost?1.25:1);
+ for(let wave=0;wave<3;wave++){
+   foes.forEach((e,i)=>{
+     const launch=48+wave*30+i*3;
+     u.shots.push({e,wave,slot:(i+.5)/foes.length,launch,at:launch+23,
+       damage:damage*[.25,.25,.5][wave],done:false});
+   });
+ }
+ u.end=u.shots[u.shots.length-1].at+20;
+}
+function eclipseHit(s){
+ if(s.done)return;
+ s.done=true;
+ if(!setTarget(s.e))return;
+ ultHit(s.e,s.damage);
+ s.e.stun=70;
+}
+function tickArsenal(u){
+ if(u.t===12)tone(98,.56,.075,"triangle");
+ for(const s of u.shots){
+   if(u.t===s.launch&&s.slot===u.shots[0].slot)combatFoley(["chainSwing","slash","chainHeavy"][s.wave]);
+   if(u.t===s.at){
+     eclipseHit(s);
+     if(s.slot===u.shots[0].slot)combatFoley(s.wave===2?"bladeHeavyHit":"bladeHit");
+   }
+ }
+ if(u.t>=u.end)resolveUltimate();
+}
+const eclipseBlades=[
+ "M-39 -2 L7 -2 L3 -8 L36 0 L3 8 L7 2 L-39 2Z",
+ "M-34 -2 L-18 -2 L-21 -11 L-14 -8 L-11 -4 L21 -4 L37 0 L21 4 L-11 4 L-14 8 L-21 11 L-18 2 L-34 2Z",
+ "M-38 13 L12 -15 L7 -19 Q31 -21 39 13 Q26 -6 14 -7 L-35 17Z"
+].map(d=>new Path2D(d));
+function paintEclipseBlade(g,s,x,y,angle,size,alpha,boost){
+ g.save();g.translate(x,y);g.rotate(angle);g.scale(size/80,size/80);
+ g.globalAlpha*=alpha;
+ const edge=boost?"#ffb4fa":"#b894ff";
+ g.lineJoin="round";g.lineWidth=1.7;g.strokeStyle=edge;g.fillStyle="#361363";
+ g.shadowColor=edge;g.shadowBlur=8;
+ g.fill(eclipseBlades[s.wave]);g.stroke(eclipseBlades[s.wave]);
+ g.shadowBlur=0;g.lineWidth=1.4;g.strokeStyle="#fffaff";
+ g.beginPath();
+ if(s.wave===2){g.moveTo(-34,14);g.lineTo(14,-12);g.quadraticCurveTo(24,-13,36,8)}
+ else{g.moveTo(-32,0);g.lineTo(33,0)}
+ g.stroke();g.fillStyle="#fff";g.fillRect(-2,-2,4,4);g.restore();
+}
 function paintTotalEclipse(u){
- const g=ctx,h=Math.min(W*.5,H*.39),x=W*.5,y=H*.68,t=u.t;
- g.save();domeBox(0,0,W,H,"#090414");
- const r=h*(u.calm?.8:.42+.43*routeEase(t/60));
- g.shadowColor="#be60ff";g.shadowBlur=26;g.strokeStyle="#e8c4ff";g.lineWidth=4;
- g.fillStyle="#07030e";g.beginPath();g.arc(x,y-h*.66,r,0,7);g.fill();g.stroke();g.shadowBlur=0;
- domeSprite(3,x,y,h,1,t,0,0,t<78?domeMotion(3,8,t,20):reaperPose("release",t-78,10));
- if(t>=78&&!u.calm)domeArc(x,y-h*.48,h*2,(t-78)/42,"#dc94ff");
- domeText("VOID REAPER","TOTAL ECLIPSE","#d999ff");g.restore();
+ const g=ctx,t=u.t,d=Math.min(W,H),r=d*.174,cx=W*.5,cy=H*.26;
+ const fade=routeEase(t/16)*(1-routeEase((t-u.end+14)/14));
+ g.save();drawStage();
+ domeBox(0,0,W,H,"rgba(6,2,19,"+(.86*fade)+")");
+ g.save();g.globalAlpha=fade;
+ const halo=g.createRadialGradient(cx,cy,r*.8,cx,cy,r*2.4);
+ halo.addColorStop(0,"#f1c6ff");halo.addColorStop(.2,"#9544d9");halo.addColorStop(1,"#2e096600");
+ g.fillStyle=halo;g.fillRect(0,0,W,H);
+ g.shadowColor="#e099ff";g.shadowBlur=16;g.strokeStyle="#ffeaff";g.lineWidth=2.5;
+ g.fillStyle="#070210";g.beginPath();g.arc(cx,cy,r,0,7);g.fill();g.stroke();
+ g.shadowBlur=0;g.strokeStyle="#ad7be3";g.lineWidth=1;
+ for(let j=0;j<32;j++){
+   const a=j*Math.PI/16+(u.calm?0:t*.003);
+   g.beginPath();g.moveTo(cx+Math.cos(a)*r*1.07,cy+Math.sin(a)*r*1.07);
+   const l=r*(j%4?1.12:1.23);g.lineTo(cx+Math.cos(a)*l,cy+Math.sin(a)*l);g.stroke();
+ }
+ g.textAlign="center";g.font="900 "+Math.max(14,d*.042)+"px Arial";g.fillStyle="white";
+ g.fillText("TOTAL ECLIPSE",cx,cy+5,r*1.85);g.restore();
+ for(const e of enemies)if(!e.dead&&!e.dying)drawEnemy(e);
+ const h=fighterWorldHeight(player.y);
+ const cast=t<48?domeMotion(3,8,t,14):reaperPose("release",(t-48)%30,7);
+ domeSprite(3,player.x,player.y,h,player.facing,t,0,0,t>136?32:cast);
+ for(const s of u.shots){
+   const dt=t-s.at,appear=routeEase((t-6-7*s.wave)/17);
+   if(!appear||dt>=15)continue;
+   const ex=s.e.x,ey=s.e.y-fighterWorldHeight(s.e.y)*.45;
+   const ax=W*(.08+.84*s.slot)+d*(s.wave-1)*.082;
+   const ay=H*(.15+s.wave*.121)+(u.calm?0:Math.sin(t*.065+s.slot*8+s.wave)*d*.012);
+   const p=clamp((t-s.launch)/(s.at-s.launch),0,1),k=p*p;
+   const bend=u.calm?0:(s.slot<.5?-1:1)*d*.12;
+   const x=lerp(ax,ex,k)+Math.sin(k*Math.PI)*bend,y=lerp(ay,ey,k);
+   const angle=Math.atan2(ey-ay,ex-ax+Math.cos(k*Math.PI)*bend*Math.PI);
+   if(p>0&&dt<0){
+     g.save();g.strokeStyle="#b388ff";g.lineWidth=3;
+     const tail=Math.max(0,k-.32);
+     g.globalAlpha=.65;g.beginPath();g.moveTo(lerp(ax,ex,tail)+Math.sin(tail*Math.PI)*bend,lerp(ay,ey,tail));g.lineTo(x,y);g.stroke();g.restore();
+   }
+   if(dt<4)paintEclipseBlade(g,s,x,y,angle,d*.165*appear,appear*(1-clamp(dt/4,0,1)),u.boost);
+   if(dt>=0){
+     const q=dt/15,span=d*(s.wave===2?.165:.085);
+     g.save();g.translate(ex,ey);g.globalAlpha=1-q;g.lineWidth=2;
+     g.strokeStyle="#e3adff";g.beginPath();g.arc(0,0,span*(.22+q),0,7);g.stroke();
+     if(!u.calm)for(let j=0;j<10;j++){
+       g.rotate(Math.PI/5);g.fillStyle=j%2?"#fff1ff":"#c484ff";
+       g.fillRect(span*q,0,span*(1-q)*.62,2);
+     }
+     g.restore();
+   }
+ }
+ g.restore();
 }
 
 function launchCheat(target){
@@ -17871,6 +18032,10 @@ source=
    return;
  }
  
+ if(voidTrial?.veil){
+   if(!voidTrial.phase)combatFoley("chainDrag");
+   voidTrial.phase=21;return;
+ }
  if(manualAir)finishManualAir(8);
  player.hp-=
    armorHit(source&&(source.rescueTarget||source.trainingPartner||source.windDuel)?Math.max(1,Math.round(amount*1.28)):amount);
