@@ -756,7 +756,12 @@ CONTROLS
  touch-action:none;
 }
  
+/* Keep the visible pad fixed, with room for a thumb landing outside its rim. */
+#joystick::before{
+ content:"";position:absolute;inset:-22px;border-radius:50%;touch-action:none;
+}
 #stick{
+ pointer-events:none;
  position:absolute;
  left:50%;
  top:50%;
@@ -7752,196 +7757,52 @@ function clearInput(){
  dashHeld=
    false;
  
- stick.style.transform=
-   "translate(-50%,-50%)";
- 
+ releaseJoy();
 }
- 
-function moveJoystick(
-clientX,
-clientY
-){
- 
- if(
-   !gameStarted ||
-   paused ||
-   gameOver ||
-   respawning ||
-   bossIntroActive
- ){
-   return;
- }
- 
+
+function moveJoystick(event){
+ const rect=joystick.getBoundingClientRect();
+ const radius=rect.width*.31;
+ if(!radius)return;
+ const x=event.clientX-rect.left-rect.width/2,y=event.clientY-rect.top-rect.height/2;
+ const dist=Math.hypot(x,y);
+ // A circular dead zone keeps diagonals continuous. Rescale from rest to full speed.
+ const gain=dist?clamp((dist/radius-.09)/.91,0,1)/dist:0;
+ touchInput.x=x*gain;
+ touchInput.y=y*gain;
+ const travel=joystick.offsetWidth*.31;
+ stick.style.transform=`translate(calc(-50% + ${touchInput.x*travel}px),calc(-50% + ${touchInput.y*travel}px))`;
+}
+
+joystick.addEventListener("pointerdown",event=>{
+ event.preventDefault();
+ if(joyPointer!==null||!acceptsCombatInput())return;
+ joyPointer=event.pointerId;
+ // Window listeners also handle devices that fail to capture a touch.
+ try{joystick.setPointerCapture(joyPointer)}catch{}
+ moveJoystick(event);
  ensureAudio();
- 
- const rect=
-   joystick
-     .getBoundingClientRect();
- 
- const centerX=
-   rect.left+
-   rect.width/
-   2;
- 
- const centerY=
-   rect.top+
-   rect.height/
-   2;
- 
- const max=
-   rect.width*
-   .31;
- 
- let dx=
-   clientX-
-   centerX;
- 
- let dy=
-   clientY-
-   centerY;
- 
- const magnitude=
-   Math.hypot(
-     dx,
-     dy
-   );
- 
- if(
-   magnitude>
-   max
- ){
- 
-   dx=
-     dx/
-     magnitude*
-     max;
- 
-   dy=
-     dy/
-     magnitude*
-     max;
- 
- }
- 
- touchInput.x=
-   dx/
-   max;
- 
- touchInput.y=
-   dy/
-   max;
- 
- if(
-   Math.abs(
-     touchInput.x
-   )<
-   .09
- ){
- 
-   touchInput.x=
-     0;
- 
- }
- 
- if(
-   Math.abs(
-     touchInput.y
-   )<
-   .09
- ){
- 
-   touchInput.y=
-     0;
- 
- }
- 
- stick.style.transform=
-   `translate(
-     calc(-50% + ${dx}px),
-     calc(-50% + ${dy}px)
-   )`;
- 
+});
+window.addEventListener("pointermove",event=>{
+ if(event.pointerId!==joyPointer)return;
+ event.preventDefault();
+ moveJoystick(event);
+},{passive:false});
+
+function releaseJoy(event){
+ if(event&&event.pointerId!==joyPointer)return;
+ const id=joyPointer;
+ joyPointer=null;
+ touchInput.x=touchInput.y=0;
+ stick.style.transform="translate(-50%,-50%)";
+ if(id!==null&&joystick.hasPointerCapture(id))joystick.releasePointerCapture(id);
 }
- 
-joystick.addEventListener(
- "pointerdown",
- event=>{
- 
-   event.preventDefault();
- 
-   joyPointer=
-     event.pointerId;
- 
-   joystick.setPointerCapture(
-     event.pointerId
-   );
- 
-   moveJoystick(
-     event.clientX,
-     event.clientY
-   );
- 
- }
-);
- 
-joystick.addEventListener(
- "pointermove",
- event=>{
- 
-   if(
-     event.pointerId===
-     joyPointer
-   ){
- 
-     event.preventDefault();
- 
-     moveJoystick(
-       event.clientX,
-       event.clientY
-     );
- 
-   }
- 
- }
-);
- 
-function releaseJoy(
-event
-){
- 
- if(
-   joyPointer===
-   null ||
-   event.pointerId===
-   joyPointer
- ){
- 
-   joyPointer=
-     null;
- 
-   touchInput.x=
-     0;
- 
-   touchInput.y=
-     0;
- 
-   stick.style.transform=
-     "translate(-50%,-50%)";
- 
- }
- 
-}
- 
-joystick.addEventListener(
- "pointerup",
- releaseJoy
-);
- 
-joystick.addEventListener(
- "pointercancel",
- releaseJoy
-);
- 
+window.addEventListener("pointerup",releaseJoy,true);
+window.addEventListener("pointercancel",releaseJoy,true);
+joystick.addEventListener("lostpointercapture",releaseJoy);
+window.addEventListener("blur",()=>releaseJoy());
+document.addEventListener("visibilitychange",()=>{if(document.hidden)releaseJoy()});
+
 function bindButton(
 id,
 property
@@ -18525,6 +18386,29 @@ function startDodgeDrill(){
  initSteps(e);enemies=[e];$("enemyText").textContent="PRACTICE";
  msg("PERFECT DODGE TRAINING");pickmsg("Longer timing window · Dodge on gold, then tap A");
 }
+// Opening 39 waves of Story and normal Survival. Space out runners so one burst won't catch the whole pack.
+function patrolMember(i,elite){
+ if(wave<3||wave>39||rankedSurvival||ranked)return makeVoodoo(elite);
+ const pressure=clamp((wave-2)/12,0,1);
+ const flank=i===1||(wave>=7&&i===6)||(wave>=13&&i===11);
+ const caster=(wave>=6&&i===2)||(wave>=12&&i===9);
+ const e=makeVoodoo(elite,flank?"runner":caster?"standard":null);
+ if(caster){
+   e.hexReady=true;
+   const right=(i===2)===(wave%2===1);
+   e.x=right?W+75:-75;e.facing=right?-1:1;
+ }
+ e.speed*=1+.14*pressure;
+ e.damage=Math.round(e.damage*(1+.18*pressure));
+ e.attackCdScale*=1-.16*pressure;
+ if(flank){
+   const side=(i===6?1:-1)*(wave%2?1:-1);
+   e.x=side<0?-75:W+75;e.facing=-side;
+   e.rushRange=Math.min(W*.46,175+85*pressure);
+ }
+ return e;
+}
+
 function spawnWave(){
  if(cheatRun&&cheatStart?.drill){startDodgeDrill();return}
  if(voidTrial){startVoidRound();return}
@@ -18726,16 +18610,9 @@ function spawnWave(){
          return;
        }
  
-       enemies.push(
-         i===0&&officer>=0?makeOfficer(officer):makeVoodoo(
-           wave>=
-           4 &&
-           i%
-           ((wave===25||wave===35)?2:5)===
-           0
-         )
-       );
- 
+       const elite=wave>=4&&i%((wave===25||wave===35)?2:5)===0;
+       const foe=i===0&&officer>=0?makeOfficer(officer):patrolMember(i,elite);
+       enemies.push(foe);
        pending--;
  
      },
@@ -19429,8 +19306,9 @@ function imminent(e){
  const b=e.bead;
  if(b&&!b.parried&&b.age>=44&&b.age<54&&Math.hypot((player.x-b.x)/76,(player.y-b.y)/44)<=1)return true;
  const m=e.clanAction;
+ if(m?.kind==="curse")return !m.parried&&m.duration-m.age<=11&&insideCurse(m);
  if(!m||m.hit||m.parried||!["tell","rush"].includes(m.phase)||Math.abs(player.y-m.y)>18)return false;
- const span=m.kind==="runner"?14:10;
+ const span=m.span||(m.kind==="runner"?14:10);
  const wait=m.phase==="tell"?(m.kind==="runner"?26:m.kind==="bash"?20:18)-m.age:0;
  const first=m.phase==="rush"?m.age:0;
  const travel=lerp(m.x,m.end,clamp((first+9-wait)/span,0,1));
@@ -21032,9 +20910,40 @@ function drawFightMarker(e){
    else fightMarker(a.x,a.y,s.radius,s.radius*.5,s.color,s.name);
  }else if(e.clanAction){
    const a=e.clanAction;
-   if(a.kind==="guard")fightMarker(e.x,e.y,28,9,"#ffd160","GUARD");
+   if(a.kind==="curse"){
+     const t=1-a.age/a.duration,c=a.parried?"#80faff":t<.27?"#ffcb70":"#ff549b";
+     fightMarker(a.x,a.y,a.rx,a.ry,c,"HEX");
+     ctx.save();ctx.strokeStyle=c;ctx.lineWidth=2;
+     ctx.beginPath();ctx.ellipse(a.x,a.y,a.rx*t,a.ry*t,0,0,Math.PI*2);ctx.stroke();
+     ctx.globalAlpha=.6;ctx.setLineDash([4,6]);ctx.beginPath();
+     ctx.moveTo(e.x,e.y-40);ctx.lineTo(a.x,a.y);ctx.stroke();ctx.restore();
+   }else if(a.kind==="guard")fightMarker(e.x,e.y,28,9,"#ffd160","GUARD");
    else if(a.phase!=="flank")fightMarker((a.x+a.end)/2,a.y,Math.abs(a.end-a.x)/2+12,18,classData[e.classType].color,a.kind==="bash"?"BASH":a.kind==="strike"?"LUNGE":"RUNNER",true);
  }
+}
+// A single, interruptible ground curse per caster. Pin the target at the tell.
+function insideCurse(a){
+ return Math.hypot((player.x-a.x)/a.rx,(player.y-a.y)/a.ry)<=1;
+}
+function tickCurse(e,dx,dy){
+ if(!e.clanAction){
+   if(Math.abs(dx)>310||Math.abs(dy)>175||
+      enemies.some(v=>v.clanAction?.kind==="curse"&&!v.dying))return false;
+   e.hexReady=false;
+   e.facing=Math.sign(dx)||e.facing;
+   e.vx=e.vy=0;
+   e.clanAction={kind:"curse",x:player.x,y:player.y,rx:53,ry:33,age:0,duration:wave<12?52:44};
+   tone(370,.16,.04,"triangle");
+ }
+ const a=e.clanAction;
+ if(a.kind!=="curse")return false;
+ state(e,"attack");anim(e,animBase);
+ if(++a.age>=a.duration){
+   effect("hit",a.x,a.y-12,1,14);
+   e.clanAction=null;e.styleCd=95;e.locked=18;e.attackCd=42;
+   if(!a.parried&&insideCurse(a))damagePlayer(Math.round(e.damage*(wave<12?1:1.25)),e);
+ }
+ return true;
 }
 function tickClanStyle(e){
  if(e.boss||!classData[e.classType]||e.rescueTarget||e.trainingPartner)return false;
@@ -21042,8 +20951,9 @@ function tickClanStyle(e){
  if(e.stun>0){if(e.clanAction){e.clanAction=null;e.styleCd=100}return false}
  if(e.attackCommitted||e.locked>0)return false;
  const dx=player.x-e.x,dy=player.y-e.y;
+ if((e.hexReady||e.clanAction?.kind==="curse")&&tickCurse(e,dx,dy))return true;
  if(!e.clanAction){
-   if(e.styleCd>0||Math.abs(dx)>155||Math.abs(dy)>52)return false;
+   if(e.styleCd>0||Math.abs(dx)>(e.rushRange||155)||Math.abs(dy)>52)return false;
    if(enemies.filter(v=>v.clanAction&&!v.dying).length>=(wave<6?1:2))return false;
    if(e.classType==="standard"){
      if(Math.abs(dx)<67||Math.abs(dx)>122||Math.abs(dy)>18||e.attackCd>16)return false;
@@ -21063,16 +20973,17 @@ function tickClanStyle(e){
  }else if(a.phase==="flank"){
    const oldX=e.x,oldY=e.y;
    e.y+=clamp(player.y+a.side*14-e.y,-2,2);
-   e.x+=clamp(player.x-e.facing*85-e.x,-2,2);constrain(e);
+   e.x+=clamp(player.x-e.facing*(e.rushRange||85)-e.x,-2,2);constrain(e);
    state(e,"walk");tickFoeStride(e,e.x-oldX,e.y-oldY);
-   if(a.age>=20){
+   if(a.age>=(e.rushRange?13:20)){
      a.x=e.x;a.y=e.y;a.end=clamp(player.x+e.facing*36,W*.025,W*.975);
      a.phase="tell";a.age=0;
+     if(e.rushRange)a.span=Math.max(14,Math.ceil(Math.abs(a.end-a.x)/15));
    }
  }else if(a.phase==="tell"){
    state(e,"idle");if(a.age>=(a.kind==="runner"?26:a.kind==="bash"?20:18)){a.phase="rush";a.age=0}
  }else{
-   const frames=a.kind==="runner"?14:10,prev=e.x;e.x=lerp(a.x,a.end,clamp(a.age/frames,0,1));constrain(e);state(e,"attack");anim(e,animBase);
+   const frames=a.span||(a.kind==="runner"?14:10),prev=e.x;e.x=lerp(a.x,a.end,clamp(a.age/frames,0,1));constrain(e);state(e,"attack");anim(e,animBase);
    if(!a.hit&&Math.abs(player.y-a.y)<=18&&player.x>=Math.min(prev,e.x)-12&&player.x<=Math.max(prev,e.x)+12){
      a.hit=true;damagePlayer(Math.round(e.damage*(a.kind==="bash"?1.3:1)),e);
    }
@@ -29186,7 +29097,7 @@ const bookTransmissions=[
  "06  /  The giant bowed its head. Nobody in the circle gave the order."
 ];
 const bookClan=[
- ["standard","Foot soldier","Purple masks close quickly. Sidestep their lunge and punish the recovery."],
+ ["standard","Foot soldier","Sidestep the purple masks’ lunges. When a pink HEX appears, leave the ring or follow the line and stun the caster."],
  ["runner","Runner","Watch the red scarves on your flank. When a runner stops to line up a rush, change lanes."],
  ["guard","Guard","Gold guards block frontal light strikes. Break the guard with a heavy or slip behind the bash."]
 ];
