@@ -6931,17 +6931,25 @@ function shadowCounter(g,c,x,y,h,t){
  g.restore();
 }
 
+// A finisher consumes the current chain. Don't replay surplus taps as a new one.
+// Allow one deliberate follow-up in the last six recovery ticks.
+function endTapChain(move){
+ move.endsChain=true;
+ stopFlurry();
+ if(voidTrial)voidTrial.taps.length=0;
+}
 function queueAction(action){
  if(riposte?.strike)return;
  if(riposte&&action==="light"&&canAnswer(riposte)){riposte.request=true;return}
  if(riposte&&action!=="light")closeCounter();
  // Pointer and keyboard already deliver a press here, even between frames.
- if(voidTrial&&(action==="light"||action==="heavy")){
-   if(voidTrial.taps.length<4)voidTrial.taps.push(action);
-   return;
- }
- if(!voidTrial&&!manualAir&&(action==="light"||action==="heavy")){
-   if(heroTaps.length<4)heroTaps.push(action);
+ if(!manualAir&&(action==="light"||action==="heavy")){
+   const taps=voidTrial?voidTrial.taps:heroTaps;
+   const move=voidTrial?voidTrial.move:isLevi()?windStrike:emberActive()?emberStrike:activeFinish||combatMotion;
+   if(move?.endsChain&&player.locked>0){
+     if(player.locked>6||taps.length)return;
+   }
+   if(taps.length<4)taps.push(action);
    return;
  }
  actionBuffer[action]=BUFFER_FRAMES[action];
@@ -10715,6 +10723,7 @@ function registerCombo(letter){
  comboSequence=[];comboSequenceTimer=0;
  faceCombatTarget();state(player,move.state);
  activeFinish={...move,age:0};
+ endTapChain(activeFinish);
  player.locked=move.duration;
  player.electricLevel=upgrades[move.state]||upgrades.power;
  player.electric=move.duration+18;
@@ -13386,6 +13395,7 @@ function windCombat(ix,iy){
    const dur=Math.max(7,Math.round((step?[0,13,14,15,23][step]:m.duration)*speedMult()));
    if(beat===3)finishFlurry("Cyclone Break");
    windStrike={key:moveKey,step,beat:moveKey==="heavy"?beat:0,rank:windRank(moveKey),age:0,impact:Math.max(1,Math.round((step?[0,4,6,6,10][step]:m.impact)*speedMult())),duration:dur,facing:player.facing};
+   if(step===4||beat===3||windForms[moveKey])endTapChain(windStrike);
    if(key==="dash")emitLeviGhost(true);
    player.locked=dur;player[key+"Cd"]=key==="dash"?36:key==="special"?54:dur;
    if(key==="dash")quickstep();
@@ -14921,6 +14931,7 @@ function emberCombat(dx,dy){
    player[key+"Cd"]=Math.max(player[key+"Cd"],duration);
    state(player,key);player.frame=player.ft=0;
    emberStrike={move,step,beat,key:id,rank,hot:!!infernoTime,facing:player.facing,age:0,duration,impact:Math.max(1,Math.floor(duration*emberImpactBeat(move[1])))};
+   if(step===4||beat===3||/^[AH]{3}$/.test(id))endTapChain(emberStrike);
    if(key==="dash"){quickstep();emitEmberGhost(true)}
    break; // Foley plays at the chain contact frame.
  }
@@ -15460,6 +15471,7 @@ function startStormHeavy(beat){
    if(hits)camera(final?5:rise?2:3,final?8:4);
  });
  combatMotion.clip=clip;combatMotion.final=final;
+ if(final)endTapChain(combatMotion);
 }
 function drawStormGround(g,f,q){
  const radius=f.range*(1-(1-q)**3),color=col(f.level).main,calm=impactReduced();
@@ -16025,6 +16037,7 @@ function updatePlayer(){
      });
      combatMotion.clip=[null,"light","backhand","flashRise","stormSplit"][step];
      combatMotion.final=final;
+     if(final)endTapChain(combatMotion);
    }else if(activeFinish){
      lightStep=0;
      // Preserve the original assisted step for combo finishers as well.
@@ -17435,6 +17448,7 @@ function voidCombat(ix,iy){
      const len=Math.hypot(ix,iy);
      v.move={key,duration,impact,dmg,range,lane,finish,age:0,targets:[],face:player.facing,x:player.x,y:player.y,
        dx:len>.2?ix/len:player.facing,dy:len>.2?iy/len:0};
+     if(finish)endTapChain(v.move);
      player.locked=duration;player.vx=player.vy=0;
      if(dodge){player.energy-=14;player.inv=Math.max(player.inv,17);player.dashCd=22}
      else if(key==="pull"){player.energy-=30;player.specialCd=52}
