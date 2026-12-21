@@ -6721,6 +6721,7 @@ function counterTick(){
        if(e.hp<before){
          e.hit=9;
          if(!e.boss&&!armored(e)){e.stun=Math.max(22,e.stun||0);e.vx=c.face*9;e.attackCommitted=false;e.clanAction=null}
+         launchFoe(e,c.face);
          combo++;comboTimer=100;
          effect("hit",e.x,e.y-35,2,12);
          const kit=counterKits[c.hero];
@@ -9605,8 +9606,9 @@ options=null
        );
  
        if(enemy.hp>=beforeHp)return;
+       if(knockback>=20&&!secondary&&!options?.hitY)launchFoe(enemy,dx);
        if(enemy.hp<beforeHp&&(!contact||enemy.boss&&!contact.boss))contact={x:enemy.x,y:options?.hitY?options.hitY(enemy):enemy.y-40,boss:enemy.boss};
-       if(!armored(enemy)){
+       if(!armored(enemy)&&!enemy.flight){
        enemy.hit=
          9;
  
@@ -14790,10 +14792,10 @@ function emberControls(){
    $("lightLabel").textContent="THRUST";$("heavyLabel").textContent="SLAM";$("dodgeCostLabel").textContent="WIND · "+leviDodgeEnergy;
  }else $("heavyLabel").textContent="HEAVY";
 }
-function fireShot(move,rank,facing,dy=0,owner=player){
+function fireShot(move,rank,facing,dy=0,owner=player,launch=false){
  const [,shape,range,damage]=move,speed=shape==="pierce"?16:12;
  effect("emberShot",owner.x,owner.y,4,Math.ceil(range/speed),{
-   owner,rank,formRank:owner===player?emberLevel:1,vx:facing*speed,vy:dy,shape,damage:(damage+3*(rank-1))*1.85,targets:new Set()
+   owner,launch,rank,formRank:owner===player?emberLevel:1,vx:facing*speed,vy:dy,shape,damage:(damage+3*(rank-1))*1.85,targets:new Set()
  });
 }
 function tickFireShot(f){
@@ -14812,6 +14814,7 @@ function tickFireShot(f){
    f.targets.add(e);const hpBefore=e.hp;applyAbilityDamage(e,f.damage);
    if(e.hp<hpBefore){
      if(f.shape==="pierce")strikeChandelier();
+     if(f.launch)launchFoe(e,f.vx);
      combatContactSound("fireHit",f.rank||1);
      if(emberActive()&&fxTick-lastEmberProjectileImpact>=8){
        lastEmberProjectileImpact=fxTick;
@@ -14829,7 +14832,7 @@ function emberImpact(strike,owner=player){
  const [name,shape,reach,damage]=move;
  if(owner===player)combatFoley(strike.hot||key==="dash"?"fire":key==="heavy"||shape==="slam"?"chainHeavy":"chainSwing",rank);
  if(["bolt","pierce","fan"].includes(shape)){
-   for(const dy of shape==="fan"?[-2.6,0,2.6]:[0])fireShot(move,rank,facing,dy,owner);
+   for(const dy of shape==="fan"?[-2.6,0,2.6]:[0])fireShot(move,rank,facing,dy,owner,strike.step===4||strike.beat===3);
  }else{
    if(owner===player&&shape==="pull")pullEnemiesTowardPlayer(chainRange(move,rank,upgrades.power),28);
    const radius=chainRange(move,rank,upgrades.power);
@@ -17221,6 +17224,7 @@ function voidStrike(v,m,echo=false){
    e.attackCommitted=false;e.attackWindup=0;e.cast=e.clanAction=null;
    const away=Math.sign(e.x-player.x)||m.face;
    e.vx=pull?0:m.finish?away*(echo?9:spin?6:15):m.key==="hook"?-m.face*4:m.face*1.1;e.vy=0;
+   if(m.finish&&!echo)launchFoe(e,away);
    if(m.key==="rise")e.windLift=fxTick+19;
    if(pull)m.targets.push({e,x:e.x,y:e.y});
    effect("hit",e.x,e.y-35,2,12);
@@ -17578,7 +17582,7 @@ function launchCheat(target){
    const data={version:1,wave:stage,fighter:hero,...stats,nextLife:50000,upgrades:ranks,formLevel:rank,formTime:0,formRest:0,heard:target.officer!=null?[stage]:[],block:Math.floor((stage-1)/3),seed:0,nextCross:stage+2,visits:Object.fromEntries(Object.keys(turf).map(name=>[name,0]))};
    ensureAudio();resetRun(false,data);
  }
- if(target.drill){if(calling)endCall();msg("PERFECT DODGE TRAINING");return}
+ if(target.drill){if(calling)endCall();msg(target.impact?"IMPACT TRAINING":"PERFECT DODGE TRAINING");return}
  if(voidTrial)return;
  pickmsg("CHEAT TEST · Wave "+stage+" · No progress saved");
 }
@@ -17591,9 +17595,11 @@ $("recoverEmber").onclick=()=>{
    $("restoreNotice").textContent="Access denied.";
    return;
  }
- const code=window.prompt("CHEAT CODE • TEST MODE\nDODGE (or DODGE-LEVI, -EMBER, -REAPER)\nEPILOGUE (Chapter 3 finale)\nREAPER-5 (practice only · 1, 5, 10)\nCHAPTER-1, CHAPTER-2 or CHAPTER-3\nSURGE-24 (any wave 1–"+(40+storyRooms.length)+")\nSURGE-80-LEVI (choose fighter)\nSURGE-80-EMBER-5 (optional upgrade rank 1–10)\nELITE-1-CHOSEN (1–5, full Ultimate)");
+ const code=window.prompt("CHEAT CODE • TEST MODE\nIMPACT (or IMPACT-LEVI, -EMBER, -REAPER)\nDODGE (or DODGE-LEVI, -EMBER, -REAPER)\nEPILOGUE (Chapter 3 finale)\nREAPER-5 (practice only · 1, 5, 10)\nCHAPTER-1, CHAPTER-2 or CHAPTER-3\nSURGE-24 (any wave 1–"+(40+storyRooms.length)+")\nSURGE-80-LEVI (choose fighter)\nSURGE-80-EMBER-5 (optional upgrade rank 1–10)\nELITE-1-CHOSEN (1–5, full Ultimate)");
  if(code===null)return;
  const input=code.trim().toUpperCase();
+ const impact=/^IMPACT(?:-(CHOSEN|LEVI|EMBER|REAPER))?$/.exec(input);
+ if(impact){const h=(impact[1]||"CHOSEN").toLowerCase();launchCheat({stage:11,hero:h==="reaper"?"chosen":h,rank:1,preview:h==="reaper",drill:true,impact:true});return}
  const drill=/^DODGE(?:-(CHOSEN|EMBER|LEVI|REAPER))?$/.exec(input);
  if(drill){const h=(drill[1]||"CHOSEN").toLowerCase();launchCheat({stage:11,hero:h==="reaper"?"chosen":h,rank:5,preview:h==="reaper",drill:true});return}
  if(input==="EPILOGUE"){launchCheat({stage:120,hero:"chosen",rank:10,epilogue:true});return}
@@ -18380,6 +18386,18 @@ function startDodgeDrill(){
  player.x=W*.42;player.y=(roadTop()+roadBottom())/2;
  player.vx=player.vy=player.inv=player.locked=player.dashCd=0;player.facing=1;
  player.energy=player.maxEnergy;player.hp=player.maxHp;initSteps(player);
+ if(cheatStart.impact){
+   player.x=Math.max(W*.08,W-470);player.y=roadTop()+15;initSteps(player);
+   const end=W-94*Math.min(W/530,H/395,1.36)-20;
+   const front=player.x+52,back=Math.min(end,front+290);
+   enemies=[0,.6,.8,1].map((fraction,i)=>{
+     const foe=makeVoodoo(false,"standard"),hp=i?18:voidTrial?134:isLevi()?100:emberActive()?92:84;
+     Object.assign(foe,{impactDummy:true,x:lerp(front,back,fraction),y:player.y,facing:-1,hp,maxHp:hp,entering:false});
+     initSteps(foe);return foe;
+   });
+   $("enemyText").textContent="PRACTICE";msg("IMPACT TRAINING");pickmsg("Tap H three times · Launch the first fighter into the line");
+   return;
+ }
  const e=makeVoodoo(false,"standard");
  Object.assign(e,{drill:true,x:player.x+52,y:player.y,facing:-1,hp:3000,maxHp:3000,entering:false,attackCd:90,styleCd:999999,damage:1});
  initSteps(e);enemies=[e];$("enemyText").textContent="PRACTICE";
@@ -21013,10 +21031,202 @@ function tickRivalEvade(e){
  state(e,"dash");effect("dodgeFlash",e.x,e.y-35,1,12);combatFoley(e.windDuel?"windSwing":e.duel?"fire":"slash");return true;
 }
 
+// Finishers move the actual enemy. A defeated body keeps its flight until landing,
+// but is already out of targeting and can never pay out a second time.
+function stuntFoe(e){
+ return !e.boss&&!e.rescueTarget&&!e.trainingPartner&&!e.windDuel&&e.dome==null&&!e.entering&&!e.dead&&!e.dying&&!e.drill&&!voidTrial?.guest;
+}
+function launchFoe(e,dir,strong=true){
+ if(!stuntFoe(e)||e.flight||e.manualLift||e.skyLift||e.tackle&&fxTick-e.tackle.start<64||e.hp>0&&armored(e))return;
+ const hero=voidTrial?"reaper":activeCharacterId;
+ const wait=hero==="chosen"?6:0,span=hero==="ember"?17:hero==="levi"?25:20;
+ const reach=strong?Math.min(W*.67,320):Math.min(W*.24,99);
+ e.flight={hero,dir:Math.sign(dir)||player.facing,age:0,wait,span,end:wait+span+13,
+   reach,strong,contacts:new Set(),stopped:false,calm:impactReduced()};
+ e.vx=e.vy=e.hit=e.locked=e.attackWindup=e.windLift=e.stun=0;
+ e.attackCommitted=false;e.cast=e.clanAction=e.bead=e.tackle=null;
+ e.attackCd=Math.max(e.attackCd||0,30);
+ state(e,"idle");
+ if(strong)watchSlotPush(e);
+}
+let cabRattle=-1000,lastCrash=-1000;
+function streetCab(){
+ if(!gameStarted||crossing||inCrescent()||atDome()||district(wave)!=="Bourbon"||opening||boxPhase!=="idle")return null;
+ const s=Math.min(W/530,H/395,1.36);
+ return {x:W-94*s,y:roadTop()+16*s,s};
+}
+function impactBurst(x,y,kind,dir){
+ effect("bodyCrash",x,y,1,17,{kind,dir});
+ if(kind==="cab")cabRattle=fxTick;
+ if(fxTick-lastCrash>=4||fxTick<lastCrash){
+   lastCrash=fxTick;combatFoley(kind==="cab"?"chainHeavy":"bladeHeavyHit");
+   if(!impactReduced())camera(2,4);
+ }
+}
+function crashDamage(e,amount,dir){
+ if(!stuntFoe(e)||e.hp<=0||armored(e))return;
+ e.hp-=amount;
+ if(!e.flight){
+   e.stun=Math.max(e.stun||0,16);e.hit=5;e.vx=dir*6;
+   e.attackCommitted=false;e.attackWindup=0;e.clanAction=e.cast=null;
+ }
+ if(e.hp<=0)kill(e);
+}
+function tickFlight(e){
+ const f=e.flight,d=f.dir,t=++f.age-f.wait;
+ if(t>0&&t<=f.span&&!f.stopped){
+   const start=e.x;
+   // Integrate a decelerating launch and sweep the full lane segment, even at 30 fps.
+   const delta=f.reach*(1.43-.86*(t-.5)/f.span)/f.span;
+   const edge=W*(d>0?.975:.025),car=streetCab();
+   let stop=edge,kind="wall";
+   if(car&&d>0&&Math.abs(e.y-car.y)<22*car.s+9&&start<=car.x+8*car.s){
+     stop=Math.max(start,car.x-6*car.s);kind="cab";
+   }
+   const distance=Math.max(0,Math.min(delta,(stop-start)*d));
+   e.x=start+d*distance;
+   if(f.strong){
+     for(const other of enemies){
+       if(other===e||!stuntFoe(other)||other.flight||other.manualLift||other.skyLift||armored(other)||f.contacts.has(other))continue;
+       const ahead=(other.x-start)*d;
+       if(ahead<0||ahead>distance+22||Math.abs(other.y-e.y)>24)continue;
+       f.contacts.add(other);
+       impactBurst(other.x,other.y-34,"foe",d);
+       if(f.contacts.size>1)effect("chainCount",other.x,other.y,1,32,{count:f.contacts.size});
+       crashDamage(other,18,d);
+     }
+   }
+   if(distance<delta){
+     f.stopped=true;
+     if(f.strong){
+       impactBurst(e.x,e.y-32,kind,d);
+       crashDamage(e,kind==="cab"?26:22,d);
+     }
+   }
+ }
+ if(t===f.span&&f.hero==="ember")impactBurst(e.x,e.y-4,"ground",d);
+ if(f.age>=f.end){
+   e.flight=null;
+   if(e.dying)e.dead=true;
+   else{e.vx=e.vy=e.hit=0;e.stun=3;initSteps(e)}
+ }
+}
+function drawCrash(f,q){
+ const g=ctx;
+ g.save();g.translate(f.x,f.y);g.scale(f.dir,1);g.globalAlpha=1-q;
+ g.strokeStyle=f.kind==="cab"?"#a2eeff":f.kind==="ground"?"#ff962e":"#ffdc87";
+ g.lineWidth=2;g.beginPath();g.ellipse(0,0,9+29*q,(9+29*q)*(f.kind==="ground"?.25:.82),0,0,7);g.stroke();
+ if(!impactReduced())for(let i=0;i<13;i++){
+   const a=2.4*i,r=(i%4*9+25)*q;
+   g.fillStyle=i%2?"#fff5c6":g.strokeStyle;
+   g.save();g.rotate(a);g.fillRect(r,-1,(1-q)*12,2);g.restore();
+ }
+ g.restore();
+}
+function drawFlight(e){
+ const g=ctx,f=e.flight,t=f.age-f.wait,d=f.dir,h=fighterWorldHeight(e.y);
+ const p=clamp(t/f.span,0,1),rest=clamp((t-f.span)/13,0,1),u=f.age/f.end;
+ const fire=f.hero==="ember",wind=f.hero==="levi",voided=f.hero==="reaper"&&e.dying;
+ const arc=fire?Math.sin(Math.PI*p**1.65):4*p*(1-p);
+ const lift=f.calm?0:h*arc*(wind?1.29:fire?.94:.6);
+ const shake=t<=0&&!f.calm?Math.sin(t*4)*4:0;
+ const rot=f.calm?0:d*(wind?Math.PI*2*p:0)+d*1.46*routeEase(p*1.35)*(e.dying?1:1-routeEase(rest));
+ const fade=e.dying?(voided?routeEase((u-.24)/.67):routeEase(rest)):0;
+ g.save();g.globalAlpha=1-fade;
+ shadow(e,foeSize(e));g.restore();
+ g.save();g.translate(e.x+shake,e.y-lift-h*(.16+.3*Math.abs(Math.cos(rot))));
+ if(wind){
+   for(let i=0;i<4;i++){
+     const a=i*1.7+t*.34;
+     g.strokeStyle=i%2?"#81fcd7":"#d8ffff";g.lineWidth=2;g.globalAlpha=.84*(1-rest);
+     g.beginPath();g.ellipse(0,(i-1.5)*h*.22,h*(.55-i*.048),h*.1,-d*.24,a,a+4.4);g.stroke();
+   }
+ }
+ g.save();g.globalAlpha=1-fade;g.rotate(rot);
+ if(voided){g.beginPath();g.rect(-h,-h,2*h,1.6*h*(1-fade));g.clip()}
+ g.translate(-e.x,h*.46-e.y);
+ // Only draw the body here, so the health meter never rotates with it.
+ drawEnemyBody(e,true,true);g.restore();
+ if(f.hero==="chosen"&&p<.66){
+   g.globalAlpha=1-p;g.lineWidth=2;
+   for(let j=0;j<3;j++){
+     g.strokeStyle=j===1?"#e0ffff":"#4adfff";g.beginPath();
+     for(let i=0;i<=12;i++){
+       const a=i*.17+j*2.1+Math.floor(f.age/2)*.71,r=h*(.375+.106*Math.sin(9.1*i+f.age*2+j));
+       g.lineTo(Math.cos(a)*r,Math.sin(a)*r*1.39);
+     }
+     g.stroke();
+   }
+ }
+ if(fire){
+   g.globalAlpha=.86*(1-rest);
+   for(let i=0;i<9;i++){
+     const x=(i-4)*h*.088,y=h*(.23+.1*Math.sin(i)),len=h*(.34+.32*Math.sin(i*4+t*.32)**2);
+     flame(g,x,y,len,h*.062,"#ff4817",-d*len*.38);
+     flame(g,x,y,len*.68,h*.035,"#ffdb52",-d*len*.32);
+   }
+ }
+ if(voided){
+   for(let i=0;i<40;i++){
+     const q=clamp((u-i*.009-.08)*1.9,0,1);
+     if(!q||q>=1)continue;
+     g.globalAlpha=Math.sin(Math.PI*q);g.fillStyle=["#150823","#ab4bf9","#eab3ff","#280e41"][i%4];
+     const size=h*(.024+.075*(1-q));
+     g.fillRect(h*(Math.sin(i*13)*(.27+q*.5)-d*q*.6),h*(.46-i*.023-q*.61),size,size);
+   }
+ }
+ g.restore();
+ if(!e.dying){
+   g.fillStyle="#21131f";g.fillRect(e.x-21,e.y-h-lift-12,42,4);
+   g.fillStyle=e.elite?"#ba6bff":"#e43651";g.fillRect(e.x-21,e.y-h-lift-12,42*clamp(e.hp/e.maxHp,0,1),4);
+ }
+}
+function drawCab(c){
+ const g=ctx,s=c.s,age=fxTick-cabRattle,hit=age>=0&&age<22;
+ g.save();g.translate(c.x,c.y);g.scale(s,s);
+ const rect=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y,w,h)};
+ const poly=(col,...a)=>{g.fillStyle=col;g.beginPath();for(let i=0;i<a.length;i+=2)g.lineTo(a[i],a[i+1]);g.closePath();g.fill()};
+ g.fillStyle="#060912b0";g.beginPath();g.ellipse(74,0,82,10,0,0,7);g.fill();
+ const beam=g.createLinearGradient(-100,0,15,0);
+ beam.addColorStop(0,"#ffcf6200");beam.addColorStop(1,hit?"#fffac888":"#ffd78031");
+ poly(beam,-100,7,-100,-12,6,-26,33,-23,23,3);
+ if(hit&&!impactReduced())g.translate(3*Math.sin(age)*(1-age/22),0);
+ poly("#140f24",0,-7,0,-29,9,-39,43,-44,65,-66,112,-66,135,-45,153,-40,153,-5);
+ poly("#bc5623",2,-10,2,-29,9,-37,48,-43,66,-64,110,-64,136,-43,149,-41,150,-8);
+ poly("#ffc041",3,-29,10,-37,49,-42,67,-63,111,-63,135,-40,149,-38,149,-21,39,-18,39,-29);
+ poly("#ffe58e",3,-30,13,-37,53,-41,79,-40,38,-30);
+ poly("#322e53",51,-43,68,-61,103,-61,81,-42);
+ poly("#14192e",56,-44,70,-59,98,-59,81,-44);
+ poly("#9066a6",59,-45,71,-59,76,-59,65,-45);
+ poly("#252344",86,-42,106,-60,113,-59,131,-43);
+ rect(110,-60,3,18,"#d99835");rect(41,-31,110,6,"#fff0b2");
+ for(let i=0;i<26;i++)rect(41+i*4,-31+(i%2)*3,4,3,"#261831");
+ const paint=g.createLinearGradient(0,-42,0,-6);
+ paint.addColorStop(0,"#fff48588");paint.addColorStop(.24,"#d6830833");
+ paint.addColorStop(.68,"#470c1d44");paint.addColorStop(1,"#190e2aaa");
+ rect(42,-40,102,34,paint);
+ rect(43,-19,95,2,"#ffcc5880");rect(80,-40,1,33,"#71343b");rect(82,-37,13,2,"#fff09c");
+ rect(72,-44,10,4,"#5d3040");rect(72,-44,9,1,"#ffd695");
+ rect(5,-26,30,12,"#221727");for(let i=0;i<3;i++)rect(6,-24+i*3,28,1,"#898093");
+ rect(0,-12,40,5,"#787392");rect(2,-12,34,1,"#efd9c7");
+ rect(12,-11,12,6,"#ffd464");rect(75,-72,21,8,"#fecd42");
+ g.font="bold 7px Arial";g.fillStyle="#301023";g.fillText("CAB",77,-65);
+ for(const x of [2,27]){
+   g.save();g.shadowBlur=hit?20:7;g.shadowColor=hit?"#fff":"#ffad42";
+   rect(x,-26,10,7,hit?"white":"#ffcd7f");rect(x,-25,9,3,"#fffae8");g.restore();
+ }
+ for(const x of [59,130])for(const [r,col] of [[14,"#2c1623"],[12,"#090918"],[7,"#a299aa"],[5,"#3a354a"],[2,"#eadbca"]]){
+   g.fillStyle=col;g.beginPath();g.ellipse(x,-8,r*.83,r,0,0,7);g.fill();
+ }
+ g.restore();
+}
+
 function updateEnemies(){
  
  enemies.forEach(
    enemy=>{
+     if(enemy.impactDummy&&!enemy.flight){if(enemy.hit>0)enemy.hit--;return}
+     if(enemy.flight&&!enemy.dead){tickFlight(enemy);return}
      if(!enemy.dead&&!enemy.dying&&tickRivalEvade(enemy))return;
      if(enemy.windDuel){if(!enemy.dead)updateWindDuel(enemy);return}
      if(enemy.boss&&!enemy.dead&&!enemy.dying)bossBalance(enemy);
@@ -22651,8 +22861,11 @@ ability=
  
  else{
  
-   enemy.dead=
-     true;
+   if(stuntFoe(enemy)){
+     if(!enemy.flight)launchFoe(enemy,enemy.x-player.x,false);
+     if(enemy.flight){enemy.dying=true;enemy.flight.end=Math.max(enemy.flight.end,enemy.flight.age+9)}
+     else enemy.dead=true;
+   }else enemy.dead=true;
  
  }
  
@@ -24858,6 +25071,7 @@ function startEmberFight(){
  player.inv=Math.max(player.inv,75);msg(captiveName()+" · BREAK THE HOLD");
 }
 function drawEnemy(enemy){
+ if(enemy.flight){drawFlight(enemy);return}
  if(enemy.releaseShown&&enemy.dying&&!enemy.legendScene)return;
  if(enemy.tackle&&enemy.stun>0&&!enemy.manualLift&&!enemy.skyLift&&fxTick-enemy.tackle.start<64){
    const g=ctx,t=fxTick-enemy.tackle.start,h=fighterWorldHeight(enemy.y)*.43,dir=enemy.tackle.dir;
@@ -25055,7 +25269,7 @@ function drawFeuFollets(e){
  flame(0,-44+bob,rest?19:24,0,true);
  g.restore();
 }
-function drawEnemyBody(enemy,skipShadow=false){
+function drawEnemyBody(enemy,skipShadow=false,bodyOnly=false){
  if(enemy.dome!=null){paintDomeBoss(enemy);return}
  if(enemy.windLift>fxTick){
    const lift=enemy.windLift;enemy.windLift=0;
@@ -25196,7 +25410,7 @@ function drawEnemyBody(enemy,skipShadow=false){
  
  if(
    !enemy.boss &&
-   !enemy.entering
+   !enemy.entering&&!bodyOnly
  ){
  
    const scale=
@@ -25526,6 +25740,15 @@ function drawEffects(list=effects){
      const progress=
        1-
        ratio;
+     if(effectItem.type==="chainCount"){
+       const f=effectItem;
+       ctx.save();ctx.textAlign="center";ctx.lineWidth=3;ctx.font="italic 900 14px Arial";
+       ctx.globalAlpha=clamp(ratio*2,0,1);ctx.strokeStyle="#140f25";ctx.fillStyle="#ffdc7a";
+       const x=clamp(f.x,55,W-55),y=f.y-fighterWorldHeight(f.y)*1.45-18*progress;
+       const label="CRASH ×"+f.count;
+       ctx.strokeText(label,x,y);ctx.fillText(label,x,y);ctx.restore();return;
+     }
+     if(effectItem.type==="bodyCrash"){drawCrash(effectItem,progress);return}
  
      const level=
        effectItem.level||
@@ -27251,6 +27474,7 @@ function drawArena(frozen,finishing=null){
      }
      ctx.restore();return;
    }
+   const parked=streetCab();if(parked)drawCab(parked);
    drawOriginalField();
    if(voidTrial?.guest)paintAllies(voidTrial);
    enemies.forEach(legendFloor);
