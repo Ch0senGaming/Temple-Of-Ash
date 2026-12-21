@@ -8978,12 +8978,12 @@ const foeStyles={
  "MARDI GRAS":[1,77,6,-.07],"ROUXGAROUX":[2,86,5,.035],"KOOSHMA":[0,82,4,.05]
 };
 const foeStyle=e=>foeStyles[e.name||e.classType]||foeStyles.standard;
-const foeSize=e=>e.name==="HONEY ISLAND SWAMP MONSTER"?1.42:e.name==="MARDI GRAS"?1.18:e.name==="ROUXGAROUX"?1.24:e.boss?1.20:(fighterHeight/82)*(e.elite?1.08:1);
+const foeSize=e=>e.name==="HONEY ISLAND SWAMP MONSTER"?1.42:e.name==="MARDI GRAS"?1.18:e.name==="ROUXGAROUX"?1.24:e.boss?1.20:(fighterHeight/82)*(e.unit===squadRoles[2]?1.26:e.elite?1.08:1);
 const foeTiles=[];
 const clanSheets=new Map();
 // Recolor cloth and metal once per class, preserving the atlas shadows and skin tones.
 function clanSheet(e){
- const base=img.voodoo,role=e.classType,cache=e.officer?.title||role;
+ const base=img.voodoo,role=e.classType,cache=e.unit?.name||e.officer?.title||role;
  if(e.boss||!classData[role]||!base.naturalWidth)return base;
  if(clanSheets.has(cache))return clanSheets.get(cache);
  const sheet=document.createElement("canvas");sheet.width=base.naturalWidth;sheet.height=base.naturalHeight;
@@ -8992,7 +8992,7 @@ function clanSheet(e){
  try{
    g.drawImage(base,0,0);
    const im=g.getImageData(0,0,sheet.width,sheet.height),d=im.data;
-   const tint=e.officer?[[1,.08,.13],[.72,.25,1],[1,.68,.14],[.06,1,.87],[1,.39,.04]][e.officer.i]:role==="guard"?[1,.66,.14]:role==="runner"?[1,.1,.26]:[.7,.34,1];
+   const tint=e.unit?e.unit.tint:e.officer?[[1,.08,.13],[.72,.25,1],[1,.68,.14],[.06,1,.87],[1,.39,.04]][e.officer.i]:role==="guard"?[1,.66,.14]:role==="runner"?[1,.1,.26]:[.7,.34,1];
    for(let i=0;i<d.length;i+=4){
      if(!d[i+3])continue;
      const r=d[i],green=d[i+1],b=d[i+2];
@@ -9010,7 +9010,7 @@ function clanSheet(e){
  }catch{return base}
 }
 function clanTrim(e,t){
- const role=e.classType,c=e.officer?.color||classData[role].color;
+ const role=e.classType,c=e.unit?.color||e.officer?.color||classData[role].color;
  ctx.save();ctx.strokeStyle="#110c20";ctx.lineWidth=1.4;ctx.fillStyle=c;
  const shape=pts=>{ctx.beginPath();for(const [x,y] of pts)ctx.lineTo(x,y);ctx.closePath();ctx.fill();ctx.stroke()};
  if(role==="guard"){
@@ -9087,7 +9087,7 @@ function drawFoeStride(e){
  const [id,cycle,lift,lean]=foeStyle(e);
  const image=[img.voodoo,img.mardi,img.roux][id];
  if(!image.complete || !image.naturalWidth)return false;
- const role=!e.boss&&classData[e.classType]?e.classType:null,key=e.officer?6+e.officer.i:role?({standard:3,runner:4,guard:5})[role]:id;
+ const role=!e.boss&&classData[e.classType]?e.classType:null,key=e.unit?11+squadRoles.indexOf(e.unit):e.officer?6+e.officer.i:role?({standard:3,runner:4,guard:5})[role]:id;
  const p=foeTiles[key]||(foeTiles[key]=cutFoe(role?clanSheet(e):image,id));
  if(!p)return false;
  const [bx,by,hx,hy,kx,ky,ax,ay,sole,height,len]=p.joints;
@@ -11656,9 +11656,9 @@ function enterDome(){
  const {name,cast}=casinoRooms[roomAt()],i=domeRoster.findIndex(d=>d[0]===cast);
  $("enemyText").textContent=name.toUpperCase();
  if(i<0){
-   enemies=cast.split(" ").map((kind,j)=>{
-     const e=makeVoodoo(j===2,kind);
-     e.hp=e.maxHp=Math.ceil(e.maxHp*(kind==="guard"?1.86:1.56));
+   enemies=cast.split(" ").map((kind,j,list)=>{
+     const e=roomFighter(kind,j,list);
+     e.hp=e.maxHp=Math.ceil(e.maxHp*(e.classType==="guard"?1.86:1.56));
      e.attackCdScale*=.92;
      return e;
    });
@@ -12515,7 +12515,7 @@ function enterCasinoRoom(arrived=false){
  }
  const {name,cast}=casinoRooms[roomAt()];
  const boss=bossNames.includes(cast)||["LETICHE","FEU FOLLETS","HONEY ISLAND SWAMP MONSTER"].includes(cast);
- enemies=boss?[makeBoss(cast,false,1)]:cast.split(" ").map((kind,i)=>makeVoodoo(i===2,kind));
+ enemies=boss?[makeBoss(cast,false,1)]:cast.split(" ").map(roomFighter);
  
  stageProps(boss?0:enemies.length);
  // Casino squads use chapter difficulty. Upgrades still buy their full advantage.
@@ -18387,7 +18387,226 @@ function startDodgeDrill(){
  msg("PERFECT DODGE TRAINING");pickmsg("Longer timing window · Dodge on gold, then tap A");
 }
 // Opening 39 waves of Story and normal Survival. Space out runners so one burst won't catch the whole pack.
+// Patrol roles share the Clan skeleton, hit reactions and encounter bookkeeping.
+const squadRoles=[
+ {name:"Gunner",wave:8,role:"standard",color:"#57dfff",tint:[.16,.81,1],hp:.88,
+  desc:"The blue sight locks onto the spot where you stood. The Gunner fires down that line.",tip:"Cross the sight line after it turns gold, or dodge through the shot."},
+ {name:"Assassin",wave:18,role:"runner",color:"#e88dff",tint:[.92,.24,1],hp:.95,
+  desc:"Twin blades disappear in violet smoke. The second plume marks where the Assassin will emerge.",tip:"Change lanes when the smoke moves. Strike as the blades come out."},
+ {name:"Brute",wave:32,role:"guard",color:"#ff8945",tint:[1,.39,.09],hp:1.38,
+  desc:"Iron gauntlets glow as the Brute braces for a ground slam. Hits still hurt him, but they won’t stop his swing.",tip:"Step out of the orange ring, then launch him during recovery."},
+ {name:"Voodoo Healer",wave:42,role:"standard",color:"#64ffad",tint:[.16,1,.57],hp:.85,
+  desc:"A jade thread carries health to a wounded Clan fighter. Each Healer carries two charms.",tip:"Follow the green thread and stun the Healer before the charm closes."}
+];
+function equipPatrol(e,id){
+ const kit=squadRoles[id];
+ e.unit=kit;e.classType=kit.role;e.uses=2;
+ e.hp=e.maxHp=Math.ceil(e.maxHp*kit.hp);
+ e.speed*=id===2 ? .82 : id===1 ? 1.12 : 1;
+ e.holdBack=id===3?135:0;e.skillWait=8;e.hexReady=false;
+ return e;
+}
+function squadSlot(i,count){
+ if(gauntlet||rankedSurvival||ranked||wave<8)return -1;
+ const pool=squadRoles.filter(k=>wave>=k.wave);
+ const intro=pool.findIndex(k=>wave===k.wave);
+ const first=intro>=0?intro:Math.floor(wave/2)%pool.length;
+ if(i===(casino?0:3))return first;
+ if(casino&&wave>=61&&count>=4&&i===count-1&&(wave>=81||wave%2===0))
+   return (first+1+(wave%3))%pool.length;
+ return -1;
+}
+function roomFighter(kind,i,cast){
+ const slot=squadSlot(i,cast.length);
+ const e=makeVoodoo(i===2,squadRoles[slot]?.role||kind);
+ return slot<0?e:equipPatrol(e,slot);
+}
+function inStrike(a){
+ if(a.kind==="shot"){
+   const dx=player.x-a.sx,dy=player.y-a.sy,t=dx*a.ux+dy*a.uy;
+   return t>=-8&&t<=a.length&&Math.abs(dx*a.uy-dy*a.ux)<=14;
+ }
+ return insideCurse(a);
+}
+function allyInReach(e,v){
+ return v!==e&&!v.boss&&!v.officer&&!v.trainingPartner&&!v.rescueTarget&&
+   !v.entering&&!v.dying&&!v.dead&&v.hp>0&&v.hp<v.maxHp&&!v.flight&&
+   Math.hypot(v.x-e.x,v.y-e.y)<285;
+}
+function squadAI(e){
+ if(e.skillWait>0)e.skillWait--;
+ if(e.stun>0){
+   if(e.clanAction?.skill){e.clanAction=null;e.skillWait=65}
+   return false;
+ }
+ if(e.locked>0||e.attackCommitted)return false;
+ let a=e.clanAction;
+ if(!a){
+   if(e.skillWait>0||enemies.some(v=>v!==e&&v.clanAction?.skill&&!v.dying))return false;
+   const dx=player.x-e.x,dy=player.y-e.y,d=Math.hypot(dx,dy);
+   const id=squadRoles.indexOf(e.unit);
+   a={skill:true,kind:["shot","ambush","slam","mend"][id],duration:[45,52,42,55][id],age:0,x:player.x,y:player.y};
+   if(id===0){
+     if(d<85||d>365)return false;
+     Object.assign(a,{sx:e.x,sy:e.y,ux:dx/d,uy:dy/d,length:d+60});
+   }else if(id===1){
+     if(d>250)return false;
+     let side=-player.facing;
+     if(a.x+side*49<26||a.x+side*49>W-26)side=-side;
+     Object.assign(a,{sx:e.x,sy:e.y,tx:a.x+side*49,ty:a.y,rx:50,ry:29});
+   }else if(id===2){
+     if(Math.abs(dx)>91||Math.abs(dy)>42)return false;
+     Object.assign(a,{x:e.x+Math.sign(dx)*36,y:e.y,rx:81,ry:48});
+   }else{
+     if(!e.uses)return false;
+     const ally=enemies.filter(v=>allyInReach(e,v)).sort((l,r)=>l.hp/l.maxHp-r.hp/r.maxHp)[0];
+     if(!ally){
+       // Stay in the back line briefly, then close in if there is nobody to heal.
+       if(e.holdBack<=0||d>190||d<98||!enemies.some(v=>v!==e&&!v.dead&&!v.dying&&!v.entering))return false;
+       e.holdBack--;e.vx=e.vy=0;e.facing=Math.sign(dx)||e.facing;
+       state(e,"idle");anim(e,animBase);return true;
+     }
+     a.ally=ally;
+   }
+   e.facing=Math.sign((a.ally?.x??player.x)-e.x)||e.facing;
+   e.vx=e.vy=0;e.clanAction=a;
+   tone([740,175,80,490][id],.13,.035,"triangle");
+ }
+ if(!a.skill)return false;
+ const left=a.duration-++a.age;
+ if(a.kind==="ambush"){
+   const q=clamp((a.age-8)/15,0,1);
+   e.x=lerp(a.sx,a.tx,q);e.y=lerp(a.sy,a.ty,q);constrain(e);
+   if(q===1)e.facing=Math.sign(a.x-e.x)||e.facing;
+ }
+ if(a.kind==="mend"&&!allyInReach(e,a.ally)){
+   e.clanAction=null;e.skillWait=35;return false;
+ }
+ state(e,"idle");anim(e,animBase);
+ if(left>0)return true;
+ if(a.kind==="mend"){
+   const v=a.ally;
+   v.hp=Math.min(v.maxHp,v.hp+Math.ceil(v.maxHp*.18));
+   v.mendGlow=fxTick+26;e.uses--;tone(820,.22,.05,"sine");
+ }else{
+   const hit=!a.parried&&inStrike(a);
+   if(hit)damagePlayer(Math.round(e.damage*(a.kind==="slam"?1.45:a.kind==="shot" ? .9 : 1.12)),e);
+   if(a.kind==="slam")camera(3,6);
+   combatFoley(a.kind==="slam"?"heavy":a.kind==="shot"?"zap":"bladeHeavyHit");
+   effect("hit",hit?player.x:a.x,(hit?player.y:a.y)-(a.kind==="slam"?4:31),1,10);
+ }
+ e.follow={...a,ally:null,start:fxTick};
+ e.clanAction=null;e.locked=a.kind==="slam"?40:22;e.skillWait=155;e.attackCd=54;e.styleCd=92;
+ return true;
+}
+function squadGear(g,e){
+ const a=e.clanAction?.skill?e.clanAction:null;
+ const p=a?a.age/a.duration:0,beat=e.follow?clamp(1-(fxTick-e.follow.start)/13,0,1):0;
+ const c=e.unit.color,ink="#100f20",metal="#42506a";
+ const poly=(fill,...points)=>{
+   g.fillStyle=fill;g.strokeStyle=ink;g.lineWidth=1.2;g.beginPath();
+   for(let i=0;i<points.length;i+=2)g.lineTo(points[i],points[i+1]);
+   g.closePath();g.fill();g.stroke();
+ };
+ const bar=(x,y,w,h,f)=>{g.fillStyle=f;g.fillRect(x,y,w,h)};
+ const orb=(x,y,r,f)=>{g.fillStyle=f;g.beginPath();g.arc(x,y,r,0,7);g.fill()};
+ g.save();
+ if(e.state==="walk")g.translate(-2,5+Math.cos(4*Math.PI*(e.stride||0))*1.7);
+ if(e.unit===squadRoles[0]){
+   g.translate(-5*beat,-37-8*p);g.rotate(.49*(1-Math.min(1,p*2))-.6*beat);
+   poly(ink,-15,-5,25,-5,25,3,9,4,10,13,3,12,1,4,-13,7);
+   bar(-10,-4,28,5,metal);bar(17,-3,18,4,ink);bar(31,-4,5,6,metal);
+   bar(-13,-5,12,2,"#786654");bar(18,-2,15,1,"#9caac0");bar(0,-8,10,4,ink);bar(7,-8,3,3,c);bar(12,-4,11,2,c);
+   for(let j=0;j<3;j++)bar(-9+j*3,-3,1,3,c);
+   poly("#47313a",-15,2,-6,0,-2,6,-13,10);
+   if(beat>.5)poly("#ffeb9a",36,-2,46,-9,44,-3,59,-1,44,1,46,7,36,1);
+ }else if(e.unit===squadRoles[1]){
+   poly("#301842",-8,-55,-5,-71,6,-80,19,-69,21,-61,12,-68,4,-62,1,-53);
+   for(const side of [-1,1]){
+     g.save();g.translate(side*16,-34-p*9);
+     g.rotate(-side*(.38+p*.72)+beat*1.75);
+     bar(-2,-8,4,15,ink);bar(-6,-2,12,3,c);
+     poly(c,-3,2,3,2,4,17,-2,29,-1,15);
+     bar(0,3,1,14,"#fff");bar(-4,-1,8,1,"#ffe199");bar(-1,-8,2,3,c);g.restore();
+   }
+ }else if(e.unit===squadRoles[2]){
+   for(const side of [-1,1]){
+     g.save();g.translate(side*15,-47);
+     poly(metal,-12,3,-9,-9,3,-12,12,-5,11,5,-3,9);
+     poly(c,-10,1,-8,-6,2,-9,9,-4,0,-5);
+     // Bring the forearm up from the shoulder as the fists rise.
+     const lift=17-47*p+10*beat;
+     poly("#392735",-6,0,6,0,side*6+6,lift,side*6-6,lift);
+     poly("#934524",-6,3,6,3,6,16,-5,16);
+     bar(-6,9,12,3,"#e99b53");
+     g.translate(side*(2+4*p),lift);g.rotate(-.22*side);
+     poly(ink,-10,-10,8,-11,11,6,5,12,-9,10);
+     poly("#613833",-8,-7,6,-9,8,1,3,6,-7,4);
+     bar(-8,-8,15,2,c);bar(-6,-5,11,2,"#bc6e49");
+     poly(c,-4,0,0,-4,4,0,0,4);bar(-1,-1,2,2,"#fffabb");
+     for(let j=0;j<4;j++)bar(-8+j*4,4,3,5,p>.6?"#fff6bb":c);
+     g.restore();
+   }
+ }else{
+   g.translate(19,-5-9*p);bar(-2,-60,4,60,ink);bar(-1,-58,1,56,"#daac63");
+   for(let i=0;i<3;i++)bar(-3,-56+i*5,6,2,"#ffd680");
+   poly("#24493f",-12,-73,0,-65,12,-73,7,-58,0,-53,-7,-58);
+   poly("#d5b660",-11,-74,-8,-64,0,-59,8,-64,11,-74,13,-72,9,-61,0,-55,-9,-61,-13,-72);
+   orb(0,-68,5+2*p,"#116745");orb(0,-69,3+2*p,c);orb(-1,-70,1.5,"white");
+   bar(-3,-47,6,2,"#ffd680");bar(-3,-12,6,2,"#ffd680");
+   for(let i=0;i<(e.uses??2);i++)orb(-8+i*16,-53+Math.sin(fxTick*.09+i)*2,2,c);
+ }
+ g.restore();
+}
+function squadMarker(e,a){
+ const q=a.age/a.duration,c=a.parried?"#a6eeff":a.duration-a.age<=11&&a.kind!=="mend"?"#ffd469":e.unit.color;
+ ctx.save();ctx.strokeStyle=c;ctx.fillStyle=c;
+ if(a.kind==="shot"){
+   const endX=a.sx+a.length*a.ux,endY=a.sy+a.length*a.uy;
+   ctx.lineWidth=28;ctx.globalAlpha=.13;ctx.beginPath();ctx.moveTo(a.sx,a.sy);ctx.lineTo(endX,endY);ctx.stroke();
+   ctx.globalAlpha=.94;ctx.lineWidth=1.6;ctx.setLineDash([6,4]);ctx.stroke();ctx.setLineDash([]);
+   fightMarker(a.x,a.y,18-11*q,11-6*q,c,"SHOT");
+ }else if(a.kind==="mend"){
+   const v=a.ally;
+   ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(e.x,e.y-48);ctx.lineTo(v.x,v.y-35);ctx.stroke();
+   for(let j=0;j<3;j++){
+     const t=(2*q+j/3)%1;
+     ctx.fillRect(lerp(e.x,v.x,t)-2,lerp(e.y-48,v.y-35,t)-2,5,5);
+   }
+   fightMarker(v.x,v.y,32,12,c,"HEAL");
+ }else{
+   if(a.kind==="ambush"&&a.age<32){
+     for(let i=0;i<14;i++){
+       const r=i*2.4+a.age*.12;
+       ctx.globalAlpha=.48*(1-a.age/34);
+       ctx.fillStyle=i%2?"#361445":c;ctx.beginPath();
+       ctx.arc((i<7?a.sx:a.tx)+Math.sin(r)*14,(i<7?a.sy:a.ty)-i%7*9,10+4*Math.sin(r),0,7);ctx.fill();
+     }
+     ctx.globalAlpha=1;
+   }
+   fightMarker(a.x,a.y,a.rx,a.ry,c,a.kind==="slam"?"SLAM":"AMBUSH");
+   ctx.beginPath();ctx.ellipse(a.x,a.y,a.rx*(1-q),a.ry*(1-q),0,0,7);ctx.stroke();
+ }
+ ctx.restore();
+}
+function squadAfter(e){
+ const a=e.follow;if(!a)return;
+ const q=(fxTick-a.start)/14;if(q<0||q>=1)return;
+ ctx.save();ctx.globalAlpha=1-q;ctx.strokeStyle=e.unit.color;ctx.lineWidth=3;
+ if(a.kind==="shot"){
+   ctx.beginPath();ctx.moveTo(e.x,e.y-45);ctx.lineTo(a.sx+a.ux*a.length,a.sy+a.uy*a.length-36);ctx.stroke();
+ }else if(a.kind==="slam"||a.kind==="ambush"){
+   ctx.beginPath();ctx.ellipse(a.x,a.y,a.rx*(.6+q),a.ry*(.6+q),0,0,7);ctx.stroke();
+   if(a.kind==="ambush")for(const s of [-1,1]){
+     ctx.beginPath();ctx.moveTo(a.x-s*35,a.y-75);ctx.lineTo(a.x+s*35,a.y-9);ctx.stroke();
+   }
+ }
+ ctx.restore();
+}
+
 function patrolMember(i,elite){
+ const slot=squadSlot(i,13);
+ if(slot>=0)return equipPatrol(makeVoodoo(elite,squadRoles[slot].role),slot);
  if(wave<3||wave>39||rankedSurvival||ranked)return makeVoodoo(elite);
  const pressure=clamp((wave-2)/12,0,1);
  const flank=i===1||(wave>=7&&i===6)||(wave>=13&&i===11);
@@ -19282,7 +19501,7 @@ function closeDistance(e,dx,dy,range){
  e.vx=lerp(e.vx,Math.sign(dx)*Math.min(pace,gap*.16),.24);
  e.vy=lerp(e.vy,clamp(dy*.14,-3.2,3.2),.24);
 }
-function armored(e){return !!e.play||(e.dome===0&&!e.locked)||(e.officer?.i===0&&!!e.cast)||(e.name==="ROUXGAROUX"&&!e.exposed)||(e.brace>0&&!e.locked)||(e.name==="LETICHE"&&e.attackCommitted)||(e.name==="HONEY ISLAND SWAMP MONSTER"&&!e.titanRecovery)||!!(e.rescueTarget||e.trainingPartner||e.windDuel)||!!(e.art||e.chosenKit?.attack)||tracking(e)||nightmare?.boss===e||!!(e.duel&&(e.duel.dodge||e.duel.ignite||e.duel.attack))}
+function armored(e){return (e.clanAction?.kind==="slam"&&!e.clanAction.parried)|| !!e.play||(e.dome===0&&!e.locked)||(e.officer?.i===0&&!!e.cast)||(e.name==="ROUXGAROUX"&&!e.exposed)||(e.brace>0&&!e.locked)||(e.name==="LETICHE"&&e.attackCommitted)||(e.name==="HONEY ISLAND SWAMP MONSTER"&&!e.titanRecovery)||!!(e.rescueTarget||e.trainingPartner||e.windDuel)||!!(e.art||e.chosenKit?.attack)||tracking(e)||nightmare?.boss===e||!!(e.duel&&(e.duel.dodge||e.duel.ignite||e.duel.attack))}
 function closeCast(e){
  const a=e.cast;
  return !!a&&!e.dead&&!e.dying&&!e.evaded&&a.left<=12&&Math.abs(player.x-a.x)<70&&Math.abs(player.y-a.y)<52;
@@ -19306,6 +19525,7 @@ function imminent(e){
  const b=e.bead;
  if(b&&!b.parried&&b.age>=44&&b.age<54&&Math.hypot((player.x-b.x)/76,(player.y-b.y)/44)<=1)return true;
  const m=e.clanAction;
+ if(m?.skill)return m.kind!=="mend"&&!m.parried&&m.duration-m.age<=11&&inStrike(m);
  if(m?.kind==="curse")return !m.parried&&m.duration-m.age<=11&&insideCurse(m);
  if(!m||m.hit||m.parried||!["tell","rush"].includes(m.phase)||Math.abs(player.y-m.y)>18)return false;
  const span=m.span||(m.kind==="runner"?14:10);
@@ -20910,6 +21130,7 @@ function drawFightMarker(e){
    else fightMarker(a.x,a.y,s.radius,s.radius*.5,s.color,s.name);
  }else if(e.clanAction){
    const a=e.clanAction;
+   if(a.skill){squadMarker(e,a);return}
    if(a.kind==="curse"){
      const t=1-a.age/a.duration,c=a.parried?"#80faff":t<.27?"#ffcb70":"#ff549b";
      fightMarker(a.x,a.y,a.rx,a.ry,c,"HEX");
@@ -21525,7 +21746,8 @@ function updateEnemies(){
      if(enemy.earnedArt&&specialReady(enemy)&&enemy.stun<=0){startLegendArt(enemy);return}
      if(enemy.chosenKit&&!enemy.specialQueued){tickChosenDuel(enemy);return}
      if(enemy.officer&&officerAI(enemy))return;
-     if(tickClanStyle(enemy))return;
+     if(enemy.unit&&squadAI(enemy))return;
+     if(!enemy.unit&&tickClanStyle(enemy))return;
      if(enemy.duel&&!enemy.specialQueued){tickDuelEmber(enemy);return}
      if(enemy.bead && tickBeads(enemy))return;
      if(enemy.name==="MARDI GRAS" && enemy.beadCd<=0 && !enemy.stun &&
@@ -25345,7 +25567,14 @@ function drawEnemyBody(enemy,skipShadow=false,bodyOnly=false){
  const uniform=!enemy.boss&&classData[enemy.classType]&&!enemy.rescueTarget&&!enemy.trainingPartner;
  if(uniform){
    ctx.save();ctx.translate(enemy.x,0);ctx.scale(classData[enemy.classType].width,1);ctx.translate(-enemy.x,0);
+   const move=enemy.clanAction;
+   if(move?.kind==="ambush"&&move.age>7&&move.age<23)ctx.globalAlpha=.08;
    if(!drawFoeStride(enemy))drawAtlas(img.voodoo,enemy,animBase,size);
+   if(enemy.unit&&!enemy.dying&&!enemy.flight){
+     const k=size*depth(enemy.y);
+     ctx.save();ctx.translate(enemy.x,enemy.y);ctx.scale(enemy.facing*k,k);
+     squadGear(ctx,enemy);ctx.restore();
+   }
    if(enemy.officer)officerArt(enemy,size);
    ctx.restore();
  }else if((enemy.rescueTarget||enemy.trainingPartner)&&enemy.name==="CHOSEN"){
@@ -25482,7 +25711,7 @@ function drawEnemyBody(enemy,skipShadow=false,bodyOnly=false){
    );
  
    ctx.fillStyle=
-     enemy.officer?enemy.officer.color:warded(enemy)?"#ffe589":enemy.elite
+     enemy.unit?enemy.unit.color:enemy.officer?enemy.officer.color:warded(enemy)?"#ffe589":enemy.elite
        ?
        "#a546db"
        :
@@ -26878,6 +27107,11 @@ function drawTelegraphs(){
          fightMarker(dash?a.goalX:enemy.x,dash?a.goalY:enemy.y,area?96:34,area?29:12,windPalette[a.rank-1],windMoves[a.key].name.toUpperCase());
        }
        return;
+     }
+     if(enemy.unit)squadAfter(enemy);
+     if(enemy.mendGlow>fxTick){
+       const y=enemy.y-75+(enemy.mendGlow-fxTick)*.65;
+       ctx.save();ctx.fillStyle="#65ff9d";ctx.fillRect(enemy.x-7,y-2,14,4);ctx.fillRect(enemy.x-2,y-7,4,14);ctx.restore();
      }
      drawFightMarker(enemy);
      const windup=
@@ -29101,6 +29335,7 @@ const bookClan=[
  ["runner","Runner","Watch the red scarves on your flank. When a runner stops to line up a rush, change lanes."],
  ["guard","Guard","Gold guards block frontal light strikes. Break the guard with a heavy or slip behind the bash."]
 ];
+for(const k of squadRoles)bookClan.push([k.name,k.name,k.desc,k.tip]);
 const officerKey=i=>"elite/"+officers[i][0].toLowerCase();
 officers.forEach(([name,role,color,body,tip],i)=>bookClan.push([officerKey(i),"Elite · "+name,body,tip]));
 const bookRelics=[
@@ -29122,6 +29357,7 @@ const bookTabs=["Records","Heroes","Bosses","Clan","Places","Relics"];
 const bookGroups=[[],bookHeroes,bookBosses,bookClan,bookAreas,bookRelics];
 const bookPages=bookGroups.flat();
 function noteEncounter(e){
+ if(e.unit){recordBook(e.unit.name);return}
  if(e.officer){recordBook(officerKey(e.officer.i));return}
  if(e.windDuel||e.trainingPartner||e.rescueTarget)recordBook(e.name.toLowerCase());
  else recordBook(e.boss?e.name:e.classType);
@@ -29177,6 +29413,18 @@ const bookArt={
 officers.forEach((_,i)=>bookArt[officerKey(i)]=["elites","305% 204%",[1,50,99][i%3]+"% "+(i<3?1:99)+"%"]);
 bookArt.dome=["blackout","200% 400%","0% 0%"];
 function paintEntryArt(badge,id){
+ const unit=squadRoles.find(k=>k.name===id);
+ if(unit){
+   const c=document.createElement("canvas");c.width=c.height=160;c.style.cssText="width:100%;height:100%;display:block";
+   const paint=()=>{
+     const g=c.getContext("2d"),e={unit,classType:unit.role,state:"idle"};
+     g.save();g.fillStyle="#121326";g.fillRect(0,0,160,160);
+     g.translate(70,195);g.scale(2.35,2.35);g.imageSmoothingEnabled=false;
+     g.drawImage(clanSheet(e),0,0,160,128,-80,-122,160,128);squadGear(g,e);g.restore();
+   };
+   if(img.voodoo.naturalWidth)paint();else img.voodoo.addEventListener("load",paint,{once:true});
+   badge.append(c);return;
+ }
  const idx=domeRoster.findIndex(d=>d[0]===id);
  if(idx>=0){
    const c=document.createElement("canvas");c.width=c.height=160;c.style.cssText="width:100%;height:100%;display:block";
@@ -29250,7 +29498,7 @@ function paintBook(){
      if(!known){
        card.className="sealed";
        line(card,"small","FILE  0"+(i+1)+"   /   SEALED");
-       line(card,"p",bookTab===5?tip+"   ·   Break objects   "+(journal["break/"+bookAreas[i][0]]||0)+"/2":bookTab===3&&i>=3?"Encounter an elite patrol after wave 9.":bookTab===4?(i<3?"Chapter I":i<6?"Chapter II":"Chapter III")+"   ·   Explore this area.":hints[bookTab]);
+       line(card,"p",bookTab===5?tip+"   ·   Break objects   "+(journal["break/"+bookAreas[i][0]]||0)+"/2":bookTab===3&&squadRoles.some(k=>k.name===id)?"Look for this fighter on wave "+squadRoles.find(k=>k.name===id).wave+".":bookTab===3&&i>=3?"Encounter an elite patrol after wave 9.":bookTab===4?(i<3?"Chapter I":i<6?"Chapter II":"Chapter III")+"   ·   Explore this area.":hints[bookTab]);
        return;
      }
      if(bookTab===2){
