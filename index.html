@@ -6665,9 +6665,9 @@ function finishFlurry(name){
 // Counter timing is in display ticks. Enemies and cooldowns use the slower combat clock.
 const counterKits={
  chosen:["Thunder Cross","#74e7ff","electric","bladeHeavyHit"],
- ember:["Flame Snare","#ff9b55","fire","chainHeavy"],
+ ember:["Phoenix Bind","#ff9b55","fire","chainHeavy"],
  levi:["Wind Reversal","#7effce","wind","windHeavy"],
- reaper:["Shadow Sever","#dc9bff","void","bladeHeavyHit"]
+ reaper:["Twin Eclipse","#dc9bff","void","bladeHeavyHit"]
 };
 let riposte=null;
 const ANSWER_TICKS=48;
@@ -6688,7 +6688,7 @@ function counterHud(){
  panel.style.setProperty("--trim",c.strike?color:"#7bffdc");
  $("parryTitle").textContent=c.strike?name.toUpperCase():"PERFECT DODGE";
  $("parryHelp").textContent=c.strike?"COUNTER":ready?"TAP A  ·  LIGHT COUNTER":c.e.hp<=0?"ATTACKER DOWN":"EVADED";
- $("parryTime").style.transform="scaleX("+Math.max(0,1-c.age/(c.strike?25:ANSWER_TICKS))+")";
+ $("parryTime").style.transform="scaleX("+Math.max(0,1-c.age/(c.strike?c.duration:ANSWER_TICKS))+")";
  $("lightBtn").classList.toggle("answer",ready);
 }
 function perfectStep(e){
@@ -6729,21 +6729,29 @@ function counterTick(){
        }
      }
    }
-   if(c.age>=25){closeCounter();return true}
+   if(c.age>=c.duration){closeCounter();return true}
    return true;
  }
  const held=padHeld(activePad(),"light");
  if(held&&!c.held)c.request=true;
  c.held=held;
  if(c.request&&canAnswer(c)){
-   const e=c.e,pass=c.hero==="chosen"||c.hero==="reaper";
+   // Preserve early taps while Shadow Step finishes its remaining travel.
+   if(c.hero==="reaper"&&voidTrial?.move?.key==="dash"&&voidTrial.move.age<13)return false;
+   const e=c.e,pass=c.hero==="chosen";
+   c.duration=c.hero==="ember"?31:c.hero==="reaper"?29:25;
    const dir=Math.sign(e.x-player.x)||player.facing;
    let side=pass?dir:-dir;
    const gap=Math.min(W*.16,c.hero==="ember"?84:c.hero==="levi"?66:50);
-   if(e.x+side*gap<W*.03||e.x+side*gap>W*.97)side=-side;
+   if(c.hero!=="reaper"&&(e.x+side*gap<W*.03||e.x+side*gap>W*.97))side=-side;
    c.fromX=player.x;c.fromY=player.y;c.face=-side;
    c.strike=true;c.age=0;
-   player.x=e.x+side*gap;player.y=e.y;constrain(player);initSteps(player);
+   if(c.hero==="reaper"){
+     // Approach only as far as scythe reach. Even a wall dodge stays on its landing side.
+     const reach=fighterWorldHeight(e.y)*.72;
+     player.x=e.x+side*Math.min(Math.abs(player.x-e.x),reach);
+   }else player.x=e.x+side*gap;
+   player.y=e.y;constrain(player);initSteps(player);
    c.toX=player.x;c.toY=player.y;player.facing=c.face;
    player.vx=player.vy=player.locked=0;player.inv=Math.max(player.inv,12);
    clearSkyCircuit(activeFinish);activeFinish=windStrike=emberStrike=combatMotion=null;
@@ -6765,7 +6773,16 @@ function paintCounter(g){
  g.save();g.lineCap="round";
  if(!c.strike){
    const q=clamp(t/26,0,1);
-   if(!c.calm&&q<1){
+   if(c.hero==="ember"){
+     const bloom=c.calm?.38:(.3+.7*routeEase(t/7))*(1-routeEase((t-13)/19));
+     flareWings(g,player.x,player.y,h,bloom);
+     if(!c.calm&&q<1){
+       g.save();g.globalAlpha=1-q;
+       for(let i=0;i<12;i++)flame(g,lerp(c.x,player.x,i/12),lerp(c.y,player.y,i/12),
+         h*(.18+.44*(1-i/12)),h*.055,i%2?"#ff6116":"#ffcf39",h*.12*Math.sin(t*.2+i));
+       g.restore();
+     }
+   }else if(!c.calm&&q<1){
      g.globalAlpha=.68*(1-q);g.strokeStyle="#98ffea";g.lineWidth=3;
      for(let i=0;i<3;i++){
        g.beginPath();g.ellipse(c.x,c.y-h*.38,h*(.26+.55*q),h*(.5+.38*q),-.25,i*2.1+q*2,i*2.1+q*2+1.72);g.stroke();
@@ -6780,7 +6797,7 @@ function paintCounter(g){
  }
  const p=c.calm?1:routeEase(t/9),x=lerp(c.fromX,c.toX,p),y=lerp(c.fromY,c.toY,p);
  const tx=c.e.x,ty=c.e.y-h*.45;
- if(!c.calm&&t<15){
+ if(!c.calm&&t<15&&c.hero!=="ember"&&c.hero!=="reaper"){
    g.save();g.globalAlpha=1-t/15;g.strokeStyle=color;g.shadowBlur=9;g.shadowColor=color;g.lineWidth=3;
    g.beginPath();g.moveTo(c.fromX,c.fromY-h*.45);
    for(let i=1;i<=16;i++){
@@ -6806,17 +6823,106 @@ function paintCounter(g){
      g.restore();
    }
  }else if(c.hero==="ember"){
-   paintEmber(g,x,y,h,c.face,false,0,{key:"heavy",move:emberMoves.AAH,age:t,duration:25,impact:12,rank:1,hot:!!infernoTime},!!infernoTime);
-   if(t>=9)for(let i=0;i<7;i++){
-     const a=i*.9+t*.23;
-     flame(g,tx+Math.cos(a)*h*.34,ty+h*.35+Math.sin(a)*h*.13,h*.6*Math.sin((t-9)*Math.PI/16),h*.07,i%2?color:"#ff5322",Math.sin(a)*10);
-   }
+   phoenixCounter(g,c,x,y,h,t);
  }else if(c.hero==="levi"){
    paintLevi(g,x,y,h,c.face,false,0,{key:"light",step:3,age:t,impact:12,duration:25},windRank("light"));
    if(t>=7)paintWindArt(g,"rising",tx,c.e.y,c.face,(t-7)/18,windRank("light"));
  }else{
-   domeSprite(3,x,y,h,c.face,t,0,0,t<7?reaperPose("dodge",t,2):reaperPose("heavy",t-7,4));
-   if(t>=6)domeArc(tx,ty,h*1.16,(t-6)/16,color);
+   shadowCounter(g,c,x,y,h,t);
+ }
+ g.restore();
+}
+// The flame fans open from the shoulders, then fold as the chains tighten.
+function flareWings(g,x,y,h,spread){
+ if(spread<=0)return;
+ g.save();g.translate(x,y-h*.59);g.scale(h*spread,h*spread);
+ for(const side of [-1,1]){
+   g.save();g.scale(side,1);
+   for(let i=0;i<6;i++){
+     const u=i/5,w=1.04-.46*u,b=.91-1.1*u;
+     for(const [k,col] of [[1,"#f73813"],[.86,"#ff951a"],[.65,"#fff4a1"]]){
+       g.fillStyle=col;g.beginPath();g.moveTo(.08,0);
+       g.bezierCurveTo(.42,-.24+.4*u,.68*w,-b*k+.36,w*k,-b*k);
+       g.bezierCurveTo(w*k*.76,-b*k+.34,.47,.05+.32*u,.12,.05);
+       g.fill();
+     }
+   }
+   g.restore();
+ }
+ g.restore();
+}
+function phoenixCounter(g,c,x,y,h,t){
+ const hot=!!infernoTime,rank=hot?emberLevel:upgrades.power;
+ const fire=emberFlame(rank),target=c.e;
+ const rise=c.calm?0:routeEase(t/9)*(1-routeEase((t-10)/6));
+ const drop=y-rise*h*.64;
+ flareWings(g,x,drop,h,(c.calm?.36:.45+.55*rise)*(1-routeEase((t-11)/6)));
+ const cast={key:"heavy",move:["Phoenix Bind","crater",150],bound:true,age:t,impact:12,duration:31,rank,hot};
+ paintEmber(g,x,drop,h,c.face,false,0,cast,hot,fxTick+t);
+ const reach=routeEase(t/8)*(1-routeEase((t-16)/8));
+ if(reach>0){
+   g.save();g.translate(x,drop);g.scale(h/100,h/100);
+   for(const d of [-1,1]){
+     const pts=[];
+     for(let i=0;i<=28;i++){
+       const u=i/28*reach,k=Math.sin(Math.PI*u);
+       // Hook around opposite shoulders before drawing tight across the chest.
+       const curve=routeEase((u-.54)/.46),arm=Math.min(1,u/.54);
+       pts.push([lerp(c.face*14,(target.x-x)*100/h+c.face*(curve*64-32),arm),
+         lerp(-68+26*routeEase((t-8)/4),(target.y-drop)*100/h-44+d*(curve*66-33),arm)+d*k*(14-14*routeEase(t/12))]);
+     }
+     flamingChain(g,pts,fire,t);
+   }
+   g.restore();
+ }
+ if(t<12)return;
+ const q=(t-12)/19;
+ g.save();g.translate(target.x,target.y);g.scale(h,h);g.globalAlpha=1-q*q;
+ for(let i=-4;i<=4;i++){
+   const a=i*.13,b=(1.68-.24*Math.abs(i))*(.48+.52*Math.sin(Math.min(1,q*2)*Math.PI))*(1-q);
+   for(const [k,col] of [[1,"#fc3615"],[.8,"#ffa31e"],[.52,"#fff9a0"]])
+     flame(g,a,0,b*k,.105*k,col,a*.42+.06*Math.sin(i+t));
+ }
+ g.restore();
+}
+function shadowCounter(g,c,x,y,h,t){
+ const e=c.e,d=c.face,cut=routeEase((t-7)/8),fade=1-routeEase((t-17)/12);
+ const pose=t<4?39:t<7?4:t<10?5:t<13?6:t<17?7:t<22?15:t<26?14:32;
+ // The echo is translucent and attacks inward. The player never changes sides.
+ if(!c.calm&&fade>0){
+   g.save();g.globalAlpha=.53*routeEase(t/6)*fade;
+   g.globalCompositeOperation="lighter";
+   domeSprite(3,e.x+d*h*(.96-.25*cut),e.y,h,-d,t,0,0,pose);
+   g.restore();
+ }
+ domeSprite(3,x,y,h,d,t,0,0,pose);
+ if(t<6||!fade)return;
+ g.save();g.translate(e.x,e.y-h*.47);g.scale(d*h,h);
+ for(const s of [-1,1]){
+   g.save();g.scale(s,1);g.rotate(-.56);
+   g.globalAlpha=fade*(s===1?1:.7);
+   const sweep=routeEase((t-6)/9);
+   for(const [w,col] of [[.18,"#310957"],[.121,"#9631ff"],[.065,"#e3a7ff"],[.022,"#fff"]]){
+     g.fillStyle=col;g.beginPath();
+     for(let i=0;i<=48;i++){
+       const u=i/48*sweep;
+       g.lineTo(1.74*u-.87,.38*Math.sin(Math.PI*u)-.17);
+     }
+     for(let i=48;i>=0;i--){
+       const u=i/48*sweep;
+       g.lineTo(1.74*u-.87,(.38-w)*Math.sin(Math.PI*u)-.17);
+     }
+     g.fill();
+   }
+   g.restore();
+ }
+ if(t>=12&&!c.calm){
+   g.globalAlpha=fade;
+   for(let i=0;i<16;i++){
+     g.rotate(2.4);g.fillStyle=i%2?"#da9aff":"#fff";
+     const r=.09+(t-12)*(.027+i%4*.012);
+     g.beginPath();g.moveTo(r,-.018);g.lineTo(r+.22,0);g.lineTo(r,.018);g.fill();
+   }
  }
  g.restore();
 }
