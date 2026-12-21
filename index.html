@@ -2859,6 +2859,13 @@ PAUSE
      class="page"
      id="movesPage"
    >
+     <section id="voidMoves" hidden><h3>Void Reaper · Practice</h3>
+     <div class="moveCard"><b>A · Shadow Cleave</b><p>Quick cut. Tap A twice, then H for a full circle sweep.</p></div>
+     <div class="moveCard"><b>H · Reap</b><p>Drive Umbra forward for a heavy cut.</p></div>
+     <div class="moveCard"><b>S · Void Pull</b><p>Gather nearby foes in front of you for 30 energy.</p></div>
+     <div class="moveCard"><b>Dodge · Shadow Step</b><p>Slip through attacks for 14 energy.</p></div>
+     <div class="moveCard"><b>Veil / Total Eclipse</b><p>Veil adds 25% damage for 8 seconds. Use Ultimate to strike everyone. Each new practice round refills it.</p></div>
+     <div class="moveCard"><b>Upgrades</b><p>Lv 5 adds a second sweep hit, a wider pull and a damaging step. Lv 10 marks pulled enemies for a stronger next hit and repeats the heavy cut.</p></div></section>
      <section id="leviMoves" hidden><h3>Levi · Wind Staff</h3><div class="staffGuide"><section><h4>Basic moves</h4><div id="leviBasics"></div></section><section><h4>Three-hit combos</h4><div id="leviChains"></div></section></div><details class="staffControls"><summary>Keyboard &amp; controller inputs</summary><p>A · Light — J / Z or bottom face button<br>H · Heavy — K / X or right face button<br>S · Power — L / C or left face button<br>⚡ · Dodge — Shift / Space or top face button</p></details></section>
      <div id="emberMoves" hidden><h3>Ember · Flaming Chain</h3><p><span id="emberFormHelp"></span> Hold an attack in Inferno to repeat it.</p><div class="moveCard"><b>A</b><p>Chain Snap → Firebolt</p></div><div class="moveCard"><b>H</b><p>Anvil Drop → Magma Lance</p></div><div class="moveCard"><b>S</b><p>Cinder Ring → Firestorm</p></div><div class="moveCard"><b>Dodge</b><p>Hotstep → Comet Step</p></div><div class="moveCard"><b>A → A → H</b><p>Furnace Hook → Phoenix Fan</p></div><div class="moveCard"><b>A → H → A</b><p>Chainwheel → Solar Flare</p></div><div class="moveCard"><b>H → A → H</b><p>Foundry Break → Caldera</p></div><div class="moveCard"><b>H → A → A</b><p>Rising Coil → Fire Spiral</p></div></div><div class="moveCard"><div class="moveTitle"><span>SKY CIRCUIT</span><span>H → A → A</span></div>
      <p>Heavy, Slash, Slash. Chosen springs up, turns through a full circle and cuts nearby enemies on the way around.</p></div><div class="moveCard"><div class="moveTitle"><span>RISING BLADE</span><span>↑ + H</span></div><p>Hold up and tap Heavy near a regular enemy (18 energy). While airborne, tap Slash up to twice; steer left/right to aim. Tap Heavy to slam, or Dodge to cancel. Bosses cannot be launched.</p></div>
@@ -6606,7 +6613,7 @@ function resolveInput(){
  
 const dodgeEnergy = 18;
 const leviDodgeEnergy = 12;
-function activeDodgeCost(){return isLevi()?leviDodgeEnergy:emberActive()&&infernoTime?6:dodgeEnergy;}
+function activeDodgeCost(){return voidTrial?14: isLevi()?leviDodgeEnergy:emberActive()&&infernoTime?6:dodgeEnergy;}
 function burstEnergy(){
  return Math.max(20,35-(upgrades.thunderBurst-1)*1.5);
 }
@@ -10612,7 +10619,7 @@ function tickUltimateClock(now){
  charge=Math.min(100,charge+pct);
  if(charge===100){
    ultStamp=null;ultElapsed=0;
-   tone(880,.18,.04);pickmsg(finishArts[activeCharacterId][0].toUpperCase()+" READY");
+   tone(880,.18,.04);pickmsg((voidTrial?"TOTAL ECLIPSE":finishArts[activeCharacterId][0].toUpperCase())+" READY");
  }
 }
 function ultHud(){
@@ -10620,11 +10627,11 @@ function ultHud(){
  const txt=id+p+layout.keys.ultimate[0];
  if(txt===ultReadout)return;
  ultReadout=txt;
- const b=$("ultBtn"),color=forms[id][1];
+ const b=$("ultBtn"),color=voidTrial?"#d999ff":forms[id][1];
  b.style.setProperty("--u",color);b.style.setProperty("--p",p+"%");
  b.classList.toggle("primed",ready);
- b.textContent=ready?"ULTIMATE":"ULT "+p+"%";
- b.setAttribute("aria-label",finishArts[id][0]+" "+p+"%");
+ b.textContent=ready?(voidTrial?"ECLIPSE":"ULTIMATE"):"ULT "+p+"%";
+ b.setAttribute("aria-label",(voidTrial?"Total Eclipse":finishArts[id][0])+" "+p+"%");
  b.disabled=!ready;
 }
 function fireUltimate(){
@@ -10634,8 +10641,9 @@ function fireUltimate(){
  if(!enemies.some(setTarget)){pickmsg("Wait for a target");return}
  charge=0;ultStamp=null;ultElapsed=0;
  ultimate={id,t:0,boost:!!(id==="ember"?infernoTime:surgeTime),calm:impactReduced()};
+ if(voidTrial){ultimate.id="reaper";ultimate.boost=!!voidTrial.veil;voidTrial.move=null;player.locked=0}
  hideGameUI();clearInput();$("bossHud").style.display="none";$("casinoSkip").hidden=false;
- formSound(id,false);
+ if(voidTrial)tone(73,.6,.08);else formSound(id,false);
 }
 $("ultBtn").onclick=fireUltimate;
 function ultHit(e,damage){
@@ -10651,6 +10659,13 @@ function resolveUltimate(){
  ultimate=null;$("casinoSkip").hidden=true;clearInput();showGameUI();
  const power=(1+.10*(Math.min(10,upgrades.power)-1))*(1+worn()[0]/100)*(boost?1.45:1);
  player.inv=Math.max(player.inv,36);
+ if(id==="reaper"){
+   combatFoley("finish");camera(5,10);
+   for(const e of enemies.filter(setTarget)){
+     ultHit(e,(145+voidTrial.rank*9)*(boost?1.25:1));e.stun=70;
+   }
+   return;
+ }
  formSound(id,true);camera(boost?8:5,12);
  for(const e of enemies.filter(setTarget)){
    ultHit(e,(id==="chosen"?144:id==="ember"?120:136)*power);
@@ -10667,6 +10682,12 @@ function ultStep(){
  const u=ultimate;
  if(paused||document.hidden)return;
  u.t++;
+ if(u.id==="reaper"){
+   if(u.t===36)tone(110,.35,.06);
+   if(u.t===78)combatFoley("slash");
+   if(u.t>=120)resolveUltimate();
+   return;
+ }
  if(u.t===15)combatFoley({chosen:"bladeHit",ember:"chainSwing",levi:"windPower"}[u.id],4);
  if(u.t===36)combatFoley("heavy",5);
  if(u.t===60)tone(95,.21,.06);
@@ -10799,6 +10820,7 @@ function solarCore(g,x,y,r,t){
  g.restore();
 }
 function drawUltimate(){
+ if(ultimate.id==="reaper")return paintTotalEclipse(ultimate);
  const u=ultimate,{id,t,boost,calm}=u,g=ctx;
  const h=Math.min(fighterWorldHeight(player.y),H*.27),x=player.x,y=player.y,face=player.facing||1;
  const [dark,light]=inkPalettes[id],ramp=(a,b)=>clamp((t-a)/(b-a),0,1);
@@ -11079,6 +11101,10 @@ function tickForm(){
  padDown=padHeld(activePad(),"form");
  if(padDown&&!formPadHeld)askInferno();
  formPadHeld=padDown;
+ if(voidTrial){
+   if(formRequested&&!voidTrial.rest){voidTrial.veil=480;voidTrial.rest=1200;tone(94,.33,.07);pickmsg("Shadow Veil · +25% damage")}
+   formRequested=false;return;
+ }
  if(surgeRest>0)surgeRest--;
  if(surgeTime>0&&!--surgeTime)surgeRest=3600;
  if(infernoRest>0)infernoRest--;
@@ -14164,6 +14190,7 @@ function drawCasino(){
  if(b)detail(b,left-nextLeft,routeEase(p),!same);
 }
 function emberControls(){
+ if(voidTrial){voidControls();return}
  const ember=emberActive();
  const hudKey=[isLevi(),ember,Math.ceil(surgeTime/60),Math.ceil(surgeRest/60),Math.ceil(infernoTime/60),Math.ceil(infernoRest/60)].join("/");
  if(hudKey===emberHudKey)return;
@@ -14862,7 +14889,7 @@ function updatePlayer(){
  constrain(
    player
  );
- if(!isLevi()&&!emberActive())tickChosenDashTrail(fxTick,player.x,player.y,player.facing,player.state==="dash"&&player.locked>0,fighterWorldHeight(player.y)/116,player.electricLevel);
+ if(!voidTrial&&!isLevi()&&!emberActive())tickChosenDashTrail(fxTick,player.x,player.y,player.facing,player.state==="dash"&&player.locked>0,fighterWorldHeight(player.y)/116,player.electricLevel);
  if(emberActive()&&player.state==="dash"&&player.locked>0)emitEmberGhost();
  if(isLevi()&&player.state==="dash"&&player.locked>0)emitLeviGhost();
  
@@ -14902,6 +14929,10 @@ function updatePlayer(){
      (emberActive()&&infernoTime?1.4:surgeTime&&isLevi()?.55:.15)*(1+worn()[2]/100+(sigilOn(4)?.2:0))
    );
  if(manualAirCooldown>0)manualAirCooldown--;
+ if(voidTrial){
+   if(!voidTrial.move)state(player,Math.hypot(player.vx,player.vy)>.35?"walk":"idle");
+   voidCombat(ix,iy);return;
+ }
  if(manualAir){
    if(actionBuffer.dash>0&&player.energy>=dodgeEnergy&&player.dashCd<=0){finishManualAir(0);}
    else{tickManualAir(ix);tickActionBuffers();return;}
@@ -16525,7 +16556,162 @@ function saveEmberUnlock(){
  return readNum(emberUnlockKey,0)===1;
 }
 // Test runs use real story entry points, but never write campaign or roster progress.
+// Developer sparring only. No new fighter ID enters a save or roster.
+let voidTrial=null;
+function startVoidRound(){
+ const v=voidTrial;
+ ++spawnId;pending=0;v.round++;v.wait=60;v.rest=v.veil=0;
+ clearInput();player.dashCd=player.specialCd=0;combo=comboTimer=0;
+ player.hp=player.maxHp;player.energy=player.maxEnergy;player.inv=60;
+ player.x=W*.45;player.y=(roadTop()+roadBottom())/2;
+ player.vx=player.vy=player.locked=0;v.move=null;v.chain=0;initSteps(player);
+ enemies=["runner","standard","guard","standard"].map((kind,i)=>{
+   const e=makeVoodoo(i===2,kind);
+   e.x=W*[.13,.64,.83,.28][i];e.y=lerp(roadTop(),roadBottom(),[.25,.5,.7,.8][i]);
+   e.entering=false;e.facing=e.x>player.x?-1:1;e.hp=e.maxHp=i===2?330:195;
+   e.attackCd=65+i*12;initSteps(e);return e;
+ });
+ effects=[];pickups=[];charge=100;ultElapsed=0;
+ $("enemyText").textContent="PRACTICE";
+ msg("VOID REAPER · LV "+v.rank+" · ROUND "+v.round);
+ pickmsg("Pull → A → A → H  •  Pause for moves");
+}
+function voidControls(){
+ const v=voidTrial,b=$("infernoBtn");
+ const hud="void/"+Math.ceil(v.veil/60)+"/"+Math.ceil(v.rest/60);
+ if(emberHudKey===hud)return;
+ emberHudKey=hud;
+ $("movesPage").classList.add("emberKit");
+ $("leviMoves").hidden=$("emberMoves").hidden=true;
+ $("voidMoves").hidden=false;
+ $("lightLabel").textContent="CLEAVE";$("heavyLabel").textContent="REAP";
+ $("dodgeCostLabel").textContent="STEP · 14";
+ b.hidden=false;b.disabled=!!v.rest;
+ b.style.color=b.style.borderColor="#dfaaff";b.style.background="#190e2d";
+ b.textContent=v.veil?"VEIL "+Math.ceil(v.veil/60)+"s":v.rest?"WAIT "+Math.ceil(v.rest/60)+"s":"VEIL";
+}
+function voidStrike(v,m,echo=false){
+ const pull=m.key==="pull",spin=m.key==="spin",dash=m.key==="dash";
+ const range=pull?(v.rank>=5?275:210):spin?150:dash?72:m.key==="heavy"?138:110;
+ let landed=false;
+ for(const e of enemies){
+   if(!setTarget(e))continue;
+   const dx=(e.x-player.x)*m.face,dy=e.y-player.y;
+   if(Math.abs(dx)>range||Math.abs(dy)>(pull?95:spin?70:42)||(!pull&&!spin&&!dash&&dx< -20))continue;
+   const dmg=({light:21,heavy:43,spin:64,pull:14,dash:18})[m.key];
+   const marked=e.umbraUntil>fxTick&&!pull;
+   const hit=Math.round(dmg*(1+.065*(v.rank-1))*(echo?.45:1)*(v.veil?1.25:1)*(marked?1.6:1));
+   if(marked)e.umbraUntil=0;
+   if(pull&&v.rank>=10)e.umbraUntil=fxTick+145;
+   e.hp-=hit;e.hit=8;e.stun=pull?45:spin?32:16;
+   e.attackCommitted=false;e.attackWindup=0;e.cast=e.clanAction=null;
+   e.vx=pull?0:m.face*(spin?12:m.key==="heavy"?8:2);e.vy=0;
+   if(pull)m.targets.push({e,x:e.x,y:e.y});
+   effect("hit",e.x,e.y-35,2,12);
+   if(e.hp<=0)kill(e);
+   landed=true;
+ }
+ if(landed){
+   combo++;comboTimer=100;charge=Math.min(100,charge+(spin?18:8));
+   camera(spin?4:2,5);combatFoley(spin?"heavy":"slash");
+ }
+}
+function voidCombat(ix,iy){
+ const v=voidTrial;
+ if(v.rest)v.rest--;if(v.veil)v.veil--;
+ if(fxTick>v.until)v.chain=0;
+ player.energy=Math.min(player.maxEnergy,player.energy+.12);
+ checkEnergy("dash",14,"Shadow Step");checkEnergy("special",30,"Void Pull");
+ const dodge=actionBuffer.dash&&player.dashCd<=0;
+ if(dodge||(!v.move&&player.locked<=0)){
+   const button=dodge?"dash":actionBuffer.special&&player.specialCd<=0?"special":actionBuffer.heavy?"heavy":actionBuffer.light?"light":null;
+   if(button){
+     actionBuffer[button]=0;
+     const key=dodge?"dash":button==="special"?"pull":button==="heavy"&&v.chain>=2?"spin":button;
+     if(!dodge&&Math.abs(ix)<.2)faceCombatTarget();
+     const [duration,impact]=({light:[15,6],heavy:[26,12],spin:[29,12],pull:[26,8],dash:[13,6]})[key];
+     const len=Math.hypot(ix,iy);
+     v.move={key,duration,impact,age:0,targets:[],face:player.facing,x:player.x,y:player.y,
+       dx:len>.2?ix/len:player.facing,dy:len>.2?iy/len:0};
+     player.locked=duration;player.vx=player.vy=0;
+     if(dodge){player.energy-=14;player.inv=Math.max(player.inv,17);player.dashCd=22}
+     else if(key==="pull"){player.energy-=30;player.specialCd=52}
+     v.chain=key==="light"?Math.min(2,v.chain+1):0;v.until=fxTick+50;
+     if(dodge){actionBuffer.light=actionBuffer.heavy=actionBuffer.special=0}
+     state(player,dodge?"dash":button);
+     combatFoley(key==="pull"?"chainSwing":"slash");
+   }
+ }
+ const m=v.move;
+ if(m){
+   const t=++m.age;
+   if(m.key==="dash"){
+     const d=routeEase(t/13)*Math.min(W*.32,150);
+     player.x=m.x+m.dx*d;player.y=m.y+m.dy*d*.65;constrain(player);
+   }
+   if(t===m.impact&&(m.key!=="dash"||v.rank>=5))voidStrike(v,m);
+   if(t===m.impact+7&&((v.rank>=5&&m.key==="spin")||(v.rank>=10&&m.key==="heavy")))voidStrike(v,m,true);
+   if(m.key==="pull")m.targets.forEach(({e,x,y},i)=>{
+     if(e.dead)return;
+     const p=routeEase((t-8)/13);
+     e.x=lerp(x,player.x+m.face*(50+i*9),p);e.y=lerp(y,player.y+(i%2?9:-9),p);constrain(e);
+   });
+   if(t>=m.duration)v.move=null;
+ }
+ // Queue the follow-up through the recovery of Pull, even on a fast tap.
+ for(const k in actionBuffer){
+   if((m?.key==="light"||(m?.key==="pull"&&m.age>=8))&&(k==="light"||k==="heavy"))continue;
+   if(actionBuffer[k]>0)actionBuffer[k]--;
+ }
+}
+function paintVoidTrial(){
+ const g=ctx,v=voidTrial,m=v.move,h=fighterWorldHeight(player.y),x=player.x,y=player.y;
+ const face=m?.face||player.facing;
+ let pose=player.hitFlash?44:player.state==="walk"?domeMotion(3,16,fxTick,3,true):reaperPose("idle",fxTick,9,true);
+ g.save();
+ if(v.veil)domeSeal(x,y,h*.58,fxTick,true);
+ for(const e of enemies)if(e.umbraUntil>fxTick)domeSeal(e.x,e.y-h*.97,h*.085,fxTick);
+ if(m){
+   const t=m.age,p=t/m.duration;
+   if(m.key==="dash"){
+     pose=reaperPose("dodge",t-1,3);
+     if(!impactReduced())for(let j=0;j<3;j++){
+       g.globalAlpha=.16+j*.11;domeSprite(3,lerp(m.x,x,j/3),lerp(m.y,y,j/3),h,face,t,0,0,37);
+     }
+     g.globalAlpha=1;
+   }else if(m.key==="pull"){
+     pose=reaperPose("release",t,6);
+     for(const {e} of m.targets){
+       if(e.dead)continue;
+       g.strokeStyle="#e8b1ff";g.lineWidth=2;
+       g.beginPath();g.moveTo(x,y-h*.52);g.quadraticCurveTo((x+e.x)/2,y-h*.12,e.x,e.y-h*.4);g.stroke();
+     }
+   }else{
+     pose=m.key==="spin"?domeMotion(3,28,t,7):m.key==="heavy"?reaperPose("heavy",t,6):domeMotion(3,24,t,4);
+     g.save();g.translate(x,y-h*.44);g.scale(face,1);
+     domeArc(m.key==="spin"?0:h*.48,0,m.key==="spin"?h*2:h*1.36,p,"#c080ff");
+     if(m.key==="spin"){g.scale(-1,1);domeArc(0,0,h*2,p,"#e8cbff")}
+     g.restore();
+   }
+ }
+ if(player.inv&&fxTick%6<3)g.globalAlpha=.72;
+ if(v.veil){g.shadowColor="#bf62ff";g.shadowBlur=14}
+ domeSprite(3,x,y,h,face,fxTick,0,0,pose);g.restore();
+}
+function paintTotalEclipse(u){
+ const g=ctx,h=Math.min(W*.5,H*.39),x=W*.5,y=H*.68,t=u.t;
+ g.save();domeBox(0,0,W,H,"#090414");
+ const r=h*(u.calm?.8:.42+.43*routeEase(t/60));
+ g.shadowColor="#be60ff";g.shadowBlur=26;g.strokeStyle="#e8c4ff";g.lineWidth=4;
+ g.fillStyle="#07030e";g.beginPath();g.arc(x,y-h*.66,r,0,7);g.fill();g.stroke();g.shadowBlur=0;
+ domeSprite(3,x,y,h,1,t,0,0,t<78?domeMotion(3,8,t,20):reaperPose("release",t-78,10));
+ if(t>=78&&!u.calm)domeArc(x,y-h*.48,h*2,(t-78)/42,"#dc94ff");
+ domeText("VOID REAPER","TOTAL ECLIPSE","#d999ff");g.restore();
+}
+
 function launchCheat(target){
+ voidTrial=target.preview?{rank:target.rank,round:0,move:null,rest:0,veil:0,chain:0}:null;
+ if(voidTrial)preloadDomeMotion();
  const {stage,hero,rank}=target;
  cheatRun=true;cheatStart={...target};
  cheatBossRewarded=cheatShopPending=cheatShopOpen=false;
@@ -16544,6 +16730,7 @@ function launchCheat(target){
    const data={version:1,wave:stage,fighter:hero,...stats,nextLife:50000,upgrades:ranks,formLevel:rank,formTime:0,formRest:0,heard:target.officer!=null?[stage]:[],block:Math.floor((stage-1)/3),seed:0,nextCross:stage+2,visits:Object.fromEntries(Object.keys(turf).map(name=>[name,0]))};
    ensureAudio();resetRun(false,data);
  }
+ if(voidTrial)return;
  pickmsg("CHEAT TEST · Wave "+stage+" · No progress saved");
 }
 $("recoverEmber").onclick=()=>{
@@ -16555,9 +16742,11 @@ $("recoverEmber").onclick=()=>{
    $("restoreNotice").textContent="Access denied.";
    return;
  }
- const code=window.prompt("CHEAT CODE • TEST MODE\nCHAPTER-1, CHAPTER-2 or CHAPTER-3\nSURGE-24 (any wave 1–"+(40+storyRooms.length)+")\nSURGE-80-LEVI (choose fighter)\nSURGE-80-EMBER-5 (optional upgrade rank 1–10)\nELITE-1-CHOSEN (1–5, full Ultimate)");
+ const code=window.prompt("CHEAT CODE • TEST MODE\nREAPER-5 (practice only · 1, 5, 10)\nCHAPTER-1, CHAPTER-2 or CHAPTER-3\nSURGE-24 (any wave 1–"+(40+storyRooms.length)+")\nSURGE-80-LEVI (choose fighter)\nSURGE-80-EMBER-5 (optional upgrade rank 1–10)\nELITE-1-CHOSEN (1–5, full Ultimate)");
  if(code===null)return;
  const input=code.trim().toUpperCase();
+ const preview=/^REAPER(?:-(1|5|10))?$/.exec(input);
+ if(preview){launchCheat({stage:11,hero:"chosen",rank:Number(preview[1]||5),preview:true});return}
  if(input==="JULES-EMBER-40"){
    const saved=saveEmberUnlock();
    $("restoreNotice").textContent=saved?"Ember restored. Choose Story or Survival.":"Ember is playable now. Storage unavailable.";
@@ -16683,6 +16872,7 @@ function restoreCheckpoint(data){
    }
  }
  spawnWave();
+ if(voidTrial)return;
  msg((checkpointPlaces[wave]||districtName(district(wave))).toUpperCase());
  pickmsg((cheatRun?"Cheat test · Wave ":"Story resumed · Wave ")+wave);
 }
@@ -16716,6 +16906,7 @@ function chooseMode(){
  resetHeroForms();
  stopVoidCue();
  cheatRun=false;cheatStart=null;
+ voidTrial=null;emberHudKey="";$("voidMoves").hidden=true;
  cheatBossRewarded=cheatShopPending=cheatShopOpen=false;
  casinoScene=0;legendIntro=null;ritualFilm=voidEnding=0;$("sparYield").style.display="none";$("casinoSkip").hidden=true;$("casinoBrief").style.display="none";casino=false; $("casinoReport").style.display="none"; chapterTitleTicks=0;$("chapterMarquee").hidden=true;
  $("shockHint").hidden=true;
@@ -17331,6 +17522,7 @@ function spawnArenaBosses(){
  if(!gauntlet&&names.length===1)startLegendIntro(enemies[0]);
 }
 function spawnWave(){
+ if(voidTrial){startVoidRound();return}
  embersLeft=0;hurtThisWave=false;
  if(!story&&!casino){
    const stage=arenaStage();
@@ -17643,6 +17835,7 @@ source=
 }
  
 function handlePlayerDown(){
+ if(voidTrial){voidTrial.move=null;voidTrial.chain=0;voidTrial.veil=0}
  if(!cheatRun&&!respawning&&!gameOver&&(story||casino)&&masterData.identity.cleanId===scoreRunId){
    masterData.identity.cleanId="";saveMastery();
  }
@@ -20767,6 +20960,7 @@ function drawShock(){
 function finishClearedWave(){
  if(manualAir)return;
  if (enemies.length || pending || gameOver || respawning || bossIntroActive || paused) return;
+ if(voidTrial){if(--voidTrial.wait<=0)startVoidRound();return}
  if(cheatRun&&cheatShopPending&&!(atDome()&&wave===120)){
    cheatShopPending=false;cheatShopOpen=true;openShop();return;
  }
@@ -23554,6 +23748,7 @@ function drawPlayerAura(){
  ctx.restore();
 }
 function drawPlayer(){
+ if(voidTrial){if(!respawning)paintVoidTrial();return}
  if(nightmare){drawSleeper();return;}
  
  if(
@@ -25756,8 +25951,8 @@ HUD
 function updateHud(){
  ultHud();
  emberControls();
- const powerCost=emberActive()?(infernoTime?9:32):burstEnergy();
- const burstLabel=(emberActive()?(infernoTime?"STORM":"RING"):isLevi()?"GUST":"POWER")+" · "+powerCost;
+ const powerCost=voidTrial?30:emberActive()?(infernoTime?9:32):burstEnergy();
+ const burstLabel=(voidTrial?"PULL":emberActive()?(infernoTime?"STORM":"RING"):isLevi()?"GUST":"POWER")+" · "+powerCost;
  if($("burstCostLabel").textContent!==burstLabel)$("burstCostLabel").textContent=burstLabel;
  $("dashBtn").classList.toggle("energyLow",player.energy<activeDodgeCost());
  $("specialBtn").classList.toggle("energyLow",player.energy<powerCost);
@@ -25794,8 +25989,7 @@ function updateHud(){
    100+
    "%";
  
- $("waveText").textContent=
-   wave;
+ $("waveText").textContent=voidTrial?voidTrial.round:wave;
  
  $("voltageText").textContent=
    voltage.toLocaleString();
@@ -27569,6 +27763,7 @@ function drawMasteryBursts(){
  ctx.restore();
 }
 function masteryLabel(){
+ if(voidTrial)return "VOID REAPER";
  const id=activeCharacterId;
  return (isLevi()?"🌀 ":emberActive()?"🔥 ":"⚡ ")+(masterData[id].equip.includes(50)?masteryTitles[id]:getActiveCharacter().name);
 }
