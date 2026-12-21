@@ -18394,7 +18394,7 @@ const squadRoles=[
  {name:"Assassin",wave:18,role:"runner",color:"#e88dff",tint:[.92,.24,1],hp:.95,
   desc:"Twin blades disappear in violet smoke. The second plume marks where the Assassin will emerge.",tip:"Change lanes when the smoke moves. Strike as the blades come out."},
  {name:"Brute",wave:32,role:"guard",color:"#ff8945",tint:[1,.39,.09],hp:1.38,
-  desc:"Iron gauntlets glow as the Brute braces for a ground slam. Hits still hurt him, but they won’t stop his swing.",tip:"Step out of the orange ring, then launch him during recovery."},
+  desc:"Watch the orange wraps. When both fists rise, the Brute is about to slam the ground. Hits still hurt him, but they won’t stop his swing.",tip:"Step out of the orange ring, then launch him during recovery."},
  {name:"Voodoo Healer",wave:42,role:"standard",color:"#64ffad",tint:[.16,1,.57],hp:.85,
   desc:"A jade thread carries health to a wounded Clan fighter. Each Healer carries two charms.",tip:"Follow the green thread and stun the Healer before the charm closes."}
 ];
@@ -18499,6 +18499,146 @@ function squadAI(e){
  e.clanAction=null;e.locked=a.kind==="slam"?40:22;e.skillWait=155;e.attackCd=54;e.styleCd=92;
  return true;
 }
+// Brute silhouette drawn in local sprite pixels. Each wrist drives its elbow.
+const bruteTile=document.createElement("canvas");
+bruteTile.width=132;bruteTile.height=124;
+function bruteArt(out,e,portrait=false){
+ const g=bruteTile.getContext("2d");
+ g.clearRect(0,0,132,124);g.save();g.translate(54,118);
+ const ink="#100d19",night="#1b1726",cloth="#32283b",fold="#514359",leather="#51283a",
+       shade="#54232a",skin="#954329",warm="#ca6934",lit="#ffad56",
+       iron="#473e48",steel="#887374",gold="#db8434",ember="#ff5815",fire="#ffda67";
+ const poly=(c,...pts)=>{g.fillStyle=c;g.beginPath();for(let j=0;j<pts.length;j+=2)g.lineTo(pts[j],pts[j+1]);g.closePath();g.fill()};
+ const line=(c,w,...pts)=>{g.strokeStyle=c;g.lineWidth=w;g.beginPath();for(let j=0;j<pts.length;j+=2)g.lineTo(pts[j],pts[j+1]);g.stroke()};
+ const rect=(c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h)};
+ const ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
+ const tick=portrait?0:fxTick,a=e.clanAction,air=e.flight||e.stormLift||e.manualLift||e.skyLift;
+ const walk=e.state==="walk"&&!air,step=walk?Math.sin((e.stride||0)*Math.PI*2):0;
+ const slam=a?.kind==="slam"?a.age/a.duration:0;
+ const age=e.follow?.kind==="slam"?tick-e.follow.start:99;
+ const rest=age>=0&&age<40&&!air&&!e.stun?1-ease((age-9)/26):0;
+ const lift=ease((slam-.12)/.54),fall=ease((slam-.81)/.19);
+ const raised=lift*(1-fall),low=fall+rest;
+ const punch=e.attackCommitted?ease((7-e.attackWindup)/7):e.state==="attack"&&e.locked>0?ease(e.locked/7):0;
+ const flinch=air?1:!slam&&e.hit>0?e.hit/10:0;
+ if(fall>0&&fall<1&&!impactReduced()){
+   g.save();g.globalAlpha=.65*Math.sin(fall*Math.PI);
+   for(const offset of [-8,10]){
+     g.beginPath();g.moveTo(3+offset,-102);
+     g.quadraticCurveTo(62+offset,-77,37+offset,-13);
+     g.lineWidth=3;g.strokeStyle=ember;g.stroke();
+     g.lineWidth=1;g.strokeStyle=fire;g.stroke();
+   }
+   g.restore();
+ }
+ const dip=low*23+7*Math.sin(Math.min(1,slam*4)*Math.PI)-raised*4;
+ const bx=low*9-raised*4+6*punch-8*flinch+2*step,by=-40+dip*.55+Math.abs(step)*2;
+ const breath=portrait?0:Math.sin(tick*.085);
+ const sx=bx+4+low*7+4*punch-3*flinch,sy=by-23+dip*.45+breath;
+ function limb(x,y,X,Y,fn){
+   g.save();g.translate(x,y);g.rotate(Math.atan2(y-Y,x-X)+Math.PI/2);fn(Math.hypot(X-x,Y-y));g.restore();
+ }
+ function leg(side){
+   const x=bx+side*8,y=by+3,foot=side*(17+step*16),heel=-6-(walk?Math.max(0,side*Math.cos(e.stride*6.283))*7:0);
+   const kx=(x+foot)/2+6+side*(4+low*5),ky=(y+heel)/2-2;
+   limb(x,y,kx,ky,d=>{
+     poly(ink,-11,-5,8,-7,11,6,8,d+6,-7,d+6,-11,9);
+     poly(cloth,-8,-3,7,-3,9,6,6,d,-4,d,-8,10);
+     poly(fold,-7,4,6,2,-4,7,4,9,-6,12);
+     poly(night,-6,d-4,7,8,6,d,-5,d+3);
+   });
+   limb(kx,ky,foot,heel,d=>{
+     poly(ink,-8,-4,8,-3,7,d+2,-6,d+2);
+     poly(iron,-6,-3,6,-2,4,6,-3,8,-6,4);
+     poly(steel,-5,-2,5,-1,-2,1,-4,4);
+     rect(leather,-5,8,10,4);rect(gold,-5,8,3,2);
+     line(fold,2,-4,d-2,4,d-4);
+   });
+   g.save();g.translate(foot,heel);
+   poly(ink,-7,-4,6,-5,9,-1,14,1,14,6,-7,6);
+   poly(iron,-4,-3,4,-4,8,0,12,1,12,3,-4,2);
+   rect(steel,6,0,5,1);rect("#553238",-6,4,18,1);g.restore();
+ }
+ function arm(side){
+   const far=side===1,x=sx+side*15,y=sy+(far?0:2);
+   const reach=far?punch:0;
+   let wx=x+(far?11:4)+side*step*9,wy=y+(far?15:25)-side*step*4+side*breath*1.6;
+   wx=lerp(wx,sx+8+side*10,lift);wy=lerp(wy,sy-34,lift);
+   wx=lerp(wx,sx+15+side*9,low)+Math.sin(fall*Math.PI)*23;
+   wy=lerp(wy,-8,low);
+   wx=lerp(wx,sx+50,reach);wy=lerp(wy,sy-1,reach);
+   const dx=wx-x,dy=wy-y,d=Math.max(1,Math.hypot(dx,dy));
+   const bend=Math.sqrt(Math.max(0,19*19-d*d/4));
+   const ex=x+dx*.5-bend*dy/d*(far?-1:1)*(1-2*raised);
+   const ey=y+dy*.5+bend*dx/d*(far?-1:1)*(1-2*raised);
+   limb(x,y,ex,ey,L=>{
+     poly(ink,-10,-4,-5,-10,5,-10,11,-5,11,6,7,L+5,-7,L+5,-10,7);
+     poly(shade,-8,-3,-4,-8,5,-8,9,-3,9,7,5,L+3,-5,L+3,-8,6);
+     poly(skin,-8,-2,-4,-8,4,-8,8,-2,6,4,2,6,6,8,3,L-1,-4,L,-7,7);
+     poly(warm,-7,-2,-3,-7,3,-7,6,-3,1,-4,-5,3);
+     line(lit,1,-7,-2,-4,-7,2,-8);
+     poly(warm,-5,6,2,7,-3,L-2);
+     line(ink,3,-7,L-5,6,L-7);line(gold,1,-7,L-6,5,L-8);
+   });
+   limb(ex,ey,wx,wy,L=>{
+     poly(ink,-7,-5,6,-6,9,3,7,L,-7,L,-9,3);
+     poly(skin,-6,-4,5,-4,7,2,5,L,-5,L,-7,3);
+     poly(warm,-6,-3,1,-3,-5,6);
+     poly(night,-8,3,6,0,8,6,6,L,-6,L,-8,8);
+     for(let j=4;j<L-2;j+=3)line(j===4?gold:steel,1.6,-6,j+2,6,j-1);
+     line(raised>.6?fire:ember,2,-6,L-3,6,L-5);
+   });
+   g.save();g.translate(wx,wy);g.rotate(-side*.18+.6*raised);
+   poly(ink,-9,-5,-4,-9,5,-8,9,-4,9,4,5,8,-6,8,-10,3);
+   poly(leather,-7,-4,-2,-7,5,-6,7,-3,7,3,3,6,-5,5,-8,2);
+   for(let j=0;j<4;j++){
+     const u=-7+j*3.5,v=-4+Math.abs(j-1.5);
+     rect(iron,u,v,3,6);rect(raised>.5?fire:gold,u,v,3,2);rect("#ffe1a3",u,v,1,1);
+   }
+   poly(shade,3,0,8,-2,7,4,2,6,-1,4);
+   line(warm,1,2,2,6,0);g.restore();
+ }
+ leg(1);leg(-1);arm(1);
+ // Sleeveless leather coat, torn sash and brass links.
+ g.save();g.translate(bx,by);g.rotate(Math.atan2(sx-bx,by-sy));
+ poly(ink,-16,-26,12,-28,19,-19,13,0,16,10,-15,8,-19,-15);
+ poly(cloth,-13,-25,11,-26,16,-17,11,-1,-13,1,-17,-16);
+ poly(shade,-6,-24,12,-24,13,-12,5,-6);
+ poly(skin,-4,-23,12,-23,10,-16,4,-13);
+ poly(night,-14,-21,-7,-26,3,-10,5,-3,-11,0,-15,-9);
+ line(fold,2,-12,-20,-5,-14,-7,-10,1,-6);
+ line(gold,1,-8,-24,3,-8,4,-2);
+ for(let j=0;j<10;j++){
+   const xx=-9+j*2.45,yy=-23+14*Math.sin(j*Math.PI/9);
+   rect("#45202a",xx-1,yy,4,4);rect(gold,xx-1,yy,3,3);rect("#ffeaa4",xx,yy,2,1);
+ }
+ poly("#572444",-13,-3,13,-5,14,2,-13,5);
+ poly("#a53247",-13,-3,11,-5,-11,1,-17,12,-25+step*4,20,-22,10,-30,12);
+ line("#e85340",1,-26,11,-12,-2,7,-4);
+ rect(ink,-13,2,27,5);rect(gold,2,1,7,6);rect(iron,4,2,4,4);g.restore();
+ // Swept locks, forged skull faceplate and incandescent eye slit.
+ g.save();g.translate(sx+5,sy-10+low*6+flinch*2);g.rotate(.14+low*.35-raised*.32);
+ for(let j=0;j<5;j++){
+   const tip=-14-j*3+step*2+breath;
+   const h=-6+j*3+raised*6-low*10;
+   line(ink,4,1,-9,-9-j,-8+j,tip,h,tip-3,h+6);
+   line(fold,1,1,-10,-10-j,-9+j,tip,h);
+   rect(gold,tip-2,h+1,3,2);
+ }
+ poly(ink,-11,-6,-4,-13,6,-13,13,-6,12,6,6,13,-3,11,-10,4);
+ poly(iron,-8,-6,-3,-11,6,-11,11,-6,10,3,4,11,-2,8,-6,0);
+ poly("#c8955c",-4,-8,5,-11,10,-6,4,-4,-6,-5);
+ poly(ink,-6,-4,5,-2,12,-5,10,1,6,2,4,0,0,2,-5,0);
+ poly(ember,-5,-3,4,-1,3,1,-2,0);rect(fire,0,-2,3,2);rect(fire,8,-3,3,2);
+ poly(gold,5,-10,8,-7,5,-4,3,-7);rect(fire,5,-8,1,3);
+ poly("#dfad6a",-4,1,2,3,6,1,11,1,9,5,8,9,1,9,-1,5);
+ poly(ink,5,2,7,5,3,5);for(let j=1;j<9;j+=2)rect(ink,j,6,1,4);
+ g.restore();arm(-1);
+ g.restore();
+ out.save();out.imageSmoothingEnabled=false;
+ out.drawImage(bruteTile,-54,-118);out.restore();
+}
+
 function squadGear(g,e){
  const a=e.clanAction?.skill?e.clanAction:null;
  const p=a?a.age/a.duration:0,beat=e.follow?clamp(1-(fxTick-e.follow.start)/13,0,1):0;
@@ -18528,24 +18668,6 @@ function squadGear(g,e){
      bar(-2,-8,4,15,ink);bar(-6,-2,12,3,c);
      poly(c,-3,2,3,2,4,17,-2,29,-1,15);
      bar(0,3,1,14,"#fff");bar(-4,-1,8,1,"#ffe199");bar(-1,-8,2,3,c);g.restore();
-   }
- }else if(e.unit===squadRoles[2]){
-   for(const side of [-1,1]){
-     g.save();g.translate(side*15,-47);
-     poly(metal,-12,3,-9,-9,3,-12,12,-5,11,5,-3,9);
-     poly(c,-10,1,-8,-6,2,-9,9,-4,0,-5);
-     // Bring the forearm up from the shoulder as the fists rise.
-     const lift=17-47*p+10*beat;
-     poly("#392735",-6,0,6,0,side*6+6,lift,side*6-6,lift);
-     poly("#934524",-6,3,6,3,6,16,-5,16);
-     bar(-6,9,12,3,"#e99b53");
-     g.translate(side*(2+4*p),lift);g.rotate(-.22*side);
-     poly(ink,-10,-10,8,-11,11,6,5,12,-9,10);
-     poly("#613833",-8,-7,6,-9,8,1,3,6,-7,4);
-     bar(-8,-8,15,2,c);bar(-6,-5,11,2,"#bc6e49");
-     poly(c,-4,0,0,-4,4,0,0,4);bar(-1,-1,2,2,"#fffabb");
-     for(let j=0;j<4;j++)bar(-8+j*4,4,3,5,p>.6?"#fff6bb":c);
-     g.restore();
    }
  }else{
    g.translate(19,-5-9*p);bar(-2,-60,4,60,ink);bar(-1,-58,1,56,"#daac63");
@@ -25565,7 +25687,11 @@ function drawEnemyBody(enemy,skipShadow=false,bodyOnly=false){
  }
  
  const uniform=!enemy.boss&&classData[enemy.classType]&&!enemy.rescueTarget&&!enemy.trainingPartner;
- if(uniform){
+ if(enemy.unit===squadRoles[2]){
+   const k=size*depth(enemy.y);
+   ctx.save();ctx.translate(enemy.x,enemy.y);ctx.scale(enemy.facing*k,k);
+   bruteArt(ctx,enemy);ctx.restore();
+ }else if(uniform){
    ctx.save();ctx.translate(enemy.x,0);ctx.scale(classData[enemy.classType].width,1);ctx.translate(-enemy.x,0);
    const move=enemy.clanAction;
    if(move?.kind==="ambush"&&move.age>7&&move.age<23)ctx.globalAlpha=.08;
@@ -25694,9 +25820,12 @@ function drawEnemyBody(enemy,skipShadow=false,bodyOnly=false){
      48*
      scale;
  
-   const y=
-     enemy.y-
-     102*size*scale;
+   let barHeight=102;
+   if(enemy.unit===squadRoles[2]){
+     const armPhase=enemy.clanAction?.kind==="slam"?enemy.clanAction.age/enemy.clanAction.duration:0;
+     barHeight=95+28*clamp(Math.min((armPhase-.22)/.37,(1-armPhase)/.11),0,1);
+   }
+   const y=enemy.y-barHeight*size*scale;
  
    ctx.fillStyle=
      "#17171b";
@@ -29419,6 +29548,9 @@ function paintEntryArt(badge,id){
    const paint=()=>{
      const g=c.getContext("2d"),e={unit,classType:unit.role,state:"idle"};
      g.save();g.fillStyle="#121326";g.fillRect(0,0,160,160);
+     if(unit===squadRoles[2]){
+       g.translate(65,231);g.scale(2.5,2.5);bruteArt(g,e,true);g.restore();return;
+     }
      g.translate(70,195);g.scale(2.35,2.35);g.imageSmoothingEnabled=false;
      g.drawImage(clanSheet(e),0,0,160,128,-80,-122,160,128);squadGear(g,e);g.restore();
    };
