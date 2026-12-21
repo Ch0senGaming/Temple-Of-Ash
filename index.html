@@ -2869,7 +2869,7 @@ PAUSE
      <div class="moveCard"><b>S · Void Pull</b><p>Gather nearby foes in front of you for 30 energy.</p></div>
      <div class="moveCard"><b>Dodge · Shadow Step</b><p>Slip through attacks for 14 energy.</p></div>
      <div class="moveCard"><b>Shadow Veil</b><p>Phase through hits for 8 seconds and deal 25% more damage. Two shadows repeat your scythe attacks at 25% base damage each. Cooldown starts on activation and lasts 20 seconds.</p></div>
-     <div class="moveCard"><b>Total Eclipse</b><p>Spears, swords and scythes strike every target in three waves. Cast during Veil for 25% more damage. Each round refills your Ultimate.</p></div>
+     <div class="moveCard"><b>Total Eclipse</b><p>Launch 60 spears and swords, then finish each enemy with a scythe. Cast during Veil for 25% more damage. Each round refills your Ultimate.</p></div>
      <div class="moveCard"><b>Upgrades</b><p>Lv 5 adds a second sweep hit, a wider pull and a damaging step. Lv 10 marks pulled enemies for a stronger next hit and repeats the heavy cut.</p></div></section>
      <section id="leviMoves" hidden><h3>Levi · Wind Staff</h3><div class="staffGuide"><section><h4>Basic moves</h4><div id="leviBasics"></div></section><section><h4>Three-hit combos</h4><div id="leviChains"></div></section></div><details class="staffControls"><summary>Keyboard &amp; controller inputs</summary><p>A · Light — J / Z or bottom face button<br>H · Heavy — K / X or right face button<br>S · Power — L / C or left face button<br>⚡ · Dodge — Shift / Space or top face button</p></details></section>
      <div id="emberMoves" hidden><h3>Ember · Flaming Chain</h3><p><span id="emberFormHelp"></span> Hold an attack in Inferno to repeat it.</p><div class="moveCard"><b>A</b><p>Chain Snap → Firebolt</p></div><div class="moveCard"><b>H</b><p>Anvil Drop → Magma Lance</p></div><div class="moveCard"><b>S</b><p>Cinder Ring → Firestorm</p></div><div class="moveCard"><b>Dodge</b><p>Hotstep → Comet Step</p></div><div class="moveCard"><b>A → A → H</b><p>Furnace Hook → Phoenix Fan</p></div><div class="moveCard"><b>A → H → A</b><p>Chainwheel → Solar Flare</p></div><div class="moveCard"><b>H → A → H</b><p>Foundry Break → Caldera</p></div><div class="moveCard"><b>H → A → A</b><p>Rising Coil → Fire Spiral</p></div></div><div class="moveCard"><div class="moveTitle"><span>SKY CIRCUIT</span><span>H → A → A</span></div>
@@ -16868,36 +16868,37 @@ function paintVoidTrial(){
  }
  domeSprite(3,x,y-lift,h,face,fxTick,0,0,pose);g.restore();
 }
-// One spear, sword and scythe per target. The same clock drives contact and flight.
+// Two banks of 30 rifts, followed by one execution scythe per foe.
 function conjureArsenal(u){
  const foes=enemies.filter(setTarget).sort((a,b)=>a.x-b.x);
- u.shots=[];
  const damage=(145+voidTrial.rank*9)*(u.boost?1.25:1);
- for(let wave=0;wave<3;wave++){
-   foes.forEach((e,i)=>{
-     const launch=48+wave*30+i*3;
-     u.shots.push({e,wave,slot:(i+.5)/foes.length,launch,at:launch+23,
-       damage:damage*[.25,.25,.5][wave],done:false});
-   });
+ u.shots=[];
+ for(let i=0;i<60;i++){
+   const bank=i%2,slot=(Math.floor(i/2)*13)%30;
+   const target=i%foes.length,count=Math.ceil((60-target)/foes.length);
+   const launch=39+i;
+   u.shots.push({e:foes[target],wave:(slot+bank)%2,bank,row:Math.floor(slot/6),col:slot%6,
+     launch,at:launch+10,damage:(Math.floor((Math.floor(i/foes.length)+1)*damage*2/count)-Math.floor(Math.floor(i/foes.length)*damage*2/count))/4,done:false});
  }
- u.end=u.shots[u.shots.length-1].at+20;
+ foes.forEach((e,i)=>u.shots.push({e,wave:2,slot:(i+.5)/foes.length,
+   launch:117,at:128,damage:damage*.5,done:false}));
+ u.end=148;
 }
 function eclipseHit(s){
  if(s.done)return;
  s.done=true;
  if(!setTarget(s.e))return;
- ultHit(s.e,s.damage);
+ if(s.wave===2)ultHit(s.e,s.damage);
+ else setDamage(s.e,s.damage);
  s.e.stun=70;
 }
 function tickArsenal(u){
  if(u.t===12)tone(98,.56,.075,"triangle");
- for(const s of u.shots){
-   if(u.t===s.launch&&s.slot===u.shots[0].slot)combatFoley(["chainSwing","slash","chainHeavy"][s.wave]);
-   if(u.t===s.at){
-     eclipseHit(s);
-     if(s.slot===u.shots[0].slot)combatFoley(s.wave===2?"bladeHeavyHit":"bladeHit");
-   }
- }
+ if(u.t>=39&&u.t<=98&&(u.t-39)%10===0)combatFoley(u.t%20===19?"chainSwing":"slash");
+ if(u.t>=49&&u.t<=108&&(u.t-49)%12===0)combatFoley("bladeHit");
+ if(u.t===117)combatFoley("chainHeavy");
+ if(u.t===128)combatFoley("bladeHeavyHit");
+ for(const s of u.shots)if(u.t===s.at)eclipseHit(s);
  if(u.t>=u.end)resolveUltimate();
 }
 const eclipseBlades=[
@@ -16909,8 +16910,8 @@ function paintEclipseBlade(g,s,x,y,angle,size,alpha,boost){
  g.save();g.translate(x,y);g.rotate(angle);g.scale(size/80,size/80);
  g.globalAlpha*=alpha;
  const edge=boost?"#ffb4fa":"#b894ff";
- g.lineJoin="round";g.lineWidth=1.7;g.strokeStyle=edge;g.fillStyle="#361363";
- g.shadowColor=edge;g.shadowBlur=8;
+ g.lineJoin="round";g.lineWidth=s.wave===2?1.7:2.6;g.strokeStyle=edge;g.fillStyle="#361363";
+ g.shadowColor=edge;g.shadowBlur=s.wave===2?8:0;
  g.fill(eclipseBlades[s.wave]);g.stroke(eclipseBlades[s.wave]);
  g.shadowBlur=0;g.lineWidth=1.4;g.strokeStyle="#fffaff";
  g.beginPath();
@@ -16936,30 +16937,42 @@ function paintTotalEclipse(u){
    const l=r*(j%4?1.12:1.23);g.lineTo(cx+Math.cos(a)*l,cy+Math.sin(a)*l);g.stroke();
  }
  g.textAlign="center";g.font="900 "+Math.max(14,d*.042)+"px Arial";g.fillStyle="white";
- g.fillText("TOTAL ECLIPSE",cx,cy+5,r*1.85);g.restore();
+ g.globalAlpha*=1-routeEase((t-32)/9);g.fillText("TOTAL ECLIPSE",cx,cy+5,r*1.85);g.restore();
  for(const e of enemies)if(!e.dead&&!e.dying)drawEnemy(e);
  const h=fighterWorldHeight(player.y);
- const cast=t<48?domeMotion(3,8,t,14):reaperPose("release",(t-48)%30,7);
+ const cast=t<39?domeMotion(3,8,t,14):reaperPose("release",t<108?(t-39)%23:t-108,7);
  domeSprite(3,player.x,player.y,h,player.facing,t,0,0,t>136?32:cast);
+
+ const gap=Math.min(.24*W,r*1.22),pitch=(cx-gap-.025*W)/6;
  for(const s of u.shots){
-   const dt=t-s.at,appear=routeEase((t-6-7*s.wave)/17);
-   if(!appear||dt>=15)continue;
+   const fin=s.wave===2,dt=t-s.at,life=fin?16:6;
+   const appear=routeEase((t-(fin?99:3+s.row*3+s.col))/12);
+   if(!appear||dt>=life)continue;
    const ex=s.e.x,ey=s.e.y-fighterWorldHeight(s.e.y)*.45;
-   const ax=W*(.08+.84*s.slot)+d*(s.wave-1)*.082;
-   const ay=H*(.15+s.wave*.121)+(u.calm?0:Math.sin(t*.065+s.slot*8+s.wave)*d*.012);
-   const p=clamp((t-s.launch)/(s.at-s.launch),0,1),k=p*p;
-   const bend=u.calm?0:(s.slot<.5?-1:1)*d*.12;
-   const x=lerp(ax,ex,k)+Math.sin(k*Math.PI)*bend,y=lerp(ay,ey,k);
-   const angle=Math.atan2(ey-ay,ex-ax+Math.cos(k*Math.PI)*bend*Math.PI);
-   if(p>0&&dt<0){
-     g.save();g.strokeStyle="#b388ff";g.lineWidth=3;
-     const tail=Math.max(0,k-.32);
-     g.globalAlpha=.65;g.beginPath();g.moveTo(lerp(ax,ex,tail)+Math.sin(tail*Math.PI)*bend,lerp(ay,ey,tail));g.lineTo(x,y);g.stroke();g.restore();
+   const side=s.bank?1:-1;
+   const ax=fin?W*(.08+.84*s.slot):cx+side*(gap+pitch*(s.col+.42+.15*(s.row%2)));
+   const ay=fin?H*.16:H*(.082+s.row*.079+.021*Math.cos(s.col*.91));
+   const size=fin?d*.185:Math.min(pitch*1.18,H*.087);
+   const p=clamp((t-s.launch)/(s.at-s.launch),0,1),k=p*(.65+.35*p);
+   const x=lerp(ax,ex,k),y=lerp(ay,ey,k),angle=Math.atan2(ey-ay,ex-ax);
+   if(p<.55){
+     g.save();g.translate(ax,ay);g.rotate(angle);g.globalAlpha=appear*(1-p/.55);
+     g.scale(size*.24,size*.34);g.fillStyle="#100723";
+     g.strokeStyle=u.boost?"#ef98ff":"#ba81ff";g.lineWidth=.09;
+     g.beginPath();g.arc(0,0,1,0,7);g.fill();g.stroke();
+     g.beginPath();g.arc(0,0,1.22,u.calm?0:t*.08,u.calm?3.4:t*.08+3.4);g.stroke();g.restore();
    }
-   if(dt<4)paintEclipseBlade(g,s,x,y,angle,d*.165*appear,appear*(1-clamp(dt/4,0,1)),u.boost);
+   if(p>0&&dt<=0&&!u.calm){
+     g.save();g.translate(x,y);g.rotate(angle);
+     const length=Math.hypot(ex-ax,ey-ay)*Math.min(k,.33);
+     g.fillStyle=u.boost?"#fc93ffb0":"#b784ffb0";
+     g.beginPath();g.moveTo(-length,0);g.lineTo(0,-size*.094);g.lineTo(0,size*.094);g.fill();
+     g.fillStyle="#fff4ff";g.fillRect(-length*.74,-.7,length*.74,1.4);g.restore();
+   }
+   if(dt<0)paintEclipseBlade(g,s,x+Math.cos(angle)*size*.20*(1-p),y+Math.sin(angle)*size*.20*(1-p),angle,size*appear,appear,u.boost);
    if(dt>=0){
-     const q=dt/15,span=d*(s.wave===2?.165:.085);
-     g.save();g.translate(ex,ey);g.globalAlpha=1-q;g.lineWidth=2;
+     const q=dt/life,span=d*(fin?.165:.063);
+     g.save();g.translate(ex,ey);g.rotate(angle);g.globalAlpha=1-q;g.lineWidth=fin?2:1;
      g.strokeStyle="#e3adff";g.beginPath();g.arc(0,0,span*(.22+q),0,7);g.stroke();
      if(!u.calm)for(let j=0;j<10;j++){
        g.rotate(Math.PI/5);g.fillStyle=j%2?"#fff1ff":"#c484ff";
