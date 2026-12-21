@@ -1529,6 +1529,15 @@ and
 #dodgeCue{position:fixed;top:37%;left:50%;transform:translateX(-50%);z-index:18;
 pointer-events:none;white-space:nowrap;background:#200f35ed;color:#f1dcff;
 border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;font-size:15px}
+#parrySignal{position:fixed;left:50%;top:32%;transform:translateX(-50%);z-index:19;
+ pointer-events:none;text-align:center;min-width:166px;padding:6px 16px 8px;overflow:hidden;
+ background:linear-gradient(90deg,#071023b5,#061320fa 25%,#061320fa 75%,#071023b5);
+ border-top:1px solid var(--trim);border-radius:6px;color:var(--trim);font:900 italic clamp(15px,2.55vh,23px) Arial;
+ letter-spacing:.06em;white-space:nowrap;text-shadow:0 0 10px #69ffd258}
+#parryHelp{display:block;font:800 11px Arial;color:white;margin-top:2px;letter-spacing:.1em}
+#parryTime{position:absolute;background:var(--trim);height:3px;left:0;right:0;bottom:0}
+#lightBtn.answer{border-color:#fff;color:#fff;background:#075353;box-shadow:0 0 0 3px #5fffe1,0 0 23px #48ffce}
+@media(max-height:480px){#parrySignal{top:25%;padding:4px 10px 6px}}
 #dashBtn.timed,#dodgeCue.timed{background:#ffdf69;color:#201530;border-color:white;box-shadow:0 0 15px #ffb629}
 #routeCue{position:fixed;right:4%;top:39%;z-index:14;pointer-events:none;
  background:#061323eb;border:1px solid #5fe2ff;color:#bcffff;padding:9px 13px;
@@ -2412,6 +2421,7 @@ TITLE SCREEN
 GAME
 ======================================================= -->
  
+<div id="parrySignal" hidden><span id="parryTitle"></span><span id="parryHelp"></span><i id="parryTime"></i></div>
 <div id="dodgeCue" hidden></div>
 <div id="routeCue" hidden><b id="routeName">GO →</b><div><span id="routeFill"></span></div></div>
 <canvas id="game"></canvas>
@@ -2859,6 +2869,7 @@ PAUSE
      class="page"
      id="movesPage"
    >
+     <section><div class="moveCard"><b>Perfect Dodge → Light</b><p>Dodge when the button turns gold. Tap Light while the green timer runs to counter the marked attacker. The counter costs no extra energy.</p></div></section>
      <div id="tapGuide" class="moveCard"><b>A → A → A → A</b><p id="tapDetails"></p><b>H → H → H</b><p id="heavyDetails"></p></div>
      <section id="voidMoves" hidden><h3>Void Reaper · Practice</h3>
      <div class="moveCard"><b>A · Shadow Cleave</b><p>Tap once per swing. Dodge to cancel queued attacks.</p></div>
@@ -6648,7 +6659,169 @@ function finishFlurry(name){
  comboSequence=[];comboSequenceTimer=0;lightStep=0;
  pickmsg(name.toUpperCase());
 }
+// Counter timing is in display ticks. Enemies and cooldowns use the slower combat clock.
+const counterKits={
+ chosen:["Thunder Cross","#74e7ff","electric","bladeHeavyHit"],
+ ember:["Flame Snare","#ff9b55","fire","chainHeavy"],
+ levi:["Wind Reversal","#7effce","wind","windHeavy"],
+ reaper:["Shadow Sever","#dc9bff","void","bladeHeavyHit"]
+};
+let riposte=null;
+const ANSWER_TICKS=48;
+function closeCounter(){
+ riposte=null;
+ $("parrySignal").hidden=true;
+ $("lightBtn").classList.remove("answer");
+}
+function canAnswer(c){
+ return enemies.includes(c.e)&&setTarget(c.e)&&!c.e.legendScene&&!nightmare&&player.hp>0;
+}
+function counterHud(){
+ const c=riposte,panel=$("parrySignal");
+ if(!c||paused||gameOver||respawning){panel.hidden=true;return}
+ const ready=!c.strike&&canAnswer(c);
+ const [name,color]=counterKits[c.hero];
+ panel.hidden=false;
+ panel.style.setProperty("--trim",c.strike?color:"#7bffdc");
+ $("parryTitle").textContent=c.strike?name.toUpperCase():"PERFECT DODGE";
+ $("parryHelp").textContent=c.strike?"COUNTER":ready?"TAP A  ·  LIGHT COUNTER":c.e.hp<=0?"ATTACKER DOWN":"EVADED";
+ $("parryTime").style.transform="scaleX("+Math.max(0,1-c.age/(c.strike?25:ANSWER_TICKS))+")";
+ $("lightBtn").classList.toggle("answer",ready);
+}
+function perfectStep(e){
+ if(tracking(e)||closeCast(e)){e.evaded=true;e.landingX=player.x;e.landingY=player.y}
+ else if(e.attackCommitted)e.parried=true;
+ else if(e.clanAction)e.clanAction.parried=true;
+ else if(e.bead)e.bead.parried=true;
+ else if(e.art||e.play)(e.art||e.play).parried=true;
+ tallyBook("dodges");earnMastery(5,0);setDodge(e);
+ stopFlurry();comboSequence=[];comboSequenceTimer=0;
+ if(voidTrial){voidTrial.taps.length=0;voidTrial.sequence=""}
+ riposte={e,hero:voidTrial?"reaper":activeCharacterId,age:0,x:player.x,y:player.y,
+   calm:impactReduced(),held:padHeld(activePad(),"light")};
+ player.inv=Math.max(player.inv,16);
+ $("dodgeCue").hidden=true;$("dashBtn").classList.remove("timed");
+ tone(880,.12,.065,"sine");tone(1320,.24,.045,"sine");
+ counterHud();
+}
+function counterTick(){
+ const c=riposte;
+ if(!c)return false;
+ if(!acceptsCombatInput()||nightmare){closeCounter();return false}
+ if(c.strike){
+   if(++c.age===12){
+     const e=c.e;
+     if(canAnswer(c)){
+       const before=e.hp;
+       if(voidTrial)e.hp-=Math.round(48*(1+.065*(voidTrial.rank-1))*(voidTrial.veil?1.25:1));
+       else applyAbilityDamage(e,48+3*(upgrades.power-1));
+       if(e.hp<before){
+         e.hit=9;
+         if(!e.boss&&!armored(e)){e.stun=Math.max(22,e.stun||0);e.vx=c.face*9;e.attackCommitted=false;e.clanAction=null}
+         combo++;comboTimer=100;
+         effect("hit",e.x,e.y-35,2,12);
+         const kit=counterKits[c.hero];
+         combatFoley(kit[3]);requestCinematicImpact("finisher",e.x,e.y-35,c.face,5,kit[2]);
+         if(e.hp<=0)kill(e);
+       }
+     }
+   }
+   if(c.age>=25){closeCounter();return true}
+   return true;
+ }
+ const held=padHeld(activePad(),"light");
+ if(held&&!c.held)c.request=true;
+ c.held=held;
+ if(c.request&&canAnswer(c)){
+   const e=c.e,pass=c.hero==="chosen"||c.hero==="reaper";
+   const dir=Math.sign(e.x-player.x)||player.facing;
+   let side=pass?dir:-dir;
+   const gap=Math.min(W*.16,c.hero==="ember"?84:c.hero==="levi"?66:50);
+   if(e.x+side*gap<W*.03||e.x+side*gap>W*.97)side=-side;
+   c.fromX=player.x;c.fromY=player.y;c.face=-side;
+   c.strike=true;c.age=0;
+   player.x=e.x+side*gap;player.y=e.y;constrain(player);initSteps(player);
+   c.toX=player.x;c.toY=player.y;player.facing=c.face;
+   player.vx=player.vy=player.locked=0;player.inv=Math.max(player.inv,12);
+   clearSkyCircuit(activeFinish);activeFinish=windStrike=emberStrike=combatMotion=null;
+   if(voidTrial){voidTrial.move=null;clearShadows(voidTrial)}
+   state(player,"idle");stopFlurry();chosenDashTrail.length=0;
+   actionBuffer.dash=actionBuffer.special=0;
+   combatFoley(c.hero==="levi"?"windSwing":c.hero==="ember"?"chainSwing":"slash");
+   return true;
+ }
+ c.age++;
+ if(c.age===5)tone(1760,.14,.035,"sine");
+ if(c.age>=ANSWER_TICKS){closeCounter();return false}
+ return !c.calm&&c.age<=24&&c.age%3!==0;
+}
+function paintCounter(g){
+ const c=riposte;
+ if(!c)return;
+ const t=c.age,color=counterKits[c.hero][1],h=fighterWorldHeight(player.y);
+ g.save();g.lineCap="round";
+ if(!c.strike){
+   const q=clamp(t/26,0,1);
+   if(!c.calm&&q<1){
+     g.globalAlpha=.68*(1-q);g.strokeStyle="#98ffea";g.lineWidth=3;
+     for(let i=0;i<3;i++){
+       g.beginPath();g.ellipse(c.x,c.y-h*.38,h*(.26+.55*q),h*(.5+.38*q),-.25,i*2.1+q*2,i*2.1+q*2+1.72);g.stroke();
+     }
+   }
+   if(canAnswer(c)){
+     const e=c.e;
+     g.translate(e.x,e.y);g.strokeStyle="#83ffe0";g.lineWidth=2;
+     g.beginPath();g.ellipse(0,0,h*.46,h*.15,0,0,Math.PI*2);g.stroke();
+   }
+   g.restore();return;
+ }
+ const p=c.calm?1:routeEase(t/9),x=lerp(c.fromX,c.toX,p),y=lerp(c.fromY,c.toY,p);
+ const tx=c.e.x,ty=c.e.y-h*.45;
+ if(!c.calm&&t<15){
+   g.save();g.globalAlpha=1-t/15;g.strokeStyle=color;g.shadowBlur=9;g.shadowColor=color;g.lineWidth=3;
+   g.beginPath();g.moveTo(c.fromX,c.fromY-h*.45);
+   for(let i=1;i<=16;i++){
+     const n=i/16;
+     g.lineTo(lerp(c.fromX,x,n),lerp(c.fromY,y,n)-h*.45+Math.sin(n*Math.PI)*h*(c.hero==="chosen"?.12*Math.sin(37*n+t):-.3));
+   }
+   g.stroke();g.restore();
+ }
+ if(c.hero==="chosen"){
+   const pose=t<6?16:t<10?12:t<13?14:t<18?6:7;
+   g.save();g.translate(x,y);g.scale(c.face,1);
+   if(motionSheet.naturalWidth)g.drawImage(motionSheet,pose%4*256,Math.floor(pose/4)*232,256,232,-128*h/170,-214*h/170,256*h/170,232*h/170);
+   else if(chosenArt.naturalWidth)paintChosenPose(g,7,0,0,h);
+   g.restore();
+   for(const d of [-1,1]){
+     const f=clamp((t-(d===1?7:10))/4,0,1);
+     if(!f)continue;
+     g.save();g.translate(tx,ty);g.scale(c.face,d);g.globalAlpha=clamp((23-t)/8,0,1);
+     for(const [w,col] of [[8,"#0678df"],[4,color],[1.5,"white"]]){
+       g.strokeStyle=col;g.lineWidth=w;g.beginPath();g.moveTo(-h*.54,-h*.55);
+       g.lineTo(h*(f*1.08-.54),h*(f*1.1-.55));g.stroke();
+     }
+     g.restore();
+   }
+ }else if(c.hero==="ember"){
+   paintEmber(g,x,y,h,c.face,false,0,{key:"heavy",move:emberMoves.AAH,age:t,duration:25,impact:12,rank:1,hot:!!infernoTime},!!infernoTime);
+   if(t>=9)for(let i=0;i<7;i++){
+     const a=i*.9+t*.23;
+     flame(g,tx+Math.cos(a)*h*.34,ty+h*.35+Math.sin(a)*h*.13,h*.6*Math.sin((t-9)*Math.PI/16),h*.07,i%2?color:"#ff5322",Math.sin(a)*10);
+   }
+ }else if(c.hero==="levi"){
+   paintLevi(g,x,y,h,c.face,false,0,{key:"light",step:3,age:t,impact:12,duration:25},windRank("light"));
+   if(t>=7)paintWindArt(g,"rising",tx,c.e.y,c.face,(t-7)/18,windRank("light"));
+ }else{
+   domeSprite(3,x,y,h,c.face,t,0,0,t<7?reaperPose("dodge",t,2):reaperPose("heavy",t-7,4));
+   if(t>=6)domeArc(tx,ty,h*1.16,(t-6)/16,color);
+ }
+ g.restore();
+}
+
 function queueAction(action){
+ if(riposte?.strike)return;
+ if(riposte&&action==="light"&&canAnswer(riposte)){riposte.request=true;return}
+ if(riposte&&action!=="light")closeCounter();
  // Pointer and keyboard already deliver a press here, even between frames.
  if(voidTrial&&(action==="light"||action==="heavy")){
    if(voidTrial.taps.length<4)voidTrial.taps.push(action);
@@ -6889,6 +7062,7 @@ function showGameUI(){
 }
  
 function hideGameUI(){
+ if(riposte)closeCounter();$("dodgeCue").hidden=true;
  
  [
    "hud",
@@ -6982,6 +7156,7 @@ id
 }
  
 function openPause(){
+ if(riposte?.strike)return;
  if(guestScene)return;
  if(ultimate||heroFilm)return;
  if(activeLegendScene()||chapterTitleTicks||legendIntro||ritualFilm||casino&&(casinoScene||$("casinoBrief").style.display==="flex"||$("sparYield").style.display==="flex"))return;
@@ -7376,6 +7551,8 @@ let joyPointer=
  null;
  
 function clearInput(){
+ if(riposte)closeCounter();
+ $("dodgeCue").hidden=true;$("dashBtn").classList.remove("timed");
  stopFlurry();padStrikeMask=0;
  if(voidTrial){voidTrial.taps.length=0;voidTrial.padMask=0}
  for(const code of Object.keys(keyState))delete keyState[code];
@@ -10672,6 +10849,7 @@ function ultHud(){
  b.disabled=!ready;
 }
 function fireUltimate(){
+ if(riposte?.strike)return;
  if(!acceptsCombatInput()||ultimate||casinoScene||manualAir||player.hp<=0||enemies.some(e=>e.dying&&e.boss))return;
  const id=activeCharacterId;
  if(charge<100){pickmsg("ULTIMATE · +1% per second in combat");return}
@@ -11127,6 +11305,7 @@ function paintHeroFilm(g,w,h,id,frame,calm,rank){
 }
 
 function askInferno(){
+ if(riposte?.strike)return;
  if(acceptsCombatInput())formRequested=true;
 }
 $("infernoBtn").addEventListener("pointerdown",e=>{e.preventDefault();askInferno()});
@@ -13057,10 +13236,10 @@ function windCombat(ix,iy){
  checkEnergy("dash",leviDodgeEnergy,"Wingstep");checkEnergy("special",burstEnergy(),"Seraph Gale");
  for(const key of ["dash","special","heavy","light"]){
    if(!actionBuffer[key])continue;
-   const threat=key==="dash"&&dodgeTarget();
+   const threat=key==="dash"&&actionBuffer.dash===BUFFER_FRAMES.dash&&dodgeTarget();
    if(!threat&&(player.locked>0||player[key+"Cd"]>0))continue;
    if(key==="dash"){
-     if(threat){tallyBook("dodges");earnMastery(5,0);setDodge(threat);threat.evaded=true;threat.landingX=player.x;threat.landingY=player.y}
+     if(threat){perfectStep(threat)}
      if(Math.hypot(ix,iy)<.12)ix=player.facing;
      if(Math.abs(ix)>.1)player.facing=Math.sign(ix);
      player.vx=ix*(17+.55*upgrades.lightningDash);player.vy=iy*10;
@@ -14602,7 +14781,7 @@ function emberCombat(dx,dy){
    const rank=clamp(upgrades[fireRanks[id]||"power"],1,10);
    const duration=Math.max(6,Math.round(move[4]*speedMult()));
    if(key==="dash"){
-     if(threat){tallyBook("dodges");earnMastery(5,0);setDodge(threat);threat.evaded=true;threat.landingX=player.x;threat.landingY=player.y;}
+     if(threat){perfectStep(threat);}
      if(Math.hypot(dx,dy)<.15){dx=player.facing;dy=0;}
      if(Math.abs(dx)>.1)player.facing=Math.sign(dx);
      player.vx=dx*(infernoTime?23:17);player.vy=dy*9;
@@ -15305,7 +15484,7 @@ function updatePlayer(){
  
    const threat=dodgeTarget();
    if(threat && actionBuffer.dash===BUFFER_FRAMES.dash){
-     tallyBook("dodges");earnMastery(5,0);setDodge(threat);threat.evaded=true;threat.landingX=player.x;threat.landingY=player.y;
+     perfectStep(threat);
    }
    actionBuffer.dash=0;stopFlurry();comboSequence=[];
    player.energy-=dodgeEnergy;
@@ -17023,7 +17202,9 @@ function voidCombat(ix,iy){
  if(fxTick>v.until)v.sequence="";
  player.energy=Math.min(player.maxEnergy,player.energy+.12);
  checkEnergy("dash",14,"Shadow Step");checkEnergy("special",30,"Void Pull");
- const dodge=actionBuffer.dash&&player.dashCd<=0;
+ const threat=actionBuffer.dash===BUFFER_FRAMES.dash&&dodgeTarget();
+ const dodge=actionBuffer.dash&&(player.dashCd<=0||threat);
+ if(dodge&&threat)perfectStep(threat);
  if(dodge||(!v.move&&player.locked<=0)){
    const button=dodge?"dash":actionBuffer.special&&player.specialCd<=0?"special":v.taps.shift();
    if(button){
@@ -17288,6 +17469,7 @@ function launchCheat(target){
    const data={version:1,wave:stage,fighter:hero,...stats,nextLife:50000,upgrades:ranks,formLevel:rank,formTime:0,formRest:0,heard:target.officer!=null?[stage]:[],block:Math.floor((stage-1)/3),seed:0,nextCross:stage+2,visits:Object.fromEntries(Object.keys(turf).map(name=>[name,0]))};
    ensureAudio();resetRun(false,data);
  }
+ if(target.drill){if(calling)endCall();msg("PERFECT DODGE TRAINING");return}
  if(voidTrial)return;
  pickmsg("CHEAT TEST · Wave "+stage+" · No progress saved");
 }
@@ -17300,9 +17482,11 @@ $("recoverEmber").onclick=()=>{
    $("restoreNotice").textContent="Access denied.";
    return;
  }
- const code=window.prompt("CHEAT CODE • TEST MODE\nEPILOGUE (Chapter 3 finale)\nREAPER-5 (practice only · 1, 5, 10)\nCHAPTER-1, CHAPTER-2 or CHAPTER-3\nSURGE-24 (any wave 1–"+(40+storyRooms.length)+")\nSURGE-80-LEVI (choose fighter)\nSURGE-80-EMBER-5 (optional upgrade rank 1–10)\nELITE-1-CHOSEN (1–5, full Ultimate)");
+ const code=window.prompt("CHEAT CODE • TEST MODE\nDODGE (or DODGE-LEVI, -EMBER, -REAPER)\nEPILOGUE (Chapter 3 finale)\nREAPER-5 (practice only · 1, 5, 10)\nCHAPTER-1, CHAPTER-2 or CHAPTER-3\nSURGE-24 (any wave 1–"+(40+storyRooms.length)+")\nSURGE-80-LEVI (choose fighter)\nSURGE-80-EMBER-5 (optional upgrade rank 1–10)\nELITE-1-CHOSEN (1–5, full Ultimate)");
  if(code===null)return;
  const input=code.trim().toUpperCase();
+ const drill=/^DODGE(?:-(CHOSEN|EMBER|LEVI|REAPER))?$/.exec(input);
+ if(drill){const h=(drill[1]||"CHOSEN").toLowerCase();launchCheat({stage:11,hero:h==="reaper"?"chosen":h,rank:5,preview:h==="reaper",drill:true});return}
  if(input==="EPILOGUE"){launchCheat({stage:120,hero:"chosen",rank:10,epilogue:true});return}
  const preview=/^REAPER(?:-(1|5|10))?$/.exec(input);
  if(preview){launchCheat({stage:11,hero:"chosen",rank:Number(preview[1]||5),preview:true});return}
@@ -18081,7 +18265,19 @@ function spawnArenaBosses(){
  sfx("boss");
  if(!gauntlet&&names.length===1)startLegendIntro(enemies[0]);
 }
+function startDodgeDrill(){
+ if(voidTrial)startVoidRound();
+ clearInput();resetCinematicImpact();++spawnId;pending=0;effects=[];pickups=[];
+ player.x=W*.42;player.y=(roadTop()+roadBottom())/2;
+ player.vx=player.vy=player.inv=player.locked=player.dashCd=0;player.facing=1;
+ player.energy=player.maxEnergy;player.hp=player.maxHp;initSteps(player);
+ const e=makeVoodoo(false,"standard");
+ Object.assign(e,{drill:true,x:player.x+52,y:player.y,facing:-1,hp:3000,maxHp:3000,entering:false,attackCd:90,styleCd:999999,damage:1});
+ initSteps(e);enemies=[e];$("enemyText").textContent="PRACTICE";
+ msg("PERFECT DODGE TRAINING");pickmsg("Longer timing window · Dodge on gold, then tap A");
+}
 function spawnWave(){
+ if(cheatRun&&cheatStart?.drill){startDodgeDrill();return}
  if(voidTrial){startVoidRound();return}
  embersLeft=0;hurtThisWave=false;
  if(!story&&!casino){
@@ -18399,6 +18595,7 @@ source=
 }
  
 function handlePlayerDown(){
+ closeCounter();
  if(voidTrial?.guest){voidTrial.retry=true;player.inv=90;return}
  stopFlurry();
  if(voidTrial){voidTrial.move=null;voidTrial.sequence="";voidTrial.taps.length=0;voidTrial.veil=0}
@@ -18584,6 +18781,7 @@ function beginAttack(
 enemy
 ){
  
+ enemy.parried=false;
  enemy.attackCommitted=
    true;
  
@@ -18632,6 +18830,7 @@ enemy
      )
    );
  
+ if(enemy.drill)enemy.attackWindup=48;
  if(enemy.name==="ROUXGAROUX")enemy.clawWindup=enemy.attackWindup;
  if(enemy.name==="LETICHE"){enemy.leticheSwingWindup=enemy.attackWindup;enemy.leticheLastArt="basic";}
  // No consecutive doubles. Show the twirl at least once in three attempts.
@@ -18711,7 +18910,7 @@ enemy
  
  if(enemy.cane?.double && !enemy.cane.back && !gameOver && !respawning){
    enemy.cane.back=true;
-   enemy.attackWindup=24;
+   enemy.parried=false;enemy.attackWindup=24;
    return;
  }
  enemy.attackCd=
@@ -18962,8 +19161,37 @@ function closeCast(e){
  const a=e.cast;
  return !!a&&!e.dead&&!e.dying&&!e.evaded&&a.left<=12&&Math.abs(player.x-a.x)<70&&Math.abs(player.y-a.y)<52;
 }
+function dangerZone(m){
+ const x=(player.x-m.x)/m.rx,y=(player.y-m.y)/m.ry;
+ return m.lane?Math.max(Math.abs(x),Math.abs(y))<=1:x*x+y*y<=1;
+}
+function imminent(e){
+ if(!setTarget(e)||e.stun>0||e.locked>0)return false;
+ const dx=player.x-e.x,dy=Math.abs(player.y-e.y);
+ if(e.attackCommitted&&!e.parried&&e.attackWindup>0&&e.attackWindup<=(e.drill?30:8))
+   return (e.boss&&!e.cane||dx*e.facing>=-10)&&Math.abs(dx)<(e.boss?84:72)&&dy<(e.boss?37:32);
+ const a=e.play||e.art;
+ if(a&&!a.parried){
+   const age=a.age??a.time;
+   if(a.marks?.some(m=>!m.hit&&m.at>age&&m.at-age<=10&&dangerZone(m)))return true;
+   const s=a.spec;
+   if(s&&!s.rush&&s.tell>age&&s.tell-age<=10&&Math.hypot((player.x-a.x)/s.radius,(player.y-a.y)/(s.radius*.5))<=1)return true;
+ }
+ const b=e.bead;
+ if(b&&!b.parried&&b.age>=44&&b.age<54&&Math.hypot((player.x-b.x)/76,(player.y-b.y)/44)<=1)return true;
+ const m=e.clanAction;
+ if(!m||m.hit||m.parried||!["tell","rush"].includes(m.phase)||Math.abs(player.y-m.y)>18)return false;
+ const span=m.kind==="runner"?14:10;
+ const wait=m.phase==="tell"?(m.kind==="runner"?26:m.kind==="bash"?20:18)-m.age:0;
+ const first=m.phase==="rush"?m.age:0;
+ const travel=lerp(m.x,m.end,clamp((first+9-wait)/span,0,1));
+ return wait<9&&player.x>=Math.min(e.x,travel)-12&&player.x<=Math.max(e.x,travel)+12;
+}
 function dodgeTarget(){
- return enemies.find(e=>tracking(e)&&!e.evaded&&e.specialWindup<=DODGE_WINDOW)||enemies.find(closeCast);
+ if(riposte||nightmare||manualAir||player.energy<activeDodgeCost())return null;
+ const aimed=enemies.find(e=>tracking(e)&&!e.evaded&&e.specialWindup<=DODGE_WINDOW)||enemies.find(closeCast);
+ if(aimed)return aimed;
+ return player.dashCd<=0?enemies.find(imminent):null;
 }
 function specialReady(e){
  return e.boss && !e.attackCommitted && !e.specialQueued && !e.locked &&
@@ -18971,10 +19199,11 @@ function specialReady(e){
    !enemies.some(x=>(x.specialQueued||x.bead||x.art)&&!x.dead&&!x.dying);
 }
 function drawDodgeCue(){
+ const now=!paused&&!gameOver&&acceptsCombatInput()&&dodgeTarget();
  const e=enemies.find(tracking),cue=$("dodgeCue");
- cue.hidden=!e||gameOver;
- const now=e&&!e.evaded&&e.specialWindup<=DODGE_WINDOW;
- $("dashBtn").classList.toggle("timed",!!now||enemies.some(closeCast));
+ cue.hidden=!!riposte||paused||gameOver||!e;
+ $("dashBtn").classList.toggle("timed",!!now);
+ if(now&&now!==e){cue.hidden=false;cue.classList.add("timed");cue.textContent="DODGE NOW";return}
  if(cue.hidden)return;
  cue.classList.toggle("timed",!!now);
  const name=e.rescueTarget?(e.name==="EMBER"?"Chain Lash":"Volt Cross"):e.sleepCast?"Night Terror":e.name==="MARDI GRAS"?"Parade Crash":"Swamp Leap";
@@ -19115,7 +19344,7 @@ enemy
      enemy.landingX=player.x;enemy.landingY=player.y;
      // Ordinary hit immunity and early dashes cannot bypass the cue.
      player.inv=0;
-   }else pickmsg("PERFECT DODGE");
+   }
  }
  if(enemy.rescueTarget){
    if(enemy.name==="CHOSEN"){
@@ -21526,6 +21755,7 @@ function drawShock(){
 function finishClearedWave(){
  if(manualAir)return;
  if (enemies.length || pending || gameOver || respawning || bossIntroActive || paused) return;
+ if(cheatRun&&cheatStart?.drill){startDodgeDrill();return}
  if(voidTrial){if(--voidTrial.wait<=0){if(voidTrial.guest)guestFilm(true);else startVoidRound()}return}
  if(cheatRun&&cheatShopPending&&!(atDome()&&wave===120)){
    cheatShopPending=false;cheatShopOpen=true;openShop();return;
@@ -24317,6 +24547,7 @@ function drawPlayerAura(){
  ctx.restore();
 }
 function drawPlayer(){
+ if(riposte?.strike)return;
  if(voidTrial){if(!respawning)paintVoidTrial();return}
  if(nightmare){drawSleeper();return;}
  
@@ -26666,6 +26897,7 @@ function update(){
    return;
  }
  
+ if(riposte&&counterTick())return;
  if(!bossIntroActive&&!respawning&&!nightmare&&tickCinematicImpact()){
    resolveInput();captureActionBuffers();return;
  }
@@ -26972,6 +27204,7 @@ function drawArena(frozen,finishing=null){
    drawParadeThrow(ctx);
  
    drawEffects();
+   if(riposte&&!frozen){paintCounter(ctx);counterHud()}
    drawCinematicImpact(ctx);
  
    /*
