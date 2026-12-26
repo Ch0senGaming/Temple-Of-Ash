@@ -13589,7 +13589,79 @@ function paintStaffRoute(g,a,rank,route){
  g.restore();
 }
 
+// Levi's staff sequences use one packed sheet. Keep the original renderer
+// available on slow connections and for techniques with their own artwork.
+// Each frame stores source x, y, width, height, sole offset x/y and tip x/y.
+const leviPoses={
+ idle:{hit:0,frames:[[144,358,140,135,-41,-134,94,-101],[1497,358,140,134,-41,-133,94,-99],[1641,358,140,134,-41,-133,95,-98],[2,498,139,134,-41,-133,94,-100],[288,358,139,135,-41,-134,93,-103],[431,358,139,135,-41,-135,92,-106],[2,358,138,136,-41,-136,92,-106],[574,358,139,135,-41,-135,93,-104]]},
+ run:{hit:0,frames:[[717,358,149,135,-94,-135,42,-73],[1491,498,150,132,-95,-131,40,-72],[1655,772,156,129,-98,-128,37,-73],[657,906,164,128,-102,-127,32,-77],[1162,636,172,130,-107,-129,26,-82],[145,498,180,134,-111,-133,20,-89],[1501,202,187,137,-115,-136,15,-94],[1017,202,191,138,-117,-137,12,-97],[870,358,194,135,-119,-135,11,-97],[1645,498,192,132,-117,-131,12,-94],[2,906,189,129,-115,-128,15,-90],[825,906,182,128,-111,-127,20,-86],[1338,636,172,130,-107,-129,26,-82],[329,498,164,134,-102,-133,32,-80],[1692,202,155,137,-98,-136,37,-77],[1212,202,157,138,-95,-137,40,-75]]},
+ thrust:{hit:4,frames:[[1068,358,139,135,-41,-134,93,-102],[1062,498,144,133,-56,-132,84,-83],[872,636,145,131,-57,-131,83,-69],[1514,636,164,130,-39,-129,120,-77],[1265,906,199,127,-39,-127,155,-88],[350,1039,204,125,-39,-124,160,-84],[154,1039,192,126,-39,-126,149,-82],[195,906,174,129,-39,-128,130,-80],[1682,636,155,130,-39,-130,112,-80],[2,636,146,132,-39,-131,102,-84],[497,498,142,134,-41,-133,97,-94],[1068,358,139,135,-41,-134,93,-102]]},
+ sweep:{hit:6,frames:[[1068,358,139,135,-41,-134,93,-102],[152,636,142,132,-54,-131,83,-75],[1468,906,124,127,-54,-126,66,-45],[319,1170,97,120,-44,-119,44,-24],[1452,1170,97,112,-41,-111,42,-15],[150,1295,138,108,-41,-104,92,-1],[2,1411,195,100,-42,-100,148,-12],[1126,1295,178,102,-42,-101,131,-31],[489,1295,144,106,-42,-106,97,-42],[1553,1170,120,112,-41,-112,74,-51],[420,1170,100,120,-40,-119,55,-61],[558,1039,102,125,-39,-124,58,-73],[2,772,122,130,-41,-130,77,-90],[1068,358,139,135,-41,-134,93,-102]]},
+ flick:{hit:6,frames:[[1068,358,139,135,-41,-134,93,-102],[128,772,143,130,-44,-130,94,-73],[664,1039,135,125,-44,-124,87,-34],[1518,1039,137,122,-44,-122,88,-22],[803,1039,163,125,-40,-124,118,-50],[275,772,174,130,-39,-129,130,-100],[1096,2,144,175,-39,-176,100,-172],[2,2,121,196,-39,-198,77,-194],[127,2,115,195,-39,-198,71,-194],[1458,2,136,164,-39,-166,92,-161],[453,772,151,130,-39,-130,108,-116],[608,772,150,130,-39,-129,107,-99],[643,498,143,134,-39,-132,99,-100],[1068,358,139,135,-41,-134,93,-102]]},
+ slam:{hit:10,frames:[[1068,358,139,135,-41,-134,93,-102],[298,636,144,132,-44,-131,95,-69],[373,906,138,129,-44,-128,89,-40],[762,772,138,130,-47,-129,86,-68],[446,636,128,132,-47,-132,75,-125],[1244,2,112,174,-47,-173,60,-169],[246,2,110,190,-48,-190,57,-185],[479,2,119,189,-46,-188,68,-184],[952,2,140,176,-39,-176,96,-171],[1596,906,180,127,-39,-126,136,-122],[1308,1295,196,102,-42,-102,149,-5],[405,1411,199,98,-42,-97,152,-4],[608,1411,201,97,-42,-97,154,-5],[1656,1295,200,101,-42,-101,153,-12],[637,1295,194,106,-42,-106,147,-22],[1677,1170,183,112,-42,-111,136,-27],[965,1170,167,118,-41,-117,121,-32],[1071,1039,153,124,-41,-123,108,-40],[2,1039,148,127,-40,-126,103,-51],[904,772,145,130,-39,-130,100,-70],[1210,498,141,133,-39,-132,97,-90],[1068,358,139,135,-41,-134,93,-102]]},
+ dive:{hit:9,frames:[[1068,358,139,135,-41,-134,93,-102],[578,636,144,132,-44,-130,94,-63],[515,906,138,129,-45,-128,88,-42],[1021,636,137,131,-49,-135,84,-90],[1701,2,119,153,-46,-164,68,-160],[602,2,109,185,-47,-202,56,-198],[360,2,115,190,-47,-216,64,-211],[715,2,134,181,-41,-206,88,-201],[838,202,175,139,-39,-153,131,-149],[1308,1295,196,102,-42,-102,149,-5],[813,1411,200,97,-42,-96,154,-4],[201,1411,200,100,-42,-99,154,-10],[292,1295,193,107,-42,-106,146,-23],[1136,1170,175,115,-41,-114,129,-30],[1228,1039,154,123,-41,-122,109,-39],[1011,906,147,128,-40,-127,102,-56],[726,636,142,132,-39,-132,98,-83],[1068,358,139,135,-41,-134,93,-102]]},
+ wheel:{hit:8,frames:[[1068,358,139,135,-41,-134,-37,-62],[1355,498,132,133,-46,-132,-42,-52],[1053,772,116,130,-50,-130,-45,-38],[1815,772,94,128,-43,-127,-39,-28],[970,1039,97,125,-42,-124,-16,-29],[1795,1039,98,121,-41,-121,7,-32],[524,1170,100,120,-40,-119,37,-19],[628,1170,145,120,-41,-119,100,-24],[777,1170,184,120,-41,-119,138,-66],[2,1170,166,121,-41,-121,120,-99],[1386,1039,128,123,-41,-122,82,-114],[1780,906,102,126,-41,-126,49,-121],[1162,906,99,128,-40,-127,14,-117],[1173,772,95,130,-40,-129,-10,-104],[1824,2,94,132,-41,-131,-22,-95],[1785,358,119,134,-40,-133,-34,-81],[1211,358,139,135,-41,-134,-37,-62],[1354,358,139,135,-41,-134,-37,-62]]},
+ plant:{hit:8,frames:[[1068,358,139,135,-41,-134,-37,-62],[790,498,130,134,-40,-132,-36,-51],[1272,772,119,130,-42,-129,-33,-37],[1395,772,110,130,-44,-129,-27,-29],[315,202,100,147,-42,-150,-14,-34],[1360,2,94,170,-40,-177,4,-45],[853,2,95,179,-40,-187,20,-47],[1598,2,99,162,-41,-166,32,-25],[522,202,101,145,-42,-144,38,-4],[627,202,102,145,-42,-142,39,-1],[733,202,101,145,-42,-144,38,-4],[419,202,99,147,-41,-146,38,-6],[101,202,97,150,-41,-149,36,-9],[2,202,95,152,-40,-151,27,-12],[202,202,109,149,-40,-148,9,-19],[1373,202,124,138,-39,-137,-13,-33],[924,498,134,134,-39,-133,-29,-50],[1068,358,139,135,-41,-134,-37,-62]]},
+ dash:{hit:4,frames:[[1068,358,139,135,-41,-134,93,-102],[1659,1039,132,122,-58,-121,70,-74],[1315,1170,133,113,-69,-113,59,-63],[835,1295,139,106,-77,-108,57,-61],[1508,1295,144,102,-83,-106,56,-61],[978,1295,144,105,-83,-107,56,-61],[2,1295,144,112,-76,-113,62,-66],[172,1170,143,121,-56,-121,83,-81],[1509,772,142,130,-44,-129,93,-93],[1068,358,139,135,-41,-134,93,-102]]}
+};
+const leviStaffAtlas=new Image();
+function prepareLeviStaff(){
+ if(leviStaffAtlas.src)return;
+ leviStaffAtlas.decoding="async";
+ leviStaffAtlas.src="assets/levi-staff-v1.webp";
+}
+function leviSequence(walking,a){
+ if(!a)return walking?"run":"idle";
+ if(a.beat===2)return "wheel";
+ if(a.beat===3)return "plant";
+ if(a.step===4)return "dive";
+ if(a.step===3)return "flick";
+ if(a.step===2||a.key==="sweep"||a.key==="wake")return "sweep";
+ if(a.key==="heavy")return "slam";
+ if(a.key==="light"||a.key==="lance")return "thrust";
+ if(a.key==="dash")return "dash";
+ return null;
+}
+function leviPoseIndex(clip,phase,a){
+ const last=clip.frames.length-1;
+ if(!a){
+   const turn=clip===leviPoses.idle?fxTick/64:phase/(2*Math.PI);
+   return Math.floor((turn-Math.floor(turn))*(last+1));
+ }
+ // Stretch anticipation and follow-through independently. Contact stays
+ // on the simulation's damage tick, even when an upgrade shortens the move.
+ const impact=a.impact||a.duration*clip.hit/last;
+ const offset=a.age-impact;
+ if(offset<=0)return Math.round(clip.hit*clamp(a.age/impact,0,1));
+ return clip.hit+Math.round((last-clip.hit)*clamp(offset/Math.max(.001,a.duration-impact),0,1));
+}
+function paintLeviSequence(g,x,y,h,face,walking,phase,a,rank){
+ const clip=leviPoses[leviSequence(walking,a)];
+ if(!clip)return false;
+ if(!leviStaffAtlas.naturalWidth){prepareLeviStaff();return false}
+ const i=leviPoseIndex(clip,phase,a),frames=clip.frames,f=frames[i];
+ if(!f)return false;
+ const scale=h/136;
+ g.save();g.translate(x,y);g.scale(face*scale,scale);
+ g.drawImage(leviStaffAtlas,f[0],f[1],f[2],f[3],f[4],f[5],f[2],f[3]);
+ if(a&&clip!==leviPoses.dash&&i>=clip.hit-2&&i<=clip.hit+3&&!impactReduced()){
+   // Trace only the striking end, fading at the contact point on recoil.
+   const alpha=g.globalAlpha*(1-Math.max(0,i-clip.hit)/4);
+   const end=Math.min(i,clip.hit),start=Math.max(0,clip.hit-3);
+   g.beginPath();g.moveTo(frames[start][6],frames[start][7]);
+   for(let j=start+1;j<end;j++){
+     const p=frames[j],q=frames[j+1];
+     g.quadraticCurveTo(p[6],p[7],(p[6]+q[6])/2,(p[7]+q[7])/2);
+   }
+   g.lineTo(frames[end][6],frames[end][7]);
+   g.lineCap="round";g.lineJoin="round";
+   g.strokeStyle=windTint(rank);g.globalAlpha=alpha*.35;g.lineWidth=6;g.stroke();
+   g.strokeStyle="#eafff8";g.globalAlpha=alpha*.9;g.lineWidth=1.5;g.stroke();
+ }
+ g.restore();return true;
+}
 function paintLevi(g,x,y,h,face,walking,phase,a,rank=1){
+ if(a?.key!=="dash"&&paintLeviSequence(g,x,y,h,face,walking,phase,a,rank))return;
  const route=a?.beat===2?"wheel":a?.beat===3?"launch":a?.step===3?"flick":a?.step===4?"dive":null;
  if(route&&teamSheet.naturalWidth){
    g.save();g.translate(x,y);g.scale(face*h/100,h/100);
@@ -13618,9 +13690,11 @@ function paintLevi(g,x,y,h,face,walking,phase,a,rank=1){
  g.translate((key==="light"||throwing)?stroke*11:0,up?-27*stroke:spin?4*stroke:-Math.abs(p)*2);
  if(spin)g.scale(Math.cos(t*Math.PI*2)*.78+.22,1);
  if(up||throwing)g.rotate((up?-.13:.14)*stroke);
- g.rotate(key==="heavy"?-.10*stroke:key==="dash"?.13:key==="light"?.08*stroke:.025*p);
+ g.rotate(key==="heavy"?-.10*stroke:key==="dash"?(leviStaffAtlas.naturalWidth?0:.13):key==="light"?.08*stroke:.025*p);
  const pose=up||spin||throwing||key==="special"?(t>.18&&t<.82?2:0):0;
- if(key==="dash"&&leviMotion.naturalWidth)leviCell(g,2);
+ if(key==="dash"&&leviMotion.naturalWidth){
+   if(!paintLeviSequence(g,0,0,100,1,false,phase,a,rank))leviCell(g,2);
+ }
  else if(key==="light"||key==="sweep")leviStaffStroke(g,key==="sweep"?"heavy":key,t);
  else allyPose(g,0,pose,0,0,100);
  if(windForms[key])paintWindArt(g,key,throwing?28+36*t:0,0,1,t,rank);
@@ -17798,6 +17872,7 @@ function showRoster(value,rush=false,competitive=false){
  gauntlet=rush;rankedSurvival=competitive&&!value&&!rush;
  picking=true;story=value;rosterChoice="chosen";
  replayDome=false;$("domeReplay").hidden=!value||!leviUnlocked;$("domeReplay").textContent="Start at Chapter 3";$("domeReplay").setAttribute("aria-pressed","false");
+ if(leviUnlocked)prepareLeviStaff();
  $("leviCard").disabled=!leviUnlocked;
  $("leviStatus").textContent=leviUnlocked?(value?"ALTERNATE STORY":"PLAY"):"LOCKED";
  $("emberCard").disabled=!emberUnlocked;$("emberStatus").textContent=emberUnlocked?(value?"ALTERNATE STORY":"PLAY"):"LOCKED";
