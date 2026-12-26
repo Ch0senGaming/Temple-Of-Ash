@@ -2,6 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<!-- After editing either inline script, run node scripts/refresh-csp.mjs before publishing. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-Uu5FkmdFAJoyB0Zw2xWiPxjDMq13FFFWbqdnDIdpARI=' 'sha256-yEzF4cL5F1uiDWVajYBQRQb7qQWmamxTW7UOjhQydgY=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; img-src 'self' data:; media-src 'self' data:; connect-src https://fwfljirqpwihwbzwnhcg.supabase.co">
+<meta name="referrer" content="no-referrer">
 <meta name="author" content="CHOS3N GAMING">
 <meta name="copyright" content="© 2026 CHOS3N GAMING. All rights reserved.">
 <link rel="canonical" href="https://ch0sengaming.github.io/Temple-Of-Ash/">
@@ -3775,11 +3778,32 @@ function progressCopy(source){
 }
 let rememberMode=null,psClient=null,psSDK=null,createMode=false;
 const sessionKey="power-surge-auth-v1";
+// Load the versioned browser bundle only for online profiles. Integrity
+// covers its dependencies as well. A failed load never falls back to unverified code.
+function loadAccountSDK(){
+ return new Promise((resolve,reject)=>{
+   const script=document.createElement("script");
+   script.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js";
+   script.crossOrigin="anonymous";
+   script.integrity="sha384-sLWJsCmP+Z4Qn+HgF7Hi64Djta4fZMu0fcgi3uUL3GFV/ubx2G86LPOuMf7+ZIyX";
+   const timeout=setTimeout(()=>finish(false),15000);
+   function finish(ok){
+     clearTimeout(timeout);
+     script.onload=script.onerror=null;
+     script.remove();
+     if(ok&&typeof window.supabase?.createClient==="function")resolve(window.supabase);
+     else reject(Error("Account library unavailable"));
+   }
+   script.onload=()=>finish(true);
+   script.onerror=()=>finish(false);
+   document.head.appendChild(script);
+ });
+}
 async function getAuth(remember){
  if(psClient&&rememberMode===remember)return psClient;
  if(psClient){await psClient.auth.stopAutoRefresh();psClient=null}
  rememberMode=remember;
- psSDK??=await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/+esm");
+ psSDK??=await loadAccountSDK();
  const storage=remember?window.localStorage:window.sessionStorage;
  psClient=psSDK.createClient(accountService.url,accountService.publishableKey,{auth:{
   storage,storageKey:sessionKey,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false
