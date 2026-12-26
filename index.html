@@ -2,6 +2,24 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="author" content="CHOS3N GAMING">
+<meta name="copyright" content="© 2026 CHOS3N GAMING. All rights reserved.">
+<link rel="canonical" href="https://ch0sengaming.github.io/Temple-Of-Ash/">
+<link rel="license" href="https://github.com/Ch0senGaming/Temple-Of-Ash/blob/main/LICENSE.md">
+<!-- © 2026 CHOS3N GAMING. All rights reserved. See LICENSE.md for permissions. -->
+<script>
+// Keep framed documents inert, even with scripts disabled. This check is
+// a client-side deterrent. Frame policies also belong in HTTP headers.
+(()=>{
+ const {origin,pathname,hostname,protocol}=window.location;
+ const official=origin==="https://ch0sengaming.github.io"&&
+   (pathname==="/Temple-Of-Ash/"||pathname==="/Temple-Of-Ash/index.html");
+ const local=protocol==="file:"||["localhost","127.0.0.1","[::1]"].includes(hostname);
+ if(window.self===window.top&&(official||local)){
+   document.documentElement.setAttribute("data-game-launch","");
+ }
+})();
+</script>
 <meta
  name="viewport"
  content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover"
@@ -85,12 +103,20 @@ TITLE SCREEN
  touch-action:manipulation;
 }
  
+/* Use the same scale for the portrait artwork and its Start hit area.
+   Extend the street into the side margins on wider screens. */
+html[data-game-launch] #titleScreen::before{
+ content:"";position:absolute;inset:0;pointer-events:none;
+ background:linear-gradient(90deg,#03081644,#020611 49%,#03081644),
+  linear-gradient(0deg,#010410cb,#03081855 62%,#0104118c),
+  url("assets/bourbon.webp") center / cover;
+}
 #titleArtwork{
  position:absolute;
  inset:0;
  width:100%;
  height:100%;
- object-fit:cover;
+ object-fit:contain;
  object-position:center center;
  pointer-events:none;
 }
@@ -2242,10 +2268,44 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
 #bookList article.sealed .bookBadge{position:relative}
 #bookList article.sealed .bookBadge:before{position:absolute;inset:0;background:#00192f88;text-align:center}
 #armory.hot .forgeList button:focus-visible{outline:2px solid white;outline-offset:-3px}
+
+/* The fallback is the only visible content before an authorized launch. */
+html:not([data-game-launch]) body > :not(#officialLaunch),
+html[data-game-launch] #officialLaunch{display:none!important}
+#officialLaunch{
+ display:grid;place-content:center;justify-items:center;text-align:center;
+ height:100%;padding:14px;background:radial-gradient(ellipse at top,#132954,#030612 75%);
+}
+#officialLaunch h1{margin:0 0 10px;font-size:clamp(19px,5vw,36px)}
+#officialLaunch p{margin:0 0 18px;color:#c8d5e8;font-size:15px}
+#officialLaunch a{
+ display:inline-block;padding:13px 21px;border-radius:10px;color:#071831;
+ background:#8fe9ff;text-decoration:none;font-weight:800;touch-action:manipulation;
+}
+#officialLaunch small{margin-top:16px;color:#c1cee2}
+#gameRights{
+ position:absolute;z-index:6;left:50%;top:var(--rights-line,96%);
+ transform:translate(-50%,-50%);min-width:var(--rights-width,0px);
+ white-space:nowrap;text-align:center;padding:6px 8px;
+ font:600 clamp(10px,1.5vh,14px)/1.25 Arial,sans-serif;
+ color:#d2dff1;background:#000;border-radius:5px;text-decoration:none;
+ touch-action:manipulation;
+}
+#gameRights span{color:#91d9ff}
+#startGameButton:focus-visible{outline:2px solid #fff;outline-offset:4px}
+@media(pointer:coarse){#startGameButton:after{content:"";position:absolute;inset:-5px 0}}
+#gameRights:hover,#gameRights:focus-visible{color:#fff;text-decoration:underline}
+#gameRights:focus-visible,#officialLaunch a:focus-visible{outline:2px solid #8fe9ff;outline-offset:2px}
 </style>
 </head>
  
 <body>
+<main id="officialLaunch">
+ <h1>Chosen: Power Surge</h1>
+ <p>Play directly on the official CHOS3N GAMING site.</p>
+ <a href="https://ch0sengaming.github.io/Temple-Of-Ash/" target="_blank" rel="noopener noreferrer">Open the game ↗</a>
+ <small>© 2026 CHOS3N GAMING. All rights reserved.</small>
+</main>
 <section id="pierScene" hidden aria-label="Encounter at Lantern Pier">
   <button id="pierSkip">Skip scene</button>
   <div id="pierDialog"><small id="pierPlace">Lantern Pier</small><div aria-live="polite"><strong id="pierVoice"></strong>
@@ -2408,7 +2468,7 @@ TITLE SCREEN
  
  <img
    id="titleArtwork"
-   src="assets/title-screen.PNG"
+   data-src="assets/title-screen.PNG"
    alt="Chosen Power Surge"
  >
  
@@ -2422,6 +2482,8 @@ TITLE SCREEN
  >
    START GAME
  </button>
+ <a id="gameRights" href="https://github.com/Ch0senGaming/Temple-Of-Ash/blob/main/LICENSE.md"
+    target="_blank" rel="noopener noreferrer" aria-label="CHOS3N GAMING copyright and permissions (opens in a new tab)">© 2026 CHOS3N GAMING · <span>Terms</span></a>
  
 </div>
  
@@ -2440,7 +2502,7 @@ GAME
  
 <audio
  id="musicTrack"
- src="assets/power_surge_bourbon_theme.mp3"
+ data-src="assets/power_surge_bourbon_theme.mp3"
  preload="auto"
  loop
 ></audio>
@@ -3515,8 +3577,12 @@ GAME OVER
 </div>
  
 <script>
- 
 "use strict";
+if(document.documentElement.hasAttribute("data-game-launch")){
+ for(const id of ["titleArtwork","musicTrack"]){
+   const media=document.getElementById(id);
+   media.src=media.dataset.src;
+ }
  
 /* =========================================================
 MOBILE PROTECTION
@@ -4138,7 +4204,7 @@ function positionTitleButton(){
    window.innerHeight;
  
  const scale=
-   Math.max(
+   Math.min(
      viewportWidth/
      sourceWidth,
  
@@ -4168,6 +4234,11 @@ function positionTitleButton(){
    )/
    2;
  
+ // Align the current notice over the old credit baked into the artwork.
+ const panel=$("titleScreen");
+ panel.style.setProperty("--rights-line",(imageTop+renderedHeight*.961)+"px");
+ panel.style.setProperty("--rights-width",(renderedWidth*.68)+"px");
+
  const referenceScaleX=
    sourceWidth/
    TITLE_REFERENCE_WIDTH;
@@ -4219,6 +4290,7 @@ function positionTitleButton(){
      element.style.height=
        height+
        "px";
+     element.style.borderRadius=Math.min(18,height*.22)+"px";
  
    }
  );
@@ -6456,6 +6528,7 @@ const keyState=
 document.addEventListener(
  "keydown",
  event=>{
+   if(event.target?.id==="gameRights")return;
    if($("security").open||$("gate").open||$("gearFilm").open||$("setCinema").open||$("rewards").open||$("armory").open||$("masterPanel").open||$("codex").open||$("layoutPanel").open||$("playerHub").open||$("leaderboard").open||event.ctrlKey||event.altKey||event.metaKey)return;
    const binding=keyAction(event.code);
    if(choosing||chapterWon||gameOver){
@@ -29846,8 +29919,8 @@ requestAnimationFrame(
 );
  
 })();
- 
+}
 </script>
- 
+
 </body>
 </html>
