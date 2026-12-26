@@ -3614,6 +3614,7 @@ function prepareFrame(){
  ctx.shadowBlur=0;ctx.imageSmoothingEnabled=false;ctx.beginPath();
 }
 function renderFrame(){
+ tagCount=0;
  prepareFrame();
  ctx.save();
  try{
@@ -18500,13 +18501,14 @@ function squadAI(e){
  e.clanAction=null;e.locked=a.kind==="slam"?40:22;e.skillWait=155;e.attackCd=54;e.styleCd=92;
  return true;
 }
-// Voodoo Clan patrol art. Each 4x4 sheet has 300x240 cells with a common
-// boot pivot at (150,233). The old renderer stays available while loading.
+// Patrol atlases: 7 columns, 160x128 cells, foot anchor (80,124).
+// 16 baked stride samples followed by the 12 original combat poses.
+// A complete step is distance-driven, including on low refresh displays.
 const patrolSheets={};
 for(const id of ["grunt","guard","rusher","gunner","assassin","brute","sorcerer"]){
  const sheet=new Image();
  sheet.decoding="async";
- sheet.src="assets/patrol-"+id+".webp";
+ sheet.src="assets/clan-"+id+".webp";
  patrolSheets[id]=sheet;
 }
 function patrolSkin(e){
@@ -18518,7 +18520,7 @@ function patrolSkin(e){
  return e.classType==="runner"?"rusher":e.classType==="guard"?"guard":"grunt";
 }
 function patrolReady(sheet){
- return sheet?.naturalWidth===1200&&sheet.naturalHeight===960;
+ return sheet?.naturalWidth===1120&&sheet.naturalHeight===512;
 }
 // Drive the animation from simulation time, including the original damage
 // and recovery windows. No independent timers or movement in the renderer.
@@ -18567,9 +18569,76 @@ function patrolFrame(e,id){
    }
    return e.locked>=4?6:4;
  }
- if(e.state==="walk")return Math.floor((e.stride||0)*4)%4;
+ if(e.state==="walk")return 0; // Resolve the full 16-step cycle in paintPatrol.
  return e.classType==="guard"&&!e.unit?9:4;
 }
+// Build the lettering once, at the gameplay surface resolution. Only HP
+// changes per tick. Keep the role color visible even on a depleted bar.
+const patrolTags={
+ grunt:["GRUNT","#ce9cff"],guard:["GUARD","#ffda53"],rusher:["RUSHER","#ff6d60"],
+ gunner:["GUNNER","#59e6ff"],assassin:["ASSASSIN","#ff7bdd"],brute:["BRUTE","#ffa04b"],
+ sorcerer:["HEALER","#5effae"],hex:["HEX","#baff54"]
+};
+const patrolTagCache=new Map();
+const tagSlots=[];
+let tagCount=0;
+function patrolStatus(e,id,y){
+ const [role,color]=patrolTags[e.hexCaster?"hex":id];
+ const d=DPR>1?2:1,key=role+d;
+ let tag=patrolTagCache.get(key);
+ if(!tag){
+   const c=document.createElement("canvas"),w=role==="ASSASSIN"?64:role==="HEX"?42:54;
+   c.width=w*d;c.height=19*d;
+   const g=c.getContext("2d");
+   if(!g)return;
+   g.scale(d,d);
+   g.fillStyle="rgba(7,6,19,.93)";g.fillRect(0,0,w,19);
+   g.font="bold 10px Arial,sans-serif";g.textAlign="center";g.fillStyle=color;
+   g.fillText(role,w/2,11,w-4);
+   g.fillStyle="#492f44";g.fillRect(2,14,w-4,4);
+   tag={c,w};
+   c.addEventListener("contextlost",()=>patrolTagCache.delete(key));
+   patrolTagCache.set(key,tag);
+ }
+ const w=tag.w,center=Math.round(e.x-w/2);
+ const top=Math.round(y-14);
+ let x=clamp(center,2,W-w-2),py=top;
+ // Move the label just far enough to clear the previous row.
+ let best=Infinity;
+ for(let step=0;step<=14;step++){
+   const offset=Math.ceil(step/2)*10*(step%2?1:-1);
+   const left=clamp(center+offset,2,W-w-2);
+   const shift=Math.abs(center-left);
+   if(shift>=best)break;
+   let y=top;
+   for(let pass=0;pass<5;pass++){
+     let next=y;
+     for(let i=0;i<tagCount;i++){
+       const other=tagSlots[i];
+       if(other.x<left+w+2&&left<other.right+2&&Math.abs(y-other.y)<20)
+         next=Math.min(next,other.y-20);
+     }
+     if(next===y){
+       const cost=shift+1.25*(top-y);
+       if(cost<best){best=cost;x=left;py=y}
+       break;
+     }
+     if(next<2||next<top-85)break;
+     y=next;
+   }
+ }
+ const slot=tagSlots[tagCount]||(tagSlots[tagCount]={});
+ tagCount++;slot.x=x;slot.right=x+w;slot.y=py;
+ if(py===top&&Math.abs(x-center)>10){
+   ctx.strokeStyle=color;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x+w/2,py+19);
+   ctx.lineTo(Math.round(e.x),top+22);ctx.stroke();
+ }
+ ctx.drawImage(tag.c,x,py,w,19);
+ ctx.fillStyle=warded(e)?"#ffe589":color;
+ ctx.fillRect(x+2,py+14,Math.ceil((w-4)*clamp(e.hp/e.maxHp,0,1)),4);
+ if(e.elite){ctx.fillStyle="#f4bdff";ctx.fillRect(x-2,py,2,19);ctx.fillRect(x+w,py,2,19)}
+}
+
 function paintPatrol(g,e,size,portrait=false){
  const id=patrolSkin(e),sheet=patrolSheets[id];
  if(!patrolReady(sheet))return false;
@@ -18583,8 +18652,10 @@ function paintPatrol(g,e,size,portrait=false){
    if(f===4||(f===9&&!a))g.scale(1,1+.006*Math.sin(fxTick*.09));
    if(f===6)g.translate(4,0);
  }
+ // Combat indices stay compatible with the authored 4x4 pose map.
+ const tile=f<4?Math.floor((e.stride||0)*16)%16:f+12;
  g.imageSmoothingEnabled=true;
- g.drawImage(sheet,(f%4)*300,(f>>2)*240,300,240,-57,-88.54,114,91.2);
+ g.drawImage(sheet,tile%7*160,Math.floor(tile/7)*128,160,128,-57,-88.54,114,91.2);
  if(!portrait&&!e.dying&&!e.flight){
    // Keep the two healing charges visible without drawing a second staff.
    if(e.unit===squadRoles[3]){
@@ -25831,6 +25902,10 @@ function drawEnemyBody(enemy,skipShadow=false,bodyOnly=false){
  
    const barHeight=enemy.unit===squadRoles[2]?93:102;
    const y=enemy.y-barHeight*size*scale;
+   if(uniform&&!enemy.officer&&!enemy.dying){
+     patrolStatus(enemy,patrolSkin(enemy),y);
+     return;
+   }
  
    ctx.fillStyle=
      "#17171b";
@@ -27405,7 +27480,7 @@ function updateBossHud(){
  const hud=
    $("bossHud");
  
- positionBossHud();
+
  
  if(
    bosses.length===
@@ -27420,6 +27495,7 @@ function updateBossHud(){
  
  }
  
+ positionBossHud();
  hud.style.display=
    "block";
  
@@ -27492,6 +27568,11 @@ function updateBossHud(){
 HUD
 ========================================================= */
  
+// Skip unchanged text nodes to avoid a layout pass on each combat tick.
+function hudText(id,value){
+ const node=$(id),text=String(value);
+ if(node.textContent!==text)node.textContent=text;
+}
 function updateHud(){
  ultHud();
  emberControls();
@@ -27501,22 +27582,21 @@ function updateHud(){
  $("dashBtn").classList.toggle("energyLow",player.energy<activeDodgeCost());
  $("specialBtn").classList.toggle("energyLow",player.energy<powerCost);
  
- $("hpText").textContent=
-   Math.max(
+ hudText("hpText",Math.max(
      0,
      Math.ceil(
        player.hp
      )
    )+
    " / "+
-   player.maxHp;
+   player.maxHp);
  
- $("energyText").textContent=freeEnergy>0?"∞ "+Math.ceil(freeEnergy/60)+"s":
+ hudText("energyText",freeEnergy>0?"∞ "+Math.ceil(freeEnergy/60)+"s":
    Math.floor(
      player.energy
    )+
    " / "+
-   player.maxEnergy;
+   player.maxEnergy);
  
  $("hpFill").style.width=
    Math.max(
@@ -27533,19 +27613,16 @@ function updateHud(){
    100+
    "%";
  
- $("waveText").textContent=voidTrial?voidTrial.round:wave;
+ hudText("waveText",voidTrial?voidTrial.round:wave);
  
- $("voltageText").textContent=
-   voltage.toLocaleString();
+ hudText("voltageText",voltage.toLocaleString());
  
- $("hudScoreLabel").textContent=ranked&&!ranked.failed?"RANK PTS":"SCORE";
- $("scoreText").textContent=(ranked&&!ranked.failed?ranked.points:score).toLocaleString();
+ hudText("hudScoreLabel",ranked&&!ranked.failed?"RANK PTS":"SCORE");
+ hudText("scoreText",(ranked&&!ranked.failed?ranked.points:score).toLocaleString());
  
- $("comboText").textContent=
-   combo;
+ hudText("comboText",combo);
  
- $("livesDisplay").textContent=
-   Array(
+ hudText("livesDisplay",Array(
      Math.max(
        0,
        lives
@@ -27556,7 +27633,7 @@ function updateHud(){
      )
      .join(
        " "
-     );
+     ));
  
  const danger=
    player.hp>
