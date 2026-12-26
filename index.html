@@ -13604,11 +13604,19 @@ const leviPoses={
  plant:{hit:8,frames:[[1068,358,139,135,-41,-134,-37,-62],[790,498,130,134,-40,-132,-36,-51],[1272,772,119,130,-42,-129,-33,-37],[1395,772,110,130,-44,-129,-27,-29],[315,202,100,147,-42,-150,-14,-34],[1360,2,94,170,-40,-177,4,-45],[853,2,95,179,-40,-187,20,-47],[1598,2,99,162,-41,-166,32,-25],[522,202,101,145,-42,-144,38,-4],[627,202,102,145,-42,-142,39,-1],[733,202,101,145,-42,-144,38,-4],[419,202,99,147,-41,-146,38,-6],[101,202,97,150,-41,-149,36,-9],[2,202,95,152,-40,-151,27,-12],[202,202,109,149,-40,-148,9,-19],[1373,202,124,138,-39,-137,-13,-33],[924,498,134,134,-39,-133,-29,-50],[1068,358,139,135,-41,-134,-37,-62]]},
  dash:{hit:4,frames:[[1068,358,139,135,-41,-134,93,-102],[1659,1039,132,122,-58,-121,70,-74],[1315,1170,133,113,-69,-113,59,-63],[835,1295,139,106,-77,-108,57,-61],[1508,1295,144,102,-83,-106,56,-61],[978,1295,144,105,-83,-107,56,-61],[2,1295,144,112,-76,-113,62,-66],[172,1170,143,121,-56,-121,83,-81],[1509,772,142,130,-44,-129,93,-93],[1068,358,139,135,-41,-134,93,-102]]}
 };
+// Shared sole pivot for the 6 x 4 sprint sheet. The original stride is
+// available while the new sheet loads or if the request fails.
+const leviSprintAtlas=new Image();
+const leviLowSprint={frames:Array.from({length:24},(_,i)=>[
+ (i%6)*198,Math.floor(i/6)*128,198,128,-128,-124
+])};
 const leviStaffAtlas=new Image();
 function prepareLeviStaff(){
  if(leviStaffAtlas.src)return;
  leviStaffAtlas.decoding="async";
  leviStaffAtlas.src="assets/levi-staff-v1.webp";
+ leviSprintAtlas.decoding="async";
+ leviSprintAtlas.src="assets/levi-low-sprint.webp";
 }
 function leviSequence(walking,a){
  if(!a)return walking?"run":"idle";
@@ -13636,14 +13644,17 @@ function leviPoseIndex(clip,phase,a){
  return clip.hit+Math.round((last-clip.hit)*clamp(offset/Math.max(.001,a.duration-impact),0,1));
 }
 function paintLeviSequence(g,x,y,h,face,walking,phase,a,rank){
- const clip=leviPoses[leviSequence(walking,a)];
- if(!clip)return false;
- if(!leviStaffAtlas.naturalWidth){prepareLeviStaff();return false}
+ const sequence=leviSequence(walking,a);
+ if(!sequence)return false;
+ const sprint=sequence==="run"&&leviSprintAtlas.naturalWidth>0;
+ const atlas=sprint?leviSprintAtlas:leviStaffAtlas;
+ if(!atlas.naturalWidth){prepareLeviStaff();return false}
+ const clip=sprint?leviLowSprint:leviPoses[sequence];
  const i=leviPoseIndex(clip,phase,a),frames=clip.frames,f=frames[i];
  if(!f)return false;
  const scale=h/136;
  g.save();g.translate(x,y);g.scale(face*scale,scale);
- g.drawImage(leviStaffAtlas,f[0],f[1],f[2],f[3],f[4],f[5],f[2],f[3]);
+ g.drawImage(atlas,f[0],f[1],f[2],f[3],f[4],f[5],f[2],f[3]);
  if(a&&clip!==leviPoses.dash&&i>=clip.hit-2&&i<=clip.hit+3&&!impactReduced()){
    // Trace only the striking end, fading at the contact point on recoil.
    const alpha=g.globalAlpha*(1-Math.max(0,i-clip.hit)/4);
