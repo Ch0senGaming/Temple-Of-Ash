@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- After editing either inline script, run node scripts/refresh-csp.mjs before publishing. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-Uu5FkmdFAJoyB0Zw2xWiPxjDMq13FFFWbqdnDIdpARI=' 'sha256-sjIz+CPqgpMl0Fhs0fM/LULY9hNa80lXXBYrcUuj1qs=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; img-src 'self' data:; media-src 'self' data:; connect-src https://fwfljirqpwihwbzwnhcg.supabase.co">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IehecMXWnd9bFCUO332HX9zVkc0XsQIZiTY8p0xtVSg=' 'sha256-9h1vHvc/wzvazE1Ym5lIKFpGzKft4CdD7lRUm8Z5jnw=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
 <meta name="referrer" content="no-referrer">
 <meta name="author" content="CHOS3N GAMING">
 <meta name="copyright" content="© 2026 CHOS3N GAMING. All rights reserved.">
@@ -17,7 +17,7 @@
  const {origin,pathname,hostname,protocol}=window.location;
  const official=origin==="https://ch0sengaming.github.io"&&
    (pathname==="/Temple-Of-Ash/"||pathname==="/Temple-Of-Ash/index.html");
- const local=protocol==="file:"||["localhost","127.0.0.1","[::1]"].includes(hostname);
+ const local=(protocol==="http:"||protocol==="https:")&&["localhost","127.0.0.1","[::1]"].includes(hostname);
  if(window.self===window.top&&(official||local)){
    document.documentElement.setAttribute("data-game-launch","");
  }
@@ -19463,13 +19463,41 @@ function squadAI(e){
 // Patrol atlases: 7 columns, 160x128 cells, foot anchor (80,124).
 // 16 baked stride samples followed by the 12 original combat poses.
 // A complete step is distance-driven, including on low refresh displays.
+// One versioned request for all seven sheets. Keep the original animation
+// fallback available while loading and if the package cannot be verified.
 const patrolSheets={};
 for(const id of ["grunt","guard","rusher","gunner","assassin","brute","sorcerer"]){
  const sheet=new Image();
  sheet.decoding="async";
- sheet.src="assets/clan-"+id+".webp";
  patrolSheets[id]=sheet;
 }
+async function loadPatrolSheets(){
+ const response=await fetch("assets/clan-v1.pack",{
+   mode:"same-origin",credentials:"omit",integrity:"sha384-tmtlQ7PPl+XsXSxaLhyWNF0Of6zffGUiKeidRpzs9GhsUTV5Bxig+mG82wN7QPBk"
+ });
+ if(!response.ok)throw Error("Clan pack unavailable");
+ const pack=await response.blob();
+ const header=new DataView(await pack.slice(0,8).arrayBuffer());
+ if(header.getUint32(0)!==0x43505331)throw Error("Invalid Clan pack");
+ let offset=8+header.getUint32(4,true);
+ if(offset>4096||offset>=pack.size)throw Error("Invalid Clan header");
+ const {version,sizes}=JSON.parse(await pack.slice(8,offset).text());
+ if(version!==1)throw Error("Unknown Clan version");
+ const images=Object.entries(patrolSheets).map(([id,sheet])=>{
+   const length=sizes[id];
+   if(!Number.isSafeInteger(length)||length<12||length>pack.size-offset)throw Error("Invalid Clan sheet");
+   const image=pack.slice(offset,offset+length,"image/webp");
+   offset+=length;
+   return [sheet,image];
+ });
+ if(offset!==pack.size)throw Error("Incomplete Clan index");
+ for(const [sheet,image] of images){
+   const url=URL.createObjectURL(image);
+   sheet.onload=sheet.onerror=()=>{URL.revokeObjectURL(url);sheet.onload=sheet.onerror=null};
+   sheet.src=url;
+ }
+}
+loadPatrolSheets().catch(()=>console.warn("Using fallback Clan animations."));
 function patrolSkin(e){
  if(e.officer)return null;
  if(e.unit===squadRoles[0])return "gunner";
@@ -30891,7 +30919,7 @@ function paintEntryArt(badge,id){
    const source=patrolSheets[patrolSkin({unit,classType:unit?.role||id})];
    const fallback=unit===squadRoles[2]?bruteSheet:img.voodoo;
    if(source.naturalWidth||fallback.naturalWidth)paint();
-   if(!source.complete)source.addEventListener("load",paint,{once:true});
+   if(!source.naturalWidth)source.addEventListener("load",paint,{once:true});
    if(!fallback.complete&&!source.naturalWidth)fallback.addEventListener("load",paint,{once:true});
    badge.append(c);return;
  }
