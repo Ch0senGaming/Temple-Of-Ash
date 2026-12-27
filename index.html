@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- After editing either inline script, run node scripts/refresh-csp.mjs before publishing. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IehecMXWnd9bFCUO332HX9zVkc0XsQIZiTY8p0xtVSg=' 'sha256-9h1vHvc/wzvazE1Ym5lIKFpGzKft4CdD7lRUm8Z5jnw=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IehecMXWnd9bFCUO332HX9zVkc0XsQIZiTY8p0xtVSg=' 'sha256-GH4e5a5VqKWjQsHN6QgC9vhrZ2Y7GnYflWRSa+7bX6c=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
 <meta name="referrer" content="no-referrer">
 <meta name="author" content="CHOS3N GAMING">
 <meta name="copyright" content="© 2026 CHOS3N GAMING. All rights reserved.">
@@ -2613,6 +2613,91 @@ html[data-game-launch] #officialLaunch{display:none!important}
  #retryNote{margin:5px auto}
  #chapterStats{padding-top:5px}
 }
+/* Surge Radio */
+#surgeRadio{--wave:#66edff;--edge:#304962;--dim:#a8c0d7;width:min(890px,95vw,100vw - 2*max(env(safe-area-inset-left),env(safe-area-inset-right)));max-height:calc(96dvh - env(safe-area-inset-bottom) - env(safe-area-inset-top));padding:0;border-color:#3a5b77;background:linear-gradient(126deg,#0d223c,#07101e 72%);box-shadow:0 20px 90px #000b;text-align:left;overscroll-behavior:contain}
+#surgeRadio [hidden]{display:none!important}
+#surgeRadio header{padding:12px 17px 9px;background:#0c1c30}
+#srTitle{display:flex;align-items:center;gap:6px;font:italic 1000 23px/1 Arial;letter-spacing:-.7px;margin:0}
+#srTitle em{color:var(--wave)}
+#surgeRadio svg,#modeRadio svg{width:20px;height:20px;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;fill:none;flex:none}
+#srTitle svg{width:36px;height:27px;color:var(--wave);stroke-width:3;margin-right:4px;filter:drop-shadow(0 0 6px #45c7ffab)}
+#surgeRadio button,#surgeRadio select,#srName{min-width:0;min-height:39px;padding:8px 12px;border-radius:9px;border:1px solid var(--edge);background:#142a42;color:#f2f8ff;font:700 13px Arial;touch-action:manipulation}
+#surgeRadio button:disabled,#surgeRadio input:disabled{opacity:.42;cursor:default}
+#surgeRadio button:focus-visible,#surgeRadio :is(input,select):focus-visible{outline:2px solid var(--wave)}
+#surgeRadio .srModes{display:flex;background:#0c1c30;padding:0 12px;border-bottom:1px solid var(--edge);gap:4px}
+#surgeRadio .srModes button{flex:1;border-radius:0;border:0;background:none;color:var(--dim);text-transform:uppercase;font-size:12px;letter-spacing:1px}
+#surgeRadio .srModes [aria-pressed=true]{color:var(--wave);box-shadow:inset 0 -3px currentColor;background:linear-gradient(transparent,#46e0ff18)}
+.srBody{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr)}
+.srDeck,.srLibrary{display:flex;flex-direction:column;min-width:0;gap:12px;padding:18px}
+.srDeck{justify-content:center}
+.srLibrary{border-left:1px solid var(--edge);background:#030c1885}
+.srArtwork{display:flex;align-items:center;gap:16px;padding:16px;min-height:143px;border-radius:12px;border:1px solid #28577c;background:linear-gradient(112deg,#07122aba,#091631ed),url(assets/bourbon.webp) 50% 58%/cover}
+.srRecord{width:29%;aspect-ratio:1;flex:none;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#082452 0 34%,#40d9ff 35%,transparent 37%),repeating-radial-gradient(#0a1425 0 2px,#214261 3px,#07131e 4px),#102841;box-shadow:0 0 20px #258ffc61,0 0 0 2px #2b90cc}
+#surgeRadio .srRecord svg{width:23%;height:auto;stroke:none;fill:var(--wave);filter:drop-shadow(0 0 4px #04adff)}
+#surgeRadio[data-playing=true] .srRecord{animation:srSpin 6s linear infinite}
+@keyframes srSpin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#surgeRadio[data-playing=true] .srRecord{animation:none}}
+.srInfo{min-width:0}
+.srInfo h3{font:900 italic 21px/1.12 Arial;margin:5px 0;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#surgeRadio p{margin:0;color:var(--dim);font:13px/1.35 Arial;overflow-wrap:anywhere}
+.srSeek,.srLevel,.srLine,.srTransport{display:flex;gap:8px;align-items:center}
+.srSeek,.srLevel{font:700 12px Arial;font-variant-numeric:tabular-nums;color:#bfd5ec}
+#surgeRadio input[type=range]{min-width:0;width:100%;flex:1;height:24px;margin:0;accent-color:var(--wave);touch-action:none;cursor:pointer}
+#srLevel{width:36px;text-align:right}
+.srTransport{justify-content:space-evenly}
+#surgeRadio .srTransport button,#surgeRadio #srDelete{padding:0;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:transparent;border:1px solid transparent;color:#b8cfe9;position:relative}
+#surgeRadio .srTransport [aria-pressed=true]{color:var(--wave);background:#103a50;border-color:#267c98}
+#surgeRadio #srPlay,#surgeRadio #srAdd,#surgeRadio #srConfirm{background:linear-gradient(115deg,#80f3ff,#46bbff);color:#031524;border:0}
+#surgeRadio #srPlay{width:54px;height:54px;box-shadow:0 0 22px #06b6fc44}
+#srPlay svg path:last-child,#surgeRadio[data-playing=true] #srPlay svg path:first-child{display:none}
+#surgeRadio[data-playing=true] #srPlay svg path:last-child{display:block}
+#srRepeat b{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:9px}
+#srLists,#srQuestion,#srName,#srAdd,#srSave{flex:1}
+#surgeRadio #srName{font-size:16px;user-select:text;-webkit-user-select:text}
+#srQuestion{font:700 13px Arial}
+#srQueue{height:clamp(145px,29dvh,240px);overflow:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;border-block:1px solid var(--edge)}
+#srQueue .srEmpty{min-height:100%;display:flex;flex-direction:column;justify-content:center;text-align:center;gap:7px;padding:12px 6px}
+.srEmpty strong{font:italic 900 19px Arial}
+#srQueue .srRow{display:flex;gap:3px;align-items:center;border-bottom:1px solid #33485e85}
+#srQueue button{display:flex;border:0;align-items:center;gap:11px;padding:6px 8px;background:none;text-align:left;font-size:13px;min-height:44px}
+#srQueue button:first-child{flex:1}
+#srQueue button[aria-current=true]{color:var(--wave);background:#36c6ff15}
+#srQueue button span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#srQueue button b{color:#77bad9;font:700 12px monospace}
+#srStatus{min-height:2.7em}
+#surgeRadio #srStatus.warn{color:#ffd288}
+#surgeRadio #srMute[aria-pressed=true]{color:#ffc66e}
+@media(max-height:535px),(max-width:730px){
+ #surgeRadio header{padding:5px 11px}
+ #srTitle{font-size:18px}
+ #surgeRadio button,#surgeRadio select,#surgeRadio .srModes button{min-height:34px;padding:5px 7px;font-size:12px;letter-spacing:0}
+ .srDeck,.srLibrary{gap:6px;padding:10px}
+ .srArtwork{min-height:92px;padding:8px 11px;gap:13px}
+ .srRecord{width:clamp(48px,20%,78px)}
+ .srInfo h3{font-size:17px;margin:3px 0}
+ #surgeRadio p{font-size:12px}
+ #surgeRadio #srPlay{width:43px;height:43px}
+ #surgeRadio .srTransport button,#surgeRadio #srDelete{width:36px;height:36px}
+ #srQueue{height:clamp(88px,30dvh,153px)}
+ #srQueue button{min-height:37px}
+ .srLevel,.srSeek,.srLine,.srTransport{gap:5px}
+}
+@media(max-width:570px) and (orientation:portrait),(max-width:510px){
+ .srBody{display:block}
+ .srLibrary{border-left:none;border-top:1px solid var(--edge)}
+ .srDeck,.srLibrary{padding:12px;gap:9px}
+ #srQueue{height:clamp(104px,21dvh,224px)}
+ #surgeRadio .srModes button{padding:4px 1px;font-size:11px}
+}
+#srQueue button:not(:first-child){width:36px;justify-content:center;color:#adbfd4;font-size:20px}
+#srQueue button:not(:first-child):hover{color:#7eeaff}
+#srQueue button:last-child:hover{color:#ffacb1}
+@media(max-height:340px) and (orientation:landscape){
+ .srDeck,.srLibrary{padding:6px 9px;gap:5px}
+ .srArtwork{min-height:75px}
+ #srQueue{height:83px}
+}
+
 </style>
 </head>
  
@@ -2734,6 +2819,7 @@ html[data-game-launch] #officialLaunch{display:none!important}
     <section><h3>Explore</h3>
      <button id="modeScores"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3h12v6a6 6 0 0 1-12 0zM6 5H2q0 7 5 7m11-7h4q0 7-5 7m-5 3v6m-5 0h10"/></svg>Leaderboard</button>
 <button id="openShop"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9l2-6h14l2 6a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0M5 12v9h14v-9M10 21v-5h4v5"/></svg>Surge Store</button>
+<button id="modeRadio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10v4m5-8v12m5-16v20m5-16v12m5-8v4"/></svg>Surge Radio</button>
 <button id="modeBook"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>Codex</button>
     </section>
     <section><h3>Settings</h3>
@@ -3438,7 +3524,7 @@ PAUSE
    <div
      class="page"
      id="audioPage"
-   >
+   ><button class="mainBtn" id="pauseRadio">♫ SURGE RADIO</button>
  
      <div class="audioRow">
  
@@ -3691,6 +3777,53 @@ LEADERBOARD
 <p>Each spin or challenge gives one armor piece. Claim before midnight local time. Weekly goals reset Monday.</p>
 <div id="taskRows"></div>
 </dialog>
+<dialog id="surgeRadio" class="card settingsPanel" aria-labelledby="srTitle">
+ <header>
+  <h2 id="srTitle"><svg viewBox="0 0 40 28" aria-hidden="true"><path d="M2 11v6m6-12v18m6-15v12m6-18v24m6-20v16m6-14v12m6-9v6"/></svg>SURGE <em>RADIO</em></h2>
+  <button id="srClose">Close</button>
+ </header>
+ <div class="srModes" role="group" aria-label="Music source">
+  <button id="srScore">Game Score</button>
+  <button id="srLocal">My Music</button>
+  <button id="srOther">Other Apps</button>
+ </div>
+ <div class="srBody">
+  <section class="srDeck" aria-label="Player">
+   <div class="srArtwork">
+    <div class="srRecord" aria-hidden="true"><svg viewBox="0 0 28 42"><path d="M20 1 2 24h10l-5 17 20-25H16Z"/></svg></div>
+    <div class="srInfo"><small id="srSource"></small><h3 id="srTrack" dir="auto"></h3><p id="srDetail"></p></div>
+   </div>
+   <div class="srSeek"><span id="srTime">0:00</span><input type="range" id="srSeek" aria-label="Track position" min="0" max="1000" value="0"><span id="srEnd">0:00</span></div>
+   <div class="srTransport" role="group" aria-label="Playback">
+    <button id="srShuffle" aria-label="Shuffle" title="Shuffle"><svg viewBox="0 0 24 24"><path d="M3 6h2q2 0 4 3m5 6q2 3 4 3h3m-3-3 3 3-3 3M3 18h2c5 0 8-12 13-12h3m-3-3 3 3-3 3"/></svg></button>
+    <button id="srPrev" aria-label="Previous track" title="Previous"><svg viewBox="0 0 24 24"><path d="M5 5v14"/><path d="M19 5 8 12l11 7Z" fill="currentColor"/></svg></button>
+    <button id="srPlay" aria-label="Play"><svg viewBox="0 0 24 24"><path d="M6 4 20 12 6 20Z" fill="currentColor"/><path d="M8 5v14m8-14v14" stroke-width="5"/></svg></button>
+    <button id="srNext" aria-label="Next track" title="Next"><svg viewBox="0 0 24 24"><path d="M19 5v14"/><path d="M5 5 16 12 5 19Z" fill="currentColor"/></svg></button>
+    <button id="srRepeat" aria-label="Repeat off" title="Repeat"><svg viewBox="0 0 24 24"><path d="M3 11V8a3 3 0 0 1 3-3h13m-3-3 3 3-3 3m5 5v3a3 3 0 0 1-3 3H5m3-3-3 3 3 3"/></svg><b></b></button>
+   </div>
+   <div class="srLevel"><button id="srMute">Music</button><input id="srVolume" type="range" min="0" max="100" aria-label="Music level"><output id="srLevel" for="srVolume"></output></div>
+  </section>
+  <section class="srLibrary" aria-label="Playlists">
+   <div class="srLine">
+    <select id="srLists" aria-label="Choose playlist"></select>
+    <button id="srNew">+ New</button>
+    <button id="srDelete" aria-label="Delete playlist" title="Delete playlist"><svg viewBox="0 0 24 24"><path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg></button>
+   </div>
+   <div id="srEdit" class="srLine" hidden>
+    <input id="srName" type="text" autocomplete="off" maxlength="42" aria-label="Playlist name" placeholder="Playlist name">
+    <span id="srQuestion" hidden>Delete this playlist?</span>
+    <button id="srConfirm">Create</button><button id="srCancel">Cancel</button>
+   </div>
+   <div id="srQueue" aria-label="Playlist tracks"></div>
+   <div class="srLine">
+    <input type="file" multiple id="srFiles" accept=".mp3,.wav,.m4a,audio/mpeg,audio/wav,audio/x-wav,audio/mp4,audio/x-m4a" hidden>
+    <button id="srAdd">+ Add tracks</button><button id="srSave">Save on device</button>
+   </div>
+   <p id="srStatus" role="status"></p>
+  </section>
+ </div>
+</dialog>
+
 <dialog id="armory" class="card settingsPanel" aria-labelledby="forgeTitle">
  <header><div><small id="forgeBalance"></small><h2 id="forgeTitle">The Armory</h2></div><button id="gearClose">Close</button></header>
  <div id="armorBody"></div>
@@ -5246,7 +5379,7 @@ function stopVoidCue(){
  cue.source.disconnect();cue.gain.disconnect();
 }
 function syncVoidCue(){
- if(!voidEnding||voidEnding>=voidCutFrame||document.hidden||quickMuted||musicMuted||musicVol<=0){
+ if(!surgeRadio.original()||!voidEnding||voidEnding>=voidCutFrame||document.hidden||quickMuted||musicMuted||musicVol<=0){
    stopVoidCue();return;
  }
  if(!audioCtx||audioCtx.state!=="running")return;
@@ -5301,6 +5434,7 @@ for(const [name,base,bpm,root] of [["THE ENFORCER","HONEY ISLAND SWAMP MONSTER",
 }
 let bossScoreBus=null,bossScoreTrack=null,bossScoreKey=null,bossScoreStep=0,bossScoreNext=0,bossScoreHot=false,bossScoreNoise=null,bossScoreMix=null,bossScoreFailed=false;
 function bossScoreTarget(){
+ if(!surgeRadio.original())return null;
  if(!gameStarted||gameOver||choosing||document.hidden||voidEnding)return null;
  const live=enemies.filter(e=>e.boss&&!e.dead&&!e.dying&&e.hp>0);
  // Keep one stable theme in multi-boss encounters until its owner falls.
@@ -5321,6 +5455,7 @@ function bossScoreRoute(){
  bossScoreBus.connect(comp);comp.connect(audioCtx.destination);
 }
 function bossScoreApplyMix(level){
+ if(!surgeRadio.original())level=0;
  const scene=activeLegendScene(),film=scene?.legendScene;
  const silent=film?.defeat?(film.t>=59&&film.t<96):scene?.name==="KOOSHMA"&&film.t<64;
  const active=!!bossScoreKey&&!!bossScoreBus&&!bossScoreFailed,stage=(active||voidEnding||silent)?0:level;
@@ -5426,6 +5561,7 @@ function bossSignature(name){
 }
 
 function refreshAudio(){
+ surgeRadio.mix();
  const musicLevel=quickMuted||musicMuted?0:clamp(musicVol,0,1);
  const effectsLevel=quickMuted||sfxMuted?0:clamp(sfxVol,0,1);
  bossScoreApplyMix(musicLevel);
@@ -5434,6 +5570,7 @@ function refreshAudio(){
 }
 
 function syncMusicPlayback(){
+ if(!surgeRadio.original())return;
  if(gameStarted&&(!paused||pauseOpen)&&!gameOver&&!document.hidden&&music.paused){
    // Leave the media transport running even at zero gain. Pausing it on iOS
    // can affect the shared audio session; music mute is only a mixer setting.
@@ -5764,6 +5901,7 @@ level=
 );
  
 function updateAudioUI(){
+ surgeRadio.paint();
  
  $("musicSlider").value=
    Math.round(
@@ -5862,6 +6000,329 @@ function bindAudioRange(id,apply,preview){
  el.addEventListener("pointercancel",()=>{pointer=null;});
  el.addEventListener("lostpointercapture",()=>{pointer=null;});
 }
+// Surge Radio is local to this browser. Never add audio or playlist names to
+// progressStore, account data, telemetry or network requests.
+const surgeRadio=(()=>{
+ const panel=$("surgeRadio"),player=new Audio(),queue=$("srQueue");
+ player.preload="metadata";
+ const fresh=name=>({name,tracks:[],saved:false,dirty:false});
+ let lists=[fresh("My mix")],list=lists[0],track=null,mode="score",url="",serial=0;
+ let gain=null,routed=false,shuffle=false,repeat=1,order=[],retry=new Set(),resume=false;
+ let loaded=false,busy=false,editing="",message="",warning=false,ambient=false;
+ const local=()=>mode==="local";
+ const playing=()=>local()&&!player.paused&&!player.ended;
+ const status=(s="",error=false)=>{message=s;warning=error;paint()};
+ const clock=t=>Number.isFinite(t)?Math.floor(t/60)+":"+String(Math.floor(t%60)).padStart(2,"0"):"0:00";
+ const tracks=()=>list.tracks;
+ function reorder(){
+   order=tracks().slice();
+   if(!shuffle)return;
+   if(track&&order.includes(track))order.splice(order.indexOf(track),1);
+   for(let i=order.length-1;i>0;i--){
+     const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]];
+   }
+   if(track)order.unshift(track);
+ }
+ function mix(){
+   const level=quickMuted||musicMuted||!local()?0:musicVol;
+   if(gain)gain.gain.setTargetAtTime(level,audioCtx.currentTime,.012);
+   else{
+     player.muted=level===0;
+     try{player.volume=level}catch{}
+   }
+ }
+ function route(){
+   if(!audioCtx||routed)return;
+   routed=true;
+   try{
+     const g=audioCtx.createGain();
+     g.connect(audioCtx.destination);
+     const src=audioCtx.createMediaElementSource(player);
+     src.connect(g);gain=g;
+     player.muted=false;player.volume=1;
+   }catch{} // Native media playback if the browser lacks Web Audio routing.
+   mix();
+ }
+ function source(next){
+   resume=false;
+   if(next!=="local"){++serial;player.pause()}
+   mode=next;
+   if(next!=="score"){
+     music.pause();stopVoidCue();
+     if(audioCtx&&bossScoreKey)bossScoreSwitch(null);
+   }
+   try{
+     if(navigator.audioSession&&(mode==="other"||ambient)){
+       navigator.audioSession.type=mode==="other"?"ambient":"auto";
+       ambient=navigator.audioSession.type==="ambient";
+     }
+   }catch{ambient=false}
+   if(next==="score")updateBossScore();
+   ensureAudio();updateAudioUI();
+ }
+ function release(){
+   ++serial;resume=false;player.pause();
+   player.removeAttribute("src");player.load();
+   if(url)URL.revokeObjectURL(url);
+   url="";track=null;
+ }
+ function fail(){
+   if(!track||!local()||retry.has(track))return;
+   retry.add(track);
+   const at=order.indexOf(track);
+   const following=order.slice(at+1).concat(order.slice(0,at)).find(t=>!retry.has(t));
+   const title=track.name.slice(0,60);
+   if(following){
+     message="Skipped “"+title+"”. This browser couldn't play it.";warning=true;
+     play(following,true);
+   }else{
+     release();source("score");drawQueue();
+     status("No playable tracks. Try an unprotected MP3 or WAV.",true);
+   }
+ }
+ function play(item,skip=false){
+   if(!item)return;
+   if(!skip){retry.clear();message="";warning=false}
+   source("local");route();
+   if(item!==track||player.error||!url){
+     release();track=item;
+     url=URL.createObjectURL(item.file);player.src=url;
+   }else if(player.ended)player.currentTime=0;
+   const request=++serial;
+   player.play().catch(e=>{
+     if(request!==serial||!local()||e.name==="AbortError")return;
+     if(e.name==="NotAllowedError")status("Playback needs a tap. Press Play to continue.",true);
+     else fail();
+   });
+   paint();
+   if(panel.open)queue.querySelector('[aria-current="true"]')?.scrollIntoView({block:"nearest"});
+ }
+ function step(dir,auto=false){
+   if(!order.length)return;
+   if(auto&&repeat===2){player.currentTime=0;play(track);return}
+   let i=order.indexOf(track)+dir;
+   if(!track)i=0;
+   if(i>=order.length&&auto&&!repeat){paint();return}
+   if(i>=order.length&&shuffle&&order.length>1){reorder();order.push(order.shift());i=0}
+   play(order[(i+order.length)%order.length]);
+ }
+ player.addEventListener("error",()=>{if(url&&player.error&&player.src===url)fail()});
+ player.addEventListener("ended",()=>{if(local()&&player.ended)step(1,true)});
+ player.addEventListener("playing",()=>{
+   if(playing())retry.clear();
+   if(document.hidden){resume=playing();player.pause()}
+   paint();
+ });
+ player.addEventListener("pause",paint);
+ player.addEventListener("timeupdate",progress);
+ player.addEventListener("durationchange",progress);
+ function progress(){
+   if(!panel.open)return;
+   const dur=local()?player.duration:0,valid=Number.isFinite(dur)&&dur>0;
+   $("srTime").textContent=clock(local()?player.currentTime:0);
+   $("srEnd").textContent=clock(dur);
+   $("srSeek").disabled=!valid;
+   $("srSeek").value=valid?1000*player.currentTime/dur:0;
+ }
+ function highlight(){
+   for(const row of queue.querySelectorAll(".srRow")){
+     const current=tracks()[+row.dataset.index]===track&&local();
+     row.firstChild.setAttribute("aria-current",String(current));
+     row.firstChild.firstChild.textContent=current?"♫":String(+row.dataset.index+1).padStart(2,"0");
+   }
+ }
+ function paint(){
+   if(!panel.open)return;
+   const has=tracks().length>0,on=playing(),other=mode==="other";
+   panel.dataset.playing=String(on);
+   for(const [id,value] of [["srScore","score"],["srLocal","local"],["srOther","other"]]){
+     $(id).setAttribute("aria-pressed",String(mode===value));
+   }
+   $("srSource").textContent=other?"EXTERNAL AUDIO":local()?(on?"NOW PLAYING":player.ended?"FINISHED":track?"PAUSED":"ON DEVICE"):"ORIGINAL SCORE";
+   $("srTrack").textContent=other?"Other apps":local()?(track?.name||"My music"):"Power Surge";
+   $("srDetail").textContent=other?"Start Spotify or Apple Music, then return to play.":local()?
+     (track?list.name+" · "+(tracks().indexOf(track)+1)+" / "+tracks().length:has?"Choose a track or press Play.":"Add a track to start listening."):
+     "Stage and boss music follows the action.";
+   for(const id of ["srPrev","srNext","srPlay","srShuffle","srRepeat"])$(id).disabled=!has;
+   $("srPlay").setAttribute("aria-label",on?"Pause":"Play");
+   $("srPlay").title=on?"Pause":"Play";
+   $("srShuffle").setAttribute("aria-pressed",String(shuffle));
+   $("srRepeat").setAttribute("aria-pressed",String(!!repeat));
+   const rep=["Repeat off","Repeat playlist","Repeat one"][repeat];
+   $("srRepeat").title=rep;$("srRepeat").setAttribute("aria-label",rep);
+   $("srRepeat").querySelector("b").textContent=repeat===2?"1":"";
+   $("srVolume").value=Math.round(100*musicVol);
+   $("srLevel").textContent=$("srVolume").value+"%";
+   $("srMute").textContent=quickMuted?"Unmute all":musicMuted?"Unmute":"Mute music";
+   $("srMute").setAttribute("aria-pressed",String(musicMuted||quickMuted));
+   $("srMute").disabled=$("srVolume").disabled=other;
+   for(const id of ["srNew","srDelete","srLists","srAdd","srSave","srConfirm"])$(id).disabled=busy;
+   $("srSave").disabled=busy||!has||list.saved&&!list.dirty;
+   $("srSave").textContent=list.saved?(list.dirty?"Save changes":"Saved ✓"):"Save on device";
+   const muted=!other&&(quickMuted||musicMuted||!musicVol);
+   $("srStatus").textContent=message||(muted?"Music is muted. Use the controls to restore sound.":other?
+     "Game music off. Other apps control playback. Audio mixing depends on your device.":
+     list.saved?(!has?"No tracks left. Delete the playlist to remove the saved copy.":list.dirty?"Unsaved changes. Save to keep this version.":"Saved in this browser only. Anyone using it can play this mix."):
+     "Session only. Save to keep a copy in this browser. No uploads.");
+   $("srStatus").classList.toggle("warn",warning||muted);
+   progress();highlight();
+ }
+ function drawQueue(){
+   const top=queue.scrollTop;
+   queue.replaceChildren();
+   if(!tracks().length){
+     queue.innerHTML='<div class="srEmpty"><strong>Build your playlist</strong><p>Choose MP3, WAV or M4A files from this device.</p></div>';
+   }
+   tracks().forEach((t,i)=>{
+     const row=document.createElement("div"),button=document.createElement("button"),remove=document.createElement("button");
+     row.className="srRow";row.dataset.index=i;
+     const label=document.createElement("span");label.textContent=t.name;label.dir="auto";
+     button.append(document.createElement("b"),label);button.title=t.name;
+     button.onclick=()=>play(t);
+     remove.textContent="×";remove.setAttribute("aria-label","Remove "+t.name);
+     remove.onclick=()=>{
+       if(busy)return;
+       const wasPlaying=playing(),current=track===t;
+       if(current)release();
+       tracks().splice(i,1);list.dirty=true;reorder();drawQueue();
+       if(!tracks().length&&local())source("score");
+       else if(current&&wasPlaying)play(tracks()[i%tracks().length]);
+       status();
+     };
+     row.append(button);
+     if(i){
+       const up=document.createElement("button");
+       up.textContent="↑";up.setAttribute("aria-label","Move "+t.name+" up");up.title="Move up";
+       up.onclick=()=>{
+         if(busy)return;
+         tracks().splice(i,1);tracks().splice(i-1,0,t);list.dirty=true;
+         if(!shuffle)reorder();
+         drawQueue();status();
+         queue.children[i-1].scrollIntoView({block:"nearest"});
+       };
+       row.append(up);
+     }
+     row.append(remove);queue.append(row);
+   });
+   queue.scrollTop=top;highlight();
+ }
+ function select(next){
+   if(list!==next){
+     release();list=next;reorder();
+     if(local()&&!tracks().length)source("score");
+   }
+   $("srLists").replaceChildren(...lists.map((m,i)=>new Option(m.name,String(i),false,list===m)));
+   edit("");drawQueue();queue.scrollTop=0;status();
+ }
+ function edit(action){
+   editing=action;
+   $("srEdit").hidden=!action;
+   $("srQuestion").hidden=action!=="delete";
+   $("srName").hidden=action==="delete";
+   $("srConfirm").textContent=action==="delete"?"Delete":"Create";
+   if(action==="new"){$("srName").value="";$("srName").focus()}
+ }
+ // One atomic record per saved mix. Browsers can deny or evict device storage.
+ async function storage(op,value){
+   const db=await new Promise((resolve,reject)=>{
+     const open=indexedDB.open("chosenPowerSurge.radio",1);
+     open.onupgradeneeded=()=>open.result.createObjectStore("mixes",{keyPath:"name"});
+     open.onsuccess=()=>resolve(open.result);
+     open.onerror=()=>reject(open.error);
+     open.onblocked=()=>{open.onsuccess=()=>open.result.close();reject(new Error("Storage blocked"))};
+   });
+   try{
+     return await new Promise((resolve,reject)=>{
+       const tx=db.transaction("mixes",op==="getAll"?"readonly":"readwrite");
+       const request=tx.objectStore("mixes")[op](...(value===undefined?[]:[value]));
+       tx.oncomplete=()=>resolve(request.result);
+       tx.onabort=()=>reject(tx.error);
+     });
+   }finally{db.close()}
+ }
+ async function transact(action){
+   if(busy)return;
+   busy=true;paint();
+   try{await action()}
+   catch{status("Device storage unavailable. You can still play tracks this session.",true)}
+   finally{busy=false;paint()}
+ }
+ $("srSave").onclick=()=>transact(async()=>{
+   await storage(list.saved?"put":"add",{name:list.name,tracks:tracks()});
+   list.saved=true;list.dirty=false;status();
+ });
+ $("srLists").onchange=()=>select(lists[+$("srLists").value]);
+ $("srNew").onclick=()=>edit("new");
+ $("srDelete").onclick=()=>edit("delete");
+ $("srCancel").onclick=()=>edit("");
+ $("srConfirm").onclick=()=>{
+   if(editing==="new"){
+     const name=$("srName").value.trim();
+     if(!name||lists.some(l=>l.name.toLowerCase()===name.toLowerCase())){status("Choose a unique playlist name.",true);return}
+     lists.push(fresh(name));select(lists.at(-1));
+   }else if(editing==="delete")transact(async()=>{
+     if(list.saved)await storage("delete",list.name);
+     lists.splice(lists.indexOf(list),1);
+     if(!lists.length)lists.push(fresh("My mix"));
+     select(lists[0]);
+   });
+ };
+ $("srName").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();$("srConfirm").click()}};
+ $("srAdd").onclick=()=>{edit("");$("srFiles").click()};
+ $("srFiles").onchange=e=>{
+   const files=Array.from(e.target.files);e.target.value="";
+   if(!files.length||busy)return;
+   const start=tracks().length;
+   for(const file of files){
+     if(!file.size||!/[.](mp3|wav|m4a)$/i.test(file.name))continue;
+     if(tracks().some(t=>t.file.name===file.name&&t.file.size===file.size&&t.file.lastModified===file.lastModified))continue;
+     tracks().push({name:file.name.replace(/[.][^.]+$/,"")||file.name,file});
+   }
+   if(start===tracks().length){status("Choose new, nonempty MP3, WAV or M4A files.",true);return}
+   list.dirty=true;reorder();drawQueue();
+   if(!start||!local())play(tracks()[start]);
+   else status();
+   if(files.length>tracks().length-start)status("Skipped duplicate, empty or unsupported files.",true);
+ };
+ $("srScore").onclick=()=>{source("score");status()};
+ $("srOther").onclick=()=>{source("other");status()};
+ $("srLocal").onclick=()=>{source("local");status()};
+ $("srPlay").onclick=()=>{
+   if(playing()){++serial;resume=false;player.pause();paint()}
+   else play(track||order[0]);
+ };
+ $("srPrev").onclick=()=>step(-1);
+ $("srNext").onclick=()=>step(1);
+ $("srShuffle").onclick=()=>{shuffle=!shuffle;reorder();status(shuffle?"Shuffle on":"Shuffle off")};
+ $("srRepeat").onclick=()=>{repeat=(repeat+1)%3;status(["Repeat off","Repeat playlist","Repeat one track"][repeat])};
+ $("srSeek").oninput=()=>{if(Number.isFinite(player.duration))player.currentTime=player.duration*(+$("srSeek").value/1000)};
+ $("srMute").onclick=()=>{message="";if(quickMuted)toggleMasterAudio();else $("musicMute").click()};
+ bindAudioRange("srVolume",v=>{message="";musicVol=v;writeNum("powerSurgeMusicVolume",v)});
+ function open(){
+   clearInput();panel.showModal();panel.scrollTop=0;edit("");drawQueue();paint();
+   if(!loaded){
+     loaded=true;select(list);
+     transact(async()=>{
+       const stored=await storage("getAll");
+       const valid=stored.filter(m=>typeof m.name==="string"&&Array.isArray(m.tracks)&&m.tracks.length&&m.tracks.every(t=>t.file instanceof Blob&&typeof t.name==="string"));
+       if(valid.length){
+         lists=valid.map(m=>({...m,saved:true,dirty:false}));select(lists[0]);
+       }
+     });
+   }
+ }
+ $("modeRadio").onclick=$("pauseRadio").onclick=open;
+ $("srClose").onclick=()=>panel.close();
+ panel.onclose=()=>{edit("");clearInput()};
+ return {
+   original:()=>mode==="score",mix,paint,
+   visibility(){
+     if(document.hidden){resume=playing();player.pause()}
+     else if(resume&&local()&&track){resume=false;play(track)}
+   }
+ };
+})();
+
 bindAudioRange("musicSlider",value=>{
  musicVol=value;
  writeNum("powerSurgeMusicVolume",musicVol);
@@ -5904,10 +6365,11 @@ document.addEventListener(
    ){
  
      music.pause();stopVoidCue();
+     surgeRadio.visibility();
      if(audioCtx&&bossScoreKey)bossScoreSwitch(null);
  
    }else{
-     ensureAudio();
+     ensureAudio();surgeRadio.visibility();
    }
  
  }
@@ -6845,7 +7307,7 @@ function pollMenuPad(){
    if(layoutDevice==="pad"&&press<64){consumedPad.add(press);assignBinding(press)}
    return;
  }
- const modal=$("bellows").open?$("bellows"):$("security").open?$("security"):$("gate").open?$("gate"):$("gearFilm").open?$("gearFilm"):$("setCinema").open?$("setCinema"):$("rewards").open?$("rewards"):$("armory").open?$("armory"):$("masterPanel").open?$("masterPanel"):$("codex").open?$("codex"):$("layoutPanel").open?$("layoutPanel"):$("leaderboard").open?$("leaderboard"):$("playerHub").open?$("playerHub"):null;
+ const modal=$("surgeRadio").open?$("surgeRadio"):$("bellows").open?$("bellows"):$("security").open?$("security"):$("gate").open?$("gate"):$("gearFilm").open?$("gearFilm"):$("setCinema").open?$("setCinema"):$("rewards").open?$("rewards"):$("armory").open?$("armory"):$("masterPanel").open?$("masterPanel"):$("codex").open?$("codex"):$("layoutPanel").open?$("layoutPanel"):$("leaderboard").open?$("leaderboard"):$("playerHub").open?$("playerHub"):null;
  if(!modal&&!pauseOpen&&gameStarted&&!gameOver&&layout.pad.pause.includes(press)){
    if(!paused)openPause();return;
  }
@@ -6887,7 +7349,7 @@ document.addEventListener(
  "keydown",
  event=>{
    if(event.target?.id==="gameRights")return;
-   if($("security").open||$("gate").open||$("gearFilm").open||$("setCinema").open||$("rewards").open||$("armory").open||$("masterPanel").open||$("codex").open||$("layoutPanel").open||$("playerHub").open||$("leaderboard").open||event.ctrlKey||event.altKey||event.metaKey)return;
+   if($("surgeRadio").open||$("security").open||$("gate").open||$("gearFilm").open||$("setCinema").open||$("rewards").open||$("armory").open||$("masterPanel").open||$("codex").open||$("layoutPanel").open||$("playerHub").open||$("leaderboard").open||event.ctrlKey||event.altKey||event.metaKey)return;
    const binding=keyAction(event.code);
    if(choosing||chapterWon||gameOver){
      if(choosing&&!picking&&!$("morePage").hidden&&event.key==="Escape"){event.preventDefault();menuPage(false);return}
