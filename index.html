@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- After editing either inline script, run node scripts/refresh-csp.mjs before publishing. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-Uu5FkmdFAJoyB0Zw2xWiPxjDMq13FFFWbqdnDIdpARI=' 'sha256-wbjxBrNa3HBr+hz38hJFWzBoY9edTVS0KVM1q/hZlpc=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; img-src 'self' data:; media-src 'self' data:; connect-src https://fwfljirqpwihwbzwnhcg.supabase.co">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-Uu5FkmdFAJoyB0Zw2xWiPxjDMq13FFFWbqdnDIdpARI=' 'sha256-r46YSKD7yOh/6uPecDOXfL2m0QT3yiIihcA+3zMfAn0=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; img-src 'self' data:; media-src 'self' data:; connect-src https://fwfljirqpwihwbzwnhcg.supabase.co">
 <meta name="referrer" content="no-referrer">
 <meta name="author" content="CHOS3N GAMING">
 <meta name="copyright" content="© 2026 CHOS3N GAMING. All rights reserved.">
@@ -13030,29 +13030,97 @@ function drawLegendIntro(){
  fitted(spec.lines[t<83?0:t<158?1:2],H-bar*.5,Math.max(12,Math.min(18,H*.043)),"#f0e9df","normal");
  g.restore();
 }
+// Wave 49 actors are visual only. Use the patrol sheet's boot pivot and
+// depth scaling without spawning combatants, attacks or healing targets.
+function drawSummoner(x,y,facing,delay,t,cx,cy,calm){
+ const age=t-delay,fade=1-routeEase((t-100-delay*.5)/24);
+ if(!fade)return;
+ const caster={x,y,facing},size=foeSize(caster),k=size*depth(y);
+ const sheet=patrolSheets.sorcerer;
+ ctx.save();ctx.globalAlpha=fade;
+ shadow(caster,size);
+ if(!patrolReady(sheet)){
+   // The older atlas can be ready before the larger patrol sheets.
+   drawAtlas(img.voodoo,{x,y,facing,state:"idle",frame:Math.floor(t/8)%8},animBase,size);
+   ctx.restore();return;
+ }
+ // Stagger the lift, hold the staffs high, then release on the shockwave.
+ const tile=age<4?16:age<12?20:age<20?21:age<28?22:age<39?23:
+            t<75?24:t<86?25:t<96?26:27;
+ ctx.save();ctx.translate(x,y);ctx.scale(facing*k,k);
+ paintPatrolTile(ctx,sheet,tile);
+ ctx.restore();
+ if(tile===24||tile===25){
+   const strength=routeEase((age-39)/12)*(1-routeEase((t-75)/11));
+   const sx=x+facing*k*(tile===24?29:34),sy=y-k*(tile===24?81:74);
+   const bow=calm?0:5*Math.sin(age*.11);
+   // A strand from each staff meets the same point inside the seal.
+   ctx.beginPath();ctx.moveTo(sx,sy);
+   ctx.quadraticCurveTo((sx+cx)*.5+bow,sy-9, cx,cy);
+   ctx.lineWidth=5;ctx.strokeStyle="#ad55ff";ctx.globalAlpha=.22*strength;ctx.stroke();
+   ctx.lineWidth=1.25;ctx.strokeStyle="#f6dcff";ctx.globalAlpha=.88*strength;ctx.stroke();
+   roomGlow(ctx,sx,sy,15*k,"#bb62ff",strength);
+ }
+ ctx.restore();
+}
+// Share the last shot's marks with the first playable frame.
+function ritualStage(){
+ return {x:W*.72,y:H*.73,heroX:W*.23,r:Math.min(108,W*.185,H*.30)};
+}
+function drawRitualHero(stage,t){
+ const {x,y,r,heroX}=stage;
+ const stop=Math.min(W*.52,x-r*.92-85),start=Math.min(heroX,Math.max(W*.18,64));
+ const approach=clamp((t-25)/48,0,1),recoil=Math.sin(clamp((t-78)/22,0,1)*Math.PI/2);
+ const travel=(stop-start)*approach,hx=start+travel-(stop-heroX)*recoil;
+ const moving=t>25&&t<73,height=fighterWorldHeight(y),step=2*Math.PI*travel/emberCycleDistance(y);
+ shadow({x:hx,y});
+ if(isLevi())paintLevi(ctx,hx,y,height,1,moving,step,null,1);
+ else if(emberActive())paintEmber(ctx,hx,y,height,1,moving,step,null,false,t);
+ else drawNewChosen({x:hx,y,facing:1,state:moving?"walk":"idle",frame:8*((travel/height)%1)},height/116);
+}
+function endRitual(){
+ ritualFilm=0;
+ const boss=enemies[0];
+ if(boss?.name==="MARDI GRAS"){
+   const {x,y,heroX}=ritualStage();
+   Object.assign(boss,{x,y,entering:false,facing:-1,vx:0,vy:0,state:"idle",frame:0,ft:0});
+   initSteps(boss);
+   Object.assign(player,{x:heroX,y,facing:1,vx:0,vy:0});
+   initSteps(player);
+   // Match the grace period after the other casino introductions.
+   player.inv=Math.max(player.inv,45);
+ }
+ clearInput();showGameUI();receiveSpark(wave,"casinoRoom");
+}
 function drawRitualFilm(){
- drawCasino();const t=ritualFilm,x=W*.72,y=H*.73,r=Math.min(72,W*.17),pulse=.5+.5*Math.sin(t*.16);
+ drawCasino();const stage=ritualStage(),{x,y,r}=stage,t=ritualFilm,calm=impactReduced();
  ctx.save();ctx.fillStyle="rgba(7,3,15,.44)";ctx.fillRect(0,0,W,H);
  ctx.save();ctx.translate(x,y);ctx.strokeStyle="#ba5cff";ctx.lineWidth=3;ctx.shadowColor="#ab37ff";ctx.shadowBlur=12;
  for(let j=0;j<2;j++){ctx.beginPath();ctx.ellipse(0,0,r-j*10,(r-j*10)*.35,0,0,Math.PI*2);ctx.stroke();}
  for(let j=0;j<7;j++){const a=j*Math.PI*2/7+t*.015;ctx.beginPath();ctx.moveTo(Math.cos(a)*r,Math.sin(a)*r*.35);ctx.lineTo(Math.cos(a+2.7)*r*.8,Math.sin(a+2.7)*r*.29);ctx.stroke();}
  for(let j=0;j<12;j++){const u=(t*.015+j*.083)%1;ctx.globalAlpha=(1-u)*.5;ctx.fillStyle="#9c46d4";ctx.beginPath();ctx.ellipse(Math.sin(j*2.4+t*.04)*r*.7,-u*110,5+u*18,8+u*18,0,0,Math.PI*2);ctx.fill();}
  ctx.restore();
- for(let j=0;j<3;j++){ctx.save();ctx.globalAlpha=1-clamp((t-107)/25,0,1);const px=x+Math.cos(j*2.1+1)*r,py=y+Math.sin(j*2.1+1)*r*.36; if(img.voodoo.naturalWidth)ctx.drawImage(img.voodoo,0,0,BASIC_W,BASIC_H,px-30,py-60,60,60);ctx.restore();}
- const approach=clamp((t-25)/48,0,1),recoil=clamp((t-78)/22,0,1),hx=W*.18+(W*.34)*approach-W*.14*Math.sin(recoil*Math.PI/2),hy=y;
- if(isLevi())paintLevi(ctx,hx,hy,fighterWorldHeight(hy),1,t>25&&t<73,t*.3,null,1);
- else if(emberActive())paintEmber(ctx,hx,hy,fighterWorldHeight(hy),1,t>25&&t<73,t*.3,null,false);
- else {ctx.save();paintChosenPose(ctx,t>25&&t<73?3:0,hx,hy,fighterWorldHeight(hy));ctx.restore();}
+ // Back row first. Keep the center clear as Mardi Gras materializes.
+ const spread=r*.92,front=y+r*.15;
+ drawSummoner(x,y-r*.47,-1,0,t,x,y,calm);
+ drawSummoner(x-spread,front,1,6,t,x,y,calm);
+ drawSummoner(x+spread,front,-1,11,t,x,y,calm);
+ if(t>40&&t<125)roomGlow(ctx,x,y,34,"#ce8cff",routeEase((t-40)/36)*(1-routeEase((t-90)/35)));
+ ctx.globalAlpha=1;
+ drawRitualHero(stage,t);
  if(t>=75&&t<110){ctx.globalAlpha=(1-(t-75)/35)*.75;ctx.strokeStyle="#e4a3ff";ctx.lineWidth=5;ctx.beginPath();ctx.ellipse(x,y,r+(t-75)*2,r*.4+(t-75)*.7,0,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1;}
- if(t>=105&&enemies[0]){const e=enemies[0],old=[e.x,e.y,e.entering];e.x=x;e.y=y;e.entering=false;ctx.save();ctx.globalAlpha=clamp((t-105)/27,0,1);drawEnemy(e);ctx.restore();[e.x,e.y,e.entering]=old;}
+ if(t>=105&&enemies[0]){
+   const pose={...enemies[0],x,y,facing:-1,entering:false,state:"idle",frame:0};
+   ctx.save();ctx.globalAlpha=clamp((t-105)/27,0,1);drawEnemy(pose);ctx.restore();
+ }
  ctx.fillStyle="#000b";ctx.fillRect(0,H*.86,W,H*.14);ctx.textAlign="center";ctx.fillStyle="#fff";ctx.font="bold "+Math.max(12,Math.min(20,W/31))+"px Arial";
- ctx.fillText(t<50?"SPARK: They’re summoning a legend!":t<105?"Stop the ritual!": "The binding is complete. Break the Clan’s hold.",W*.5,H*.925);
+ ctx.fillText(t<50?"SPARK: They’re summoning a legend!":t<105?"Stop the ritual!": "The binding is complete. Break the Clan’s hold.",W*.5,H*.925,W*.94);
  ctx.restore();
 }
 function tickRitualFilm(){
  if(document.hidden)return;
  ritualFilm++;if(ritualFilm===76)combatFoley("finish");if(ritualFilm===110)sfx("boss");
- if(ritualFilm>=190){ritualFilm=0;clearInput();showGameUI();receiveSpark(wave,"casinoRoom");}
+ if(ritualFilm>=190)endRitual();
 }
 function tickVoidEnding(){
  if(document.hidden)return;
@@ -19374,6 +19442,10 @@ function patrolStatus(e,id,y){
  if(e.elite){ctx.fillStyle="#f4bdff";ctx.fillRect(x-2,py,2,19);ctx.fillRect(x+w,py,2,19)}
 }
 
+function paintPatrolTile(g,sheet,tile){
+ g.imageSmoothingEnabled=true;
+ g.drawImage(sheet,tile%7*160,Math.floor(tile/7)*128,160,128,-57,-88.54,114,91.2);
+}
 function paintPatrol(g,e,size,portrait=false){
  const id=patrolSkin(e),sheet=patrolSheets[id];
  if(!patrolReady(sheet))return false;
@@ -19389,8 +19461,7 @@ function paintPatrol(g,e,size,portrait=false){
  }
  // Combat indices stay compatible with the authored 4x4 pose map.
  const tile=f<4?Math.floor((e.stride||0)*16)%16:f+12;
- g.imageSmoothingEnabled=true;
- g.drawImage(sheet,tile%7*160,Math.floor(tile/7)*128,160,128,-57,-88.54,114,91.2);
+ paintPatrolTile(g,sheet,tile);
  if(!portrait&&!e.dying&&!e.flight){
    // Keep the two healing charges visible without drawing a second staff.
    if(e.unit===squadRoles[3]){
