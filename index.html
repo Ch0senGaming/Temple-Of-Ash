@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- After editing either inline script, run node scripts/refresh-csp.mjs before publishing. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-Y/cgCZqrgu+8jQSVSoZRjiwH9LcR5CKFFJSY7Dg6MWc=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-oMZ+eB49ba4IisJrOQnrM0KChiwciFzaNhjTg+d7A0A=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
 <meta name="referrer" content="no-referrer">
 <meta name="author" content="CHOS3N GAMING">
 <meta name="copyright" content="© 2026 CHOS3N GAMING. All rights reserved.">
@@ -16074,7 +16074,74 @@ function combatTile(index,form){
  }
  attackTiles.set(key,tile);return tile;
 }
+// The playable light chain uses the strike's own clock. Phase runs from -1
+// through contact (0) to recovery (1), even with attack speed upgrades.
+// [phase, drawing, body shift, fraction of reach, tip x offset, tip y, bow x, bow y]
+const emberLightCasts=[
+ // Chain Snap
+ [[-1,0,0,0,-35,-10,6,5],[-.68,1,-3,0,-57,-27,-5,10],
+  [-.34,8,-2,0,-54,-84,-11,-9],[0,2,5,1,0,-34,-1,-5],
+  [.17,2,6,.94,0,-31,1,4],[.36,9,4,.67,0,-21,5,12],
+  [.55,3,1,.2,0,-13,13,6],[.77,1,-2,0,-39,-13,-5,7],[1,0,0,0,-35,-10,6,5]],
+ // Chainwheel sweeps behind Ember, passes in front, then circles back low.
+ [[-1,0,0,0,-35,-10,6,5],[-.75,1,-2,-.46,-9,-27,2,6],
+  [-.5,8,-4,-.77,0,-55,1,9],[-.25,8,-1,0,0,-70,-35,0],
+  [0,9,5,1,0,-38,0,-9],[.16,9,5,.81,0,-19,9,4],
+  [.32,2,3,.24,0,-12,29,3],[.48,3,1,-.52,0,-23,17,11],
+  [.65,8,-3,-.85,0,-39,0,8],[.82,1,-2,-.32,-6,-24,-7,3],[1,0,0,0,-35,-10,6,5]],
+ // Hook catches at full reach, then the arm draws the links back in.
+ [[-1,0,0,0,-35,-10,6,5],[-.75,4,-2,0,-45,-8,0,7],
+  [-.5,1,-4,0,-46,-32,-9,9],[-.25,9,1,.5,0,-64,-9,-15],
+  [0,2,6,1,0,-34,0,-6],[.17,2,4,.9,0,-32,1,-2],
+  [.35,3,-3,.64,0,-33,0,1],[.55,3,-6,.25,0,-25,7,7],
+  [.72,4,-4,0,-18,-13,9,6],[.88,0,-1,0,-35,-10,6,5],[1,0,0,0,-35,-10,6,5]],
+ // Cinder Crash. Keep the hook planted briefly before drawing it off the street.
+ [[-1,0,0,0,-35,-10,6,5],[-.91,4,-1,0,-39,-10,3,6],
+  [-.76,8,-3,0,-71,-44,-3,12],[-.6,5,-4,0,-66,-79,-10,10],
+  [-.43,6,-6,0,-55,-102,-6,-7],[-.32,6,-5,.05,-24,-119,-18,-8],
+  [-.24,5,-3,.36,0,-116,-9,-12],[-.14,11,1,.79,0,-86,-7,-27],
+  [0,10,7,1,0,0,0,-6],[.19,10,8,1,0,0,0,1],[.35,7,6,.8,0,-2,0,2],
+  [.54,4,3,.38,0,-5,0,4],[.73,4,1,0,-22,-9,12,5],[.9,0,0,0,-35,-10,6,5],[1,0,0,0,-35,-10,6,5]]
+];
+// Inferno fires travelling shots. Keep the chain local to the casting hand
+// so the visual never lashes out to the projectile's maximum range on launch.
+const emberFireCasts=[
+ [[-1,0,0,0,-35,-10,6,5],[-.5,1,-3,0,-50,-43,-3,12],[0,2,4,0,50,-38,6,2],
+  [.18,2,4,0,55,-38,6,3],[.33,3,0,0,16,-28,10,3],[.64,1,-2,0,-35,-17,4,6],[1,0,0,0,-35,-10,6,5]],
+ [[-1,1,-1,0,-35,-12,5,6],[-.5,8,-4,0,-58,-59,-6,8],[0,9,5,0,57,-38,5,2],
+  [.2,2,4,0,60,-38,6,1],[.4,3,0,0,21,-21,12,6],[.68,4,-3,0,-19,-10,10,5],[1,0,0,0,-35,-10,6,5]],
+ [[-1,4,-2,0,-35,-10,6,4],[-.67,1,-3,0,-55,-30,-1,10],[-.34,8,-2,0,-43,-77,-12,1],
+  [0,2,5,0,50,-38,8,-5],[.23,9,4,0,58,-38,3,4],[.4,3,1,0,8,-18,14,4],
+  [.65,4,-2,0,-27,-10,7,4],[1,0,0,0,-35,-10,6,5]],
+ [[-1,4,-1,0,-35,-10,6,4],[-.8,8,-3,0,-61,-44,-7,7],[-.6,6,-5,0,-53,-92,-3,6],
+  [-.4,5,-4,0,-16,-110,-12,1],[-.2,11,0,0,30,-88,-9,-12],[0,9,6,0,59,-38,4,-4],
+  [.12,9,6,0,67,-38,4,2],[.26,2,3,0,50,-25,8,5],[.43,3,-3,0,10,-18,15,6],
+  [.61,4,-4,0,-25,-10,8,5],[.8,1,-1,0,-42,-16,3,5],[1,0,0,0,-35,-10,6,5]]
+];
+function sampleEmberCast(strike,h,power){
+ const keys=(strike.hot?emberFireCasts:emberLightCasts)[strike.step-1];
+ const delta=strike.age-strike.impact;
+ const phase=delta/(delta<0?strike.impact:strike.duration-strike.impact);
+ let i=0;
+ while(i<keys.length-2&&phase>=keys[i+1][0])i++;
+ const a=keys[i],b=keys[i+1],q=clamp((phase-a[0])/(b[0]-a[0]),0,1);
+ const t=q+.55*q*(1-q)*(2*q-1);
+ const pose=a[1],thrust=lerp(a[2],b[2],t);
+ const [hip,gx,gy]=combatPins[pose],floor=[336,346,351][Math.floor(pose/4)],unit=.305;
+ const handX=(gx-hip)*unit,handY=(gy-floor)*unit;
+ const reach=strike.hot?0:chainRange(strike.move,strike.rank,power)*100/h;
+ const endX=lerp(a[3],b[3],t)*reach+lerp(a[4],b[4],t)-thrust;
+ const endY=lerp(a[5],b[5],t),bowX=lerp(a[6],b[6],t),bowY=lerp(a[7],b[7],t);
+ const pts=[];
+ for(let k=0;k<=16;k++){
+   const u=k/16,bend=4*u*(1-u);
+   pts.push([lerp(handX,endX,u)+bowX*bend,lerp(handY,endY,u)+bowY*bend]);
+ }
+ return {pts,pose,hip,floor,unit,handX,endX,thrust,liftY:0};
+}
 function emberChainPose(strike,h,power){
+ if(strike===emberStrike&&strike.key==="light"&&strike.step>=1&&strike.step<=4&&!impactReduced())
+   return sampleEmberCast(strike,h,power);
  const shape=strike.move[1],seq=strike.key==="heavy"&&!strike.hot&&strike.beat===2?[8,9,3,4,0]:strike.hot&&strike.step===3?chainSequences.fan:strike.hot&&strike.step===4?chainSequences.pillars:chainSequences[shape];
  const t=clamp(strike.age/strike.duration,0,1);
  const hit=clamp(strike.impact?strike.impact/strike.duration:emberImpactBeat(shape),.12,.86);
