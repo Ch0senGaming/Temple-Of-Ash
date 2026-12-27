@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- After editing either inline script, run node scripts/refresh-csp.mjs before publishing. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-Uu5FkmdFAJoyB0Zw2xWiPxjDMq13FFFWbqdnDIdpARI=' 'sha256-pWhIBlfE45W2w8L97ci22NLX9WFWF+GkMbaK6Xi6zKI=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; img-src 'self' data:; media-src 'self' data:; connect-src https://fwfljirqpwihwbzwnhcg.supabase.co">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-Uu5FkmdFAJoyB0Zw2xWiPxjDMq13FFFWbqdnDIdpARI=' 'sha256-6BvRVV7rYCYKbp6KzwIESCRCneRXH98vbOjUcas/gzE=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; img-src 'self' data:; media-src 'self' data:; connect-src https://fwfljirqpwihwbzwnhcg.supabase.co">
 <meta name="referrer" content="no-referrer">
 <meta name="author" content="CHOS3N GAMING">
 <meta name="copyright" content="© 2026 CHOS3N GAMING. All rights reserved.">
@@ -9611,13 +9611,8 @@ options=null
        return;
      }
  
-     const dx=
-       enemy.x-
-       player.x;
- 
-     const dy=
-       enemy.y-
-       player.y;
+     const origin=options?.origin||player;
+     const dx=enemy.x-origin.x,dy=enemy.y-origin.y;
  
      if(
        Math.abs(
@@ -9780,10 +9775,7 @@ options=null
  
 }
  
-function pullEnemiesTowardPlayer(
-range,
-strength
-){
+function pullEnemiesTowardPlayer(range,strength,facing=0){
  
  enemies.forEach(
    enemy=>{
@@ -9796,14 +9788,8 @@ strength
        return;
      }
  
-     const dx=
-       player.x-
-       enemy.x;
- 
-     const dy=
-       player.y-
-       enemy.y;
- 
+     if(facing&&(enemy.x-player.x)*facing < -10)return;
+     const dx=player.x-enemy.x,dy=player.y-enemy.y;
      const distance=
        Math.hypot(
          dx,
@@ -9820,7 +9806,7 @@ strength
      }
  
      const amount=
-       strength*
+       (facing?Math.min(distance,strength):strength)*
        (
          enemy.boss
            ?
@@ -10115,7 +10101,13 @@ function triggerDashEvolution(){
 VOLT RUSH EVOLUTION
 ========================================================= */
  
-function triggerVoltEvolution(){
+function triggerVoltEvolution(facing){
+ // Each blade remains tied to this cast even if the player turns or moves.
+ const origin={x:player.x,y:player.y},castRoom=spawnId;
+ function blade(range,damage,knockback,lane){
+   if(castRoom===spawnId&&gameStarted&&!gameOver&&!respawning)
+     hitEnemies(range,damage,knockback,"voltRush",lane,true,false,facing,{origin});
+ }
  
  const evolution=
    evolutionLevel(
@@ -10165,14 +10157,7 @@ function triggerVoltEvolution(){
          return;
        }
  
-       hitEnemies(
-         175,
-         24,
-         16,
-         "voltRush",
-         .38,
-         true
-       );
+       blade(175,24,16,.38);
  
      },
      45
@@ -10266,16 +10251,7 @@ function triggerVoltEvolution(){
              return;
            }
  
-           hitEnemies(
-             waveData.range,
-             waveData.damage,
-             17+
-             index*
-             2,
-             "voltRush",
-             .40,
-             true
-           );
+           blade(waveData.range,waveData.damage,17+index*2,.40);
  
          },
          waveData.delay
@@ -10738,7 +10714,7 @@ function registerCombo(letter){
  if(!move)return false;
  comboSequence=[];comboSequenceTimer=0;
  faceCombatTarget();state(player,move.state);
- activeFinish={...move,age:0};
+ activeFinish={...move,age:0,facing:player.facing};
  endTapChain(activeFinish);
  player.locked=move.duration;
  player.electricLevel=upgrades[move.state]||upgrades.power;
@@ -10786,10 +10762,10 @@ case "voltRush": {
      level*
      2,
  
-     "voltRush"
+     "voltRush",.45,false,false,move.facing
    );
  
-   triggerVoltEvolution();
+   triggerVoltEvolution(move.facing);
  
    msg(
      "⚡ VOLT RUSH LV."+
@@ -10839,7 +10815,7 @@ case "electricCross": {
      level*
      2.4,
  
-     "electricCross"
+     "electricCross",.45,false,false,move.facing
    );
  
    triggerCrossEvolution();
@@ -14965,7 +14941,7 @@ function emberImpact(strike,owner=player){
  if(["bolt","pierce","fan"].includes(shape)){
    for(const dy of shape==="fan"?[-2.6,0,2.6]:[0])fireShot(move,rank,facing,dy,owner,strike.step===4||strike.beat===3);
  }else{
-   if(owner===player&&shape==="pull")pullEnemiesTowardPlayer(chainRange(move,rank,upgrades.power),28);
+   if(owner===player&&shape==="pull")pullEnemiesTowardPlayer(chainRange(move,rank,upgrades.power),28,facing);
    const radius=chainRange(move,rank,upgrades.power);
    if(owner!==player){
      const dx=player.x-owner.x,dy=player.y-owner.y;
@@ -14975,7 +14951,8 @@ function emberImpact(strike,owner=player){
        damagePlayer(Math.round((damage+3*(rank-1))*(strike.hot?.86:.48)),owner);
        if(shape==="pull"&&contact)player.vx-=Math.sign(dx)*11;
      }
-   }else hitEnemies(radius,(damage+3*(rank-1))*(strike.hot?1.85:1),shape==="pull"?0:strike.beat===3?26:strike.step===4?21:shape==="slam"?7:strike.step?3:9,null,.45,false,key==="light");
+   }else hitEnemies(radius,(damage+3*(rank-1))*(strike.hot?1.85:1),shape==="pull"?0:strike.beat===3?26:strike.step===4?21:shape==="slam"?7:strike.step?3:9,null,.45,false,key==="light",
+      ["lash","pull","slam"].includes(shape)?facing:0);
    effect("emberArc",owner.x,owner.y-34,4,["pillars","eruption","crater"].includes(shape)?26:14,{shape,radius,facing,rank,formRank:strike.hot?(owner===player?emberLevel:1):0});
  }
  const echo=forgeEcho(key,rank,owner.x,owner.y,facing,chainRange(move,rank,upgrades.power),strike.hot);
@@ -15338,7 +15315,7 @@ function echoZone(e,i){
  case "trail":return [-f*r*.44*q,r*.53,30];
  case "wave":return [f*r*(.18+.55*q),r*.52,42];
  case "orbit":return [0,r*(.68+.32*q),r*(.25+.12*q)];
- case "reel":return [f*r*.27,r*.75,48];
+ case "reel":return e.owner&&e.owner!==player?[f*r*.27,r*.75,48]:[f*r*.51,r*.51,48];
  case "vent":return [(e.rank===10?i-1:0)*r*.49,r*.45,48];
  default:return [0,r*(.65+.35*q),r*.40];
  }
@@ -15569,7 +15546,7 @@ function startStormHeavy(beat){
    emitElementEvolution("electric","heavy",rank,range,facing);
    combatFoley(clip,rank);
    if(final)effect("stormGround",player.x,player.y,rank,21,{range});
-   const hits=hitEnemies(range,[0,29,31,50][beat],final?27:rise?0:5,null,.45,false,false,0,
+   const hits=hitEnemies(range,[0,29,31,50][beat],final?27:rise?0:5,null,.45,false,false,final?0:facing,
      {heavy:true,onHit:rise?risingStormHit:null});
    if(hits)camera(final?5:rise?2:3,final?8:4);
  });
@@ -16136,7 +16113,7 @@ function updatePlayer(){
        emitKatanaTrail([null,"light","backhand","rising","electricCross"][step],facing);
        emitElementEvolution("electric","light",upgrades.power,range,facing);
        sfx(final?"heavy":"slash");
-       hitEnemies(range,[0,15,16,18,33][step],final?20:3,null,.45,false,true);
+       hitEnemies(range,[0,15,16,18,33][step],final?20:3,null,.45,false,true,facing);
      });
      combatMotion.clip=[null,"light","backhand","flashRise","stormSplit"][step];
      combatMotion.final=final;
