@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- After editing either inline script, run node scripts/refresh-csp.mjs before publishing. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-Uu5FkmdFAJoyB0Zw2xWiPxjDMq13FFFWbqdnDIdpARI=' 'sha256-2wk7lJip4Twz4ZAzAj7JbdZYtoX//I+8jQIZnHVOq4o=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; img-src 'self' data:; media-src 'self' data:; connect-src https://fwfljirqpwihwbzwnhcg.supabase.co">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-Uu5FkmdFAJoyB0Zw2xWiPxjDMq13FFFWbqdnDIdpARI=' 'sha256-qeeZDU+gpdPAlvI3eqKONYWIaAffsrcJRJWD/IMwCvI=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; img-src 'self' data:; media-src 'self' data:; connect-src https://fwfljirqpwihwbzwnhcg.supabase.co">
 <meta name="referrer" content="no-referrer">
 <meta name="author" content="CHOS3N GAMING">
 <meta name="copyright" content="© 2026 CHOS3N GAMING. All rights reserved.">
@@ -6854,10 +6854,13 @@ function counterHud(){
  $("lightBtn").classList.toggle("answer",ready);
 }
 function perfectStep(e){
- if(tracking(e)||closeCast(e)){e.evaded=true;e.landingX=player.x;e.landingY=player.y}
+ if(tracking(e)||closeCast(e)||e.shade&&e.specialQueued){e.evaded=true;e.landingX=player.x;e.landingY=player.y}
  else if(e.attackCommitted)e.parried=true;
  else if(e.clanAction)e.clanAction.parried=true;
  else if(e.bead)e.bead.parried=true;
+ else if(e.nightDuel&&e.art?.original){
+   for(const m of e.art.marks)if(!m.hit&&m.at-e.art.time<=10&&dangerZone(m))m.evaded=true;
+ }
  else if(e.art||e.play)(e.art||e.play).parried=true;
  if(firstStoryReward("d")){tallyBook("dodges");earnMastery(5,0)}
  setDodge(e);
@@ -9515,8 +9518,75 @@ secondary=
  
 }
  
+// Resolve damage before reporting hit credit. The first blow to reach half
+// health starts a phase break, even during a multi-hit finisher or a burn.
+function subtractFoeHp(e,amount){
+ const before=e.hp;
+ if(e.nightDuel){
+   if(e.legendScene||e.art?.transform||before<=0)return 0;
+   if(!e.awakened)amount=Math.min(amount,Math.max(0,before-e.maxHp*legendPhaseTwoRatio));
+ }
+ e.hp-=amount;
+ return Math.min(before,amount);
+}
+function noteNightHit(e){
+ if(e.art||e.locked||e.specialQueued||e.attackCommitted||nightmare||fxTick<e.stepReadyAt)return;
+ if(Math.abs(player.x-e.x)>155||Math.abs(player.y-e.y)>56)return;
+ if(fxTick-e.pressStart>86){e.pressStart=fxTick;e.pressHits=0}
+ if(e.lastContact===fxTick)return;
+ e.lastContact=fxTick;e.pressHits++;
+}
+function nightCounter(e){
+ if(!e.nightDuel||e.entering||e.locked||e.specialQueued||e.attackCommitted||nightmare||respawning||bossIntroActive||gameOver)return false;
+ if(!e.awakened&&e.hp<=e.maxHp*legendPhaseTwoRatio)return false;
+ if(e.pressHits<3||fxTick-e.pressStart>86||e.specialCd<=15||bossRest||player.inv>45)return false;
+ e.returnCd=e.specialCd;
+ e.teleportNext=true;
+ beginSpecial(e);
+ return true;
+}
+// Both the counter and the normal Shadow Step warn at a fixed position.
+// Move out of melee range during the tell, then return to the marked spot.
+function openShade(e){
+ const x=player.x,y=player.y,side=e.x>=x?-1:1;
+ const room=side>0?W*.975-x:x-W*.025;
+ const flank=room<114?-side:side;
+ const offset=Math.min(W*.27,156);
+ e.shade={x,y,rx:90,ry:43};
+ e.specialQueued=true;e.sleepCast=false;e.teleportNext=false;e.evaded=false;
+ e.specialWindup=e.awakened?34:40;
+ e.stepReadyAt=fxTick+265;e.pressHits=e.stun=e.hit=e.slip=0;
+ e.vx=e.vy=0;
+ effect("teleport",e.x,e.y-43,8,18);
+ e.x=x+flank*offset;e.y=y+(y>H*.705?-31:31);
+ constrain(e);initSteps(e);state(e,"special");e.facing=Math.sign(x-e.x)||1;
+ effect("teleport",e.x,e.y-43,8,18);
+}
+function landShade(e){
+ const a=e.shade;
+ const side=e.x>a.x?1:-1;
+ e.x=a.x+side*45;e.y=a.y;constrain(e);initSteps(e);
+ e.facing=Math.sign(player.x-e.x)||-side;
+ e.specialQueued=false;e.shade=null;
+ e.locked=29;e.attackCd=41;
+ e.specialCd=e.returnCd!=null?clamp(e.returnCd,48,e.specialCdBase):e.specialCdBase;
+ e.returnCd=null;
+ state(e,"idle");effect("teleport",e.x,e.y-42,9,18);
+ effect("terror",a.x,a.y,8,18,{radius:a.rx});
+ if(!e.evaded&&dangerZone(a))damagePlayer(Math.round(e.damage*1.12),e);
+}
+function shadeMarker(e){
+ const a=e.shade,q=e.specialWindup/(e.awakened?34:40);
+ const c=e.evaded?"#82ffe2":e.specialWindup<=12?"#ffda77":"#d29aff";
+ fightMarker(a.x,a.y,a.rx,a.ry,c,e.evaded?"EVADED":"SHADOW STEP");
+ ctx.save();ctx.strokeStyle=c;ctx.lineWidth=2;
+ ctx.beginPath();ctx.ellipse(a.x,a.y,a.rx*q,a.ry*q,0,0,Math.PI*2);ctx.stroke();
+ ctx.restore();
+}
+
 function legendDamageScale(e){
  if(warded(e))return .5;
+ if(e.nightDuel&&e.locked>0&&e.awakened)return 1.12;
  if(e.name==="ROUXGAROUX")return e.exposed?1.25:.92;
  if(e.name==="HONEY ISLAND SWAMP MONSTER")return e.titanRecovery>0?1.35:.82;
  if(e.name==="FEU FOLLETS")return e.locked>0?1.2:(e.art ? .9 : 1);
@@ -9542,8 +9612,8 @@ secondary=
  
  const stats=worn(),critical=stats[4]>0&&Math.random()*100<stats[4];
  const hit=damage*(1+stats[0]/100)*(critical?1.5:1)*atkMult()*multiplier*legendDamageScale(enemy);
- const dealt=Math.min(enemy.hp,hit);
- enemy.hp-=hit;
+ const dealt=subtractFoeHp(enemy,hit);
+ if(enemy.nightDuel&&dealt>0&&!secondary)noteNightHit(enemy);
  setStrike(enemy,dealt,hit,critical);
  
 }
@@ -10987,7 +11057,7 @@ $("ultBtn").onclick=fireUltimate;
 function ultHit(e,damage){
  if(!setTarget(e))return;
  const cap=e.boss?e.maxHp*.24:Infinity;
- e.hp-=Math.min(cap,damage*legendDamageScale(e));
+ if(!subtractFoeHp(e,Math.min(cap,damage*legendDamageScale(e))))return;
  e.hit=10;effect("hit",e.x,e.y-40,2,14);
  if(e.hp<=0)kill(e);
 }
@@ -16686,8 +16756,16 @@ side=
  
  const home=gauntlet?false:["LETICHE","FEU FOLLETS","HONEY ISLAND SWAMP MONSTER"].includes(name)?false:homeBoss(name);
  if(home){hp=Math.round(hp*1.15);damage=Math.round(damage*1.10);}
+ // Multi-boss rooms, ranked scores and Gauntlet keep their existing tuning.
+ const nightDuel=name==="KOOSHMA"&&!multi&&!rankedSurvival&&!ranked&&!gauntlet;
+ if(nightDuel){
+   hp=Math.round(hp*(tier===1?1.38:casino?1.12:1.22));
+   damage=Math.round(damage*(tier===1?1.20:casino?1.06:1.12));
+   attackCd*=.86;specialCd*=.80;
+ }
  return scaleFoe({
    home,beadCd:46,bead:null,
+   ...(nightDuel?{nightDuel:true,stepReadyAt:0,pressHits:0,pressStart:-100}:{}),
    boss:true,
  
    elite:true,
@@ -20235,7 +20313,7 @@ function closeDistance(e,dx,dy,range){
  e.vx=lerp(e.vx,Math.sign(dx)*Math.min(pace,gap*.16),.24);
  e.vy=lerp(e.vy,clamp(dy*.14,-3.2,3.2),.24);
 }
-function armored(e){return isBrute(e)|| !!e.play||(e.dome===0&&!e.locked)||(e.officer?.i===0&&!!e.cast)||(e.name==="ROUXGAROUX"&&!e.exposed)||(e.brace>0&&!e.locked)||(e.name==="LETICHE"&&e.attackCommitted)||(e.name==="HONEY ISLAND SWAMP MONSTER"&&!e.titanRecovery)||!!(e.rescueTarget||e.trainingPartner||e.windDuel)||!!(e.art||e.chosenKit?.attack)||tracking(e)||nightmare?.boss===e||!!(e.duel&&(e.duel.dodge||e.duel.ignite||e.duel.attack))}
+function armored(e){return !!(e.shade&&e.specialQueued)||isBrute(e)|| !!e.play||(e.dome===0&&!e.locked)||(e.officer?.i===0&&!!e.cast)||(e.name==="ROUXGAROUX"&&!e.exposed)||(e.brace>0&&!e.locked)||(e.name==="LETICHE"&&e.attackCommitted)||(e.name==="HONEY ISLAND SWAMP MONSTER"&&!e.titanRecovery)||!!(e.rescueTarget||e.trainingPartner||e.windDuel)||!!(e.art||e.chosenKit?.attack)||tracking(e)||nightmare?.boss===e||!!(e.duel&&(e.duel.dodge||e.duel.ignite||e.duel.attack))}
 function closeCast(e){
  const a=e.cast;
  return !!a&&!e.dead&&!e.dying&&!e.evaded&&a.left<=12&&Math.abs(player.x-a.x)<70&&Math.abs(player.y-a.y)<52;
@@ -20249,10 +20327,11 @@ function imminent(e){
  const dx=player.x-e.x,dy=Math.abs(player.y-e.y);
  if(e.attackCommitted&&!e.parried&&e.attackWindup>0&&e.attackWindup<=(e.drill?30:8))
    return (e.boss&&!e.cane||dx*e.facing>=-10)&&Math.abs(dx)<(e.boss?84:72)&&dy<(e.boss?37:32);
+ if(e.shade&&e.specialQueued&&!e.evaded&&e.specialWindup<=12&&dangerZone(e.shade))return true;
  const a=e.play||e.art;
  if(a&&!a.parried){
    const age=a.age??a.time;
-   if(a.marks?.some(m=>!m.hit&&m.at>age&&m.at-age<=10&&dangerZone(m)))return true;
+   if(a.marks?.some(m=>!m.hit&&!m.evaded&&m.at>age&&m.at-age<=10&&dangerZone(m)))return true;
    const s=a.spec;
    if(s&&!s.rush&&s.tell>age&&s.tell-age<=10&&Math.hypot((player.x-a.x)/s.radius,(player.y-a.y)/(s.radius*.5))<=1)return true;
  }
@@ -20308,6 +20387,7 @@ enemy
  if(enemy.name==="HONEY ISLAND SWAMP MONSTER"){startTitanArt(enemy);return;}
  bossSignature(enemy.name);
  enemy.evaded=false;
+ if(enemy.nightDuel&&enemy.teleportNext){openShade(enemy);return}
  if(enemy.name!=="KOOSHMA" || !enemy.teleportNext){
    enemy.stun=enemy.hit=0;
 
@@ -20417,6 +20497,7 @@ enemy
 function resolveSpecial(
 enemy
 ){
+ if(enemy.shade){landShade(enemy);return}
  
  if(legendArts[enemy.name]){enemy.earnedArt=true;enemy.legacyTurn=false;}
  if(tracking(enemy)){
@@ -20788,8 +20869,14 @@ const originalPhases={
 function startOriginalArt(e){
  const phase=originalPhases[e.name],transform=!e.awakened;
  e.awakened=true;
- const type=e.phaseMove||0;
- e.phaseMove=(type+1)%3;
+ let type=e.phaseMove||0;
+ if(e.nightDuel){
+   e.pressHits=e.slip=0;
+   // Open with clones. Follow a moving player with seals or split a camper's lane.
+   if(!type)e.nextRealm=Math.hypot(player.vx,player.vy)>1.2?1:2;
+   else type=type===1?e.nextRealm:3-e.nextRealm;
+ }
+ e.phaseMove=((e.phaseMove||0)+1)%3;
  e.facing=Math.sign(player.x-e.x)||e.facing||1;
  e.vx=e.vy=e.stun=e.hit=0;e.route=null;
  const x=player.x,y=player.y,marks=[];
@@ -20813,7 +20900,9 @@ function startOriginalArt(e){
    if(type===1)add(e.x,e.y,164,71,55);
    if(type===2){add(x,y,78,36,49);add(x,y,85,40,95);}
  }else{
-   if(type===0)for(const i of [-1,1,0])add(x+85*i,y+i*17,58,29,44+marks.length*22);
+   if(type===0&&e.nightDuel){
+     for(const beat of (e.tier===1?[48,93,138]:[44,81,118]))add(x,y,61,30,beat);
+   }else if(type===0)for(const i of [-1,1,0])add(x+85*i,y+i*17,58,29,44+marks.length*22);
    if(type===1)for(let i=0;i<3;i++)add(x,y,64,31,46+i*38);
    if(type===2)for(const i of [-1,1])add(x+44*i,(roadTop()+roadBottom())/2,49,(roadBottom()-roadTop())/2+4,48+marks.length*28,true);
  }
@@ -20827,6 +20916,11 @@ function tickOriginalArt(e){
  for(const [i,m] of a.marks.entries()){
    if(m.hit)continue;
    const left=m.at-t;
+   // Capture the next position once, before showing its warning.
+   if(i&&left===36&&e.nightDuel&&a.type===0){
+     m.x=clamp(player.x+clamp(player.vx*8,-38,38),W*.025,W*.975);
+     m.y=clamp(player.y+clamp(player.vy*8,-16,16),roadTop(),roadBottom());
+   }
    if(i&&left===36&&((wolf&&a.type===2)||(ghost&&a.type===1))){
      m.x=clamp(player.x,W*.025,W*.975);m.y=clamp(player.y,roadTop(),roadBottom());
    }
@@ -20841,8 +20935,8 @@ function tickOriginalArt(e){
    m.hit=true;
    bossBreak(m.x,m.y,m.rx,m.ry);
    const dx=(player.x-m.x)/m.rx,dy=(player.y-m.y)/m.ry;
-   if(m.lane?Math.max(Math.abs(dx),Math.abs(dy))<=1:dx*dx+dy*dy<=1)
-     damagePlayer(Math.round(e.damage*(a.marks.length===1?1.32:1.04)),e);
+   if(!m.evaded&&(m.lane?Math.max(Math.abs(dx),Math.abs(dy))<=1:dx*dx+dy*dy<=1))
+     damagePlayer(Math.round(e.damage*(e.nightDuel&&a.type===0 ? (e.tier===1 ? .64 : .76) : a.marks.length===1?1.32:1.04)),e);
    effect(wolf?"swampImpact":ghost?"terror":"mardiRing",m.x,m.y,6,19,{radius:Math.min(114,m.rx)});
    camera(wolf?4:2,6);
    if(combatReady()){
@@ -20865,7 +20959,7 @@ function originalMarkers(e){
  for(const [i,m] of a.marks.entries()){
    const left=m.at-a.time;
    if(m.hit||left>55)continue;
-   if(i&&left>36&&((e.name==="ROUXGAROUX"&&a.type===2)||(e.name==="KOOSHMA"&&a.type===1)))continue;
+   if(i&&left>36&&((e.nightDuel&&a.type===0)||(e.name==="ROUXGAROUX"&&a.type===2)||(e.name==="KOOSHMA"&&a.type===1)))continue;
    fightMarker(m.x,m.y,m.rx,m.ry,left<=10?"#fff0bf":a.spec.color,labeled?"":a.spec.name,m.lane);
    labeled=true;
  }
@@ -20949,7 +21043,7 @@ function drawOriginalAttack(e){
  for(const [i,p] of a.marks.entries()){
    const age=t-p.at;
    if(age>18||age< -44)continue;
-   if(i&&age< -36&&((wolf&&a.type===2)||(ghost&&a.type===1)))continue;
+   if(i&&age< -36&&((e.nightDuel&&a.type===0)||(wolf&&a.type===2)||(ghost&&a.type===1)))continue;
    g.save();g.globalAlpha*=1-Math.max(0,age)/19;
    if(wolf){
      if(a.type===0&&age>=-6){
@@ -21851,6 +21945,7 @@ function fightMarker(x,y,rx,ry,color,label,lane=false){
  ctx.restore();
 }
 function drawFightMarker(e){
+ if(e.shade&&e.specialQueued){shadeMarker(e);return}
  if(e.art){
    const a=e.art,s=a.spec;
    if(a.original){originalMarkers(e);return;}
@@ -22235,7 +22330,7 @@ function updateEnemies(){
      if(enemy.beadCd>0&&!enemy.entering)enemy.beadCd--;
      if(enemy.duel&&respawning){enemy.duel.attack=null;enemy.duel.phrase=[];enemy.duel.wait=24;enemy.duel.dodge=0;}
      if(enemy.specialQueued && respawning){
-       enemy.sleepCast=enemy.specialQueued=false;
+       enemy.sleepCast=enemy.specialQueued=false;enemy.shade=enemy.returnCd=null;
        enemy.specialCd=enemy.specialCdBase;
        enemy.specialWindup=0;
      }
@@ -22478,6 +22573,7 @@ function updateEnemies(){
          (enemy.name==="HONEY ISLAND SWAMP MONSTER"&&!enemy.titanRage&&!enemy.titanRecovery&&enemy.hp<=enemy.maxHp*legendPhaseTwoRatio))){
        enemy.specialCd=0;
      }
+     if(nightCounter(enemy))return;
      if(footwork[enemy.name]?.pace&&quickStep(enemy,footwork[enemy.name]))return;
      if(enemy.name==="FEU FOLLETS"){tickFeuMove(enemy);return;}
      if(enemy.name==="HONEY ISLAND SWAMP MONSTER"){tickTitanMove(enemy);return;}
@@ -22493,7 +22589,7 @@ function updateEnemies(){
         !bossRest&&enemy.specialCd>0&&!enemies.some(e=>e.specialQueued||e.art)){
        tossBeads(enemy);return;
      }
-     if(enemy.boss && enemy.stun>0 && !tracking(enemy)){
+     if(enemy.boss && enemy.stun>0 && !tracking(enemy)&&!enemy.shade){
        if(enemy.attackCommitted){
          enemy.attackCommitted=false;enemy.attackWindup=0;
          enemy.attackCd=enemy.attackCdBase;
@@ -27882,6 +27978,7 @@ function drawTelegraphs(){
        ctx.save();ctx.fillStyle="#65ff9d";ctx.fillRect(enemy.x-7,y-2,14,4);ctx.fillRect(enemy.x-2,y-7,4,14);ctx.restore();
      }
      drawFightMarker(enemy);
+     if(enemy.shade&&enemy.specialQueued)return;
      const windup=
        enemy.attackCommitted
          ?
@@ -28842,7 +28939,8 @@ function setTarget(e){
 // Bonus damage cannot roll another critical, lifesteal or elemental proc.
 function setDamage(e,d){
  if(!setTarget(e))return;
- e.hp-=d*legendDamageScale(e);e.hit=Math.max(4,e.hit||0);
+ if(!subtractFoeHp(e,d*legendDamageScale(e)))return;
+ e.hit=Math.max(4,e.hit||0);
  if(e.hp<=0)kill(e);
 }
 function setStrike(e,dealt,hit,crit){
@@ -30091,7 +30189,7 @@ const bookHeroes=[
 const bookBosses=[
  ["MARDI GRAS","Mardi Gras","A parade king who calls down explosive beads and false faces.","Bait the sidestep. Let the beads land before you close on his cane."],
  ["ROUXGAROUX","Rougaroux","The bayou’s wolf walks through blows. Under the Blood Moon, one leap can become two.","Wait for the gold EXPOSED ring. Only then can he stagger, and hits deal 25% extra damage."],
- ["KOOSHMA","Kooshma","The nightmare that sits on a sleeper’s chest now stalks the waking city.","Dodge Night Terror late. Strike after Shadow Step and leave the violet seals."],
+ ["KOOSHMA","Kooshma","The nightmare that sits on a sleeper’s chest now stalks the waking city.","Dodge Night Terror on gold. Escape the Shadow Step ring and punish his landing. Move again after each clone."],
  ["LETICHE","Letiche","A child of the marsh, summoned into the Clan’s service. Its Death Roll cuts across a whole lane.","Move across the lane. After Death Roll, your hits deal 30% extra damage."],
  ["FEU FOLLETS","Feu Follets","Marsh lights that lead travelers off the path. Follow one flame and a second ignites underfoot.","Wait out the last flare. Strike during recovery for 20% extra damage."],
  ["HONEY ISLAND SWAMP MONSTER","Honey Island Swamp Monster","A giant from Honey Island. Each heavy step shakes the ground long before its fist lands.","Leave the marked lane. The gold ring after a slam signals a 35% damage bonus."]
