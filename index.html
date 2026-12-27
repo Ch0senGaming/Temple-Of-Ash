@@ -2299,6 +2299,89 @@ html[data-game-launch] #officialLaunch{display:none!important}
 @media(pointer:coarse){#startGameButton:after{content:"";position:absolute;inset:-5px 0}}
 #gameRights:hover,#gameRights:focus-visible{color:#fff;text-decoration:underline}
 #gameRights:focus-visible,#officialLaunch a:focus-visible{outline:2px solid #8fe9ff;outline-offset:2px}
+/* On phones, use the logo, character and Start art from the same poster.
+   Keep the real Start control and its artwork in a single hit area. */
+@media (pointer:coarse), (max-width:600px), (max-height:500px){
+ html[data-game-launch] #titleScreen{
+   --poster:url("assets/title-screen.PNG");
+   --safe-x:max(env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));
+   --top:env(safe-area-inset-top,0px);
+   --floor:max(6px,env(safe-area-inset-bottom,0px));
+   --room:calc(100dvh - var(--top) - var(--floor));
+   --center:50%;
+   --launch:max(165px,min(77vw,var(--room)*.35));
+   --foot:calc(var(--floor) + clamp(36px,5dvh,52px));
+   --stage:calc(var(--room) - var(--launch)*.275 - var(--foot) + var(--floor));
+   --art:min(100vw,var(--stage)*.65);
+   height:100dvh;
+ }
+ html[data-game-launch] #titleScreen::before{
+   background:linear-gradient(0deg,#010410 0%,#030917c2 49%,#010716ee 76%,#00040a),url("assets/bourbon.webp") center/cover;
+ }
+ #titleArtwork{
+   inset:auto;top:calc(var(--top) + var(--stage)*.5 - var(--art)*.875);
+   left:calc(50% - var(--art)*.5);width:var(--art);height:auto;
+   -webkit-mask-image:linear-gradient(90deg,transparent,black 5% 95%,transparent),linear-gradient(transparent,black 6% 70%,transparent 75.9%);
+   mask-image:linear-gradient(90deg,transparent,black 5% 95%,transparent),linear-gradient(transparent,black 6% 70%,transparent 75.9%);
+   -webkit-mask-composite:source-in;mask-composite:intersect;
+ }
+ #titleShade{background:linear-gradient(transparent 68%,#00061b33 78%,#00030b 99%)}
+ #startButtonPulse{display:none}
+ #startGameButton{
+   /* The desktop script positions the transparent hotspot over the full poster. */
+   left:var(--center)!important;top:auto!important;bottom:var(--foot);
+   transform:translateX(-50%);width:var(--launch)!important;height:auto!important;min-height:44px;
+   aspect-ratio:626/172;border-radius:12px!important;padding:0;
+   color:white;background:#020811;font:bold italic clamp(15px,4dvh,28px) Arial,sans-serif;
+   box-shadow:0 0 20px #008aff99,0 0 6px #2aceffba;
+ }
+ #startGameButton::before{
+   /* The button is the 626 x 172 region at (114,1396) in the 853 x 1844 source. */
+   content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+   background:var(--poster) center 83.49% / 136.26% auto no-repeat;
+ }
+ @media (prefers-reduced-motion:no-preference){
+   #startGameButton::after{
+     content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+     animation:startPulse 1.15s infinite ease-in-out;
+   }
+ }
+ #startGameButton:active{filter:brightness(1.4)}
+ #gameRights{
+   top:auto;bottom:var(--floor);left:var(--center);min-width:0;
+   transform:translateX(-50%);background:transparent;line-height:16px;
+   font-size:clamp(10px,1.5dvh,13px);padding:7px 5px;
+ }
+ @media (orientation:landscape){
+   html[data-game-launch] #titleScreen{
+     --center:calc(26vw + var(--safe-x)*.5);
+     --launch:clamp(174px,min(33vw,var(--room)*.68),360px);
+     --foot:calc(var(--floor) + var(--room)*.21);
+     --mark:min(52vw - var(--safe-x),var(--room)*1.1);
+     --art:min(60vw,97dvh);
+   }
+   #titleArtwork{
+     top:calc(50% - var(--art)*1.128);left:auto;right:max(0px,25vw - var(--art)*.56);
+     -webkit-mask-image:radial-gradient(ellipse 35% 11% at 98% 23%,transparent 96%,black 114%),linear-gradient(90deg,transparent,black 30% 91%,transparent),linear-gradient(transparent 28%,black 30% 74%,transparent 75.9%);
+     mask-image:radial-gradient(ellipse 35% 11% at 98% 23%,transparent 96%,black 114%),linear-gradient(90deg,transparent,black 30% 91%,transparent),linear-gradient(transparent 28%,black 30% 74%,transparent 75.9%);
+   }
+   #titleShade{
+     background:linear-gradient(90deg,#00051599,#02061b88 36%,transparent 62%),
+                linear-gradient(0deg,#01061399,transparent 14%);
+   }
+   #titleShade::before{
+     content:"";position:absolute;left:var(--center);transform:translateX(-50%);
+     top:calc(var(--top) + var(--room)*.321 - var(--mark)*.37);
+     width:var(--mark);height:calc(var(--mark)*.635);
+     background:var(--poster) center top / 100% auto no-repeat;
+     -webkit-mask-image:linear-gradient(transparent,black 18% 82%,transparent);
+     mask-image:linear-gradient(transparent,black 18% 82%,transparent);
+     clip-path:polygon(0 0,100% 0,100% 84%,89% 84%,70% 100%,0 100%);
+     mix-blend-mode:screen;
+   }
+   #gameRights{bottom:calc(var(--floor) + var(--room)*.07 - 10px)}
+ }
+}
 /* Story defeat keeps both choices reachable above the score and rewards. */
 #gameOver.storyLoss .card{
  width:min(96vw,570px);max-height:94dvh;padding:16px;display:flex;flex-direction:column;
