@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- After editing either inline script, run node scripts/refresh-csp.mjs before publishing. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-T3nC/eGsucOuLl27tCix+ahLN+/iIL1QtIG05+y7//g=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-Mr767Jp4FmSVG0O5NESt/Oa8u/D29jZ/1HuevjfoVno=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
 <meta name="referrer" content="no-referrer">
 <meta name="author" content="CHOS3N GAMING">
 <meta name="copyright" content="© 2026 CHOS3N GAMING. All rights reserved.">
@@ -14070,6 +14070,8 @@ function tickElementEvolution(f){
  for(const e of enemies){
   if(e.dead||e.dying||e.entering||Math.abs(e.x-z.x)>z.rx||Math.abs(e.y-z.y)>z.ry)continue;
   const before=e.hp;
+  // The upgraded ground fault starts at the staff, even after Levi moves.
+  if(f.element==="wind"&&f.key==="heavy"&&(e.x-f.x)*f.facing< -10)continue;
   const damage=f.damage*(f.rank===10?.82:1)*(e.boss&&f.track==="power"?.65:1);
   applyAbilityDamage(e,damage,f.track==="power"?null:f.track,true);
   if(e.hp>=before)continue;
@@ -14292,21 +14294,27 @@ function updateWindDuel(e){
    startX:e.x,startY:e.y,goalX:clamp(player.x-e.facing*24,W*.025,W*.975),goalY:player.y};
 }
 function windCombat(ix,iy){
+ const previous=windStrike;
  if(windStrike){
    const a=windStrike,m=windMoves[a.key];
+   // Link only an already buffered repeat. A late tap must never rewind the staff.
+   if((a.step||a.beat)&&!a.endsChain&&a.age<(a.duration+a.impact)/2&&heroTaps[0]===a.key)a.linkOut=true;
    if(++a.age===a.impact){
      const rank=a.rank||windRank(a.key);
      const range=m.reach+(rank-1)*6;
-     const trail=a.beat===3?"cyclone":a.beat===2?"wheel":a.step===4?"gust":a.step===3?"flick":a.step===2?"sweep":a.key;
+     const trail=a.beat===3?"cyclone":a.beat===2?"wheel":a.step===4?"gust":a.step===3?"flick":a.step===2?"lowCut":a.key;
      emitWindTrail({...a,key:trail},rank);
      combatFoley(a.key==="heavy"?"windHeavy":a.key==="special"||windForms[a.key]?"windPower":"windSwing",rank);
      if(windForms[a.key])castWindForm(player,a.key,rank);
      else if(a.beat){
-       hitEnemies(a.beat===3?range+45:range,[0,34,35,54][a.beat]+(rank-1)*3,a.beat===3?27:7,null,.45,false,false,a.beat===1?a.facing:0);
+       const reach=a.beat===3?range+45:range;
+       hitEnemies(reach,[0,34,35,54][a.beat]+(rank-1)*3,a.beat===3?27:7,null,Math.min(.45,(a.beat===3?60:52)/reach),false,false,a.facing);
      }
      else if(a.step){
        const final=a.step===4;
-       hitEnemies(range+(final?26:0),[0,17,17,19,35][a.step]+(rank-1)*3,final?21:3,null,a.step===1?.29:.42,false,true,a.step===2?0:a.facing);
+       const reach=range+(final?26:0);
+       const lane=Math.min(a.step===1?.29:.42,(final?58:46)/reach);
+       hitEnemies(reach,[0,17,17,19,35][a.step]+(rank-1)*3,final?21:3,null,lane,false,true,a.facing);
        if(final)combatFoley("windHeavy",rank);
      }
      else hitEnemies(range,m.damage+(rank-1)*3,m.knock+(a.key==="special"&&rank>=5?12:0),null,a.key==="light"?.29:a.key==="heavy"?.43:.55,false,a.key==="light",["light","heavy"].includes(a.key)?a.facing:0);
@@ -14339,6 +14347,7 @@ function windCombat(ix,iy){
    const dur=Math.max(7,Math.round((step?[0,13,14,15,23][step]:m.duration)*speedMult()));
    if(beat===3)finishFlurry("Cyclone Break");
    windStrike={key:moveKey,step,beat:moveKey==="heavy"?beat:0,rank:windRank(moveKey),age:0,impact:Math.max(1,Math.round((step?[0,4,6,6,10][step]:m.impact)*speedMult())),duration:dur,facing:player.facing};
+   if(previous?.linkOut&&previous.key===moveKey&&previous.facing===player.facing)windStrike.linkIn=true;
    if(step===4||beat===3||windForms[moveKey])endTapChain(windStrike);
    if(key==="dash")emitLeviGhost(true);
    player.locked=dur;player[key+"Cd"]=key==="dash"?36:key==="special"?54:dur;
@@ -14434,7 +14443,7 @@ function windImpactAt(kind,x,y,facing,rank){
  requestCinematicImpact(kind,x,y,facing,rank,"wind");
 }
 function emitWindTrail(a,rank){
- const m=windMoves[a.key]||windMoves[a.beat?"heavy":"light"],h=fighterWorldHeight(player.y);
+ const m=windMoves[a.step?"light":a.beat?"heavy":a.key],h=fighterWorldHeight(player.y);
  effect("leviWindTrail",player.x,player.y,rank,a.key==="heavy"?22:19,{key:a.key,facing:a.facing,h,reach:m.reach+(rank-1)*6});
 }
 function emitLeviGust(){
@@ -14486,8 +14495,12 @@ function paintLeviWindTrail(g,f,t){
        const z=n/30,angle=z*9+t*10+j*2.1;
        g.lineTo(front+Math.cos(angle)*(8+z*26),-height*z+Math.sin(angle)*6);
      }
-   }else if(key==="wheel"){
-     g.ellipse(4,-42+j*6,42+t*r*.59,11+t*19,-.17,6*t+j*2,6*t+j*2+3.6);
+   }else if(key==="wheel"||key==="lowCut"){
+     const low=key==="lowCut",y=low?-12:-45,tip=r*(.63+.37*t);
+     const pitch=(low?9:22)+j*3;
+     g.moveTo(6+20*t,y+pitch*.46);
+     g.bezierCurveTo(tip*.45,y+pitch,tip*1.12,y+pitch*.26,tip,y-j*3);
+     g.quadraticCurveTo(tip*.93,y-pitch,tip*.46,y-pitch*.82);
    }else if(key==="flick"){
      g.arc(13,-59,48+j*6+t*18,.65-t*.9,-.4-t*.8,true);
    }else if(key==="gust"){
@@ -14722,6 +14735,14 @@ function leviPoseIndex(clip,phase,a){
  // on the simulation's damage tick, even when an upgrade shortens the move.
  const impact=a.impact||a.duration*clip.hit/last;
  const offset=a.age-impact;
+ if((a.linkIn||a.linkOut)&&!impactReduced()){
+   // Carry the grip into the next stroke instead of passing through idle.
+   // Bind the authored contact pose to the real hit at every speed rank.
+   const start=a.linkIn?(a.step===4?3:a.step===3?2:1):0;
+   const end=a.linkOut?last-(a.beat===2?2:3):last;
+   if(offset<=0)return Math.round(lerp(start,clip.hit,clamp(a.age/impact,0,1)));
+   return Math.round(lerp(clip.hit,end,clamp(offset/Math.max(1,a.duration-impact-1),0,1)));
+ }
  if(offset<=0)return Math.round(clip.hit*clamp(a.age/impact,0,1));
  return clip.hit+Math.round((last-clip.hit)*clamp(offset/Math.max(.001,a.duration-impact),0,1));
 }
@@ -14736,6 +14757,11 @@ function paintLeviSequence(g,x,y,h,face,walking,phase,a,rank){
  if(!f)return false;
  const scale=h/136;
  g.save();g.translate(x,y);g.scale(face*scale,scale);
+ if(a&&a===windStrike&&(a.step||a.beat)&&!impactReduced()){
+   const load=clamp(a.age/a.impact,0,1),recover=clamp((a.age-a.impact)/(a.duration-a.impact),0,1);
+   const drive=(a.step===4?11:a.beat===3?3:a.beat?6:8)*routeEase(load)*(1-routeEase(recover));
+   g.translate(drive-3*Math.sin(Math.PI*load),0);
+ }
  g.drawImage(atlas,f[0],f[1],f[2],f[3],f[4],f[5],f[2],f[3]);
  if(a&&clip!==leviPoses.dash&&i>=clip.hit-2&&i<=clip.hit+3&&!impactReduced()){
    // Trace only the striking end, fading at the contact point on recoil.
