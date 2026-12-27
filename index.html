@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- After editing either inline script, run node scripts/refresh-csp.mjs before publishing. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-Uu5FkmdFAJoyB0Zw2xWiPxjDMq13FFFWbqdnDIdpARI=' 'sha256-yEzF4cL5F1uiDWVajYBQRQb7qQWmamxTW7UOjhQydgY=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; img-src 'self' data:; media-src 'self' data:; connect-src https://fwfljirqpwihwbzwnhcg.supabase.co">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-Uu5FkmdFAJoyB0Zw2xWiPxjDMq13FFFWbqdnDIdpARI=' 'sha256-pWhIBlfE45W2w8L97ci22NLX9WFWF+GkMbaK6Xi6zKI=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; img-src 'self' data:; media-src 'self' data:; connect-src https://fwfljirqpwihwbzwnhcg.supabase.co">
 <meta name="referrer" content="no-referrer">
 <meta name="author" content="CHOS3N GAMING">
 <meta name="copyright" content="© 2026 CHOS3N GAMING. All rights reserved.">
@@ -2299,6 +2299,51 @@ html[data-game-launch] #officialLaunch{display:none!important}
 @media(pointer:coarse){#startGameButton:after{content:"";position:absolute;inset:-5px 0}}
 #gameRights:hover,#gameRights:focus-visible{color:#fff;text-decoration:underline}
 #gameRights:focus-visible,#officialLaunch a:focus-visible{outline:2px solid #8fe9ff;outline-offset:2px}
+/* Story defeat keeps both choices reachable above the score and rewards. */
+#gameOver.storyLoss .card{
+ width:min(96vw,570px);max-height:94dvh;padding:16px;display:flex;flex-direction:column;
+ gap:9px;border:1px solid #557996;border-radius:18px;
+ background:radial-gradient(ellipse at top left,#162f49,#071222 60%,#070c17);
+}
+#gameOver.storyLoss .card>*{flex-shrink:0}
+#gameOver.storyLoss .mainBtn{margin:0;min-height:40px;padding:10px;font-size:14px}
+#gameOver.storyLoss .overTitle,#gameOver.storyLoss .records{display:none}
+#gameOver.storyLoss .results{grid-template-columns:repeat(4,1fr);gap:4px;order:3}
+#gameOver.storyLoss .result{padding:6px 1px}
+#gameOver.storyLoss .result strong{font-size:15px}
+#gameOver.storyLoss .result small{font-size:9px}
+#gameOver.storyLoss #nextGear,#gameOver.storyLoss #overMaster,#gameOver.storyLoss #gameOverLeaderboard{order:4}
+#gameOver.storyLoss #returnModes{order:2}
+#gameOver.storyLoss #playAgainButton{background:#14589c;border:1px solid #45b4ff}
+#storyOptions{text-align:center;color:#e3f3ff;font:600 13px/1.35 Arial,sans-serif}
+.retryTop{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#9fdcff;font-size:12px;flex-wrap:wrap}
+.retryTop strong{color:#ffd479}
+#storyOptions h2{color:#fff;font-size:clamp(18px,3.1vw,24px);margin:10px 0 3px}
+#storyOptions .attemptRow{display:flex;gap:6px}
+#storyOptions #bossAttempt{background:linear-gradient(105deg,#ffcc66,#ffe69d);color:#301a04;margin-top:9px}
+#storyOptions #bossAttempt:disabled{opacity:.58}
+#storyOptions #retryCancel{width:27%;margin-top:9px}
+#retryNote{font-size:12px;color:#bcd0e3;margin:9px auto;max-width:42ch}
+#chapterStats{border-top:1px solid #8edbff33;padding-top:10px}
+#gameOver.storyLoss button:focus-visible{outline:2px solid white;outline-offset:2px}
+@media(orientation:landscape) and (min-width:590px){
+ #gameOver.storyLoss .card{display:grid;grid-template-columns:minmax(0,1.42fr) minmax(0,1fr);width:min(94vw,860px);gap:7px 16px;padding:13px 16px;align-items:center}
+ #gameOver.storyLoss #storyOptions{grid-area:1/1/5/2}
+ #gameOver.storyLoss #playAgainButton{grid-area:5/1}
+ #gameOver.storyLoss #returnModes{grid-area:6/1}
+ #gameOver.storyLoss .results{grid-area:1/2/3/3;grid-template-columns:repeat(2,1fr)}
+ #gameOver.storyLoss #overMaster{grid-area:3/2}
+ #gameOver.storyLoss #gameOverLeaderboard{grid-area:4/2}
+ #gameOver.storyLoss #nextGear{grid-area:5/2/7/3}
+ #gameOver.storyLoss .result small{font-size:10px}
+}
+@media(max-height:390px){
+ #gameOver.storyLoss .card{gap:5px 12px;padding:9px 12px}
+ #gameOver.storyLoss .mainBtn{min-height:34px;font-size:12px;padding:7px}
+ #storyOptions h2,#storyOptions #bossAttempt,#storyOptions #retryCancel{margin-top:4px}
+ #retryNote{margin:5px auto}
+ #chapterStats{padding-top:5px}
+}
 </style>
 </head>
  
@@ -3486,6 +3531,17 @@ GAME OVER
  
  <div class="card">
  
+   <section id="storyOptions" aria-label="Story retry options" hidden>
+     <div class="retryTop"><b id="retryChapter"></b><strong id="retryBalance"></strong></div>
+     <h2 id="retryBossName"></h2>
+     <div id="bossStats"></div>
+     <div class="attemptRow">
+       <button id="bossAttempt" type="button" class="mainBtn"></button>
+       <button id="retryCancel" type="button" class="mainBtn" hidden>Cancel</button>
+     </div>
+     <div id="retryNote" role="status"></div>
+     <div id="chapterStats"></div>
+   </section>
    <div class="overTitle">
      GAME OVER
    </div>
@@ -6803,7 +6859,8 @@ function perfectStep(e){
  else if(e.clanAction)e.clanAction.parried=true;
  else if(e.bead)e.bead.parried=true;
  else if(e.art||e.play)(e.art||e.play).parried=true;
- tallyBook("dodges");earnMastery(5,0);setDodge(e);
+ if(firstStoryReward("d")){tallyBook("dodges");earnMastery(5,0)}
+ setDodge(e);
  stopFlurry();comboSequence=[];comboSequenceTimer=0;
  if(voidTrial){voidTrial.taps.length=0;voidTrial.sequence=""}
  riposte={e,hero:voidTrial?"reaper":activeCharacterId,age:0,x:player.x,y:player.y,
@@ -11447,7 +11504,7 @@ let duelLoadout=null, sparWon=false, chapterTitleTicks=0;
 // Save the hero and training carried out of the chapel. The Chapter 1 checkpoint
 // stays independently resumable if a player starts a different run later.
 function chapterLoadout(){
- return {scoreRunId,runBuild,phoenixUsed,hero:activeCharacterId,ranks:{...upgrades},form:emberLevel,saveVersion:2,roomId:casinoOrder[0],formTime:infernoTime,formRest:infernoRest,score,voltage,earned,kills,lives,nextExtraLifeScore,hp:player.hp,energy:player.energy};
+ return {charge,ultElapsed,surgeTime,surgeRest,scoreRunId,runBuild,phoenixUsed,hero:activeCharacterId,ranks:{...upgrades},form:emberLevel,saveVersion:2,roomId:casinoOrder[0],formTime:infernoTime,formRest:infernoRest,score,voltage,earned,kills,lives,nextExtraLifeScore,hp:player.hp,energy:player.energy};
 }
 // The stage numbers shipped before room IDs. Never derive this map from casinoOrder.
 const legacyCasinoRooms=Object.freeze({41:"river-landing",42:"delivery-ramp",43:"casino-doors",44:"gaming-floor",45:"cashiers-cage",46:"service-hall",47:"counting-room",48:"vault-stairs",49:"vault-antechamber",50:"levi-duel"});
@@ -11476,7 +11533,7 @@ function decodeCasino(raw){
  return {...save,hp:Math.min(data.hp,maxHp),saveVersion:2,roomId:id,formTime:time,formRest:rest};
 }
 function lastChapterLoadout(){
- try{return decodeCasino(progressStore.getItem(chapterTwoKey))}catch{return null}
+ try{return committedStory(decodeCasino(progressStore.getItem(chapterTwoKey)))}catch{return null}
 }
 function storeCasino(save){
  if(cheatRun)return true;
@@ -12550,7 +12607,8 @@ let chapelFrame=null;
 let ritualFilm=0,legendIntro=null;
 let casinoScene=0,sceneExtras=[],casinoDoor=false;
 function rememberCasino(){
- duelLoadout={...chapterLoadout(),roomId:roomAt()};
+ const state={...chapterLoadout(),...combatSnapshot(),roomId:roomAt()};
+ duelLoadout=cheatRun?state:attachEntries(state);
  return storeCasino(duelLoadout);
 }
 function startCasino(loadout,showTitle=false){
@@ -12604,6 +12662,7 @@ function enterCasinoRoom(arrived=false){
  crossing=false;scrollX=0;$("routeCue").hidden=true;
  casinoDoor=false;wavePending=false;pending=0;enemies=[];effects=[];pickups=[];clearInput();
  player.x=arrived?clamp(player.x,W*.025,W*.82):W*.23;if(!arrived)player.y=H*.73;player.vx=player.vy=0;player.facing=1;initSteps(player);
+ if(!arrived)restoreCombat(duelLoadout);
  const saved=rememberCasino();
  if(saved&&chapterTitleTicks)eraseCheckpoint();
  if(atDome()){if(cheatRun&&cheatStart?.epilogue){preloadDomeMotion();guestFilm(false)}else enterDome();return}
@@ -17789,13 +17848,230 @@ $("recoverEmber").onclick=()=>{
  launchCheat({stage,hero,rank});
 };
 const captiveName=()=>activeCharacterId==="chosen"?"EMBER":"CHOSEN";
-const checkpointPlaces=Object.fromEntries(Array.from({length:39},(_,i)=>[i+2,districtName(district(i+2))]));
+const checkpointPlaces=Object.fromEntries(Array.from({length:40},(_,i)=>[i+1,districtName(district(i+1))]));
+// Continue Story tracks the current room. An immutable chapter entry and,
+// during a finale, a separate boss entry travel with that same save.
+let chapterEntry=null,finaleEntry=null,storyLoss=null;
+const chapterOf=w=>w<=40?1:w<=80?2:3;
+const chapterFirst=n=>1+(n-1)*40;
+const saveStage=s=>s?.roomId?roomStage(s.roomId):s?.wave;
+function finaleName(){
+ if(story&&wave===40&&emberReleased&&!rescuedFighter)return captiveName();
+ if(casino&&roomAt()==="seal-chamber")return "Honey Island Swamp Monster";
+ if(casino&&wave===120&&!voidTrial)return "Void Reaper";
+ return "";
+}
+function combatSnapshot(){
+ return {charge,ultElapsed,surgeTime,surgeRest,freeEnergy,
+   timers:[player.lightCd,player.heavyCd,player.specialCd,player.dashCd],
+   position:[player.x/W,player.y/H,player.facing]};
+}
+function restoreCombat(s){
+ const num=(n,max)=>Number.isFinite(n)?clamp(n,0,max):0;
+ charge=num(s.charge,100);ultElapsed=num(s.ultElapsed,999.999);ultStamp=null;ultReadout="";
+ surgeTime=num(s.surgeTime,600);surgeRest=num(s.surgeRest,3600);
+ freeEnergy=num(s.freeEnergy,600);
+ if(Array.isArray(s.timers)&&s.timers.length===4)
+  [player.lightCd,player.heavyCd,player.specialCd,player.dashCd]=s.timers.map(n=>num(n,7200));
+ if(Array.isArray(s.position)&&s.position.length===3&&s.position.every(Number.isFinite)){
+   player.x=W*clamp(s.position[0],0,1);player.y=H*clamp(s.position[1],0,1);
+   player.facing=s.position[2]===-1?-1:1;constrain(player);initSteps(player);
+ }
+}
+function bareEntry(s){
+ const {chapterEntry,finaleEntry,paidTicket,...entry}=s;
+ return entry;
+}
+function validStorySave(s){
+ try{return !!s&&(s.roomId?!!decodeCasino(JSON.stringify(s)):validCheckpoint(s))}
+ catch{return false}
+}
+function matchingEntry(s,current,stage){
+ return saveStage(s)===stage&&s.scoreRunId===current.scoreRunId&&
+   (s.hero||s.fighter)===(current.hero||current.fighter)&&validStorySave(s);
+}
+function attachEntries(s){
+ if(cheatRun)return s;
+ const stage=saveStage(s),first=chapterFirst(chapterOf(stage));
+ const raw=bareEntry(s);
+ if(!matchingEntry(chapterEntry,s,first)){
+   // Older saves only have a rolling wave. Keep their carried resources
+   // for later chapters, without pretending to know the original entry.
+   if(first===stage)chapterEntry=raw;
+   else if(first>1)chapterEntry={...raw,roomId:roomAt(first),position:[.23,.73,1],legacyEntry:true};
+   else{
+     const c=characterDefinitions[s.fighter];
+     chapterEntry={...raw,wave:1,legacyEntry:true,hp:c.baseHp,energy:c.baseEnergy,lives:3,score:0,
+       upgrades:Object.fromEntries(Object.keys(upgrades).map(k=>[k,k==="vitality"?0:1])),
+       voltage:0,earned:0,kills:0,nextLife:50000,block:0,nextCross:3,heard:[1],
+       visits:Object.fromEntries(Object.keys(turf).map(k=>[k,0])),rescue:false,
+       charge:0,ultElapsed:0,freeEnergy:0,surgeTime:0,surgeRest:0,formLevel:1,
+       formTime:0,formRest:0,phoenixUsed:false,timers:[],position:[.5,.72,1]};
+   }
+ }
+ if(!finaleName())finaleEntry=null;
+ else if(!matchingEntry(finaleEntry,s,stage))finaleEntry=raw;
+ return {...raw,chapterEntry,...(finaleEntry?{finaleEntry}:{})};
+}
+function loadEntries(s){
+ storyLoss=null;finaleEntry=chapterEntry=null;
+ $("gameOver").classList.remove("storyLoss");$("storyOptions").hidden=true;
+ $("playAgainButton").textContent="⚡ PLAY AGAIN";
+ if(cheatRun||!s||!validStorySave(s))return;
+ const stage=saveStage(s),first=chapterFirst(chapterOf(stage));
+ if(matchingEntry(s.chapterEntry,s,first))chapterEntry=bareEntry(s.chapterEntry);
+ if(matchingEntry(s.finaleEntry,s,stage))finaleEntry=bareEntry(s.finaleEntry);
+}
+// The mastery balance and receipt are a single write. A browser closed
+// between the two local writes must never grant an unpaid boss attempt.
+function committedStory(s){
+ if(!s?.paidTicket||s.paidTicket===masterData.retryReceipt)return s;
+ const first=chapterFirst(chapterOf(saveStage(s)));
+ return matchingEntry(s.chapterEntry,s,first)?s.chapterEntry:null;
+}
+function storySnapshotKey(s){return s.roomId?chapterTwoKey:checkpointKey}
+function saveStoryPoint(s){
+ if(!validStorySave(s))return false;
+ if(s.roomId)return storeCasino(s);
+ try{progressStore.setItem(checkpointKey,JSON.stringify(s));return true}
+ catch{return false}
+}
+function loseChapter(){
+ if(cheatRun||!(story||casino)||lives>0||!chapterEntry)return;
+ const chapter=chapterOf(wave),name=finaleName();
+ const entry=chapterEntry;
+ if(saveStage(entry)!==chapterFirst(chapter)||entry.scoreRunId!==scoreRunId||!validStorySave(entry))return;
+ const boss=name&&finaleEntry&&saveStage(finaleEntry)===wave&&validStorySave(finaleEntry)?finaleEntry:null;
+ const saved=saveStoryPoint(entry);
+ storyLoss={chapter,name,entry,boss,cost:chapter*100,saved,confirm:false,busy:false};
+}
+function entryStats(s){
+ return s.lives+(s.lives===1?" life":" lives")+" · "+Math.ceil(s.hp)+" HP · "+Math.floor(s.energy)+" energy · "+(s.charge||0)+"% ult";
+}
+function displayStoryLoss(note=""){
+ const loss=storyLoss;
+ if(!loss||!gameOver)return;
+ const {chapter,entry,boss,name,cost,confirm,saved}=loss;
+ const balance=masterData.shards,missing=Math.max(0,cost-balance);
+ $("gameOver").classList.add("storyLoss");$("storyOptions").hidden=false;
+ $("retryChapter").textContent="CHAPTER 0"+chapter+"  /  WAVE "+wave;
+ $("retryBossName").textContent=boss?name:"Chapter checkpoint";
+ $("retryBalance").textContent=balance.toLocaleString()+" Surge Shards";
+ $("bossAttempt").hidden=!boss;
+ $("bossAttempt").disabled=loss.busy||!!missing||!saved||!masteryLocal||staleCloud;
+ $("bossAttempt").textContent=(confirm?"Confirm · Spend ":"Try again · ")+cost+" ◆";
+ $("bossStats").hidden=!boss;
+ $("bossStats").textContent=boss?(confirm?"Balance after retry · "+(balance-cost)+" ◆":"Boss entry · "+entryStats(boss)):"";
+ $("playAgainButton").textContent="Restart Chapter "+chapter+" · Free";
+ $("playAgainButton").disabled=loss.busy;
+ $("chapterStats").textContent="Wave "+saveStage(entry)+" · "+entryStats(entry);
+ $("retryCancel").hidden=!confirm;
+ $("retryNote").textContent=note||(!saved||!masteryLocal?"Save unavailable. Only a free restart is available.":
+   boss&&missing?"You need "+missing+" more Surge Shards for a boss retry.":
+   entry.legacyEntry?(chapter===1?"Older save · Restart with starting stats.":"Older save · Restart with your earliest available stats."):
+   boss?"The boss starts at full health. Leaving keeps the free chapter restart.":"Your unlocks, mastery and equipment are safe.");
+}
+function resumeStoryPoint(s){
+ if(!validStorySave(s))return;
+ $("gameOver").style.display=$("mode").style.display=$("leaderboard").style.display="none";
+ $("playAgainButton").disabled=false;
+ choosing=picking=gauntlet=rankedSurvival=false;gameStarted=true;
+ if(s.roomId){startCasino(s);return}
+ casino=false;story=true;ensureAudio();resetRun(false,s);
+}
+$("retryCancel").onclick=()=>{
+ if(!storyLoss||storyLoss.busy)return;
+ storyLoss.confirm=false;displayStoryLoss();
+};
+$("bossAttempt").onclick=async()=>{
+ const loss=storyLoss;
+ if(!loss||!loss.boss||loss.busy||loss.uncertain||!gameOver||cheatRun||!loss.saved||!masteryLocal||staleCloud)return;
+ const {cost,entry,boss,chapter}=loss;
+ if(masterData.shards<cost){loss.confirm=false;displayStoryLoss();return}
+ if(!loss.confirm){
+   loss.confirm=true;displayStoryLoss();
+   // A rapid second tap must not double as consent.
+   $("bossAttempt").disabled=true;
+   setTimeout(()=>{if(storyLoss===loss&&loss.confirm&&!loss.busy)displayStoryLoss()},450);
+   return;
+ }
+ if($("bossAttempt").disabled)return;
+ loss.busy=true;
+ const card=$("gameOver").querySelector(".card");
+ card.inert=true;displayStoryLoss("Saving your retry…");
+ const key=storySnapshotKey(entry);
+ let notice="",committed=false;
+ try{
+   if(onlinePlayer&&!await syncGame())throw Error("Check your connection before spending Shards.");
+   if(storyLoss!==loss||!gameOver||!gameStarted||choosing)return;
+   const current=progressStore.getItem(key);
+   const wallet=JSON.parse(progressStore.getItem(masteryKey)||"null");
+   if(current!==JSON.stringify(entry)||
+      !wallet||wallet.shards!==masterData.shards||wallet.retryReceipt!==masterData.retryReceipt)
+     throw Error("Save changed. Reload before spending Shards.");
+   const ticket=scoreRunId+"-"+Date.now()+"-"+Math.random().toString(36).slice(2);
+   const attempt={...boss,chapterEntry:entry,finaleEntry:boss,paidTicket:ticket};
+   if(!validStorySave(attempt))throw Error("Boss save unavailable. No Shards spent.");
+   const next={...masterData,shards:masterData.shards-cost,retryReceipt:ticket,
+     identity:{...masterData.identity,log:[{label:"Chapter "+chapter+" boss retry",price:cost,time:Date.now()},...masterData.identity.log].slice(0,20)}};
+   const paid=JSON.stringify(next),point=JSON.stringify(attempt);
+   if(onlinePlayer){
+     // One revision contains BOTH the wallet and the encounter. Do not
+     // start until the server acknowledges this specific revision.
+     const user=onlinePlayer;
+     const pending=profileRpc("save",{expected:user.version,payload:{...user.save,[key]:point,[masteryKey]:paid}});
+     cloudPending=pending.then(()=>false,()=>false);
+     let reply;
+     try{reply=await pending}catch{}finally{cloudPending=null}
+     if(reply?.state!=="ok"||reply.revision!==user.version+1){
+       staleCloud=true;loss.uncertain=true;
+       throw Error("Couldn’t verify the save. Reload to check your balance and resume.");
+     }
+     user.version=reply.revision;user.save[key]=point;user.save[masteryKey]=paid;
+   }else{
+     progressStore.setItem(key,point);
+     try{progressStore.setItem(masteryKey,paid)}
+     catch(e){saveStoryPoint(entry);throw e}
+   }
+   masterData=next;committed=true;
+   resumeStoryPoint(attempt);
+ }catch(e){
+   if(committed){location.reload();return}
+   notice=e.message?.length<85&&e.name==="Error"?e.message:"Save unavailable. No Shards spent.";
+ }finally{
+   card.inert=false;loss.busy=false;loss.confirm=false;
+   if(loss===storyLoss){
+     displayStoryLoss(notice);
+     if(loss.uncertain){$("playAgainButton").textContent="Reload to verify save";$("returnModes").disabled=true}
+   }
+ }
+};
+
+// Per-campaign high-water marks keep permanent rewards through death,
+// without reissuing them for replaying a cleared wave or encounter.
+let rewardPhase="",rewardCounts={};
+function resetStoryRewards(){
+ rewardPhase="";rewardCounts={};
+}
+function firstStoryReward(kind){
+ if(!gameStarted||gameOver||cheatRun||(!story&&!casino)||!scoreRunId)return true;
+ const phase=wave+(story&&emberReleased?"b":"a");
+ if(rewardPhase!==phase){rewardPhase=phase;rewardCounts={}}
+ const n=rewardCounts[kind]=(rewardCounts[kind]||0)+1;
+ if(masterData.storyRewards?.id!==scoreRunId)masterData.storyRewards={id:scoreRunId,marks:{}};
+ const marks=masterData.storyRewards.marks;
+ const tag=phase+kind;
+ if(n<=(marks[tag]||0))return false;
+ marks[tag]=n;
+ return true;
+}
+
 function validCheckpoint(data){
  const whole = (value, low, high=Number.MAX_SAFE_INTEGER) =>
    Number.isSafeInteger(value) && value>=low && value<=high;
  const inRange = (v, low, high) => Number.isFinite(v) && v>=low && v<=high;
  if(!data || data.version!==1 || !["chosen","ember","levi"].includes(data.fighter) ||
-    !whole(data.wave,2,40) || !data.upgrades || !data.visits)return false;
+    !whole(data.wave,1,40) || !data.upgrades || !data.visits)return false;
  for(const key of Object.keys(upgrades)){
    const cap=key==="vitality"?5:key==="speed"?9:key==="power"?1000:10;
    if(!whole(data.upgrades[key],key==="vitality"?0:1,cap))return false;
@@ -17822,7 +18098,7 @@ function readCheckpoint(){
    }
    if(!validCheckpoint(data))return null;
    if(data.fighter==="ember"&&!emberUnlocked)saveEmberUnlock();
-   return data;
+   return committedStory(data);
  }catch{return null}
 }
 function syncCheckpointMenu(){
@@ -17843,10 +18119,11 @@ function syncCheckpointMenu(){
  $("storyStartLabel").textContent=continuing?"New Story":"Start Story";
  return checkpoint||later;
 }
-function writeCheckpoint(){
+function writeCheckpoint(silent=false){
  if(cheatRun)return;
  if(!story || !checkpointPlaces[wave])return;
  const data={
+   ...combatSnapshot(),rescue:wave===40&&emberReleased,
    version:1, scoreRunId, runBuild, phoenixUsed, wave, fighter:activeCharacterId, hp:player.hp, energy:player.energy,
    lives, score, voltage, earned, kills, nextLife:nextExtraLifeScore,
    ...(emberActive()?{formLevel:emberLevel,formTime:infernoTime,formRest:infernoRest}:{}),
@@ -17855,8 +18132,8 @@ function writeCheckpoint(){
  };
  try{
    if(!validCheckpoint(data))throw Error("Incomplete checkpoint");
-   progressStore.setItem(checkpointKey,JSON.stringify(data));
-   pickmsg("Checkpoint saved · Wave "+wave);
+   progressStore.setItem(checkpointKey,JSON.stringify(attachEntries(data)));
+   if(!silent)pickmsg("Checkpoint saved · Wave "+wave);
  }catch{
    pickmsg("Checkpoint could not be saved on this device");
  }
@@ -17895,6 +18172,11 @@ function restoreCheckpoint(data){
      const w=Number(key);if(Number.isInteger(w)&&w<=wave)heardSpark.add(w);
    }
  }
+ restoreCombat(data);
+ if(data.rescue&&wave===40&&!cheatRun){
+   boxPhase="clear";startEmberFight();return;
+ }
+ if(!cheatRun&&!chapterEntry)writeCheckpoint(true);
  spawnWave();
  if(voidTrial)return;
  msg((checkpointPlaces[wave]||districtName(district(wave))).toUpperCase());
@@ -23459,12 +23741,13 @@ ability=
  // A burst can cross both the phase threshold and zero in one update.
  if(enemy.dome!=null&&!enemy.awakened){enemy.hp=enemy.maxHp*.5;return}
  if(voidTrial?.guest){enemy.dead=true;effect("hit",enemy.x,enemy.y-35,2,15);return}
- bookDefeat(enemy);
- if(enemy.officer&&!cheatRun&&gameStarted&&!gameOver&&Math.random()<.35){
+ const credit=firstStoryReward(enemy.boss?"b":enemy.officer?"o":"k");
+ if(credit)bookDefeat(enemy);
+ if(credit&&enemy.officer&&!cheatRun&&gameStarted&&!gameOver&&Math.random()<.35){
    masterData.kit.dust++;pickmsg(enemy.officer.title.toUpperCase()+" · +1 FORGE FRAGMENT");
  }
- earnMastery(enemy.boss?100:enemy.officer?30:10,enemy.boss?10:enemy.officer?3:1,enemy);
- recordEquipmentKill(enemy);
+ if(credit)earnMastery(enemy.boss?100:enemy.officer?30:10,enemy.boss?10:enemy.officer?3:1,enemy);
+ recordEquipmentKill(enemy,credit);
  if(
    enemy.boss &&
    (
@@ -24366,7 +24649,7 @@ GAME OVER / RESET
 ========================================================= */
  
 function endGame(){
- if(!gameOver&&(story||casino)&&lives<=0)clearCampaignSaves();
+ if(!gameOver)loseChapter();
  finishNight();
  
  if(
@@ -24426,6 +24709,8 @@ function endGame(){
  
  $("gameOver").style.display=
    "flex";
+ displayStoryLoss();
+ if(storyLoss){$("gameOver").querySelector(".card").scrollTop=0;$("playAgainButton").focus({preventScroll:true})}
  
  music.pause();
  
@@ -24433,6 +24718,11 @@ function endGame(){
  
 $("playAgainButton").onclick=
 ()=>{
+ if(storyLoss&&gameOver){
+   if(storyLoss.busy)return;
+   if(storyLoss.uncertain){location.reload();return}
+   resumeStoryPoint(storyLoss.entry);return;
+ }
  if(cheatRun&&cheatStart){launchCheat(cheatStart);return;}
  if((story||casino)&&!approveNewStory())return;
  if(casino){casino=false;story=true;rosterChoice=activeCharacterId}
@@ -24599,6 +24889,7 @@ function resetRun(withOpening=false,checkpoint=null){
  rosterChoice=checkpoint?.fighter||rosterChoice;
  activeCharacterId=casino?duelLoadout.hero:rosterChoice==="levi"&&(leviUnlocked||cheatRun)?"levi":rosterChoice==="ember"&&(emberUnlocked||cheatRun)?"ember":"chosen";
  const resume=casino?duelLoadout:checkpoint;
+ loadEntries(resume);resetStoryRewards();
  if(!casino||!chapterTitleTicks){runDrops=0;lastDrop=null}
  lockBuild(resume?.runBuild);
  // Migrate old checkpoints once, without changing the saved location or health.
@@ -24718,7 +25009,7 @@ function resetRun(withOpening=false,checkpoint=null){
  
  if(casino){casinoRound();return}
  if(checkpoint){restoreCheckpoint(checkpoint);return}
- if(withOpening){beginOpening();return;}
+ if(withOpening){writeCheckpoint(true);beginOpening();return;}
  if(gauntlet){
    rushOrder=shuffleBosses();lives=1;
    for(const key of Object.keys(upgrades))upgrades[key]=key==="vitality"?4:5;
@@ -25709,6 +26000,7 @@ function tickDuelEmber(e){
 function startEmberFight(){
  if(emberReleased)return;
  emberReleased=true;wavePending=false;clearFrames=0;
+ if(story&&!cheatRun)writeCheckpoint(true);
  const ember=makeBoss(captiveName(),false,1);ember.rescueTarget=true;
  if(ember.name==="CHOSEN")ember.chosenKit={attack:null,index:0,wait:24,queue:[]};
  if(ember.name==="EMBER")ember.duel={fire:0,rest:0,ignite:0,energy:100,dodge:0,wait:24,phrase:[],pattern:0,attack:null};
@@ -28680,10 +28972,10 @@ function sigilOn(n){return !cheatRun&&currentSigil(activeCharacterId)===n}
 function recoverGear(hp){
  if(!respawning&&!gameOver&&player.hp>0&&hp>0)player.hp=Math.min(player.maxHp,player.hp+hp);
 }
-function recordEquipmentKill(enemy){
+function recordEquipmentKill(enemy,credit){
  if(cheatRun||!gameStarted||gameOver)return;
  if(!lootActive||wave!==lootWave){lootActive=true;lootWave=wave;lootBoss=false}
- countReward("kills",!!enemy.boss);
+ if(credit)countReward("kills",!!enemy.boss);
  if(enemy.boss)lootBoss=enemy.name;
  recoverGear(worn()[6]+(sigilOn(2)?2:0));
 }
@@ -28716,6 +29008,7 @@ function waveEquipment(){
  if(!lootActive||lootWave!==wave||cheatRun)return false;
  lootActive=false;
  saveRun();
+ if(!firstStoryReward("w"))return false;
  countReward("waves");
  if(gauntlet){
    const p=masterData.identity;
@@ -29184,6 +29477,9 @@ function readMastery(){
  let old;
  try{old=JSON.parse(progressStore.getItem(masteryKey)||"{}")}catch{masteryLocal=false}
  clean.identity=readIdentity(old?.identity);
+ if(typeof old?.retryReceipt==="string")clean.retryReceipt=old.retryReceipt;
+ if(typeof old?.storyRewards?.id==="string"&&old.storyRewards.marks&&typeof old.storyRewards.marks==="object")
+   clean.storyRewards=old.storyRewards;
  clean.kit=loadKit(old?.kit);
  clean.rewards=rewardBook(old?.rewards);
  if(Number.isSafeInteger(old?.shards)&&old.shards>=0)clean.shards=old.shards;
@@ -29323,6 +29619,7 @@ function saveMastery(){
 window.addEventListener("storage",e=>{
  if(!onlinePlayer&&e.key===masteryKey&&masteryLocal){
    masterData=readMastery();identityBadge();
+   if(gameOver&&storyLoss&&!storyLoss.busy){storyLoss.confirm=false;displayStoryLoss()}
    if(hub.open){confirmLook=false;hubRender("Save updated in another tab.")}
    if(rewardPanel.open&&!spinning){receipt="";paintRewards()}
    if($("armory").open){forgeAsk="";paintArmory()}
