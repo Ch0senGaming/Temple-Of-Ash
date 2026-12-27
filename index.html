@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- After editing either inline script, run node scripts/refresh-csp.mjs before publishing. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-Uu5FkmdFAJoyB0Zw2xWiPxjDMq13FFFWbqdnDIdpARI=' 'sha256-r1VG3jawKlVONkS9XV1LTLQ1ukbceFW+GfirPt/1Vf4=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; img-src 'self' data:; media-src 'self' data:; connect-src https://fwfljirqpwihwbzwnhcg.supabase.co">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-Uu5FkmdFAJoyB0Zw2xWiPxjDMq13FFFWbqdnDIdpARI=' 'sha256-sjIz+CPqgpMl0Fhs0fM/LULY9hNa80lXXBYrcUuj1qs=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; img-src 'self' data:; media-src 'self' data:; connect-src https://fwfljirqpwihwbzwnhcg.supabase.co">
 <meta name="referrer" content="no-referrer">
 <meta name="author" content="CHOS3N GAMING">
 <meta name="copyright" content="© 2026 CHOS3N GAMING. All rights reserved.">
@@ -2370,6 +2370,47 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
  .smithBanner{height:120px}
  #armory .families{grid-template-columns:repeat(2,minmax(0,1fr))}
  #armory .families button{gap:4px;font-size:11px}
+}
+/* Sorting and filtering share the rack's color theme. */
+#armory .armNav .filterTab{flex:1.3;display:flex;align-items:center;justify-content:center;gap:6px}
+#armory .filterTab svg{width:17px;flex:none}
+#armory .filterTab.filtered{color:var(--accent)}
+#armory .filterTab.filtered:after{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+#armory .filterBody{display:grid;grid-template-columns:1fr 1fr;gap:24px;padding:18px;min-height:0;overflow:auto;flex:1;overscroll-behavior:contain}
+#armory .filterBody section{display:flex;flex-direction:column;gap:18px;min-width:0}
+#armory .filterGroup{display:grid;gap:6px;grid-template-columns:repeat(3,minmax(0,1fr))}
+#armory .filterGroup small{grid-column:1/-1}
+#armory .filterGroup.tier,#armory .filterGroup.set{grid-template-columns:repeat(2,minmax(0,1fr))}
+#armory .filterGroup.tier button{border-left:3px solid var(--ore,var(--stroke))}
+#armory .filterGroup [aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--accent);color:white}
+#armory .filterFoot{display:flex;gap:8px;padding:10px 16px;border-top:1px solid var(--stroke)}
+#armory .filterFoot .prime{margin-left:auto;min-width:35%}
+@media(max-height:540px),(max-width:690px){
+ #armory .filterBody{gap:12px;padding:7px 10px}
+ #armory .filterBody section{gap:8px}
+ #armory .filterGroup{gap:4px}
+ #armory .filterGroup button{padding:4px 2px}
+ #armory .filterFoot{padding:6px 10px}
+}
+@media(max-width:690px){
+ #armory .armNav{gap:1px;padding:0 3px}
+ #armory .armNav button{letter-spacing:0;padding:4px 1px;font-size:10px}
+ #armory .armNav .filterTab{gap:3px;flex:1.4}
+ #armory .armNav .filterTab svg{display:none}
+}
+@media(max-width:520px){
+ #armory .filterBody{display:block}
+ #armory .filterBody section+section{margin-top:8px}
+ #armory .filterGroup.tier{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(min-width:740px){
+ #armory .filterGroup.tier{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+
+@media(max-height:540px) and (min-width:740px){
+ #armory .filterBody{padding-block:5px}
+ #armory .filterBody section{gap:6px}
+ #armory .filterGroup{row-gap:3px}
 }
 #bellows{margin:auto;border:0;padding:0;background:#0b0607;color:#fff;width:100vw;height:100dvh;max-width:none;max-height:none;overflow:hidden}
 #bellows[open]{display:flex;justify-content:center;align-items:center;flex-direction:column;background:radial-gradient(ellipse,#913208,#090407 75%)}
@@ -29522,7 +29563,7 @@ function addEquipment(k,inside){
  const bag=masterData.kit.items,[s,f,t]=gearParts(k);
  bag[k]=(bag[k]||0)+1;
  saveMastery();
- if(inside){forgeKey=k;forgeTab=0;forgeMsg="Added to inventory";paintArmory()}
+ if(inside){armViews[0]=armDefaults(false,gearParts(k)[0]);forgeKey=k;forgeTab=0;forgeMsg="Added to inventory";paintArmory()}
  showGearFilm(k,false);
 }
 // Each slot is an engraved plate with a separate family crest.
@@ -29686,7 +29727,7 @@ function forgeAction(op){
      kit.items[result]=(kit.items[result]||0)+1;
      saveMastery();
      forgeSlot=s;forgeKey=result;
-     if(forgeTab!==2)forgeTab=0;
+     if(forgeTab!==2){armViews[0]=armDefaults(false,s);forgeTab=0}
      forgeMsg=(op==="craft"?"Forged ":result===k?"Returned ":"Upgraded to ")+prizeName(result);
      paintArmory();smithFilm(k,result,op);return;
    }
@@ -29699,6 +29740,96 @@ function armButton(parent,label,fn,selected=false,disabled=false){
  const b=document.createElement("button");
  b.textContent=label;b.disabled=disabled;b.setAttribute("aria-pressed",String(selected));
  b.onclick=fn;parent.append(b);return b;
+}
+// Session-only views. Inventory and the Forge each have their own choices.
+// Filter changes never write to the kit or trigger a gear action.
+const armDefaults=(smith,slot=-1)=>({slot,tier:-1,set:-1,status:0,order:smith?0:1});
+let armViews={},armDraft=null;
+const orderNames=["Most spares","Rarity ↓","Rarity ↑","Quantity ↓","Name A–Z"];
+const statusNames=["Any","Equipped","Locked","Signature","Melt ready","Merge ready"];
+function armResults(kit,wear,smith,view){
+ const {slot,tier,set,status,order}=view;
+ const matches=Object.keys(kit.items).filter(k=>{
+   const [s,f,t]=gearParts(k);
+   if((smith&&t===6)||(slot!==-1&&s!==slot)||(tier!==-1&&t!==tier)||(set!==-1&&f!==set))return false;
+   switch(status){
+     case 1:return wear[s]===k;
+     case 2:return !!kit.locks[k];
+     case 3:return !!relicOf(k);
+     case 4:return t<6&&spareCount(k)>=2;
+     case 5:return t<6&&spareCount(k)>=3;
+     default:return true;
+   }
+ });
+ return matches.sort((a,b)=>{
+   const rarity=gearParts(b)[2]-gearParts(a)[2];
+   if(order===0)return spareCount(b)-spareCount(a)||rarity;
+   if(order===2)return -rarity;
+   if(order===3)return kit.items[b]-kit.items[a]||rarity;
+   if(order===4)return pieceTitle(a).localeCompare(pieceTitle(b))||rarity;
+   return rarity;
+ });
+}
+function armFiltered(view,smith){
+ return view.tier!==-1||view.set!==-1||view.status!==0||(smith&&view.slot!==-1);
+}
+function armFilterPanel(root,kit,wear,smith){
+ const view=armDraft;
+ const body=armNode(root,"div","filterBody");
+ const left=armNode(body,"section"),right=armNode(body,"section");
+ const footer=armNode(root,"div","filterFoot");
+ function group(parent,key,label,names,start=0){
+   const box=armNode(parent,"div","filterGroup "+key);
+   box.setAttribute("role","group");box.setAttribute("aria-label",label);
+   armNode(box,"small","",label);
+   names.forEach((name,i)=>{
+     const id=i+start;
+     const btn=armControl(box,"filter-"+key+"-"+id,name,()=>{
+       view[key]=id;
+       for(const b of box.querySelectorAll("button"))b.setAttribute("aria-pressed",String(b===btn));
+       count();
+     },view[key]===id);
+     if(key==="tier"&&id>=0)btn.style.setProperty("--ore",shine[id]);
+   });
+ }
+ group(left,"order","Sort by",orderNames);
+ group(left,"slot","Equipment",["All slots",...gearSlots],-1);
+ group(left,"status","Status",statusNames);
+ group(right,"tier","Rarity",["Any",...metal.slice(0,smith?6:7)],-1);
+ group(right,"set","Armor set",["Any",...houses],-1);
+ armControl(footer,"filter-clear","Reset all",()=>{
+   armDraft=armDefaults(smith);paintArmory();
+ });
+ armControl(footer,"filter-cancel","Cancel",()=>{armDraft=null;paintArmory()});
+ const show=armControl(footer,"filter-show","",()=>{
+   armViews[forgeTab]=view;armDraft=null;
+   if(view.slot!==-1&&view.slot!==forgeSlot)armSelect(kit,wear,view.slot);
+   paintArmory();
+ });
+ show.className="prime";show.setAttribute("aria-live","polite");
+ function count(){
+   const n=armResults(kit,wear,smith,view).length;
+   show.textContent=n?"Show "+n+(n===1?" stack":" stacks"):"No matches";
+   show.disabled=!n;
+ }
+ count();
+}
+function armNoMatches(left,smith){
+ armNode(left,"p","armNotice","No matching armor.");
+ armControl(left,"clear-results","Clear filters",()=>{
+   armReset();armViews[forgeTab]=armDefaults(smith);paintArmory();
+ });
+}
+function armSummary(view,smith,n){
+ const parts=[];
+ if(!smith||view.slot!==-1)parts.push(gearSlots[view.slot]||"All slots");
+ if(view.tier!==-1)parts.push(metal[view.tier]);
+ if(view.set!==-1)parts.push(houses[view.set]);
+ if(view.status)parts.push(statusNames[view.status]);
+ if(view.order!==(smith?0:1))parts.push(orderNames[view.order]);
+ if(!parts.length)parts.push("Matching spares");
+ parts.push(n+(n===1?" stack":" stacks"));
+ return parts.join(" · ");
 }
 // Armory selection is local to this dialog. Only forgeAction changes inventory.
 let armChange=null,armFamily=0;
@@ -29726,9 +29857,10 @@ function armSelect(kit,wear,slot){
 }
 function armSwitch(tab,key,family){
  const kit=masterData.kit,wear=menuGear()?kit.wear[forgeHero]:combatGear();
- armReset();forgeTab=tab;
+ armReset();armDraft=null;forgeTab=tab;
+ if(tab===2&&key)armViews[2]=armDefaults(true);
  if(key)armPick(key);
- else if(tab===0)armSelect(kit,wear,forgeSlot);
+ else if(tab===0)armSelect(kit,wear,armViews[0]?.slot>=0?armViews[0].slot:forgeSlot);
  else if(tab===2&&spareCount(forgeKey)<2){
    const spare=Object.keys(kit.items).find(k=>gearParts(k)[2]<6&&spareCount(k)>=2);
    if(spare)armPick(spare);
@@ -29767,7 +29899,7 @@ function armTile(rack,k,kit,wear,smith,editable){
  btn.setAttribute("aria-label",name+", "+qty+" owned, "+state+(locked&&!smith?", locked":""));
  btn.title=name+(relicOf(k)?" · "+houses[f]:"");
  armIcon(btn,k);armNode(btn,"b","",pieceTitle(k));
- armNode(btn,"span","tileTier",smith?gearSlots[s]+" · "+metal[t]:state);
+ armNode(btn,"span","tileTier",smith?gearSlots[s]+" · "+metal[t]:armViews[0].slot===-1?gearSlots[s]+" · "+state:state);
  if(smith)armNode(btn,"span","tileFree",state);
  armNode(btn,"span","tileQty","×"+qty);
  if(worn||locked)armNode(btn,"span","tileMark",(worn?"✓ ":"")+(locked?"🔒":""));
@@ -29821,23 +29953,32 @@ function armSets(left,right,kit,wear){
 }
 function furnacePanel(left,right,kit,wear){
  recordBook("bellows");
- const list=Object.keys(kit.items).filter(k=>gearParts(k)[2]<6).sort((a,b)=>spareCount(b)-spareCount(a));
- if(!list.includes(forgeKey))armPick(list[0]||"1-0-0");
+ const view=armViews[2],list=armResults(kit,wear,true,view);
+ const needPick=forgeMsg&&list.length&&!list.includes(forgeKey);
+ if(!needPick&&!list.includes(forgeKey))armPick(list[0]||"1-0-0");
  const k=forgeKey,t=gearParts(k)[2],n=spareCount(k),odds=meltOdds[t];
  const banner=armNode(left,"div","smithBanner");
  const caption=armNode(banner,"div");
  armNode(caption,"small","","Forge Master");armNode(caption,"b","","Cruz");
  armControl(caption,"preview-smith","▷ Free preview",()=>smithFilm(k,hotter(k),"preview"));
- armNode(left,"small","eyebrow","Matching spares");
+ armNode(left,"small","eyebrow",armSummary(view,true,list.length));
  if(list.length){
    const rack=armNode(left,"div","armRack smithRack");
    for(const key of list)armTile(rack,key,kit,wear,true,true);
  }else{
+   if(armFiltered(view,true)){
+     armNoMatches(left,true);
+     if(forgeMsg)armNode(right,"p","armNotice",forgeMsg);
+     armNode(right,"h3","","Adjust your Forge filters");
+     armNode(right,"p","","Only armor below Divine appears here.");
+     return;
+   }
    armNode(left,"p","","No armor below Divine yet.");
    armControl(left,"shop","Browse armor",()=>armSwitch(1));
  }
  if(forgeMsg)armNode(right,"p","armNotice",forgeMsg).setAttribute("role","status");
  if(list.length){
+   if(needPick){armNode(right,"h3","","Choose another stack");return}
    armHeader(right,k,kit.locks[k]?"Stack locked":n+" spare  /  "+kit.items[k]+" owned");
    const out=armNode(right,"div","smithOut");armIcon(out,hotter(k));
    const info=armNode(out,"div");
@@ -29857,10 +29998,14 @@ function furnacePanel(left,right,kit,wear){
  armNode(right,"p","","Melt uses two spares. Merge uses three. Locked stacks, Divine gear and the last equipped copy are protected. Boss signatures carry over.");
 }
 function armItems(left,right,kit,wear,editable){
- const store=forgeTab===1,keys=armKeys(kit,forgeSlot);
- if(!store&&!keys.includes(forgeKey)&&wear[forgeSlot]!==forgeKey)armSelect(kit,wear,forgeSlot);
- const k=forgeKey,[s,f,t]=gearParts(k),amount=kit.items[k]||0,worn=wear[s]===k;
- const slots=armRow(left,gearSlots,s,i=>store?armPick(gearKey(i,f,t)):armSelect(kit,wear,i),"slot","slots");
+ const store=forgeTab===1,view=armViews[0];
+ const keys=store?[]:armResults(kit,wear,false,view);
+ if(!store&&!armChange&&!keys.includes(forgeKey)&&keys.length)armPick(keys[0]);
+ const k=forgeKey,[s,f,t]=gearParts(k),worn=wear[s]===k;
+ const slots=armRow(left,gearSlots,store?s:view.slot,i=>{
+   if(store)armPick(gearKey(i,f,t));
+   else{view.slot=i;armSelect(kit,wear,i)}
+ },"slot","slots");
  Array.from(slots.children).forEach((btn,i)=>{
    const piece=wear[i],icon=armIcon(btn,piece||gearKey(i,0,0));
    if(!piece)icon.classList.add("vacant");
@@ -29876,14 +30021,15 @@ function armItems(left,right,kit,wear,editable){
    const tiers=armRow(left,metal,t,i=>armPick(gearKey(s,f,i)),"tier","storeGrid tiers");
    Array.from(tiers.children).forEach((btn,i)=>btn.style.setProperty("--ore",shine[i]));
  }else if(keys.length){
-   armNode(left,"small","eyebrow",gearSlots[s]+"  /  "+(editable?"Tap a piece to equip":"View only"));
+   armNode(left,"small","eyebrow",armSummary(view,false,keys.length)+(editable?"  /  Tap to equip":"  /  View only"));
    const rack=armNode(left,"div","armRack");
    keys.forEach(key=>armTile(rack,key,kit,wear,false,editable));
  }else{
-   armNode(left,"p","armNotice","No "+gearSlots[s].toLowerCase()+" armor in inventory.");
+   if(armFiltered(view,false))armNoMatches(left,false);
+   else armNode(left,"p","armNotice",view.slot===-1?"Your inventory is empty.":"No "+gearSlots[s].toLowerCase()+" armor in inventory.");
    if(editable)armControl(left,"shop","Browse armor",()=>armSwitch(1));
  }
- const has=store||amount||worn;
+ const has=store||keys.includes(k);
  if(has){
    const solo=kitStats([k]).stats.map((v,i)=>v?bonuses[i]+" +"+v+(i===6?"":"%"):"").filter(Boolean);
    armHeader(right,k,(worn?"Equipped · ":"")+(relicOf(k)?relicOf(k)[0]+" · ":"")+solo.join(" · "));
@@ -29927,7 +30073,9 @@ function paintArmory(){
  if(forgeTab===1&&relicOf(forgeKey))armPick(gearParts(forgeKey).slice(0,3).join("-"));
  const wear=editable?kit.wear[forgeHero]:combatGear(),smith=forgeTab===2;
  const focus=document.activeElement?.dataset.key,page=forgeTab+"-"+forgeHero;
- const same=root.dataset.page===page,slot=same&&root.dataset.slot===String(forgeSlot);
+ const canFilter=smith||forgeTab===0;
+ const view=canFilter?(armViews[forgeTab]??=armDefaults(smith,smith?-1:forgeSlot)):null;
+ const same=root.dataset.page===page,slot=same&&(smith||view?.slot===-1||root.dataset.slot===String(forgeSlot));
  const saved=slot?root.querySelector(".armRack")?.scrollTop:0;
  const scroll=same?root.querySelector(".armColumns")?.scrollTop:0;
  const top=slot?root.querySelector(".armLeft")?.scrollTop:0;
@@ -29939,9 +30087,25 @@ function paintArmory(){
  const nav=armNode(root,"div","armNav");
  for(const [i,label] of [[0,"Inventory"],[1,"Store"],[3,"Sets"],[2,"Forge"]]){
    if(!editable&&i!==0&&i!==3)continue;
-   armControl(nav,"nav-"+i,label,()=>armSwitch(i),forgeTab===i);
+   armControl(nav,"nav-"+i,label,()=>armSwitch(i),!armDraft&&forgeTab===i);
  }
  if(!editable||!masteryLocal||staleCloud)armNode(root,"div","armWarning",!editable?"Gear locked during runs · Equip from the main menu.":!masteryLocal?"Storage unavailable · Session only":"Cloud save out of date");
+ if(canFilter){
+   const tab=armControl(nav,"filters","",()=>{
+     armReset();armDraft=armDraft?null:{...view};paintArmory();
+   },!!armDraft);
+   const active=armFiltered(view,smith)||view.order!==(smith?0:1);
+   tab.className="filterTab"+(active?" filtered":"");
+   tab.setAttribute("aria-label","Sort and filter "+(smith?"Forge":"inventory")+(active?", active":""));
+   tab.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 7h5m5 0h10M2 17h11m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg><span>Sort &amp; Filter</span>';
+   if(armDraft){
+     $("forgeTitle").textContent=smith?"Filter Forge":"Filter Inventory";
+     root.dataset.page="filters";
+     armFilterPanel(root,kit,wear,smith);
+     (focus==="filter-clear"?root.querySelector('[data-key="filter-clear"]'):tab).focus({preventScroll:true});
+     return;
+   }
+ }
  const columns=armNode(root,"div","armColumns");
  const left=armNode(columns,"section","armLeft"),right=armNode(columns,"section","armRight");
  if(editable&&!smith)armRow(left,heroLabels,masteryRoster.indexOf(forgeHero),i=>{
@@ -29961,7 +30125,7 @@ function paintArmory(){
  }
 }
 function openArmory(hero,preferred,tab=0){
- clearInput();armReset();$("armorBody").dataset.page="";forgeHero=hero;forgeTab=menuGear()?tab:0;
+ clearInput();armReset();armDraft=null;armViews={};$("armorBody").dataset.page="";forgeHero=hero;forgeTab=menuGear()?tab:0;
  const kit=masterData.kit;
  const worn=menuGear()?kit.wear[hero]:combatGear();
  armPick(kit.items[preferred]?preferred:worn[1]||worn.find(Boolean)||Object.keys(kit.items).pop()||"1-0-0");
