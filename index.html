@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- After editing either inline script, run node scripts/refresh-csp.mjs before publishing. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-Uu5FkmdFAJoyB0Zw2xWiPxjDMq13FFFWbqdnDIdpARI=' 'sha256-qeeZDU+gpdPAlvI3eqKONYWIaAffsrcJRJWD/IMwCvI=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; img-src 'self' data:; media-src 'self' data:; connect-src https://fwfljirqpwihwbzwnhcg.supabase.co">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-Uu5FkmdFAJoyB0Zw2xWiPxjDMq13FFFWbqdnDIdpARI=' 'sha256-wbjxBrNa3HBr+hz38hJFWzBoY9edTVS0KVM1q/hZlpc=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; img-src 'self' data:; media-src 'self' data:; connect-src https://fwfljirqpwihwbzwnhcg.supabase.co">
 <meta name="referrer" content="no-referrer">
 <meta name="author" content="CHOS3N GAMING">
 <meta name="copyright" content="© 2026 CHOS3N GAMING. All rights reserved.">
@@ -2301,7 +2301,7 @@ html[data-game-launch] #officialLaunch{display:none!important}
 #gameRights:focus-visible,#officialLaunch a:focus-visible{outline:2px solid #8fe9ff;outline-offset:2px}
 /* On phones, use the logo, character and Start art from the same poster.
    Keep the real Start control and its artwork in a single hit area. */
-@media (pointer:coarse), (max-width:600px), (max-height:500px){
+@media (pointer:coarse), (max-width:600px), (max-height:500px), (max-aspect-ratio:2/3){
  html[data-game-launch] #titleScreen{
    --poster:url("assets/title-screen.PNG");
    --safe-x:max(env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));
@@ -2351,6 +2351,36 @@ html[data-game-launch] #officialLaunch{display:none!important}
    top:auto;bottom:var(--floor);left:var(--center);min-width:0;
    transform:translateX(-50%);background:transparent;line-height:16px;
    font-size:clamp(10px,1.5dvh,13px);padding:7px 5px;
+ }
+ @media (orientation:portrait) and (max-aspect-ratio:2/3){
+   html[data-game-launch] #titleScreen{
+     --art:min(100vw,var(--stage)*.665);
+     --origin:min(0px,var(--top) + var(--stage)*.5 - var(--art)*.884);
+     --edge:clamp(0px,100vw - var(--art),var(--art)*.055);
+     --floor:max(env(safe-area-inset-bottom,0px),8px + var(--home-gap,0px),8px + var(--extent) - 100dvh);
+     --extent:max(100dvh,var(--home-height,0px));
+     --room:calc(var(--extent) - var(--top) - var(--floor));
+     height:var(--extent);
+   }
+   /* Continue the same street to the edges on shorter portrait screens.
+      Never show the desktop instruction or the old footer below the hero. */
+   html[data-game-launch] #titleScreen::before{
+     background:linear-gradient(#02040a77,#02040a99 55%,#010612 76%),
+                var(--poster) center var(--origin) / 100% calc(var(--art)*2.162) no-repeat,#010612;
+     filter:blur(10px);
+   }
+   #titleArtwork{
+     top:var(--origin);
+     clip-path:inset(0 0 24.3%);
+     --fade:linear-gradient(90deg,transparent,black var(--edge) calc(100% - var(--edge)),transparent),
+            linear-gradient(black 71%,transparent 75.7%);
+     -webkit-mask-image:var(--fade);mask-image:var(--fade);
+   }
+   #startGameButton{bottom:calc(var(--foot) + max(0px,var(--stage)*.5 - var(--art)*.87))}
+   #titleShade{
+     background:radial-gradient(ellipse 74% 22% at 50% 92%,#07579663,transparent),
+                linear-gradient(transparent 72%,#010612 94%);
+   }
  }
  @media (orientation:landscape){
    html[data-game-launch] #titleScreen{
@@ -4366,6 +4396,16 @@ function positionTitleButton(){
  const viewportHeight=
    window.innerHeight;
  
+ const panel=$("titleScreen");
+ // A Home Screen launch can report a shorter viewport than the display.
+ // Extend only the portrait backdrop. Keep controls in the visible area.
+ const standalone=navigator.standalone||window.matchMedia("(display-mode: standalone)").matches;
+ const gap=window.screen.height-viewportHeight;
+ const fullPhone=standalone&&viewportWidth<viewportHeight&&
+   Math.abs(window.screen.width-viewportWidth)<=1&&gap>=0&&gap<=viewportHeight*.15;
+ panel.style.setProperty("--home-height",fullPhone?window.screen.height+"px":"0px");
+ panel.style.setProperty("--home-gap",fullPhone?gap+"px":"0px");
+
  const scale=
    Math.min(
      viewportWidth/
@@ -4398,7 +4438,6 @@ function positionTitleButton(){
    2;
  
  // Align the current notice over the old credit baked into the artwork.
- const panel=$("titleScreen");
  panel.style.setProperty("--rights-line",(imageTop+renderedHeight*.961)+"px");
  panel.style.setProperty("--rights-width",(renderedWidth*.68)+"px");
 
