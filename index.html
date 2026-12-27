@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- After editing either inline script, run node scripts/refresh-csp.mjs before publishing. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IehecMXWnd9bFCUO332HX9zVkc0XsQIZiTY8p0xtVSg=' 'sha256-GH4e5a5VqKWjQsHN6QgC9vhrZ2Y7GnYflWRSa+7bX6c=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-GH4e5a5VqKWjQsHN6QgC9vhrZ2Y7GnYflWRSa+7bX6c=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
 <meta name="referrer" content="no-referrer">
 <meta name="author" content="CHOS3N GAMING">
 <meta name="copyright" content="© 2026 CHOS3N GAMING. All rights reserved.">
@@ -20,6 +20,22 @@
  const local=(protocol==="http:"||protocol==="https:")&&["localhost","127.0.0.1","[::1]"].includes(hostname);
  if(window.self===window.top&&(official||local)){
    document.documentElement.setAttribute("data-game-launch","");
+   // Keep the original encoding and order of game and account parameters.
+   if(location.search){
+     const fields=location.search.slice(1).split("&");
+     const keep=fields.filter(field=>{
+       let key=field.split("=",1)[0];
+       try{key=decodeURIComponent(key)}catch{return true}
+       return !/^(?:utm_.+|fbclid|gclid|dclid|gbraid|wbraid|msclkid|ttclid|twclid|igshid|igsh|mc_cid|mc_eid)$/i.test(key);
+     });
+     if(keep.length!==fields.length){
+       try{
+         const clean=new URL(location.href);
+         clean.search=keep.length?"?"+keep.join("&"):"";
+         history.replaceState(history.state,"",clean.href);
+       }catch{/* A restricted browser can deny history changes. Keep playing. */}
+     }
+   }
  }
 })();
 </script>
