@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- After editing either inline script, run node scripts/refresh-csp.mjs before publishing. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-oMZ+eB49ba4IisJrOQnrM0KChiwciFzaNhjTg+d7A0A=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-T3nC/eGsucOuLl27tCix+ahLN+/iIL1QtIG05+y7//g=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
 <meta name="referrer" content="no-referrer">
 <meta name="author" content="CHOS3N GAMING">
 <meta name="copyright" content="© 2026 CHOS3N GAMING. All rights reserved.">
@@ -10138,13 +10138,13 @@ function atkMult(){
  
 }
  
-function speedMult(){
+function speedMult(rank=upgrades.speed){
  
  return Math.max(
    .45,
    1-
    (
-     upgrades.speed-
+     rank-
      1
    )*
    .075
@@ -10654,7 +10654,7 @@ options=null
  
 }
  
-function pullEnemiesTowardPlayer(range,strength,facing=0){
+function pullEnemiesTowardPlayer(range,strength,facing=0,lane=Infinity){
  
  enemies.forEach(
    enemy=>{
@@ -10668,6 +10668,7 @@ function pullEnemiesTowardPlayer(range,strength,facing=0){
      }
  
      if(healShield(enemy)||facing&&(enemy.x-player.x)*facing < -10)return;
+     if(Math.abs(enemy.y-player.y)>=lane)return;
      const dx=player.x-enemy.x,dy=player.y-enemy.y;
      const distance=
        Math.hypot(
@@ -15883,6 +15884,12 @@ function tickFireShot(f){
    if(f.shape!=="pierce"){f.life=0;break}
  }
 }
+// Ember shares move definitions with her boss encounter. Keep
+// the slower timing local to player basics and scale it with Attack Speed.
+function emberPlayerDuration(move,key,hot,mult=speedMult()){
+ const extra=!hot&&(key==="light"||key==="heavy")?4:0;
+ return Math.max(6,Math.round((move[4]+extra)*mult));
+}
 function emberImpact(strike,owner=player){
  const {move,key,rank,facing}=strike;
  const [name,shape,reach,damage]=move;
@@ -15890,8 +15897,14 @@ function emberImpact(strike,owner=player){
  if(["bolt","pierce","fan"].includes(shape)){
    for(const dy of shape==="fan"?[-2.6,0,2.6]:[0])fireShot(move,rank,facing,dy,owner,strike.step===4||strike.beat===3);
  }else{
-   if(owner===player&&shape==="pull")pullEnemiesTowardPlayer(chainRange(move,rank,upgrades.power),28,facing);
    const radius=chainRange(move,rank,upgrades.power);
+   // Basic melee combos strike forward throughout. The AHA spin
+   // and other area skills keep their own targeting. Power adds reach along
+   // the street without making a chain hit enemies several lanes away.
+   const basic=owner===player&&!strike.hot&&(key==="light"||key==="heavy");
+   const forward=basic||["lash","pull","slam"].includes(shape)?facing:0;
+   const vertical=basic?Math.min(.45,(shape==="slam"||shape==="crater"?58:46)/radius):.45;
+   if(owner===player&&shape==="pull")pullEnemiesTowardPlayer(radius,28,facing,basic?radius*vertical:Infinity);
    if(owner!==player){
      const dx=player.x-owner.x,dy=player.y-owner.y;
      const radial=["ring","wheel","nova","spiral","crater","eruption","pillars"].includes(shape);
@@ -15900,9 +15913,8 @@ function emberImpact(strike,owner=player){
        damagePlayer(Math.round((damage+3*(rank-1))*(strike.hot?.86:.48)),owner);
        if(shape==="pull"&&contact)player.vx-=Math.sign(dx)*11;
      }
-   }else hitEnemies(radius,(damage+3*(rank-1))*(strike.hot?1.85:1),shape==="pull"?0:strike.beat===3?26:strike.step===4?21:shape==="slam"?7:strike.step?3:9,null,.45,false,key==="light",
-      ["lash","pull","slam"].includes(shape)?facing:0);
-   effect("emberArc",owner.x,owner.y-34,4,["pillars","eruption","crater"].includes(shape)?26:14,{shape,radius,facing,rank,formRank:strike.hot?(owner===player?emberLevel:1):0});
+   }else hitEnemies(radius,(damage+3*(rank-1))*(strike.hot?1.85:1),shape==="pull"?0:strike.beat===3?26:strike.step===4?21:shape==="slam"?7:strike.step?3:9,null,vertical,false,key==="light",forward);
+   effect("emberArc",owner.x,owner.y-34,4,["pillars","eruption","crater"].includes(shape)?26:14,{shape,radius,facing,rank,basic,formRank:strike.hot?(owner===player?emberLevel:1):0});
  }
  const echo=forgeEcho(key,rank,owner.x,owner.y,facing,chainRange(move,rank,upgrades.power),strike.hot);
  if(echo){echo.formRank=strike.hot?(owner===player?emberLevel:1):0;echo.owner=owner;effects.push(echo)}
@@ -15948,7 +15960,7 @@ function emberCombat(dx,dy){
      if(step===4)finishFlurry(move[0]);
    }
    const rank=clamp(upgrades[fireRanks[id]||"power"],1,10);
-   const duration=Math.max(6,Math.round(move[4]*speedMult()));
+   const duration=emberPlayerDuration(move,id,!!infernoTime);
    if(key==="dash"){
      if(threat){perfectStep(threat);}
      if(Math.hypot(dx,dy)<.15){dx=player.facing;dy=0;}
@@ -16453,7 +16465,10 @@ function drawFireFx(f){
        line([[r,33],[r+Math.cos(a)*d*.5,30-Math.sin(a)*d*.42],[r+Math.cos(a)*d,33-Math.sin(a)*d]],c.main,2);
      }
    }else if(s==="wheel"){
-     for(let j=0;j<5;j++){const a=j*1.26+t*2;flame(ctx,Math.cos(a)*r*.83,Math.sin(a)*r*.21,13*(1-t),3,c.main,3);}
+     for(let j=0;j<5;j++){
+       const a=f.basic?(j-2)*.63+t*.25:j*1.26+t*2;
+       flame(ctx,Math.cos(a)*r*.83,Math.sin(a)*(f.basic?Math.min(46,r*.21):r*.21),13*(1-t),3,c.main,3);
+     }
    }else{
      for(let j=0;j<4;j++){const a=j*1.7;line([[r,0],[r+Math.cos(a)*22*t,Math.sin(a)*14*t]],c.glow,1.5);}
    }
@@ -25398,7 +25413,10 @@ function updateShop(){
  if(k==="inferno")info="Inferno duration "+stat(i=>formSeconds(i)+"s")+" · Cooldown "+stat(i=>formCooldown(i)+"s")+" · Hair, aura and chain fire: "+stat(i=>emberFlame(i).name);
  else if(ember&&Object.values(fireRanks).includes(k))info="Impact damage bonus "+stat(i=>"+"+3*(i-1))+" · Reach +8 px per rank.";
  else if(ember&&k==="power")info="Chain reach "+stat(i=>chainRange(emberMoves.light,1,i))+" px · damage "+stat(i=>(1+(i-1)*.14).toFixed(2)+"×");
- else if(ember&&k==="speed")info="Shorter recovery for chain and fire attacks.";
+ else if(ember&&k==="speed"){
+   const seconds=key=>stat(i=>(emberPlayerDuration(emberMoves[key],key,false,speedMult(i))/60).toFixed(2)+"s");
+   info="Chain Snap "+seconds("light")+" · Anvil Drop "+seconds("heavy")+" · Also speeds up Inferno.";
+ }
  else if(k==="power")info="Damage multiplier "+stat(i=>(1+(i-1)*.14).toFixed(2)+"×");
  else if(k==="speed")info="Heavy cooldown "+stat(i=>Math.floor(38*Math.max(.45,1-(i-1)*.075)))+" frames. Recovery still applies.";
  else if(k==="vitality")info="Max HP "+stat(i=>vitHp[i]+(getActiveCharacter().baseHp-100))+(max?"":" · Heal "+(vitHp[n]-vitHp[l])+" HP.");
@@ -25420,7 +25438,7 @@ function updateShop(){
    if(keys.length)info+=" · "+keys.map(id=>windMoves[id].name+": "+evolutionText(windEvolutions[id])).join(" · ");
  }
  const windLabel={power:"Staff / wind",speed:"Recovery",vitality:"Passive",thunderBurst:"Power",lightningDash:"Dodge",voltRush:"A → A → H",electricCross:"A → H → A",twinThunder:"H → A → H"};
- $("demoName").textContent=(levi?windNames[k]:ember?emberNames[k]:name)+" · "+(levi?windLabel[k]:keys)+" · "+(max?"Max":"Lv "+l+" → "+n);
+ $("demoName").textContent=(levi?windNames[k]:ember?emberNames[k]:name)+" · "+(levi?windLabel[k]:ember&&k==="speed"?"Chain / Slam":keys)+" · "+(max?"Max":"Lv "+l+" → "+n);
  if(ember&&(Object.values(fireRanks).includes(k)||k==="power")){
    const ids=k==="power"?["light","heavy","HAA"]:[Object.keys(fireRanks).find(id=>fireRanks[id]===k)];
    info+=" · "+emberFlame(n).name+" · "+ids.map(id=>emberMoves[id][0]+": "+evolutionText(forgeTraits[id])).join(" · ");
@@ -25477,7 +25495,7 @@ function previewShop(now){
    ctx.clearRect(0,0,600,300);
    const elapsed=(now-demoStart)/1000,slot=Math.floor(elapsed/1.8);
    const {l,n,max}=quote(selected),rank=slot%2?n:l;
-   const keys=selected==="power"?["light","heavy","HAA"]:selected==="speed"?["heavy"]:selected==="inferno"?["special","light","heavy"]:selected==="vitality"?["idle"]:[Object.keys(fireRanks).find(id=>fireRanks[id]===selected)];
+   const keys=selected==="power"?["light","heavy","HAA"]:selected==="speed"?["light","heavy"]:selected==="inferno"?["special","light","heavy"]:selected==="vitality"?["idle"]:[Object.keys(fireRanks).find(id=>fireRanks[id]===selected)];
    const key=keys[Math.floor(slot/4)%keys.length];
    const hot=selected==="inferno"||Math.floor(slot/2)%2===1;
    const move=(hot?infernoMoves:emberMoves)[key]||emberMoves.light;
@@ -25486,9 +25504,9 @@ function previewShop(now){
    const power=selected==="power"?rank:upgrades.power;
    const formRank=selected==="inferno"?rank:emberLevel;
    const radius=chainRange(move,moveRank,power);
-   const recovery=selected==="speed"?Math.max(.45,1-(rank-1)*.075):speedMult();
+   const recovery=selected==="speed"?speedMult(rank):speedMult();
    const combo=/^[AH]{3}$/.test(key);
-   const cycle=elapsed%1.8,lead=combo?.60:.29,age=cycle-lead,duration=move[4]*recovery/45;
+   const cycle=elapsed%1.8,lead=combo?.60:.29,age=cycle-lead,duration=emberPlayerDuration(move,key,hot,recovery)/45;
    let strike=null;
    if(combo&&cycle<lead){
      const pre=(hot?infernoMoves:emberMoves)[key[cycle<.30?0:1]==="A"?"light":"heavy"];
