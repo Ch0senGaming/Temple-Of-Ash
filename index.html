@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- After editing either inline script, run node scripts/refresh-csp.mjs before publishing. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-eQ97dpMGr6IcQZ0Q8OROxL4HgcH4nLxPEH6uA+jiFls=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-aDKL29SX3Ug4fA3CXimKdXvacA4kQPXiMl536sdOKCs=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
 <meta name="referrer" content="no-referrer">
 <meta name="author" content="CHOS3N GAMING">
 <meta name="copyright" content="© 2026 CHOS3N GAMING. All rights reserved.">
@@ -7052,7 +7052,15 @@ function drawHome(zone,part){
      }
      tree(8,h*.54,h/510,"#1a1930");tree(w-9,h*.53,h/620,"#1a1930");
    }
-   for(let i=0;i<650;i++)box(rand()*w,h*(.56+.44*rand()),rand()*15,rand()*2,"#abaed41c");
+   // Keep horizontal ripples in the channel above the bank. On land use
+   // broken blades of grass or fine stone grain, fixed to the scenery.
+   for(let i=0;i<650;i++){
+     const x=rand()*w,y=h*(.56+.44*rand()),u=rand(),v=rand();
+     if(swamp&&part!==1){
+       const size=(1+v*3)*(.7+(y/h-.55)*1.8);
+       shape(u<.5?"#060f1b55":"#74aa7236",x-1,y,x-2-size*.55,y-size*.8,x,y-size*.32,x+size*.48,y-size,x+1,y);
+     }else if(!swamp)box(x,y,1+u*3,1+v,u<.5?"#08091836":"#b8b2c51e");
+   }
    landmarks(c,w,h,swamp,part,rand);
    for(let i=0;i<22;i++)box(rand()*w,h*(.49+.07*rand()),rand()*180,rand()*7,"#adcde318");
  }
@@ -15571,14 +15579,8 @@ function paintCrescent(g,stage,sheet,geo){
  const ground=g.createLinearGradient(0,edge,0,H);
  ground.addColorStop(0,wood?"#3b2c3a":industrial?"#203044":scene>12?"#242041":"#3b1c36");
  ground.addColorStop(1,"#080919");g.fillStyle=ground;g.fillRect(0,edge,full,H-edge);
- // Stagger the reflection strips once per room rather than resampling every frame.
- const strips=38,dy=(H-edge)/strips;
- for(let j=0;j<strips;j++){
-   const t=j/strips;
-   g.globalAlpha=(1-t)*.23;
-   g.drawImage(g.canvas,2+Math.sin(j*79)*2,edge*(.985-.77*t),full-4,edge*.013,0,edge+j*dy,full,dy+1);
- }
- g.globalAlpha=1;g.translate(pad,0);
+ // Keep ambient light on the quay and service floors without copying the walls.
+ g.translate(pad,0);
  // Plank joints and tile seams converge toward the same vanishing point.
  const depth=H-edge,trim=industrial?"#84b1c9":wood?"#c49164":"#eebf7d";
  for(let row=0;row<10;row++){
@@ -27526,18 +27528,21 @@ function drawPassage(here,there){
      ctx.drawImage(b,0,0,W*(2-p),H);
    }
  }
+ let wetness=0;
  // Cached district views contain only the scenery. Fade live rain with
  // the Bourbon approach so the drops never freeze on the bridge.
  if(here==="Bourbon"||there==="Bourbon"){
    const leaving=here==="Bourbon";
    const progress=leaving?p:1-p;
-   ctx.globalAlpha=1-smooth(connector()?progress/.22:(progress-.16)/.68);
+   wetness=1-smooth(connector()?progress/.22:(progress-.16)/.68);
+   ctx.globalAlpha=wetness;
    if(ctx.globalAlpha>0){
      const origin=(blockIndex+(leaving?0:1))*streetDistance();
      bourbonRain(ctx,origin+scrollX-(leaving?0:travelLength),Math.floor(roadTop()));
    }
  }
  ctx.restore();
+ return wetness;
 }
 
 function spanDeck(stone,offset,p){
@@ -27611,9 +27616,9 @@ function spanDeck(stone,offset,p){
    path([[x-14,y-24],[x,y-36],[x+14,y-24]],iron);
    ctx.shadowColor=light;ctx.shadowBlur=19;box(x-6,y-21,12,16,light);ctx.shadowBlur=0;
    box(x-1,y-22,2,19,iron);
-   const g=ctx.createLinearGradient(x,d,x,H);
-   g.addColorStop(0,light+"34");g.addColorStop(1,light+"00");
-   path([[x-11,d],[x+11,d],[x+58,H],[x-52,H]],g);
+   // A lantern casts a soft pool at the rail on a dry deck.
+   ctx.save();lightPool(light,x,d+5,74*scale,32*scale,.13);
+   ctx.restore();
  });
  for(let i=0;i<18;i++)box((i*157+W*8-offset*.8)%W,H*(.36+.17*(i%5)/4)+6*Math.cos(t+i),2,2,light);
  // The rescue unfolds as the player walks; reversing never relocks the gate.
@@ -27699,21 +27704,22 @@ function spanDeck(stone,offset,p){
  }
 }
 
+// Return the fraction of rain-slick pavement visible under the player.
 function drawStage(){
- if(training){drawRoof();return}
- if(inCrescent()){ctx.save();drawCasino();ctx.restore();return}
+ if(training){drawRoof();return 0}
+ if(inCrescent()){ctx.save();drawCasino();ctx.restore();return 0}
  const here=district(wave),there=crossing?district(wave+1):here;
  if(!crossing){
    drawRegion(here,blockIndex);
    if(here==="Bourbon")bourbonRain(ctx,blockIndex*streetDistance(),Math.floor(roadTop()));
    guestPortals(here);
-   return;
+   return here==="Bourbon"?1:0;
  }
  if(here==="Bourbon"&&there===here){
    const world=blockIndex*streetDistance()+scrollX;
-   drawStreet(world);bourbonRain(ctx,world,Math.floor(roadTop()));return;
+   drawStreet(world);bourbonRain(ctx,world,Math.floor(roadTop()));return 1;
  }
- drawPassage(here,there);
+ return drawPassage(here,there);
 }
 
 // One full storefront per block. Keep the sign in the middle on tall phones.
@@ -30811,7 +30817,6 @@ $("visualQuality").onclick=()=>{
  labelLighting();
 };
 labelLighting();
-const groundReflectivity={Bourbon:.82,Swamp:.65,Graveyard:.34,Casino:.39,Dome:0};
 const lightPaint=new Map();
 function lightCanvas(w,h){
  const a=document.createElement("canvas");a.width=w;a.height=h;
@@ -30830,41 +30835,14 @@ function lightStamp(color){
  }
  g.fillStyle=grad;g.fillRect(0,0,96,96);lightPaint.set(color,g.canvas);return g.canvas;
 }
-let lightMaps=null;
-function bakeLighting(){
- const w=320,h=88,mask=lightCanvas(w,h),spark=lightCanvas(w,h);
- const a=mask.createImageData(w,h),c=spark.createImageData(w,h);
- let seed=5783;
- const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
- const noise=Float32Array.from({length:w*h},rand);
- function smooth(x,y){
-   const i=Math.floor(x),j=Math.floor(y),t=x-i,s=y-j;
-   const p=j*w+i;
-   return lerp(lerp(noise[p],noise[p+1],t),lerp(noise[p+w],noise[p+w+1],t),s);
- }
- // Sample a shallow height field. Its slopes and roughness break up the
- // reflected street, with narrower glints on smooth, wet patches.
- const height=(x,y)=>smooth(x*.091,y*.37)+.36*smooth(x*.28,y*.83);
- for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-   const v=y/h,i=(y*w+x)*4;
-   const rough=smooth(x*.041,y*.142),dx=height(x+1,y)-height(x,y),dy=height(x,y+1)-height(x,y);
-   const spec=(1/Math.sqrt(1+dx*dx+(dy-.095)**2))**(36+rough*92);
-   const fresnel=(1-v)**1.6;
-   a.data[i+3]=Math.min(255,255*fresnel*(.16+.84*spec)*(1.28-rough*.85));
-   const ripple=Math.sin(x*.18+2*Math.sin(y*.36))+Math.cos(y*.69+1.4*Math.sin(x*.21));
-   c.data[i+3]=Math.round(255*spec*(1-rough)*Math.max(0,1-Math.abs(ripple))**5*Math.sin(v*Math.PI));
- }
- mask.putImageData(a,0,0);spark.putImageData(c,0,0);
- spark.globalCompositeOperation="source-in";
- spark.fillStyle="#a3ffea";spark.fillRect(0,0,w,h);
- return {mask:mask.canvas,spark:spark.canvas,mirror:lightCanvas(w,h),last:-1};
-}
 function lightPool(color,x,y,w,h,strength,g=ctx){
  g.globalAlpha=strength;g.drawImage(lightStamp(color),x-w,y-h,w*2,h*2);
 }
-if(lightMode&&window.requestIdleCallback)requestIdleCallback(()=>{if(!gameStarted&&!lightMaps)lightMaps=bakeLighting()});
 let groundReflection=0,lightRich=false;
-function lightStage(){
+function lightStage(wetness){
+ // Rain and the player's reflection fade together on the Bourbon approaches.
+ // The street renderer already handles wet storefronts in world coordinates.
+ groundReflection=.82*wetness;
  lightActive=lightMode!==0;
  if(!lightActive)return;
  const now=performance.now(),elapsed=now-lightLast;lightLast=now;
@@ -30875,33 +30853,6 @@ function lightStage(){
    if(lightFast>=240){lightLevel=2;lightFast=0}
  }
  lightRich=lightMode===2||lightLevel===2;
- const name=atDome()?"Dome":inCrescent()?"Casino":district(wave).replace(/[0-9]/g,"");
- const velvet=name==="Casino"&&hasCasinoCarpet(crescentViews[roomAt()]?.[0]);
- groundReflection=training||velvet?0:(groundReflectivity[name]??0);
- // Keep the view clear as the camera pans. Bourbon already draws its
- // own reflections in world coordinates alongside each storefront.
- if(!lightRich||!groundReflection||name==="Bourbon")return;
- const top=roadTop(),floor=H-top,still=impactReduced(),t=still?0:fxTick;
- const maps=lightMaps||(lightMaps=bakeLighting());
- const key=name+"/"+wave+"/"+W+"/"+H+"/"+blockIndex+"/"+still;
- const m=maps.mirror;
- if(maps.key!==key||maps.scroll!==scrollX||t<maps.last||t-maps.last>=10){
-   maps.key=key;maps.last=t;maps.scroll=scrollX;
-   // Sample the empty stage before drawing actors or combat effects.
-   const src=ctx.canvas,w=m.canvas.width,h=m.canvas.height;
-   m.setTransform(1,0,0,-1,0,h);m.globalCompositeOperation="copy";
-   m.drawImage(src,0,src.height*.11,src.width,src.height*.44,0,0,w,h);
-   m.setTransform(1,0,0,1,0,0);m.globalCompositeOperation="destination-in";
-   m.drawImage(maps.mask,0,0);
- }
- ctx.save();ctx.imageSmoothingEnabled=true;
- ctx.globalAlpha=groundReflection;
- ctx.drawImage(m.canvas,0,top,W,floor);
- if(name==="Swamp"){
-   ctx.globalCompositeOperation="lighter";ctx.globalAlpha=.32*groundReflection;
-   ctx.drawImage(maps.spark,-14+7*Math.sin(t*.02),top,W+28,floor*.83);
- }
- ctx.restore();
 }
 function lightFloor(){
  if(!lightActive)return;
@@ -30999,8 +30950,8 @@ function drawArena(frozen,finishing=null){
    ctx.translate(-impactKick.facing*k,Math.sin(impactKick.age*.8)*k*.25);
  }
  if(inCrescent()&&passage){drawEntrance();ctx.restore();return}
- drawStage();
- if(gameStarted)lightStage();
+ const wetness=drawStage();
+ if(gameStarted)lightStage(wetness);
  if(crossing)ctx.translate(-scrollX,0);
  if(story&&gameStarted){
    // A utility cabinet belongs to its street. Fade it out with the approach
