@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- After editing either inline script, run node scripts/refresh-csp.mjs before publishing. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-1NaqUmAZU+PDqxf2/qZLvIHk1+K5TGIsvYWrDZXEN+Y=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-KKJkEbI8bjzhpOq2q+2F+6ZkD3uAeRC8idQU2lPrTtE=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
 <meta name="referrer" content="no-referrer">
 <meta name="author" content="CHOS3N GAMING">
 <meta name="copyright" content="© 2026 CHOS3N GAMING. All rights reserved.">
@@ -2808,7 +2808,50 @@ html[data-game-launch] #officialLaunch{display:none!important}
 #practiceBar button,#openDrills{border:1px solid #53ceca8c;background:#123947;color:#90fff4;border-radius:7px;cursor:pointer;font-weight:800}
 #practiceBar button{min-height:28px;font-size:12px;padding:3px 9px;pointer-events:auto;touch-action:manipulation}
 #practiceScore{flex:1;line-height:1.2}
-#openDrills{grid-column:1/-1}
+#practiceOptions #openReport{border:1px solid #5eacd1;background:#123250;color:#bdeaff}
+#pauseMenu>.card.reportBoard{width:min(94vw,640px);padding:clamp(14px,3vw,24px)}
+#reportPage{font:14px/1.35 Arial,sans-serif;color:#f5faff;font-variant-numeric:tabular-nums}
+#reportPage header,#reportPage .resultBand,#reportPage dl div{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#reportPage h2{font:italic 900 26px/1.1 Arial;margin:0 0 4px}
+#reportContext,#reportPage dt{color:#bbd2e7}
+#reportPage button{min-height:42px;cursor:pointer;margin:0;touch-action:manipulation}
+#reportPage button:focus-visible,#openReport:focus-visible{outline:2px solid white}
+#reportBack{width:auto;flex:none;padding:8px 14px;background:#172f4a;border:1px solid #385675;font-size:14px}
+#reportPage .resultBand{justify-content:flex-start;margin:16px 0 4px;padding:13px 16px;gap:17px;background:linear-gradient(105deg,#124249,#112841);border-radius:12px}
+#reportPage .resultBand div{text-align:center;min-width:58px}
+#reportPage small{display:block;color:#b4e8ec;font:bold 10px Arial;letter-spacing:1.5px}
+#reportGrade{display:block;font:italic 900 40px/1 Arial;color:#8cfff0}
+#reportHint{margin:0;font-weight:600;text-wrap:pretty}
+#reportPage dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px;margin:0 0 16px}
+#reportPage dl div{padding:12px 0;border-bottom:1px solid #91b8e529}
+#reportPage dd{margin:0;font:bold 18px Arial}
+#reportPage #reportResume{background:linear-gradient(110deg,#7cf5de,#6bd6ff);color:#04162a}
+@media(max-width:520px){
+ #reportPage dl{grid-template-columns:1fr}
+ #reportPage dl div{padding:8px 0}
+ #reportPage h2{font-size:22px}
+ #reportContext{font-size:13px}
+ #reportPage .resultBand{gap:10px;padding:10px}
+}
+@media(max-height:690px){
+ #pauseMenu>.card.reportBoard{padding:12px 16px}
+ #reportPage dl div{padding:6px 0}
+ #reportPage .resultBand{margin-top:10px;padding:8px 10px}
+ #reportPage dl{margin-bottom:10px}
+ #reportPage #reportResume{padding:9px}
+}
+@media(orientation:landscape) and (max-height:460px){
+ #pauseMenu>.card.reportBoard{padding:9px 16px}
+ #reportPage h2{font-size:20px;margin-bottom:1px}
+ #reportPage dl div{padding:5px 0}
+ #reportPage .resultBand{padding:6px 10px;margin:7px 0 0}
+ #reportGrade{font-size:31px}
+ #reportPage dd{font-size:16px}
+ #reportPage button{min-height:36px}
+ #reportPage dl{margin-bottom:7px}
+}
+#reportPage:not(.onDummy) .reportDummy,#reportPage.onDummy .reportCombat{display:none}
+
 #practiceMission{color:#ffe297;font:bold 12px/1.2 Arial;text-align:center}
 #practiceMission[hidden],#drillsPage [hidden]{display:none!important}
 #practiceMission.complete{color:#79ffce}
@@ -3503,6 +3546,28 @@ PAUSE
  
    </div>
  
+   <section id="reportPage" class="page" aria-labelledby="reportTitle">
+     <header>
+       <div><h2 id="reportTitle">Combat report</h2><div id="reportContext"></div></div>
+       <button class="mainBtn" id="reportBack">‹ Back</button>
+     </header>
+     <div class="resultBand">
+       <div><small>GRADE</small><strong id="reportGrade"></strong></div>
+       <p id="reportHint"></p>
+     </div>
+     <dl>
+       <div><dt>Damage dealt</dt><dd id="reportDealt"></dd></div>
+       <div class="reportCombat"><dt>Damage taken</dt><dd id="reportTaken"></dd></div>
+       <div class="reportDummy"><dt>Total hits</dt><dd id="reportHits"></dd></div>
+       <div><dt>Best combo</dt><dd id="reportCombo"></dd></div>
+       <div class="reportCombat"><dt>Times knocked out</dt><dd id="reportKos"></dd></div>
+       <div class="reportCombat"><dt>Perfect dodges</dt><dd id="reportDodges"></dd></div>
+       <div class="reportCombat"><dt>Counters landed</dt><dd id="reportCounters"></dd></div>
+       <div class="reportCombat"><dt>Best survival time</dt><dd id="reportLife"></dd></div>
+       <div><dt>Time training</dt><dd id="reportTime"></dd></div>
+     </dl>
+     <button class="mainBtn" id="reportResume">Resume training</button>
+   </section>
    <section id="drillsPage" class="page" aria-label="Training drills">
      <header><div><small>ROOFTOP TRAINING</small><h2>Choose a drill</h2></div><button id="drillBack">‹ Back</button></header>
      <div id="drillTabs" role="group" aria-label="Drill type"></div>
@@ -3531,7 +3596,8 @@ PAUSE
    >
  
      <section id="practiceOptions" aria-label="Training options">
-       <button class="mainBtn" id="openDrills">Training drills · Opponents &amp; aggression →</button>
+       <button class="mainBtn" id="openDrills">Training drills</button>
+       <button class="mainBtn" id="openReport">Combat report</button>
 
        <button class="mainBtn" id="practiceEnergy"></button><button class="mainBtn" id="practiceUlt"></button>
        <button class="mainBtn" id="practiceBoxes"></button><button class="mainBtn" id="practiceSwap">Change fighter</button>
@@ -7671,6 +7737,7 @@ function counterHud(){
  $("lightBtn").classList.toggle("answer",ready);
 }
 function perfectStep(e){
+ if(training)training.report.dodges++;
  if(training?.mode==="dodge")drillPoint("Perfect!");
  if(training?.mode==="counter")drillFeedback("Tap Light (A)",ANSWER_TICKS);
  if(tracking(e)||closeCast(e)||e.shade&&e.specialQueued){e.evaded=true;e.landingX=player.x;e.landingY=player.y}
@@ -7709,6 +7776,7 @@ function counterTick(){
          launchFoe(e,c.face);
          combo++;comboTimer=100;
          effect("hit",e.x,e.y-35,2,12);
+         if(training)training.report.counters++;
          if(training?.mode==="counter")drillPoint("Counter landed");
          const kit=counterKits[c.hero];
          combatFoley(kit[3]);requestCinematicImpact("finisher",e.x,e.y-35,c.face,5,kit[2]);
@@ -7751,7 +7819,10 @@ function counterTick(){
  c.age++;
  if(c.age===5)tone(1760,.14,.035,"sine");
  if(c.age>=ANSWER_TICKS){
-   if(training?.mode==="counter")drillFeedback("Counter missed");
+   if(training?.mode==="counter"){
+     if(!training.clear)training.report.misses++;
+     drillFeedback("Counter missed");
+   }
    closeCounter();return false;
  }
  return !c.calm&&c.age<=24&&c.age%3!==0;
@@ -8211,7 +8282,8 @@ id
 ){
  const card=$("pauseMenu").querySelector(".card");
  card.classList.toggle("showMoves",id==="movesPage");
- card.classList.toggle("drillBoard",id==="drillsPage");
+ card.classList.toggle("drillBoard",id==="drillsPage"||id==="reportPage");
+ card.classList.toggle("reportBoard",id==="reportPage");
  card.scrollTop=0;
  if(id==="movesPage"){
    guideDevice=activePad()?"pad":matchMedia("(pointer:coarse)").matches?"touch":"keys";
@@ -19867,11 +19939,67 @@ function drillSetup(t){
  $("practiceMission").disabled=true;
 }
 
+// The report belongs to a single drill. Only the current life resets on KO.
+function trainingTime(ticks){
+ const seconds=Math.floor(ticks/60);
+ return Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");
+}
+function ratePractice(t){
+ const r=t.report;
+ if(t.mode==="free"){
+   const goals=[1,3,5,8,12,16],i=goals.findIndex(goal=>r.best<goal);
+   if(i<0)return ["S+","You chained 16 hits or more. Try the same sequence in Spar."];
+   return [["—","D","C","B","A","S"][i],i?"Link "+goals[i]+" hits in one combo for the next grade.":"Hit the dummy to start. Longer combos raise your grade."];
+ }
+ if(t.mode==="spar"){
+   // Reward both offense and defense. Idle time earns no credit.
+   const score=r.dealt+25*r.dodges+25*r.counters-r.lost;
+   const grade=score>=450?"S+":score>=300?"S":score>=200?"A":score>=100?"B":score>=50?"C":"D";
+   if(!r.dealt&&!r.dodges&&!r.lost)return ["—","Land hits and dodge attacks to earn a grade."];
+   if(r.lost>=r.dealt&&r.lost)return [grade,"Watch for the gold cue. Dodge as the attack lands."];
+   if(!r.counters)return [grade,"After a perfect dodge, tap Light (A) to counter."];
+   return [grade,grade==="S+"?"Strong offense and defense. Try a tougher opponent.":"Chain attacks after a counter and avoid taking damage."];
+ }
+ const combo=t.mode==="combo",counter=t.mode==="counter";
+ if(t.clear){
+   const grade=r.misses===0?"S+":r.misses===1?"S":"A";
+   return [grade,r.misses?"Drill complete. Try all three in a row without a miss.":"All three landed without a miss. Drill complete!"];
+ }
+ const grade=t.points===2?"B":t.points===1?"C":r.misses||r.dealt||r.dodges?"D":"—";
+ return [grade,t.points+" of 3 complete. "+(combo?"Land the last hit of the combo shown.":counter?"Dodge on gold, then tap Light (A).":"Dodge when the gold cue appears.")];
+}
+function openCombatReport(){
+ const t=training;
+ if(!t||!pauseOpen)return;
+ const r=t.report,[grade,hint]=ratePractice(t);
+ const hero=t.id==="reaper"?"Void Reaper":characterDefinitions[t.id].name;
+ $("reportPage").classList.toggle("onDummy",!!t.target.impactDummy);
+ const drill=t.mode==="spar"?" vs. "+t.opponent:" · "+drillTypes[t.mode];
+ hudText("reportContext",hero+drill+(t.defense||t.mode==="spar"?" · "+t.pace:""));
+ hudText("reportGrade",grade);
+ hudText("reportHint",hint);
+ hudText("reportDealt",Math.round(r.dealt).toLocaleString("en-US"));
+ hudText("reportTaken",Math.round(r.lost).toLocaleString("en-US"));
+ hudText("reportHits",r.hits.toLocaleString("en-US"));
+ hudText("reportCombo",r.best+(r.best===1?" hit":" hits"));
+ hudText("reportKos",t.kos);
+ hudText("reportDodges",r.dodges);
+ hudText("reportCounters",r.counters);
+ hudText("reportLife",trainingTime(r.longest));
+ hudText("reportTime",trainingTime(r.time));
+ setPage("reportPage");
+ $("reportResume").focus({preventScroll:true});
+}
+$("openReport").onclick=openCombatReport;
+$("reportBack").onclick=()=>{setPage("pauseHome");$("openReport").focus({preventScroll:true})};
+$("reportResume").onclick=closePause;
+
 function setupPractice(){
  const t=training;
  player.inv=0;drillSetup(t);
  lightStep=0;charge=t.ult?100:0;
  t.clock=0;
+ t.report={hits:0,dealt:0,lost:0,best:0,dodges:0,counters:0,misses:0,time:0,life:0,longest:0};
  placePracticeTarget(t);
  $("message").style.opacity=$("pickupMessage").style.opacity="0";
  $("enemyText").textContent="TRAINING";
@@ -19884,10 +20012,13 @@ function placePracticeTarget(t){
  // scythe hits that go straight to HP. Restore the reserve every tick.
  let reserve=target.maxHp;
  Object.defineProperty(target,"hp",{get(){return reserve},set(value){
-   if(value<reserve&&training===t){
+   if(value<reserve&&training===t&&t.target===target){
      const gap=t.clock-t.last;
      if(gap>110){t.first=t.clock;t.damage=t.hits=0}
      t.last=t.clock;t.hits++;t.damage+=reserve-value;
+     t.report.hits++;
+     t.report.dealt+=reserve-value;
+     t.report.best=Math.max(t.report.best,t.hits);
      t.dps=Math.round(t.damage*60/Math.max(60,t.clock-t.first+1));
      t.impact=fxTick;t.side=Math.sign(target.x-player.x)||1;
    }
@@ -19899,9 +20030,13 @@ function practiceTick(){
  const t=training;
  if(!t||paused||!gameStarted)return;
  t.clock++;
+ if(!respawning){
+   const r=t.report;
+   r.time++;r.life++;r.longest=Math.max(r.longest,r.life);
+ }
  const e=t.target;
  e.hp=e.maxHp;
- if(t.attempt&&t.clock-t.attempt>54){t.attempt=0;drillFeedback("Missed · retry")}
+ if(t.attempt&&t.clock-t.attempt>54){t.report.misses++;t.attempt=0;drillFeedback("Missed · retry")}
  if(t.energy)player.energy=player.maxEnergy;
  if(t.ult&&!ultimate)charge=100;
  if(!e.impactDummy)return;
@@ -19939,7 +20074,7 @@ function practiceStep(path,finish=false){
  if(t.mode==="combo"&&!t.clear){
    if(!finish)t.attempt=0;
    else if(path===t.path[t.points])t.attempt=t.clock;
-   else drillFeedback("Try the shown combo",35);
+   else{t.report.misses++;drillFeedback("Try the shown combo",35)}
    return;
  }
  if(finish){
@@ -21721,6 +21856,7 @@ function handlePlayerDown(){
  if(casino&&roomAt()==="levi-duel"&&enemies.some(e=>(e.windDuel||e.trainingPartner)&&!e.dead)){yieldSpar();return}
  if(training){
    training.kos++;
+   training.report.life=0;
    training.feedbackUntil=0;
    training.areas=[];training.step="";
    if(voidTrial)clearShadows(voidTrial);
@@ -31109,11 +31245,15 @@ function worn(){
  return cachedStats;
 }
 function armorHit(value){
- if(value>0){
-   hurtThisWave=true;
-   if(training)training.taken++;
+ const damage=worn()[1]?Math.max(1,value*(1-worn()[1]/100)):value;
+ if(value>0)hurtThisWave=true;
+ if(training&&damage>0){
+   training.taken++;
+   // Count HP actually lost, excluding armor absorption and overkill.
+   training.report.lost+=Math.min(damage,Math.max(0,player.hp));
+   if(training.defense&&!training.clear)training.report.misses++;
  }
- return worn()[1]?Math.max(1,value*(1-worn()[1]/100)):value;
+ return damage;
 }
 const awakenNames=["Thunder Dominion","Crimson Hunger","Tempest Step","Eternal Flame","Shadow Legion"];
 const awakenColors=["#54cdff","#ff4167","#67ffcc","#ff913e","#bd74ff"];
