@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- After editing either inline script, run node scripts/refresh-csp.mjs before publishing. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-AAghLRLYesupb5cp/nrD9yQne19aAb36xVakxJ0tEJw=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-bX5PRU0GWjJrrWqR9mEnc2bSTIjQSTz2VJ7CpuF2pGo=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
 <meta name="referrer" content="no-referrer">
 <meta name="author" content="CHOS3N GAMING">
 <meta name="copyright" content="© 2026 CHOS3N GAMING. All rights reserved.">
@@ -2741,6 +2741,69 @@ html[data-game-launch] #officialLaunch{display:none!important}
  #srQueue{height:83px}
 }
 
+#practiceStart{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:12px;text-align:left;margin-top:var(--gap);width:100%;padding:10px 17px;border:1px solid #54cacc80;background:linear-gradient(108deg,#0e343e,#0c2039 55%,#1e193d);border-radius:13px;color:#e9ffff;min-height:44px}
+#practiceStart svg{width:24px;height:24px;color:#78ffef}
+#practiceStart strong{font:italic 1000 clamp(16px,2vw,22px) Arial;text-transform:uppercase}
+#practiceStart small{font:600 12px Arial;color:#c2ddef}
+#practiceStart span{margin-left:auto;font-size:20px;color:#84ffff}
+#roster:not(.practice) #reaperCard,#practicePanel,#practiceOptions{display:none}
+#reaperCard{background:radial-gradient(circle at 40% 40%,#573584,#150e28);border-color:#a783da}
+#roster.practice .fighters{grid-template-rows:repeat(4,minmax(0,1fr))}
+@media(orientation:landscape){
+ #roster.practice .fighters{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:minmax(0,1fr)}
+ #roster.practice .fighters b{font-size:clamp(13px,2.2vw,18px)}
+}
+.practicing :is(#centerPanel,#scorePanel,#pauseHub,#pauseRewards,#pauseGear,#pauseMaster,#pauseBook,#leaderboardButton,#livesDisplay,#pcControlTip){display:none!important}
+.practicing #practiceOptions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+#practiceOptions p{grid-column:1/-1;color:#aecada;font:12px/1.35 Arial;margin:4px}
+#practiceOptions button{font-size:13px;padding:9px 4px;margin:0}
+#practiceOptions button[aria-pressed=true]{color:#9cfef1;background:#0d383d;border-color:#39938d}
+.practicing #practicePanel{display:flex;flex-direction:column;align-items:center;gap:4px;flex:1;min-width:0;max-width:420px;background:#050d20ec;border:1px solid #69d4ff55;border-radius:10px;padding:6px;color:#fff;font:bold clamp(10px,1.35vw,13px)/1.15 Arial;font-variant-numeric:tabular-nums}
+#practiceNext{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 9px;pointer-events:auto;touch-action:manipulation;color:#9bebff;background:none;border:0;padding:0;min-height:26px;font:italic 900 13px Arial}
+#practiceName.done{color:#70ffd6}
+#practiceKeys{display:flex;gap:4px}
+#practiceKeys b{border:1px solid #5784a5;background:#0e2136;color:white;min-width:21px;line-height:20px;border-radius:5px;font-style:normal}
+#practiceKeys b.lit{background:#77ffed;color:#061925}
+#practiceTrail{color:#9bb7cd;white-space:nowrap}
+#practiceHistory{font:900 12px monospace;white-space:pre;color:#ffda8b}
+@media(orientation:portrait){
+ .practicing #practicePanel{max-width:none;min-height:103px;justify-content:center}
+ .practicing #playerPanel{width:36vw}
+ #practiceNext{flex-direction:column}
+ .practicing #quickMuteButton,.practicing #pauseButton{top:calc(max(6px,env(safe-area-inset-top)) + 112px)}
+}
+@media(orientation:landscape){
+ .practicing #topHud{display:flex;justify-content:flex-start;gap:2vw}
+ .practicing #practicePanel{margin-right:92px}
+ .practicing #message{top:26%}
+}
+@media(max-width:380px){
+ #practiceStart small{font-size:10px}
+ #practiceHistory{font-size:10px}
+ #practiceTrail{font-size:9px}
+ .practicing #practicePanel{font-size:9px}
+}
+.practicing #pauseHome.active{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.practicing #pauseHome.active>button{margin:0;font-size:13px;padding:10px 4px}
+.practicing #pauseHome :is(#practiceOptions,#pauseSync,#rankMessage,#resumeButton){grid-column:1/-1}
+.practicing #pauseHome #resumeButton{grid-row:1}
+.practicing #pauseMenu .tabs{grid-template-columns:repeat(4,1fr)}
+.practicing #pauseMenu .tab{font-size:12px;padding:10px 2px}
+.practicing #pauseMenu .card:not(.showMoves){padding:12px}
+.practicing #pauseMenu .card>.sub{display:none}
+@media(orientation:landscape) and (max-height:550px){
+ .practicing #pauseMenu .card>.title{display:none}
+ .practicing #pauseMenu .card:not(.showMoves){max-height:96dvh;padding:7px 12px}
+ .practicing #pauseMenu .tabs{margin-bottom:5px}
+ .practicing #pauseHome.active>button,#practiceOptions button{padding:8px 4px;font-size:12px}
+ #practiceOptions p{font-size:11px;margin:1px}
+}
+@media(orientation:portrait) and (max-width:375px){
+ .practicing #pauseMenu .tab{font-size:10px}
+ #roster.practice .fighters b{font-size:18px}
+ #roster.practice .fighters button{font-size:12px}
+}
+
 </style>
 </head>
  
@@ -2764,6 +2827,7 @@ html[data-game-launch] #officialLaunch{display:none!important}
  <button id="chosenCard" aria-label="Play as Chosen"><canvas id="chosenFace" width="260" height="240" aria-hidden="true"></canvas><span><small>SELECTED</small><b>CHOSEN</b>Electric · Dual swords</span></button>
  <button id="leviCard" disabled><canvas id="leviFace" width="260" height="240" aria-hidden="true"></canvas><span><small id="leviStatus">LOCKED</small><b>LEVI</b>Wind · Staff</span></button>
  <button id="emberCard" disabled><canvas id="emberFace" width="260" height="240" aria-hidden="true"></canvas><span><small id="emberStatus">LOCKED</small><b>EMBER</b>Fire · Chain</span></button>
+ <button id="reaperCard"><canvas id="reaperFace" width="260" height="240" aria-hidden="true"></canvas><span><small>PREVIEW</small><b>VOID REAPER</b>Shadow · Scythe</span></button>
  </div>
  <div class="allyNote"><div id="allyNote"></div><button id="domeReplay" hidden aria-pressed="false" style="padding:8px;margin-top:5px">Start at Chapter 3</button>
  <div id="rankOpt" hidden></div></div>
@@ -2848,6 +2912,7 @@ html[data-game-launch] #officialLaunch{display:none!important}
     <button id="rankedStart" class="arena"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3h12v5a6 6 0 0 1-12 0zM6 5H2v1a5 5 0 0 0 5 5M18 5h4v1a5 5 0 0 1-5 5M12 14v6m-5 1h10"/></svg><strong>Ranked Survival</strong><span id="rankedHint">Global leaderboard</span></button>
     <button id="rushStart" class="arena"><i id="bossLock"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 10h14v11H5zM8 10V6a4 4 0 0 1 8 0v4m-4 4v3"/></svg></i><i id="bossReady" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3l4 1 13 14-2 2L4 7zM14 19l5-5M21 3l-4 1-3 4m2 2 4-3 1-4M4 18l4-4m2 2-4 4-2-2M5 14l5 5"/></svg></i><strong>The Gauntlet</strong><span id="rushHint"></span></button>
    </div>
+   <button id="practiceStart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 0v6m0 12v6M0 12h6m12 0h6"/></svg><strong>Training</strong><small>Rooftop · Practice combos</small><span>›</span></button>
    <nav aria-label="Player options">
     <button id="modeGear"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 3l-5 3 2 5 2-1v9l6 3 6-3v-9l2 1 2-5-5-3a5 5 0 0 1-10 0ZM9 11l3 2 3-2M9 15l3 2 3-2"/></svg>Armory</button>
     <button id="modeForge"><svg aria-hidden="true" viewBox="0 0 24 24"><g transform="rotate(32 12 12)"><path d="M5 3h14l1 1v5l-1 1H5L4 9V4zM10.5 10h3v12h-3z" fill="currentColor" stroke-width="1"/><path d="M7 3v7M17 3v7" stroke="#9d4a14" stroke-width="1"/></g></svg>Forge</button>
@@ -3034,6 +3099,12 @@ HUD
  
    </div>
  
+   <div id="practicePanel">
+    <div id="practiceScore"></div>
+    <button id="practiceNext" aria-label="Next practice combo"><span id="practiceName"></span><span id="practiceKeys"></span></button>
+    <div id="practiceTrail"><span id="practiceCount"></span> · INPUTS &nbsp;<span id="practiceHistory"></span></div>
+   </div>
+
    <div
      class="panel"
      id="centerPanel"
@@ -3350,6 +3421,13 @@ PAUSE
      id="pauseHome"
    >
  
+     <section id="practiceOptions" aria-label="Training options">
+       <p>ROOFTOP TRAINING · Tap the combo name to cycle. A chain gets a check when its finisher starts. Damage and DPS cover the last string of hits.</p>
+       <button class="mainBtn" id="practiceEnergy"></button><button class="mainBtn" id="practiceUlt"></button>
+       <button class="mainBtn" id="practiceBoxes"></button><button class="mainBtn" id="practiceSwap">Change fighter</button>
+       <p>Cyan shows attack reach at impact. Aim for the gold dot at the dummy’s feet. No progress or rewards are saved.</p>
+     </section>
+
      <p id="pauseSync" hidden></p><p id="rankMessage" hidden></p>
      <button class="mainBtn" id="pauseHub">Profile &amp; Store</button>
 <button class="mainBtn" id="pauseRewards">✦ Daily rewards &amp; challenges</button>
@@ -5129,6 +5207,7 @@ etc.
 function addScore(
 amount
 ){
+ if(training)return;
  if(ranked)ranked.best=Math.max(ranked.best,combo);
  
  if(
@@ -7187,10 +7266,10 @@ function pollMenuPad(){
  if(!modal&&!pauseOpen&&gameStarted&&!gameOver&&layout.pad.pause.includes(press)){
    if(!paused)openPause();return;
  }
- const menu=modal||(choosing&&!picking?$("mode"):pauseOpen&&paused?$("pauseMenu"):gameOver?$("gameOver"):null);
+ const menu=modal||(practicePick&&picking?$("roster"):choosing&&!picking?$("mode"):pauseOpen&&paused?$("pauseMenu"):gameOver?$("gameOver"):null);
  if(!menu||!menu.getClientRects().length)return;
  consumedPad.add(press);
- if(press===1){if(menu===$("mode")&&!$("morePage").hidden){menuPage(false);return}if(modal===$("security")&&securityBusy||modal===$("gate")&&cloudBusy||modal===$("gearFilm")&&$("gearDone").disabled)return;if(modal)modal.close();else if(pauseOpen)closePause();return}
+ if(press===1){if(menu===$("roster")){chooseMode();return}if(menu===$("mode")&&!$("morePage").hidden){menuPage(false);return}if(modal===$("security")&&securityBusy||modal===$("gate")&&cloudBusy||modal===$("gearFilm")&&$("gearDone").disabled)return;if(modal)modal.close();else if(pauseOpen)closePause();return}
  if(!modal&&pauseOpen&&layout.pad.pause.includes(press)&&press!==0&&!(press>=12&&press<=15)){closePause();return}
  if(!modal&&pauseOpen&&$("movesPage").classList.contains("active")&&(press===12||press===13)){
    const card=menu.querySelector(".card");
@@ -7434,6 +7513,10 @@ function heavyBeat(){
  return prev.endsWith("HH")?3:prev.endsWith("H")?2:1;
 }
 function nextLight(key){
+ if(training){
+   const seq=comboSequenceTimer?comboSequence.join(""):"";
+   practiceStep(key==="light"||key==="heavy"?seq+(key==="light"?"A":"H"):"");
+ }
  if(key!=="light"){lightStep=0;return 0}
  if(!comboSequence.length||fxTick-lastLight>40)lightStep=0;
  lastLight=fxTick;
@@ -7441,6 +7524,10 @@ function nextLight(key){
  return lightStep;
 }
 function finishFlurry(name){
+ if(training){
+   const row=practiceChains().find(([,title])=>title===name);
+   if(row)practiceStep(row[0],true);
+ }
  comboSequence=[];comboSequenceTimer=0;lightStep=0;
  pickmsg(name.toUpperCase());
 }
@@ -7722,6 +7809,7 @@ function endTapChain(move){
  if(voidTrial)voidTrial.taps.length=0;
 }
 function queueAction(action){
+ if(training)practiceInput(action);
  if(riposte?.strike)return;
  if(riposte&&action==="light"&&canAnswer(riposte)){riposte.request=true;return}
  if(riposte&&action!=="light")closeCounter();
@@ -7744,6 +7832,10 @@ function checkEnergy(action,cost,label){
  }
 }
 function captureActionBuffers(){
+ if(training){
+   if(gamepadInput.special&&!specialHeld)practiceInput("special");
+   if(gamepadInput.dash&&!dashHeld)practiceInput("dash");
+ }
  if(voidTrial){
    const mask=(gamepadInput.light?1:0)|(gamepadInput.heavy?2:0);
    if(mask&~voidTrial.padMask&1)queueAction("light");
@@ -8150,6 +8242,7 @@ $("resumeButton").onclick=
  
 $("restartButton").onclick=
 ()=>{
+ if(training){startPractice(training.id,training);return}
  if(cheatRun&&cheatStart){launchCheat(cheatStart);return;}
  if((story||casino)&&!approveNewStory())return;
  if(casino){casino=false;story=true;rosterChoice=activeCharacterId}
@@ -10361,6 +10454,7 @@ options=null
  let hits=
    0;
  let contact=null;
+ if(training?.boxes){const o=options?.origin||player;practiceBox(o.x,o.y,range,range*vertical,forward)}
  if(!secondary&&!options?.hitY)strikeProps(player.x,player.y,range,range*vertical,lightStrike?1:2,forward);
  enemies.forEach(
    enemy=>{
@@ -11392,6 +11486,7 @@ function startManualAir(){
  player.vx=player.vy=0;state(player,"manualAir");player.locked=2;
  player.electric=Math.max(player.electric,35);player.electricLevel=1;
  stopFlurry();
+ if(training){practiceInput("up");practiceStep("↑+H")}
  msg("⚡ RISING BLADE · SLASH / HEAVY");
  return true;
 }
@@ -11411,6 +11506,7 @@ function tickManualAir(ix){
   });
   emitKatanaTrail("rising");
   sfx("slash");if(hits)camera(1.8,3);
+  if(training&&hits)practiceStep("↑+H",true);
   msg("RISING BLADE · AIRBORNE · A / H");
  }
  if(a.strike&&a.age===a.strike.impact){
@@ -11433,6 +11529,7 @@ function tickManualAir(ix){
     emitKatanaTrail("slam");
     emitElementEvolution("electric","air",upgrades.power,135);
     effect("shockFloor",player.x,player.y-4,1,20,{radius:110});sfx("heavy");if(hits)camera(3,5);
+    if(training&&hits&&a.strikes===2)practiceStep("↑+HAAH",true);
     msg("⚡ RISING BLADE · FINAL SLAM");
    }
    finishManualAir();
@@ -11448,6 +11545,7 @@ function tickManualAir(ix){
    if(actionBuffer.heavy>0){actionBuffer.heavy=0;landManualAir(a,true);return;}
    if(actionBuffer.light>0&&a.strikes<manualAirRules.limit){
     actionBuffer.light=0;a.strikes++;a.strike={impact:a.age+2,facing:player.facing};a.nextInput=a.age+7;
+    if(training)practiceStep("↑+H"+"A".repeat(a.strikes));
    }
   }
  }
@@ -11461,6 +11559,7 @@ function registerCombo(letter){
  comboSequenceTimer=45;
  const move=finishers[comboSequence.join("")];
  if(!move)return false;
+ if(training)practiceStep(comboSequence.join(""),true);
  comboSequence=[];comboSequenceTimer=0;
  faceCombatTarget();state(player,move.state);
  activeFinish={...move,age:0,facing:player.facing};
@@ -11733,6 +11832,7 @@ function fireUltimate(){
  const id=activeCharacterId;
  if(charge<100){pickmsg("ULTIMATE · +1% per second in combat");return}
  if(!enemies.some(setTarget)){pickmsg("Wait for a target");return}
+ if(training)practiceInput("ultimate");
  charge=0;ultStamp=null;ultElapsed=0;
  ultimate={id,t:0,boost:!!(id==="ember"?infernoTime:surgeTime),calm:impactReduced()};
  if(voidTrial){
@@ -12195,6 +12295,7 @@ function tickForm(){
  padDown=padHeld(activePad(),"form");
  if(padDown&&!formPadHeld)askInferno();
  formPadHeld=padDown;
+ if(training&&formRequested)practiceInput("form");
  if(voidTrial){
    if(formRequested&&!voidTrial.rest){clearShadows(voidTrial);voidTrial.veil=480;voidTrial.rest=1200;tone(94,.33,.07);pickmsg("INTANGIBLE · TWIN SHADOWS")}
    formRequested=false;return;
@@ -14109,6 +14210,7 @@ function windCombo(input){
  if(input!=="light"&&input!=="heavy"){comboSequence=[];return input}
  comboSequence.push(input==="light"?"A":"H");comboSequence=comboSequence.slice(-3);comboSequenceTimer=52;
  const result=Object.keys(windForms).find(key=>windForms[key].code===comboSequence.join(""));
+ if(training&&result)practiceStep(windForms[result].code,true);
  if(result){comboSequence=[];pickmsg(windMoves[result].name.toUpperCase());return result}
  return input;
 }
@@ -14120,6 +14222,11 @@ function castWindForm(owner,key,rank){
 function updateWindForm(f){
  if(gameOver||respawning||f.owner.dead||f.owner.dying){f.life=0;return}
  const age=f.maxLife-f.life,u=age/f.maxLife,m=windForms[f.key],friendly=f.owner===player;
+ if(training?.boxes&&friendly){
+   const r=f.key==="crescent"?23:f.key==="wake"?u*f.radius+19:f.radius;
+   if(f.key==="lance")practiceBox(f.x,f.y,24,19);
+   else practiceBox(f.x,f.y,r,r/1.8,0,0,true);
+ }
  if(f.key==="crescent"||f.key==="lance")f.x=f.origin+f.facing*u*f.radius;
  if(friendly){
    const reach=["crescent","lance"].includes(f.key)?22:f.key==="wake"?u*f.radius:f.radius;
@@ -14326,10 +14433,12 @@ function windCombat(ix,iy){
    else faceCombatTarget();
    const sweep=key==="heavy"&&iy>.55;
    if(sweep){comboSequence=[];comboSequenceTimer=0;}
+   if(training&&sweep)practiceInput("down");
    if(key==="dash"||key==="special")stopFlurry();
    let step=nextLight(key);
    const beat=key==="heavy"&&!sweep?heavyBeat():0;
    const moveKey=sweep?"sweep":windCombo(key),m=windMoves[moveKey];
+   if(training&&sweep)practiceStep("↓+H",true);
    if(moveKey!=="light")step=lightStep=0;
    if(step===4)finishFlurry("Gale Breaker");
    const dur=Math.max(7,Math.round((step?[0,13,14,15,23][step]:m.duration)*speedMult()));
@@ -15934,6 +16043,7 @@ function fireShot(move,rank,facing,dy=0,owner=player,launch=false){
 }
 function tickFireShot(f){
  const last=f.x;f.x+=f.vx;f.y+=f.vy;
+ if(training?.boxes&&f.owner===player)practiceBox((last+f.x)/2,f.y,Math.abs(f.x-last)/2+16,29);
  if(f.owner===player)strikeProps(f.x,f.y,12,20,f.shape==="pierce"?2:1,0,f);
  if(f.owner&&f.owner!==player){
    if(f.owner.dead||f.owner.dying||respawning||gameOver){f.life=0;return}
@@ -16021,7 +16131,7 @@ function emberCombat(dx,dy){
      comboSequence.push(key==="light"?"A":"H");comboSequence=comboSequence.slice(-3);
      comboSequenceTimer=48;
      const code=comboSequence.join("");
-     if(moves[code]){id=code;comboSequence=[];comboSequenceTimer=0;}
+     if(moves[code]){if(training)practiceStep(code,true);id=code;comboSequence=[];comboSequenceTimer=0;}
    }else comboSequence=[];
    if(id!=="light")step=lightStep=0;
    let move=moves[id];
@@ -18522,6 +18632,7 @@ function voidMove(v,button){
  let path=v.sequence+letter;
  while(!voidChains[path])path=path.slice(1);
  const move=voidChains[path];
+ if(training)practiceStep(path,!!move[6]);
  v.sequence=move[6]?"":path;
  v.until=fxTick+move[1]+31;
  return move;
@@ -18529,6 +18640,7 @@ function voidMove(v,button){
 function voidStrike(v,m,echo=false){
  const pull=m.key==="pull",spin=m.key==="spin",dash=m.key==="dash",pass=m.key==="pass";
  const radial=pull||spin||dash||m.key==="quake";
+ if(training?.boxes)practiceBox(pass?m.x:player.x,player.y,m.range,m.lane,radial?0:m.face,20);
  let contact=null;
  for(const e of enemies){
    if(!setTarget(e))continue;
@@ -19402,7 +19514,306 @@ function menuPage(more,focus=true){
 }
 $("moreMenu").onclick=()=>menuPage(true);
 $("backPlay").onclick=()=>menuPage(false);
+// Training sessions use the unranked, no-save combat path. All practice
+// state lives here and is discarded before the lobby reads any checkpoints.
+let training=null,practicePick=false;
+function practiceRoster(){
+ if(!choosing)return;
+ showRoster(false);
+ practicePick=true;
+ $("roster").classList.add("practice");
+ $("runType").textContent="TRAINING   /   ROOFTOP";
+ $("allyNote").textContent="Try any fighter here. No rewards, unlocks or saved progress.";
+ $("leviCard").disabled=$("emberCard").disabled=false;
+ $("leviStatus").textContent=$("emberStatus").textContent="PRACTICE";
+ prepareLeviStaff();
+ $("chosenCard").focus({preventScroll:true});
+ const paint=()=>{
+   const prev=ctx,g=$("reaperFace").getContext("2d");
+   try{ctx=g;g.clearRect(0,0,260,240);domeSprite(3,130,223,205,1,0,0,0,0)}
+   finally{ctx=prev}
+ };
+ paint();if(!stadiumSheets[3].naturalWidth)stadiumSheets[3].addEventListener("load",paint,{once:true});
+}
+function leavePractice(){
+ if(!practicePick&&!training)return;
+ practicePick=false;training=null;roofArt=null;
+ $("roster").classList.remove("practice");document.body.classList.remove("practicing");
+ $("restartButton").textContent="↻ RESTART RUN";
+ $("switchMode").textContent="End run & change mode";
+ $("leviCard").disabled=!leviUnlocked;$("emberCard").disabled=!emberUnlocked;
+}
+function startPractice(id,previous=null){
+ practicePick=false;picking=choosing=story=casino=gauntlet=rankedSurvival=false;
+ cheatRun=true;cheatStart=null;gameStarted=true;
+ rosterChoice=id==="reaper"?"chosen":id;
+ voidTrial=null;
+ if(id==="reaper"){
+   preloadDomeMotion();
+   voidTrial={rank:1,round:1,move:null,rest:0,veil:0,sequence:"",taps:[],padMask:0,stride:0,runLean:0};
+   clearShadows(voidTrial);
+ }
+ training={id,energy:previous?.energy??true,ult:previous?.ult??true,boxes:previous?.boxes??false,
+   index:previous?.index??0,done:new Set(),history:[],areas:[],step:"",hits:0,damage:0,dps:0,last:-Infinity};
+ $("roster").style.display="none";$("roster").classList.remove("practice");
+ document.body.classList.add("practicing");
+ $("restartButton").textContent="Reset training";$("switchMode").textContent="Leave training";
+ resetRun(false);
+}
+function setupPractice(){
+ const t=training;
+ player.inv=0;player.x=W*.5-32;player.y=H*.69;initSteps(player);
+ lightStep=0;charge=t.ult?100:0;
+ const target=makeVoodoo(false,"standard");
+ Object.assign(target,{impactDummy:true,x:player.x+64,y:player.y,entering:false,facing:-1,damage:0,maxHp:1e6});
+ // Capture individual damage events, including multi-hit moves, DoT and
+ // scythe hits that go straight to HP. Restore the reserve every tick.
+ let reserve=target.maxHp;
+ Object.defineProperty(target,"hp",{get(){return reserve},set(value){
+   if(value<reserve&&training===t){
+     const gap=t.clock-t.last;
+     if(gap>110){t.first=t.clock;t.damage=t.hits=0}
+     t.last=t.clock;t.hits++;t.damage+=reserve-value;
+     t.dps=Math.round(t.damage*60/Math.max(60,t.clock-t.first+1));
+     t.impact=fxTick;t.side=Math.sign(target.x-player.x)||1;
+   }
+   reserve=Math.max(1,value);
+ }});
+ t.clock=0;t.target=target;initSteps(target);enemies=[target];
+ $("message").style.opacity=$("pickupMessage").style.opacity="0";
+ $("enemyText").textContent="TRAINING";
+ syncPractice();practiceHud();
+}
+function practiceTick(){
+ const t=training;
+ if(!t||paused||!gameStarted)return;
+ t.clock++;
+ const e=t.target;
+ e.hp=e.maxHp;
+ // Keep the spring-loaded target planted and leave room for the next swing.
+ e.vx=e.vy=0;
+ if(!player.locked&&!manualAir&&!e.skyLift&&!e.stormLift&&Math.abs(player.y-e.y)<21){
+   const dx=e.x-player.x;
+   if(Math.abs(dx)<40)player.x=clamp(player.x-(Math.sign(dx)||player.facing)*Math.min(2.5,40-Math.abs(dx)),W*.025,W*.975);
+ }
+ if(t.energy)player.energy=player.maxEnergy;
+ if(t.ult&&!ultimate)charge=100;
+}
+function practiceChains(){
+ const t=training,hot=!!infernoTime;
+ if(t.hot!==hot){
+   t.hot=hot;
+   const old=guideInferno;guideInferno=hot;
+   t.chains=moveGuide(t.id).chains;guideInferno=old;
+   t.index%=t.chains.length;
+ }
+ return t.chains;
+}
+function practiceInput(action){
+ const t=training;
+ const letter={up:"↑",down:"↓",light:"A",heavy:"H",special:"S",dash:"D",ultimate:"U",form:"F"}[action];
+ if(!t||!letter)return;
+ if((action==="up"||action==="down")&&t.history.at(-1)==="H")t.history.splice(-1,0,letter);
+ else t.history.push(letter);if(t.history.length>7)t.history.shift();
+}
+function practiceStep(path,finish=false){
+ const t=training;if(!t)return;
+ t.step=path;t.until=fxTick+(finish?56:48);
+ if(finish){
+   const i=practiceChains().findIndex(([key])=>key===path);
+   if(i<0)return;
+   if(!(path==="↑+H"&&t.chains[t.index][0]==="↑+HAAH"))t.index=i;
+   t.done.add((t.hot?"hot":"base")+path);
+ }
+}
+function practiceHud(){
+ const t=training,chains=practiceChains();
+ const [key,name]=chains[t.index],done=t.done.has((t.hot?"hot":"base")+key);
+ const active=fxTick<=t.until&&key.startsWith(t.step)?t.step.length:0;
+ const stats=t.hits+" HIT"+(t.hits===1?"":"S")+"  ·  "+Math.round(t.damage)+" DMG  ·  "+t.dps+" DPS";
+ hudText("practiceScore",stats);
+ hudText("practiceHistory",t.history.join("  ")||"—");
+ const stamp=[key,name,active,done,t.done.size].join("/");
+ if(stamp!==t.stamp){
+   t.stamp=stamp;
+   $("practiceName").textContent=(done?"✓ ":"")+name+"  ›";
+   const count=chains.filter(([c])=>t.done.has((t.hot?"hot":"base")+c)).length;
+   $("practiceCount").textContent=count+"/"+chains.length;
+   $("practiceNext").setAttribute("aria-label",name+" "+key+", "+count+" of "+chains.length+" complete. Next combo");
+   $("practiceName").classList.toggle("done",done);
+   $("practiceKeys").replaceChildren(...Array.from(key.replace("+",""),(letter,i)=>{
+     const b=document.createElement("b");b.textContent=letter;b.classList.toggle("lit",i<active-(key.includes("+")?1:0));return b;
+   }));
+ }
+}
+function syncPractice(){
+ for(const [id,k,label] of [["practiceEnergy","energy","Infinite energy"],["practiceUlt","ult","Infinite ultimate"],["practiceBoxes","boxes","Hitboxes"]]){
+   $(id).textContent=label+" · "+(training[k]?"ON":"OFF");
+   $(id).setAttribute("aria-pressed",String(training[k]));
+ }
+}
+$("practiceStart").onclick=practiceRoster;
+$("reaperCard").onclick=()=>{if(picking&&practicePick)startPractice("reaper")};
+$("practiceNext").onclick=()=>{
+ if(!training)return;
+ training.index=(training.index+1)%practiceChains().length;training.step="";practiceHud();
+};
+for(const [id,k] of [["practiceEnergy","energy"],["practiceUlt","ult"],["practiceBoxes","boxes"]]){
+ $(id).onclick=()=>{
+   if(!training)return;
+   training[k]=!training[k];
+   if(k==="ult"){charge=training.ult?100:0;ultElapsed=0;ultStamp=null}
+   if(k==="energy"&&training.energy)player.energy=player.maxEnergy;
+   training.areas=[];syncPractice();
+ };
+}
+$("practiceSwap").onclick=()=>{if(training){chooseMode();practiceRoster()}};
+// Show the actual floor-plane tests for a short time after contact.
+function practiceBox(x,y,rx,ry,face=0,back=10,ellipse=false){
+ const t=training;if(!t?.boxes)return;
+ const left=x-(face===1?Math.min(back,rx):rx),right=x+(face===-1?Math.min(back,rx):rx);
+ t.areas.push({left,right,y,ry,ellipse,end:fxTick+12});
+ if(t.areas.length>12)t.areas.shift();
+}
+function drawPracticeBoxes(g){
+ const t=training;if(!t?.boxes)return;
+ const e=t.target;
+ g.save();g.lineWidth=1.5;
+ t.areas=t.areas.filter(a=>a.end>=fxTick);
+ for(const a of t.areas){
+   g.globalAlpha=Math.min(1,(a.end-fxTick+1)/6);
+   g.beginPath();
+   if(a.ellipse)g.ellipse((a.left+a.right)/2,a.y,(a.right-a.left)/2,a.ry,0,0,Math.PI*2);
+   else g.rect(a.left,a.y-a.ry,a.right-a.left,a.ry*2);
+   g.fillStyle="#00eaff24";g.strokeStyle="#56faff";g.fill();g.stroke();
+ }
+ g.globalAlpha=1;
+ for(const who of [player,e]){
+   g.fillStyle=who===player?"#48f7ff":"#ffd05e";g.strokeStyle="#070e23";
+   g.beginPath();g.arc(who.x,who.y,5,0,Math.PI*2);g.fill();g.stroke();
+ }
+ g.restore();
+}
+// Cache architecture, lit windows and deck paint. The small moving elements
+// below use the fight clock so they freeze with the pause menu.
+let roofArt;
+function buildRoof(){
+ const canvas=document.createElement("canvas");canvas.width=W;canvas.height=H;
+ const g=canvas.getContext("2d"),edge=Math.round(roadTop()),s=clamp(Math.min(H/470,W/620),.68,1.8);
+ let seed=7331;
+ const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+ const rect=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
+ function line(x,y,u,v,c,b=1){g.strokeStyle=c;g.lineWidth=b;g.beginPath();g.moveTo(x,y);g.lineTo(u,v);g.stroke()}
+ function gradient(y,end,colors){
+   const grad=g.createLinearGradient(0,y,0,end);
+   colors.forEach((c,i)=>grad.addColorStop(i/(colors.length-1),c));return grad;
+ }
+ function aura(x,y,r,c){
+   const a=g.createRadialGradient(x,y,0,x,y,r);a.addColorStop(0,c);a.addColorStop(1,c.slice(0,7)+"00");rect(x-r,y-r,r*2,r*2,a);
+ }
+ rect(0,0,W,edge,gradient(0,edge,["#030719","#102253","#4c4282","#ff8162","#191e41"]));
+ for(let i=0;i<W*.23;i++)rect(random()*W,random()*edge*.6,1,1,"#defbffc9");
+ const mx=W*.68,my=edge*.43,mr=Math.min(W*.054,edge*.117);
+ aura(mx,my,mr*3.9,"#9eeaff80");
+ g.fillStyle="#d0f2ff";g.beginPath();g.arc(mx,my,mr,0,7);g.fill();
+ for(let i=0;i<35;i++){
+   const x=mx+(random()-.5)*mr*1.44,y=my+(random()-.5)*mr*1.44;
+   if(Math.hypot(x-mx,y-my)<mr*.83){g.fillStyle="#7798bc30";g.beginPath();g.arc(x,y,mr*random()*.16,0,7);g.fill()}
+ }
+ for(let i=0;i<66;i++){
+   const x=random()*W,y=edge*(.25+random()*.45);
+   g.fillStyle=i%4?"#372f662f":"#ffb8d123";g.beginPath();g.ellipse(x,y,s*(20+random()*110),s*(1+random()*3),-.048,0,7);g.fill();
+ }
+ // Night skyline and the twin towers of the river crossing.
+ for(let layer=0;layer<2;layer++){
+   for(let x=-6;x<W;){
+     const w=Math.ceil((11+random()*31)*s),h=Math.floor((.16+random()*.39)*edge*(layer?.74:1));
+     const y=edge-h,ink=layer?"#101932":"#292851";
+     rect(x,y,w,h,ink);rect(x+w*.72,y,w*.28,h,"#020e263d");
+     if(random()<.38){rect(x+w*.21,y-5,w*.45,5,ink);rect(x+w*.41,y-15,1,14,ink);rect(x+w*.41,y-16,2,2,"#ff666b")}
+     if(random()<.28)rect(x,y,w,1.6,layer?"#59ccff":"#ed88ff");
+     for(let v=y+5;v<edge;v+=5*s)for(let u=x+2;u<x+w-2;u+=4*s){
+       if(random()<.43)rect(u,v,2*s,1.6*s,random()<.5?"#ffbb757f":"#8acfff66");
+     }
+     x+=w+1;
+   }
+ }
+ const by=edge*.83;
+ for(const x of [W*.61,W*.87]){
+   for(let k=-8;k<=8;k++)line(x,by-edge*.23,x+W*.016*k,by,"#abc4f06e");
+   rect(x-2,by-edge*.25,4,edge*.33,"#080d23");rect(x-2,by-edge*.25,3,2,"#ff7367");
+ }
+ line(W*.42,by,W,by,"#0d1933",6);line(W*.45,by-3,W,by-3,"#6abdfc",1);
+ for(let i=0;i<40;i++)rect(W*(.48+i*.014),by-5,2,2,"#ffe39d");
+ const dx=W*.285,dy=edge*.84,r=Math.min(W*.215,edge*.65);
+ g.beginPath();g.ellipse(dx,dy,r,r*.29,0,Math.PI,2*Math.PI);g.fillStyle=gradient(dy-r*.29,dy,["#ead5a5","#827391","#3a385c"]);g.fill();
+ rect(dx-r,dy,r*2,r*.25,"#151434");
+ for(let j=-11;j<=11;j++)rect(dx+j*r/12,dy+2,3,r*.2,"#ffd17485");
+ line(dx-r,dy,dx+r,dy,"#ffe2ab",2);
+ // Parapet, safety lighting and industrial posts.
+ for(let x=0;x<W;x+=52*s){
+   rect(x,edge-23*s,4*s,24*s,"#080f21");rect(x,edge-23*s,2*s,22*s,"#385073");
+ }
+ for(const k of [22,15,8])rect(0,edge-k*s,W,2*s,"#0a1022");
+ rect(0,edge-7*s,W,7*s,"#0c1329");rect(0,edge-6*s,W,1,"#627590");
+ rect(0,edge,W,H-edge,gradient(edge,H,["#121a30","#273853","#131e35","#040917"]));
+ for(let i=-13;i<=13;i++)line(W*.5+i*W/19,edge,W*.5+i*W/9,H,"#081027b3",1.2);
+ for(let i=1;i<9;i++){
+   const y=edge+(H-edge)*(i/9)**1.55;rect(0,y,W,2,"#050a1f92");rect(0,y+2,W,1,"#58729c4a");
+ }
+ for(let i=0;i<W*3;i++)rect(random()*W,edge+random()*(H-edge),random()*9,1,"#84b3dc10");
+ const ry=(H-edge)*.26,rx=Math.min(W*.37,ry*3.3);
+ g.save();g.translate(W/2,H*.69);g.scale(rx,ry);
+ for(const k of [.92,1,.28]){
+   g.lineWidth=.012;g.strokeStyle=k===1?"#77e6ff82":"#93badb55";g.beginPath();g.arc(0,0,k,0,Math.PI*2);g.stroke();
+ }
+ g.restore();
+ for(const x of [W*.085,W*.915]){
+   rect(x-7*s,edge-39*s,14*s,39*s,"#0b0e1d");rect(x-4*s,edge-35*s,8*s,26*s,"#0d6b94");
+   rect(x-2*s,edge-35*s,4*s,26*s,"#b6faff");aura(x,edge-21*s,39*s,"#00d5ff94");
+ }
+ for(let i=0;i<12;i++)rect(W*i/12+2,edge,W/12-5,2,"#43cfeeae");
+ return canvas;
+}
+function drawRoof(){
+ if(!roofArt||roofArt.width!==W||roofArt.height!==H)roofArt=buildRoof();
+ const g=ctx;g.drawImage(roofArt,0,0,W,H);
+ if(impactReduced())return;
+ const beat=fxTick%451;
+ if(beat<26){
+   g.save();g.globalAlpha=.65*(1-beat/26);
+   g.translate(W*(Math.floor(fxTick/451)%2?.32:.79),0);
+   g.scale(H/600,H/600);g.strokeStyle="#bcefff";g.lineWidth=1.6;g.shadowColor="#52aaff";g.shadowBlur=7;
+   g.stroke(new Path2D("M0 0 L-20 44 L-11 36 L-39 83 L-30 78 L-55 119 L-49 114 L-72 167 M-39 83 L-66 97 L-89 132"));g.restore();
+ }
+}
+function practiceDummy(e){
+ const g=ctx,h=fighterWorldHeight(e.y),dt=fxTick-(training.impact??-100);
+ const lift=e.skyLift?skyCircuitHeight(e.skyLift.age):e.manualLift?manualAirHeight(e.manualLift):e.stormLift?e.stormLift.height*h*.82:0;
+ g.save();g.translate(e.x,e.y);g.scale(h/100,h/100);
+ g.fillStyle="#05091a";g.beginPath();g.ellipse(0,0,25,6,0,0,7);g.fill();
+ g.fillStyle="#536779";g.fillRect(-18,-6,36,5);
+ g.translate(0,-lift*100/h);
+ if(dt<16&&!impactReduced())g.rotate(training.side*.12*Math.sin(dt*.4)*Math.exp(-dt/9));
+ const metal=g.createLinearGradient(-17,0,17,0);
+ ["#101936","#587693","#283950","#10182d","#596a88"].forEach((c,i)=>metal.addColorStop(i/4,c));
+ g.fillStyle=metal;g.fillRect(-6,-93,12,87);
+ for(let j=0;j<5;j++){g.fillStyle="#080c19";g.fillRect(-7,-28+4*j,14,2)}
+ function pad(y,w,h){
+   g.beginPath();g.roundRect(-w/2,y,w,h,6);g.fillStyle=metal;g.fill();g.strokeStyle="#020918";g.lineWidth=2;g.stroke();
+   g.fillStyle="#152136";g.fillRect(-w*.42,y+5,w*.84,h-10);
+ }
+ pad(-96,24,18);pad(-77,37,46);
+ const glow=dt<6?"#fff8aa":"#ff8348";
+ g.fillStyle=glow;g.fillRect(-8,-90,16,4);g.fillRect(-14,-74,28,2);g.fillRect(-14,-36,28,2);
+ for(const r of [13,7,2]){
+   g.beginPath();g.arc(0,-54,r,0,7);g.strokeStyle=glow;g.lineWidth=r===7?4:2;g.stroke();
+ }
+ g.restore();
+}
+
 function chooseMode(){
+ leavePractice();
  leaveGuest();
  menuPage(false,false);
  $("bossLock").hidden=leviUnlocked;
@@ -19487,6 +19898,7 @@ function showRoster(value,rush=false,competitive=false){
 }
 function lockIn(){
  if(!picking)return;
+ if(practicePick){startPractice(rosterChoice);return}
  if(story&&!approveNewStory())return;
  picking=false;$("roster").style.display="none";
  if(story&&replayDome&&leviUnlocked){
@@ -19499,14 +19911,14 @@ function lockIn(){
  
 }
 $("lockIn").onclick=$("chosenCard").onclick=()=>{rosterChoice="chosen";lockIn()};
-$("emberCard").onclick=()=>{if(picking&&emberUnlocked){rosterChoice="ember";lockIn()}};
+$("emberCard").onclick=()=>{if(picking&&(emberUnlocked||practicePick)){rosterChoice="ember";lockIn()}};
 
 $("casinoModes").onclick=chooseMode;
  $("nextDome").onclick=()=>{
    if(casino&&wave===80&&sparWon&&gameOver&&$("casinoReport").style.display==="flex")startCasino(duelLoadout);
  };
 $("leviCard").onclick=()=>{
- if(!picking||!leviUnlocked)return;
+ if(!picking||(!leviUnlocked&&!practicePick))return;
  rosterChoice="levi";lockIn();
 };
 $("backMode").onclick=chooseMode;
@@ -19532,6 +19944,7 @@ function assistTick(){
 
 $("returnModes").onclick=$("winModes").onclick=chooseMode;
 $("switchMode").onclick=()=>{
+ if(training){chooseMode();return}
  const old=casino?lastChapterLoadout():story&&readCheckpoint();
  const notice=gauntlet?"End The Gauntlet? Completed rounds will stand.":old?"Return to modes? Your wave "+(old.wave||roomStage(old.roomId))+" Story checkpoint is saved.":!story&&!casino&&!cheatRun&&score>0?"End Survival and save your personal score? Ranked clears already posted will stand.":"End this run and choose a mode?";
  if(window.confirm(notice)){
@@ -23313,7 +23726,7 @@ function stuntFoe(e){
  return !e.boss&&!e.rescueTarget&&!e.trainingPartner&&!e.windDuel&&e.dome==null&&!e.entering&&!e.dead&&!e.dying&&!e.drill&&!voidTrial?.guest;
 }
 function launchFoe(e,dir,strong=true){
- if(!stuntFoe(e)||holdsGround(e)||e.flight||e.manualLift||e.skyLift||e.tackle&&fxTick-e.tackle.start<64||e.hp>0&&armored(e))return;
+ if(e===training?.target||!stuntFoe(e)||holdsGround(e)||e.flight||e.manualLift||e.skyLift||e.tackle&&fxTick-e.tackle.start<64||e.hp>0&&armored(e))return;
  const hero=voidTrial?"reaper":activeCharacterId;
  const wait=hero==="chosen"?6:0,span=hero==="ember"?17:hero==="levi"?25:20;
  const reach=strong?Math.min(W*.67,320):Math.min(W*.24,99);
@@ -23327,6 +23740,7 @@ function launchFoe(e,dir,strong=true){
 }
 let cabRattle=-1000,lastCrash=-1000;
 function streetCab(){
+ if(training)return null;
  if(!gameStarted||crossing||inCrescent()||atDome()||district(wave)!=="Bourbon"||opening||boxPhase!=="idle")return null;
  const s=Math.min(W/530,H/395,1.36);
  return {x:W-94*s,y:roadTop()+16*s,s};
@@ -26374,6 +26788,7 @@ function resetRun(withOpening=false,checkpoint=null){
  
  ensureAudio();
  
+ if(training){setupPractice();return}
  if(casino){casinoRound();return}
  if(checkpoint){restoreCheckpoint(checkpoint);return}
  if(withOpening){writeCheckpoint(true);beginOpening();return;}
@@ -26735,6 +27150,7 @@ function spanDeck(stone,offset,p){
 }
 
 function drawStage(){
+ if(training){drawRoof();return}
  if(inCrescent()){ctx.save();drawCasino();ctx.restore();return}
  const here=district(wave),there=crossing?district(wave+1):here;
  if(!crossing){
@@ -27441,6 +27857,7 @@ function startEmberFight(){
  player.inv=Math.max(player.inv,75);msg(captiveName()+" · BREAK THE HOLD");
 }
 function drawEnemy(enemy){
+ if(training&&enemy===training.target){practiceDummy(enemy);return}
  if(isBrute(enemy)&&enemy.dying){
    const q=clamp(1-enemy.deathTimer/15,0,1);
    ctx.save();ctx.globalAlpha*=1-q*q;
@@ -29487,6 +29904,7 @@ function hudText(id,value){
  if(node.textContent!==text)node.textContent=text;
 }
 function updateHud(){
+ if(training)practiceHud();
  ultHud();
  emberControls();
  const powerCost=voidTrial?30:emberActive()?(infernoTime?9:32):burstEnergy();
@@ -29504,7 +29922,7 @@ function updateHud(){
    " / "+
    player.maxHp);
  
- hudText("energyText",freeEnergy>0?"∞ "+Math.ceil(freeEnergy/60)+"s":
+ hudText("energyText",training?.energy?"∞":freeEnergy>0?"∞ "+Math.ceil(freeEnergy/60)+"s":
    Math.floor(
      player.energy
    )+
@@ -29585,6 +30003,7 @@ UPDATE
 ========================================================= */
  
 function update(){
+ if(training)practiceTick();
  if(guestScene){
    if(!document.hidden&&!paused&&++guestScene.t>=guestScene.lines.at(-1)[0])guestAdvance();
    return;
@@ -29723,6 +30142,7 @@ function update(){
    else{
      if(freeEnergy>0)player.energy=player.maxEnergy;
      updatePlayer();
+     if(training?.energy)player.energy=player.maxEnergy;
      if(freeEnergy>0){player.energy=player.maxEnergy;freeEnergy--}
    }
    if(gameOver)return;
@@ -29742,7 +30162,7 @@ function update(){
  if(voidTrial?.guest)guestSupport(voidTrial);
  recordBook("combo",combo);
  tickRoomReactions();tickProps();
- tickParade();
+ if(!training)tickParade();
  if(!respawning&&!gameOver&&!nightmare){
    for(const e of enemies){
      if(e.dome!=null&&e.dying&&!e.releaseShown&&!e.dead){startDomeScene(e,true);return}
@@ -29754,7 +30174,7 @@ function update(){
  if(story && wave===24 && !crossing && !respawning && !gameOver)tickPierFight();
  
  updatePickups();
- finishClearedWave();
+ if(!training)finishClearedWave();
  if(calling)return;
  
  updateEffects();
@@ -29907,7 +30327,7 @@ function lightStage(){
  lightRich=lightMode===2||lightLevel===2;
  const name=atDome()?"Dome":inCrescent()?"Casino":district(wave).replace(/[0-9]/g,"");
  const velvet=name==="Casino"&&hasCasinoCarpet(crescentViews[roomAt()]?.[0]);
- groundReflection=velvet?0:(groundReflectivity[name]??0);
+ groundReflection=training||velvet?0:(groundReflectivity[name]??0);
  // Keep the view clear as the camera pans. Bourbon already draws its
  // own reflections in world coordinates alongside each storefront.
  if(!lightRich||!groundReflection||name==="Bourbon")return;
@@ -30119,6 +30539,7 @@ function drawArena(frozen,finishing=null){
      }
    );
  
+   if(training?.boxes)drawPracticeBoxes(ctx);
    drawPickups();
    drawParadeThrow(ctx);
  
