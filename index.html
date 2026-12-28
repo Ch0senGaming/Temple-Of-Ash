@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- After editing either inline script, run node scripts/refresh-csp.mjs before publishing. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-aDKL29SX3Ug4fA3CXimKdXvacA4kQPXiMl536sdOKCs=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-fWnP+LCLoMdkfvUnyyGA5U9D4h87UkpZIcE+ZcOyaeA=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
 <meta name="referrer" content="no-referrer">
 <meta name="author" content="CHOS3N GAMING">
 <meta name="copyright" content="© 2026 CHOS3N GAMING. All rights reserved.">
@@ -2237,7 +2237,9 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
  .storyChoices button,.resuming #storyStart{font-size:13px;padding-inline:9px;gap:5px}
  .storyCopy small{font-size:9px;top:5px;left:6px;padding:4px 6px}
 }
-#leaderboard #localFilters button{min-width:0;font-size:clamp(11px,3.2vw,13px)}
+#localFilters{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:5px;margin:12px 0;text-align:center;color:#dff8ff;font:bold 16px Arial}
+#localFilters button{height:44px;padding:0;font:24px/1 Arial}
+#localFilters button:focus-visible{outline-offset:-2px}
 #rankedStart{border-color:#58dded99;background:#032139}
 #rankedStart:before{background:linear-gradient(98deg,#03192c 3%,#08223ad9 50%,#07173442),url("assets/crescent-works.webp") center 0 / 100% auto}
 #rankedStart svg{color:var(--ice)}
@@ -4045,7 +4047,11 @@ LEADERBOARD
  <div id="seasonTeaser">Ranked Seasons <span>Coming Soon</span></div>
  <div id="rankFilters"><div id="rankMetric" class="layoutSwitch"></div><div id="rankSpan" class="layoutSwitch"></div></div>
  <div id="buildView" hidden><button id="backRanks">‹ Rankings</button><div id="buildBody"></div></div>
- <div class="layoutSwitch" id="localFilters"><button id="survivalBoard">Survival</button><button id="rankedBoard">Ranked</button><button id="storyBoard">Story</button><button id="gauntletBoard">Gauntlet</button></div>
+ <div id="localFilters" role="group" aria-label="Personal records by mode" hidden>
+  <button id="previousRecord" aria-label="Previous game mode">‹</button>
+  <span id="personalMode" aria-live="polite"></span>
+  <button id="nextRecord" aria-label="Next game mode">›</button>
+ </div>
  <p id="boardInfo"></p>
  <table id="leaderboardTable">
   <thead><tr><th>#</th><th>Player</th><th>Score</th><th>Wave</th><th>Kills</th></tr></thead>
@@ -8575,6 +8581,7 @@ function rankTabs(online){
  $("rankHelp").hidden=!online; $("rankFilters").hidden=!online;$("worldBoard").setAttribute("aria-pressed",String(online));
  $("localBoards").setAttribute("aria-pressed",String(!online));
  $("localFilters").hidden=online;
+ $("seasonTeaser").hidden=!online;
  $("rankBanner").textContent=online?"WORLD TOP 100  /  BETA":"PERSONAL TOP 10";
  $("leaderboardTable").rows[0].cells[2].textContent=online?rankKinds[boardKind]:"Score";
  $("leaderboardTable").rows[0].cells[4].textContent=online&&boardKind==="boss"?"Boss":"Kills";
@@ -8644,10 +8651,11 @@ function withRivals(players,kind,period){
 }
 async function drawOnline(){
  boardMode="online";rankTabs(true);const seq=boardSeq;
+ $("rankHelp").textContent="";
  for(const btn of $("rankFilters").querySelectorAll("button"))btn.setAttribute("aria-pressed",String(btn.dataset.value===boardKind||btn.dataset.value===boardPeriod));
  const boss=boardKind==="boss";
- $("boardInfo").textContent=(boss?"Fastest solo boss wave, from intro end to takedown. Pauses count.":boardKind==="combo"?"Longest combo through a cleared Survival wave.":"500 points per clear, 100 per grunt and 1,500 per boss.")+" Tap a name to view that build.";
- $("scoreStatus").textContent="Weeks start Monday at 00:00 UTC. Last week’s Survival top 100, 10 and 3 wear special frames for a week.";
+ $("boardInfo").textContent=(boss?"Fastest solo boss in Ranked Survival. Pauses count.":boardKind==="combo"?"Longest combo through a cleared Ranked Survival wave.":"500 points per clear, 100 per grunt and 1,500 per boss.")+" Tap a name to view that build.";
+ $("scoreStatus").textContent="Weeks start Monday at 00:00 UTC. Last week’s Ranked Survival top 100 earn a frame for the week.";
  boardCell("Loading ranks…");
  try{
    const args={kind:boardKind,period:boardPeriod};
@@ -8690,21 +8698,34 @@ async function drawOnline(){
    }
  }catch{if(seq===boardSeq)boardCell("World rankings unavailable. Tap Global to retry or switch to Personal.")}
 }
-for(const [id,labels] of [["rankMetric",{survival:"Survival",combo:"Combo",boss:"Boss time",gauntlet:"Gauntlet"}],["rankSpan",rankPeriods]]){
+for(const [id,labels] of [["rankMetric",{survival:"Ranked Survival",gauntlet:"Gauntlet",combo:"Combo",boss:"Boss time"}],["rankSpan",rankPeriods]]){
  for(const [value,label] of Object.entries(labels)){
    const b=document.createElement("button");b.dataset.value=value;b.textContent=label;
    b.onclick=()=>{if(id==="rankMetric")boardKind=value;else boardPeriod=value;drawOnline()};$(id).append(b);
  }
 }
 $("worldBoard").onclick=drawOnline;
-$("localBoards").onclick=()=>renderLeaderboard(gameStarted?runMode():recentRun?.mode||"survival");
+// Personal history uses the existing save keys, separate from global categories.
+const recordModes={story:"Story",survival:"Regular Survival",ranked:"Ranked Survival",gauntlet:"Gauntlet"};
+const recordOrder=Object.keys(recordModes);
+let selectedRecord="survival";
+$("localBoards").onclick=()=>renderLeaderboard(selectedRecord);
+function stepRecord(delta){
+ const n=recordOrder.length;
+ renderLeaderboard(recordOrder[(recordOrder.indexOf(selectedRecord)+delta+n)%n]);
+}
+$("previousRecord").onclick=()=>stepRecord(-1);
+$("nextRecord").onclick=()=>stepRecord(1);
 function renderLeaderboard(mode){
  rankTabs(false);
  boardMode=mode;
  const board=getLeaderboard(mode),body=$("leaderboardBody");
  body.replaceChildren();
- for(const id of Object.keys(scoreKeys))$(id+"Board").setAttribute("aria-pressed",String(mode===id));
- $("boardInfo").textContent=({story:"Story",survival:"Survival",ranked:"Ranked Survival",gauntlet:"Gauntlet"})[mode]+" · Best score per run. Updates on wave clears. Global uses ranked points only.";
+ selectedRecord=mode;
+ $("personalMode").textContent=recordModes[mode];
+ $("boardInfo").textContent=mode==="story"||mode==="survival"
+   ?"Personal scores only. Each run updates when you clear a wave."
+   :"Your best score per run. Global rankings use ranked points.";
  const live=gameStarted&&!gameOver&&runMode()===mode;
  let summary=cheatRun?"Test runs are unranked.":"";
  if(!cheatRun&&recentRun?.mode===mode)summary=(live?"Current run":"Last run")+" · "+recentRun.score.toLocaleString()+" · "+(recentRun.rank<=10?"Rank #"+recentRun.rank:"Outside the top 10");
@@ -8723,18 +8744,15 @@ function renderLeaderboard(mode){
    }
  });
 }
-function openLeaderboard(){
+function openLeaderboard(event){
  if(gameStarted&&!gameOver)saveRun();
  boardKind=(gameStarted?gauntlet:lastRankMode==="gauntlet")?"gauntlet":"survival";
  boardPeriod="all";
- if(gameStarted?ranked&&!ranked.failed:lastRankMode)drawOnline();
- else renderLeaderboard(gameStarted?runMode():recentRun?.mode||(readCheckpoint()||lastChapterLoadout()?"story":"survival"));
+ selectedRecord=gameStarted?runMode():recentRun?.mode||(readCheckpoint()||lastChapterLoadout()?"story":"survival");
+ if(event?.currentTarget===$("modeScores")||(gameStarted?ranked&&!ranked.failed:lastRankMode))drawOnline();
+ else renderLeaderboard(selectedRecord);
  $("leaderboard").style.removeProperty("display");$("leaderboard").showModal();
 }
-$("survivalBoard").onclick=()=>renderLeaderboard("survival");
-$("rankedBoard").onclick=()=>renderLeaderboard("ranked");
-$("gauntletBoard").onclick=()=>renderLeaderboard("gauntlet");
-$("storyBoard").onclick=()=>renderLeaderboard("story");
 for(const id of ["modeScores","leaderboardButton","gameOverLeaderboard","casinoScores"])$(id).onclick=openLeaderboard;
 $("closeLeaderboard").onclick=()=>$("leaderboard").close();
 window.addEventListener("storage",e=>{
