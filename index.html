@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- After editing either inline script, run node scripts/refresh-csp.mjs before publishing. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-KKJkEbI8bjzhpOq2q+2F+6ZkD3uAeRC8idQU2lPrTtE=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-eQ97dpMGr6IcQZ0Q8OROxL4HgcH4nLxPEH6uA+jiFls=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
 <meta name="referrer" content="no-referrer">
 <meta name="author" content="CHOS3N GAMING">
 <meta name="copyright" content="© 2026 CHOS3N GAMING. All rights reserved.">
@@ -20976,15 +20976,21 @@ function drawHealShield(v,q){
 // Plan once per simulation step. The closest melee fighter on either side
 // presses in. One other fighter can take the open lane around the player.
 const patrolLine=[];
-let lastClanSwing=-100,patrolBatch=-1;
+let lastClanSwing=-100,lastPatrolHit=-100,patrolBatch=-1;
+let laneSampleAt=0,lastLaneY=0,lastLaneX=0,laneLead=0,runLead=0;
+function resetPatrolRead(){
+ lastLaneX=player.x;lastLaneY=player.y;
+ runLead=laneLead=0;laneSampleAt=fxTick+12;
+}
 function planPatrol(){
  patrolLine.length=0;
- if(patrolBatch!==spawnId){patrolBatch=spawnId;lastClanSwing=-100}
- const active=wave>=3&&!rankedSurvival&&!ranked&&!gauntlet&&!voidTrial&&!respawning&&!gameOver&&
+ if(patrolBatch!==spawnId){patrolBatch=spawnId;lastClanSwing=lastPatrolHit=-100;resetPatrolRead()}
+ const active=wave>=3&&!training&&!rankedSurvival&&!ranked&&!gauntlet&&!voidTrial&&!respawning&&!gameOver&&
    !enemies.some(e=>e.boss&&!e.dead);
  let left=null,right=null,around=null,wrapping=null;
  for(const e of enemies){
-   e.formation=false;
+   const heldPoint=e.formation&&e.pointMan;
+   e.formation=e.pointMan=false;
    if(!active||e.boss||e.officer||e.drill||e.impactDummy||e.trainingPartner||e.rescueTarget||
       e.entering||e.dead||e.dying||e.flight||e.stormLift||e.manualLift||e.skyLift||!classData[e.classType])continue;
    patrolLine.push(e);
@@ -20995,12 +21001,16 @@ function planPatrol(){
    // Relieve a recovering front fighter with one that is ready to strike.
    const resting=e.stun>0||e.locked>0||e.attackCd>16;
    const gap=Math.abs(e.x-player.x)+Math.abs(e.y-player.y)*.6+
-     (resting&&!e.attackCommitted&&!e.clanAction?56:0);
+     (resting&&!e.attackCommitted&&!e.clanAction?68:heldPoint?-14:0);
    e.approachGap=gap;
    if(e.side<0){if(!left||gap<left.approachGap)left=e}
    else if(!right||gap<right.approachGap)right=e;
  }
- if(patrolLine.length<2||!left&&!right)return;
+ if(patrolLine.length<2||!left&&!right){
+   resetPatrolRead();
+   for(const e of patrolLine)e.goAround=0;
+   return;
+ }
  const open=left&&right?0:left?1:-1;
  if(open&&wave>=5&&(open>0?W*.975-player.x:player.x-W*.025)>77){
    // Keep the flanker committed as it passes the lead fighter.
@@ -21018,26 +21028,81 @@ function planPatrol(){
      if(!around||e.classType==="runner"&&around.classType!=="runner")around=e;
    }
  }
+ // Favor the lane the player has actually been moving toward. Sample at
+ // five Hz and bound the lead so changing direction still beats pursuit.
+ const top=roadTop(),bottom=roadBottom();
+ if(fxTick>=laneSampleAt){
+   laneLead=clamp((player.y-lastLaneY)*.75,-24,24);
+   runLead=clamp((player.x-lastLaneX)*.8,-43,43);
+   lastLaneX=player.x;lastLaneY=player.y;laneSampleAt=fxTick+12;
+ }
  let l=0,r=0;
  for(const e of patrolLine){
    e.formation=true;
    const side=e.side;
+   e.pointMan=e===left||e===right;
    if(e===around){
-     if(e.goAround!==open)e.via=player.y>(roadTop()+roadBottom())/2?-1:1;
+     if(e.goAround!==open){
+       // Choose the less crowded route once, so a feint won't flip the path.
+       let space=player.y-(top+bottom)*.5;
+       for(const v of patrolLine)if(v!==e&&v.side===side&&Math.abs(v.y-player.y)>15)
+         space+=Math.sign(v.y-player.y)*10;
+       e.via=player.y-top<38?1:bottom-player.y<38?-1:space>0?-1:1;
+     }
      e.goAround=open;
      e.goalX=player.x+open*59;
-     e.goalY=clamp(player.y+e.via*45,roadTop(),roadBottom());
+     e.goalY=clamp(player.y+e.via*48,top,bottom);
      continue;
    }
    e.goAround=0;
-   if(e===left||e===right){e.goalX=player.x+side*46;e.goalY=player.y;continue}
+   const room=side<0?player.x-W*.025:W*.975-player.x;
+   if(e.pointMan){
+     // Hold the intercept lane when ahead. Pursuers close from behind.
+     e.goalX=player.x+side*Math.min(room,46+clamp(runLead*side,-32,22));
+     e.goalY=clamp(player.y+(laneLead),top,bottom);
+     continue;
+   }
    const index=side<0?l++:r++;
-   const lane=(index%2?1:-1)*(side<0?1:-1);
+   const nearEdge=Math.min(player.y-top,bottom-player.y)<29;
+   const lane=nearEdge?(player.y-top<29?1:-1):(index%2?1:-1)*side;
+   const rank=Math.floor(index/2);
    const far=e.unit===squadRoles[0]?195:151;
-   const distance=e.cover?Math.min(far,W*.36):81+Math.floor(index/2)*32;
-   e.goalX=clamp(player.x+side*distance,W*.035,W*.965);
-   e.goalY=clamp(player.y+lane*(e.cover?34:15+index%3*8),roadTop(),roadBottom());
+   const distance=e.cover?Math.min(far,W*.36):85+rank*40;
+   const offset=e.cover?44:nearEdge?17+index%2*34:18+rank%2*12;
+   // Fold the line along the wall instead of stacking behind a cornered hero.
+   const tight=room<distance;
+   const shift=tight?(nearEdge?1+index:1+rank)*31:offset;
+   e.goalX=player.x+side*Math.min(room,distance);
+   e.goalY=clamp(player.y+lane*shift+(tight||nearEdge||e.cover?0:laneLead),top,bottom);
  }
+}
+// Estimate contact from the visible animation. Only delay new commitments,
+// never retarget a warning or change the timing of a move already underway.
+function patrolOpening(e,delay){
+ if(!e.formation)return true;
+ if(fxTick+delay-lastPatrolHit<29)return false;
+ let count=0;
+ for(const v of patrolLine){
+   if(v===e||v.stun>0||v.dead||v.dying)continue;
+   const a=v.clanAction;
+   let remaining;
+   if(v.attackCommitted)remaining=v.attackWindup;
+   else if(!a||a.parried||a.hit||a.kind==="mend")continue;
+   else if(a.duration)remaining=a.duration-a.age;
+   else if(a.kind==="guard")remaining=56-a.age;
+   else if(a.phase==="flank")remaining=(v.rushRange?13:20)+34-a.age;
+   else if(a.phase==="tell")remaining=(a.kind==="runner"?34:a.kind==="bash"?26:24)-a.age;
+   else remaining=Math.max(0,Math.ceil((a.span||10)*.6)-a.age);
+   if(++count>=2||Math.abs(delay-remaining)<(Math.abs(runLead)+Math.abs(laneLead)>20?16:29))return false;
+ }
+ return true;
+}
+
+// Don't swing into empty air when chasing a sustained retreat. Once a
+// punch starts, facing and windup stay fixed and the player can slip past.
+function patrolMelee(e,dx,dy){
+ if(Math.abs(dx+runLead)>77||Math.abs(dy+laneLead)>39)return false;
+ return patrolOpening(e,14);
 }
 function steerPatrol(e){
  const dx=e.goalX-e.x,dy=e.goalY-e.y;
@@ -21095,6 +21160,7 @@ function squadAI(e){
    const dx=player.x-e.x,dy=player.y-e.y,d=Math.hypot(dx,dy);
    const id=squadRoles.indexOf(e.unit);
    a={skill:true,kind:["shot","ambush","slam","mend"][id],duration:[45,52,42,55][id],age:0,x:player.x,y:player.y};
+   if(id!==3&&!patrolOpening(e,a.duration-1))return false;
    if(id===0){
      if(d<85||d>365)return false;
      Object.assign(a,{sx:e.x,sy:e.y,ux:dx/d,uy:dy/d,length:d+60});
@@ -21755,6 +21821,7 @@ source=
    if(!voidTrial.phase)combatFoley("chainDrag");
    voidTrial.phase=21;return;
  }
+ if(source?.formation)lastPatrolHit=fxTick;
  if(manualAir)finishManualAir(8);
  player.hp-=
    armorHit(source&&(source.rescueTarget||source.trainingPartner||source.windDuel)?Math.max(1,Math.round(amount*1.28)):amount);
@@ -24058,6 +24125,7 @@ function tickCurse(e,dx,dy){
  if(!e.clanAction){
    if(Math.abs(dx)>310||Math.abs(dy)>175||
       enemies.some(v=>v.clanAction?.kind==="curse"&&!v.dying))return false;
+   if(!patrolOpening(e,wave<12?51:43))return false;
    e.hexReady=false;
    e.facing=Math.sign(dx)||e.facing;
    e.vx=e.vy=0;
@@ -24087,11 +24155,16 @@ function tickClanStyle(e){
    if(enemies.filter(v=>v.clanAction&&!v.dying).length>=(wave<6?1:2))return false;
    if(e.classType==="standard"){
      if(Math.abs(dx)<67||Math.abs(dx)>122||Math.abs(dy)>18||e.attackCd>16)return false;
+     if(!patrolOpening(e,24))return false;
      e.clanAction={kind:"strike",phase:"tell",age:0,x:e.x,y:e.y,end:player.x-Math.sign(dx)*8};
    }else if(e.classType==="guard"){
      if(Math.abs(dx)>82||Math.abs(dy)>30)return false;
+     if(!patrolOpening(e,56))return false;
      e.clanAction={kind:"guard",age:0};
-   }else e.clanAction={kind:"runner",phase:"flank",age:0,side:e.y>player.y?1:-1};
+   }else{
+     if(!patrolOpening(e,e.rushRange?47:54))return false;
+     e.clanAction={kind:"runner",phase:"flank",age:0,side:e.y>player.y?1:-1};
+   }
    e.vx=e.vy=0;e.facing=Math.sign(dx)||e.facing;
  }
  const a=e.clanAction;a.age++;
@@ -25016,7 +25089,7 @@ function updateEnemies(){
        )<
        28 &&
        enemy.attackCd<=
-       0 && (!enemy.formation||!enemy.goAround&&fxTick-lastClanSwing>=31)
+       0 && (!enemy.formation||!enemy.goAround&&fxTick-lastClanSwing>=31&&patrolMelee(enemy,dx,dy))
      ){
        if(enemy.formation)lastClanSwing=fxTick;
        beginAttack(
