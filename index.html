@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- After editing either inline script, run node scripts/refresh-csp.mjs before publishing. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-Mr767Jp4FmSVG0O5NESt/Oa8u/D29jZ/1HuevjfoVno=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-oIkOtCVmK0xB+ind6weQy3W0K1h6kKzgCT9zoCpk9UM=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
 <meta name="referrer" content="no-referrer">
 <meta name="author" content="CHOS3N GAMING">
 <meta name="copyright" content="© 2026 CHOS3N GAMING. All rights reserved.">
@@ -3367,6 +3367,9 @@ PAUSE
      <div class="moveCard"><b>H → H → H · Gravebreaker</b><p>Two heavy swings set up a ground shockwave.</p></div>
      <div class="moveCard"><b>A → H → A · Phantom Pass</b><p>Hook your target, then cut through to the other side.</p></div>
      <div class="moveCard"><b>A → A → H · Soul Harvest</b><p>Sweep all around you. Try Void Pull first.</p></div>
+     <div class="moveCard"><b>A → H → H · Shadow Snare</b><p>Gather enemies in front of you for a close follow-up.</p></div>
+     <div class="moveCard"><b>H → H → A · Crescent Lift</b><p>Lift nearby foes with an upward scythe cut. Follow with a heavy swing.</p></div>
+     <div class="moveCard"><b>A → A → A → H · Eclipse Rift</b><p>Send a narrow slash through a line of enemies at long range.</p></div>
      <div class="moveCard"><b>S · Void Pull</b><p>Gather nearby foes in front of you for 30 energy.</p></div>
      <div class="moveCard"><b>Dodge · Shadow Step</b><p>Slip through attacks for 14 energy.</p></div>
      <div class="moveCard"><b>Shadow Veil</b><p>Phase through hits for 8 seconds and deal 25% more damage. Two shadows repeat your scythe attacks at 25% base damage each. Cooldown starts on activation and lasts 20 seconds.</p></div>
@@ -18456,7 +18459,10 @@ const voidChains={
  HHH:["quake",31,16,85,181,79,"Gravebreaker"],
  AH:["hook",19,9,34,147,50],
  AHA:["pass",23,11,61,166,50,"Phantom Pass"],
- AAH:["spin",29,12,64,150,70,"Soul Harvest"]
+ AAH:["spin",29,12,64,150,70,"Soul Harvest"],
+ AHH:["snare",26,11,48,163,54,"Shadow Snare"],
+ HHA:["lift",22,9,53,133,47,"Crescent Lift"],
+ AAAH:["rift",27,12,62,238,33,"Eclipse Rift"]
 };
 function voidMove(v,button){
  if(button==="dash"||button==="special"){
@@ -18490,7 +18496,14 @@ function voidStrike(v,m,echo=false){
    e.attackCommitted=false;e.attackWindup=0;e.cast=e.clanAction=null;
    const away=Math.sign(e.x-player.x)||m.face;
    e.vx=pull?0:m.finish?away*(echo?9:spin?6:15):m.key==="hook"?-m.face*4:m.face*1.1;e.vy=0;
-   if(m.finish&&!echo)launchFoe(e,away);
+   // Control finishers leave the victim close enough for the next swing.
+   if(m.key==="snare"||m.key==="lift"){
+     e.vx=0;
+     if(e.hp>0&&!e.flight&&!e.boss&&!armored(e)&&!holdsGround(e)){
+       if(m.key==="lift")e.windLift=fxTick+24;
+       else m.targets.push({e,x:e.x,y:e.y});
+     }
+   }else if(m.finish&&!echo)launchFoe(e,away);
    if(m.key==="rise")e.windLift=fxTick+19;
    if(pull)m.targets.push({e,x:e.x,y:e.y});
    effect("hit",e.x,e.y-35,2,12);
@@ -18550,13 +18563,13 @@ function paintShadowPartners(g,v){
    g.save();
    g.globalAlpha=.43*Math.min(1,v.veil/22);
    g.shadowBlur=calm?0:8;g.shadowColor="#a75aff";
-   let pose=f.pose,lift=0;
+   let pose=f.pose,lift=0,shift=0,lean=0;
    if(f.swing){
      const a=f.swing;
      g.save();g.globalAlpha*=.54;
-     ({pose,lift}=voidSwing(g,{...a,x:a.x+(x-f.x)},x,y,h*.92));g.restore();
+     ({pose,lift,shift,lean}=voidSwing(g,{...a,x:a.x+(x-f.x)},x,y,h*.92));g.restore();
    }
-   domeSprite(3,x,y-lift,h*.92,f.face,fxTick,0,0,pose);
+   domeSprite(3,x+f.face*shift,y-lift,h*.92,f.face,fxTick,0,lean,pose);
    g.restore();
  }
 }
@@ -18620,6 +18633,15 @@ function voidCombat(ix,iy){
    }
    if(t===m.impact&&(m.key!=="dash"||v.rank>=5))voidStrike(v,m);
    if(t===m.impact+7&&((v.rank>=5&&m.key==="spin")||(v.rank>=10&&m.key==="heavy")))voidStrike(v,m,true);
+   if(m.key==="snare"&&t>=m.impact&&t<=m.impact+10){
+     const gather=routeEase((t-m.impact)/10);
+     m.targets.forEach(({e,x,y},i)=>{
+       if(!setTarget(e)||e.flight||holdsGround(e))return;
+       e.x=lerp(x,m.x+m.face*(44+9*(i%3)),gather);
+       e.y=lerp(y,m.y+((i%3)-1)*9,gather);
+       constrain(e);
+     });
+   }
    if(m.key==="pull")m.targets.forEach(({e,x,y},i)=>{
      if(e.dead)return;
      const p=routeEase((t-8)/13);
@@ -18631,25 +18653,87 @@ function voidCombat(ix,iy){
  for(const k in actionBuffer)if(actionBuffer[k]>0)actionBuffer[k]--;
 }
 // Motion follows combat ticks, including hit stop. Mirror trails with the striking hand.
+// Split windup from follow-through at the actual hit tick. Use the Dome's
+// existing in-between drawings. Entries are [lead, release, stride, lean].
+const scytheClips={
+ low:    [[32,4,5,24],            [24,56,25,57,26,58,27,27],6,.052],
+ reverse:[[27,58,26,57,25],      [56,24,7,6,5,4],3,-.035],
+ rise:   [[4,5,24,56,25,28,60],   [29,61,30,62,31,43],5,.04],
+ fall:   [[43,40,41,42,28,60,29,61,30,62],[31,31,43,43,40,36,4,32],8,.075],
+ heavy:  [[32,33,4,5,5,6],        [7,7,24,56,25,57,26,58,27,4],8,.075],
+ return: [[4,27,58,26,57,25],     [56,24,7,6,5,4,8],4,-.05],
+ quake:  [[8,68,9,69,10,70,11,12,13,14],[15,15,31,43,43,40,36,4,32],4,.045],
+ hook:   [[27,4,12,13],           [14,15,7,6,5,4],5,-.05],
+ pass:   [[4,36,37,38,39,24,56],  [25,57,26,58,27,4,32],0,.03],
+ spin:   [[4,5,28,60,29,61],      [30,62,31,24,56,25,57,26,58,27,4,32],3,.04],
+ snare:  [[4,8,68,9,12,13],       [14,15,7,6,5,4,36,32],5,-.06],
+ lift:   [[8,4,5,24,56,25,28],    [60,29,61,30,62,31,43,40,36,32],6,.055],
+ rift:   [[43,40,36,4,5,6],       [7,24,56,25,57,26,58,27,4,32],8,.07]
+};
+function sampleScythe(m,h){
+ const [lead,release,step,angle]=scytheClips[m.key];
+ const dt=m.age-m.impact,frames=dt<0?lead:release;
+ const p=dt<0?(m.age-1)/(m.impact-1):dt/(m.duration-m.impact+1);
+ let pose=frames[clamp(Math.floor(p*frames.length),0,frames.length-1)];
+ if(pose>=48&&!domeBetween.naturalWidth)pose=pose>=68?8+pose-68:24+pose-56;
+ if(impactReduced())return {pose,lean:0,shift:0};
+ const load=routeEase((m.age-1)/(m.impact-1)),rest=routeEase(dt/(m.duration-m.impact));
+ const weight=load*(1-rest)-.34*Math.sin(Math.PI*load);
+ return {pose,lean:angle*weight,shift:step*weight*h/100};
+}
+// Veil replays the same curves on its delayed attack clock.
+function drawScytheFinish(g,m,h){
+ const dt=m.age-m.impact,calm=impactReduced();
+ const prep=routeEase((dt+6)/6),after=routeEase(dt/(m.duration-m.impact));
+ if(!prep||after>=1)return;
+ g.save();g.globalAlpha*=prep*(1-after);
+ g.lineCap="round";g.lineJoin="round";
+ const r=m.range;
+ function edge(){
+   for(const [ink,w] of [["#4f1688",8],["#c78cff",3.2],["#fbebff",1]]){
+     g.strokeStyle=ink;g.lineWidth=w;g.stroke();
+   }
+ }
+ if(m.key==="rift"){
+   const end=r*prep,spread=after*h*.34;
+   g.beginPath();g.moveTo(12,-h*.37);g.lineTo(end,-h*.64);edge();
+   if(dt>=0&&!calm)for(const sign of [-1,1]){
+     g.beginPath();g.moveTo(end*.16,-h*.41);
+     g.quadraticCurveTo(end*.55,-h*.51+sign*spread,end,-h*.64);
+     g.strokeStyle="#ddadff";g.lineWidth=1.8;g.stroke();
+     for(let j=1;j<=5;j++){
+       const x=j/6,y=-h*(.37+x*.27)+sign*spread*(.5+.4*(j%2));
+       g.fillStyle="#ddaaff";g.fillRect(end*x,y,7,1.7);
+     }
+   }
+ }else if(m.key==="snare"){
+   const close=routeEase(dt/10),tip=lerp(r*prep,46,close);
+   for(const sign of [-1,1]){
+     g.beginPath();g.moveTo(11,-h*.44);
+     g.quadraticCurveTo(tip*.65,-h*.44+sign*m.lane*(1-.72*close),tip,-h*.44);edge();
+   }
+   g.beginPath();g.ellipse(tip,-h*.44,6+15*(1-close),12+25*(1-close),.32,0,Math.PI*2);
+   g.strokeStyle="#ffdcff";g.lineWidth=1.6;g.stroke();
+ }else{
+   const y=-h*(.55*prep+.65*after);
+   g.beginPath();g.moveTo(12,-4);g.bezierCurveTo(.63*r,0,r,-h*.22,r*.8,y);edge();
+   if(dt>=0&&!calm){
+     g.beginPath();g.ellipse(.58*r,y*.69,r*.37*(1-after),7,-.2,0,Math.PI*2);
+     g.strokeStyle="#ffe6ff";g.lineWidth=2;g.stroke();
+   }
+ }
+ g.restore();
+}
+
 function voidSwing(g,m,x,y,h){
  const t=m.age,p=t/m.duration,k=m.key,dt=t-m.impact;
  const lift=k==="fall"&&!impactReduced()?Math.sin(Math.PI*clamp(t/m.impact,0,1))*h*.46:0;
- let pose;
- switch(k){
-   case "low":pose=domeMotion(3,24,t-1,3);break;
-   case "reverse":pose=t<=8?7-Math.floor((t-1)/2):domeMotion(3,24,t-9,2);break;
-   case "rise":pose=domeMotion(3,28,t,6);break;
-   case "fall":pose=t<9?reaperPose("jump",t,3):t<11?29:t<13?30:t<21?31:43;break;
-   case "return":pose=domeMotion(3,24,Math.max(0,17-t),5);break;
-   case "quake":pose=t<10?reaperPose("eclipse",t,3):t<14?13:t<16?14:15;break;
-   case "hook":pose=reaperPose("release",t,5);break;
-   case "pass":pose=t<9?reaperPose("dodge",t,3):domeMotion(3,24,t-8,4);break;
-   case "spin":pose=domeMotion(3,28,t,7);break;
-   default:pose=reaperPose("heavy",t,5);
- }
+ const {pose,shift,lean}=sampleScythe(m,h);
  g.save();g.translate(x,y-lift);g.scale(m.face,1);
  const q=clamp(.5+dt/(m.finish?19:13),0,1);
- if(k==="fall"||k==="quake"){
+ if(k==="snare"||k==="rift"||k==="lift"){
+   drawScytheFinish(g,m,h);
+ }else if(k==="fall"||k==="quake"){
    if(t>=m.impact-5&&dt<6)domeArc(h*.38,-h*.48,h*1.8,(dt+5)/11,"#f4beff");
    if(dt>=0){
      const u=dt/(m.duration-m.impact);
@@ -18677,12 +18761,12 @@ function voidSwing(g,m,x,y,h){
    if(k==="spin"){g.scale(-1,1);domeArc(0,0,h*2,q,"#e8cbff")}
  }
  g.restore();
- return {pose,lift};
+ return {pose,lift,shift,lean};
 }
 function paintVoidTrial(){
  const g=ctx,v=voidTrial,m=v.move,h=fighterWorldHeight(player.y),x=player.x,y=player.y;
  const face=m?.face||player.facing;
- let lift=0,pose=player.hitFlash?44:player.state==="walk"?domeMotion(3,16,fxTick,3,true):reaperPose("idle",fxTick,9,true);
+ let lift=0,shift=0,lean=0,pose=player.hitFlash?44:player.state==="walk"?domeMotion(3,16,fxTick,3,true):reaperPose("idle",fxTick,9,true);
  g.save();
  if(v.veil){paintShadowPartners(g,v);domeSeal(x,y,h*.58,fxTick,true)}
  for(const e of enemies)if(e.umbraUntil>fxTick)domeSeal(e.x,e.y-h*.97,h*.085,fxTick);
@@ -18702,7 +18786,7 @@ function paintVoidTrial(){
        g.beginPath();g.moveTo(x,y-h*.52);g.quadraticCurveTo((x+e.x)/2,y-h*.12,e.x,e.y-h*.4);g.stroke();
      }
    }else{
-     ({pose,lift}=voidSwing(g,m,x,y,h));
+     ({pose,lift,shift,lean}=voidSwing(g,m,x,y,h));
    }
  }
  if(player.inv&&fxTick%6<3)g.globalAlpha=.72;
@@ -18710,7 +18794,7 @@ function paintVoidTrial(){
    if(v.phase){phaseMist(g,x,y,h,v);g.globalAlpha*=.22+.78*(1-v.phase/21)}
    g.shadowColor="#bf62ff";g.shadowBlur=14;
  }
- domeSprite(3,x,y-lift,h,face,fxTick,0,0,pose);g.restore();
+ domeSprite(3,x+face*shift,y-lift,h,face,fxTick,0,lean,pose);g.restore();
 }
 // Two banks of 30 rifts, followed by one execution scythe per foe.
 function conjureArsenal(u){
