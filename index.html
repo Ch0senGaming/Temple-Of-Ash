@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- After editing either inline script, run node scripts/refresh-csp.mjs before publishing. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-bX5PRU0GWjJrrWqR9mEnc2bSTIjQSTz2VJ7CpuF2pGo=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-6JzRmhUIzhdoSakcnoVO/hb1E/+r+sZ5meVjQEonOGM=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
 <meta name="referrer" content="no-referrer">
 <meta name="author" content="CHOS3N GAMING">
 <meta name="copyright" content="© 2026 CHOS3N GAMING. All rights reserved.">
@@ -2804,6 +2804,92 @@ html[data-game-launch] #officialLaunch{display:none!important}
  #roster.practice .fighters button{font-size:12px}
 }
 
+#practiceBar{display:flex;align-items:center;justify-content:space-between;gap:7px;width:100%}
+#practiceBar button,#openDrills{border:1px solid #53ceca8c;background:#123947;color:#90fff4;border-radius:7px;cursor:pointer;font-weight:800}
+#practiceBar button{min-height:28px;font-size:12px;padding:3px 9px;pointer-events:auto;touch-action:manipulation}
+#practiceScore{flex:1;line-height:1.2}
+#openDrills{grid-column:1/-1}
+#practiceMission{color:#ffe297;font:bold 12px/1.2 Arial;text-align:center}
+#practiceMission[hidden],#drillsPage [hidden]{display:none!important}
+#practiceMission.complete{color:#79ffce}
+#practiceNext:disabled{opacity:1}
+.practicing #practicePanel{gap:3px;padding:4px 7px}
+.practicing #practicePanel.guided #practiceTrail{display:none}
+.practicing #practicePanel.defense #practiceKeys{display:none}
+.practicing #practicePanel.defense #practiceNext{min-height:22px}
+#pauseMenu>.card.drillBoard{width:min(92vw,795px);max-height:94dvh;padding:clamp(12px,2.5vw,24px);border:1px solid #37557c;border-radius:18px;background:linear-gradient(135deg,#11243e,#070f20 65%,#11182e);text-align:left}
+#pauseMenu .drillBoard>:is(.title,.sub,.tabs){display:none}
+#drillsPage{font-family:Arial,sans-serif;--aqua:#86f5e8;--muted:#b7cce2}
+#drillsPage header{display:flex;align-items:center;justify-content:space-between}
+#drillsPage small{display:block;font:bold 10px/1.4 Arial;letter-spacing:1.5px;color:var(--aqua)}
+#drillsPage h2{margin:3px 0;font:italic 900 25px/1.1 Arial;color:white}
+#drillsPage button{min-width:0;color:#deecff;background:#152842;border:1px solid #345073;border-radius:8px;font:bold 14px/1.1 Arial;padding:9px 6px;cursor:pointer;touch-action:manipulation;min-height:40px}
+#drillsPage button:focus-visible,#practiceBar button:focus-visible{outline:2px solid #fff}
+#drillsPage button[aria-pressed=true]{color:var(--aqua);border-color:#80ffe9;background:#143e49;box-shadow:0 0 12px #31def217 inset}
+#drillsPage #drillBack{padding-inline:14px}
+#drillTabs,#drillClan,#drillBosses,#drillLevels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:6px 0 12px}
+#drillTabs{grid-template-columns:repeat(5,minmax(0,1fr));margin:14px 0 18px}
+#drillTabs button[aria-pressed=true],#drillsPage #startDrill{color:#04162a;background:linear-gradient(110deg,#7cf5de,#6bd6ff);border-color:#98f6ff}
+#drillFoes small:nth-of-type(2){color:#ffda96}
+#drillBosses button{background:#241f38;border-color:#52436a;color:#ffdcab}
+#drillBosses button[aria-pressed=true]{background:#483222;color:#ffdc95;border-color:#ffcc75}
+.drillLayout{display:grid;grid-template-columns:1.6fr 1fr;gap:20px}
+#drillSide{display:flex;flex-direction:column;justify-content:center}
+#drillTip{font:14px/1.42 Arial;color:var(--muted);margin:2px 0 14px}
+#drillBrief{background:#071529ba;border-radius:12px;padding:16px;border:1px solid #294565}
+#drillBrief strong{display:block;font-size:19px;color:#f0f6ff;margin:6px 0}
+#drillBrief p{color:var(--muted);font:14px/1.4 Arial;margin:6px 0}
+#drillBrief .drillLine{display:flex;justify-content:space-between;align-items:center;font-weight:bold;padding:8px 0;border-bottom:1px solid #243852;color:#edf8ff}
+#drillBrief b{color:var(--aqua);letter-spacing:4px}
+#drillsPage #startDrill{min-height:43px;font-size:16px;width:100%;margin-top:auto}
+@media(orientation:portrait),(max-width:580px){
+ #pauseMenu>.card.drillBoard{width:min(96vw,520px);padding:13px}
+ .drillLayout{grid-template-columns:1fr;gap:7px}
+ #drillsPage button{font-size:12px;padding:6px 2px}
+ #drillTabs,#drillClan,#drillBosses,#drillLevels{gap:4px;margin-bottom:9px}
+ #drillsPage #drillTabs button{font-size:clamp(10px,3vw,14px)}
+ #drillTip{font-size:13px;margin:0 0 10px}
+ #practiceBar{gap:2px}
+ #practiceScore{font-size:clamp(9px,2.6vw,12px)}
+ #practiceBar button{font-size:11px;padding:3px 6px}
+ #practiceMission{font-size:11px}
+ .practicing #practicePanel{padding:3px 4px}
+ .practicing #practicePanel.guided #practiceNext{min-height:0;gap:3px}
+ .practicing #practicePanel.guided #practiceName{font-size:12px}
+}
+@media(orientation:landscape) and (max-height:520px){
+ #pauseMenu>.card.drillBoard{padding:10px 14px;width:min(96vw,825px);max-height:98dvh}
+ #drillsPage header h2{font-size:18px}
+ #drillsPage header small{display:none}
+ #drillsPage button{min-height:32px;padding:5px 3px;font-size:12px}
+ #drillsPage #startDrill{min-height:36px;font-size:14px}
+ .drillLayout{gap:12px}
+ #drillTabs,#drillClan,#drillBosses,#drillLevels{margin:4px 0 7px;gap:4px}
+ #drillTip,#drillBrief p{font-size:12px;margin:3px 0 8px}
+ #drillBrief{padding:9px 12px}
+ #drillBrief strong{font-size:16px}
+ #drillBrief .drillLine{padding:5px 0;font-size:13px}
+ .practicing #practicePanel{padding:3px 6px}
+ #practiceMission{font-size:11px}
+}
+#practiceMission{display:block;border:0;background:none;padding:1px 3px;pointer-events:none}
+#practiceMission.complete{pointer-events:auto;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+@media(orientation:portrait) and (max-height:640px){
+ #pauseMenu>.card.drillBoard{padding:9px 11px;max-height:97dvh}
+ #drillsPage h2{font-size:19px}
+ #drillsPage button{min-height:34px;padding:4px 2px}
+ #drillTip{font-size:12px;margin:0 0 5px}
+ #drillTabs{margin:7px 0}
+ #drillClan,#drillBosses,#drillLevels{margin:3px 0 6px}
+}
+@media(orientation:portrait) and (max-width:375px){
+ .practicing #practicePanel{min-height:99px}
+ #practiceScore{font-size:9px}
+ #practiceHistory{font-size:9px}
+ #practiceMission{font-size:10px}
+ #practiceBar button{font-size:10px;min-height:26px;padding:3px 5px}
+}
+
 </style>
 </head>
  
@@ -2912,7 +2998,7 @@ html[data-game-launch] #officialLaunch{display:none!important}
     <button id="rankedStart" class="arena"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3h12v5a6 6 0 0 1-12 0zM6 5H2v1a5 5 0 0 0 5 5M18 5h4v1a5 5 0 0 1-5 5M12 14v6m-5 1h10"/></svg><strong>Ranked Survival</strong><span id="rankedHint">Global leaderboard</span></button>
     <button id="rushStart" class="arena"><i id="bossLock"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 10h14v11H5zM8 10V6a4 4 0 0 1 8 0v4m-4 4v3"/></svg></i><i id="bossReady" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3l4 1 13 14-2 2L4 7zM14 19l5-5M21 3l-4 1-3 4m2 2 4-3 1-4M4 18l4-4m2 2-4 4-2-2M5 14l5 5"/></svg></i><strong>The Gauntlet</strong><span id="rushHint"></span></button>
    </div>
-   <button id="practiceStart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 0v6m0 12v6M0 12h6m12 0h6"/></svg><strong>Training</strong><small>Rooftop · Practice combos</small><span>›</span></button>
+   <button id="practiceStart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 0v6m0 12v6M0 12h6m12 0h6"/></svg><strong>Training</strong><small>Rooftop · Drills &amp; sparring</small><span>›</span></button>
    <nav aria-label="Player options">
     <button id="modeGear"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 3l-5 3 2 5 2-1v9l6 3 6-3v-9l2 1 2-5-5-3a5 5 0 0 1-10 0ZM9 11l3 2 3-2M9 15l3 2 3-2"/></svg>Armory</button>
     <button id="modeForge"><svg aria-hidden="true" viewBox="0 0 24 24"><g transform="rotate(32 12 12)"><path d="M5 3h14l1 1v5l-1 1H5L4 9V4zM10.5 10h3v12h-3z" fill="currentColor" stroke-width="1"/><path d="M7 3v7M17 3v7" stroke="#9d4a14" stroke-width="1"/></g></svg>Forge</button>
@@ -3100,7 +3186,8 @@ HUD
    </div>
  
    <div id="practicePanel">
-    <div id="practiceScore"></div>
+    <div id="practiceBar"><div id="practiceScore"></div><button id="quickDrills">Drills ›</button></div>
+    <button id="practiceMission" hidden></button>
     <button id="practiceNext" aria-label="Next practice combo"><span id="practiceName"></span><span id="practiceKeys"></span></button>
     <div id="practiceTrail"><span id="practiceCount"></span> · INPUTS &nbsp;<span id="practiceHistory"></span></div>
    </div>
@@ -3416,16 +3503,39 @@ PAUSE
  
    </div>
  
+   <section id="drillsPage" class="page" aria-label="Training drills">
+     <header><div><small>ROOFTOP TRAINING</small><h2>Choose a drill</h2></div><button id="drillBack">‹ Back</button></header>
+     <div id="drillTabs" role="group" aria-label="Drill type"></div>
+     <div class="drillLayout">
+       <div id="drillMatch">
+         <section id="drillFoes">
+           <small>VOODOO CLAN</small><div id="drillClan"></div>
+           <small>BOSSES</small><div id="drillBosses"></div>
+         </section>
+         <div id="drillBrief"></div>
+       </div>
+       <div id="drillSide">
+         <section id="drillPace">
+           <small>AGGRESSION</small>
+           <div id="drillLevels" role="group" aria-label="Aggression"></div>
+         </section>
+         <p id="drillTip"></p>
+         <button id="startDrill">Start drill →</button>
+       </div>
+     </div>
+   </section>
+
    <div
      class="page active"
      id="pauseHome"
    >
  
      <section id="practiceOptions" aria-label="Training options">
-       <p>ROOFTOP TRAINING · Tap the combo name to cycle. A chain gets a check when its finisher starts. Damage and DPS cover the last string of hits.</p>
+       <button class="mainBtn" id="openDrills">Training drills · Opponents &amp; aggression →</button>
+
        <button class="mainBtn" id="practiceEnergy"></button><button class="mainBtn" id="practiceUlt"></button>
        <button class="mainBtn" id="practiceBoxes"></button><button class="mainBtn" id="practiceSwap">Change fighter</button>
-       <p>Cyan shows attack reach at impact. Aim for the gold dot at the dummy’s feet. No progress or rewards are saved.</p>
+       <p>Cyan shows attack reach. Aim for the gold dot. Training never changes progress or earns rewards.</p>
      </section>
 
      <p id="pauseSync" hidden></p><p id="rankMessage" hidden></p>
@@ -7561,6 +7671,8 @@ function counterHud(){
  $("lightBtn").classList.toggle("answer",ready);
 }
 function perfectStep(e){
+ if(training?.mode==="dodge")drillPoint("Perfect!");
+ if(training?.mode==="counter")drillFeedback("Tap Light (A)",ANSWER_TICKS);
  if(tracking(e)||closeCast(e)||e.shade&&e.specialQueued){e.evaded=true;e.landingX=player.x;e.landingY=player.y}
  else if(e.attackCommitted)e.parried=true;
  else if(e.clanAction)e.clanAction.parried=true;
@@ -7597,6 +7709,7 @@ function counterTick(){
          launchFoe(e,c.face);
          combo++;comboTimer=100;
          effect("hit",e.x,e.y-35,2,12);
+         if(training?.mode==="counter")drillPoint("Counter landed");
          const kit=counterKits[c.hero];
          combatFoley(kit[3]);requestCinematicImpact("finisher",e.x,e.y-35,c.face,5,kit[2]);
          if(e.hp<=0)kill(e);
@@ -7637,7 +7750,10 @@ function counterTick(){
  }
  c.age++;
  if(c.age===5)tone(1760,.14,.035,"sine");
- if(c.age>=ANSWER_TICKS){closeCounter();return false}
+ if(c.age>=ANSWER_TICKS){
+   if(training?.mode==="counter")drillFeedback("Counter missed");
+   closeCounter();return false;
+ }
  return !c.calm&&c.age<=24&&c.age%3!==0;
 }
 function paintCounter(g){
@@ -8095,6 +8211,7 @@ id
 ){
  const card=$("pauseMenu").querySelector(".card");
  card.classList.toggle("showMoves",id==="movesPage");
+ card.classList.toggle("drillBoard",id==="drillsPage");
  card.scrollTop=0;
  if(id==="movesPage"){
    guideDevice=activePad()?"pad":matchMedia("(pointer:coarse)").matches?"touch":"keys";
@@ -10591,6 +10708,7 @@ options=null
  
  }
  
+ if(contact&&!secondary&&training?.mode==="combo")drillMelee();
  if(contact&&!secondary&&inCrescent()){
    const move=isLevi()?windStrike?.key:emberActive()?emberStrike?.key:player.state;
    if(move==="heavy"||options?.heavy)strikeChandelier();
@@ -14251,6 +14369,7 @@ function updateWindForm(f){
    if(!friendly){damagePlayer(f.key==="crescent"?16:21,f.owner);continue}
    const before=target.hp;
    applyAbilityDamage(target,m.damage+3*(f.level-1),m.track);
+   if(training?.mode==="combo"&&target.hp<before)drillDamage(m.code);
    if(target.hp<before){combatContactSound("staffHit",f.level);if(isLevi())windImpactAt("finisher",target.x,target.y-35,f.facing,f.level);}
    if(!armored(target)){
      target.stun=Math.max(target.stun,f.key==="rising"?28:9);
@@ -16057,6 +16176,7 @@ function tickFireShot(f){
      e.x<Math.min(last,f.x)-16||e.x>Math.max(last,f.x)+16)continue;
    f.targets.add(e);const hpBefore=e.hp;applyAbilityDamage(e,f.damage);
    if(e.hp<hpBefore){
+     if(training?.mode==="combo"&&f.launch)drillDamage("AAAA");
      if(f.shape==="pierce")strikeChandelier();
      if(f.launch)launchFoe(e,f.vx);
      combatContactSound("fireHit",f.rank||1);
@@ -17595,7 +17715,7 @@ side=
  1
 ){
  
- const tier=gauntlet?2+Math.floor((wave-1)/3):
+ const tier=training?1:gauntlet?2+Math.floor((wave-1)/3):
    Math.floor(
      (
        wave-
@@ -18653,6 +18773,7 @@ function voidStrike(v,m,echo=false){
    if(marked)e.umbraUntil=0;
    if(pull&&v.rank>=10)e.umbraUntil=fxTick+145;
    e.hp-=hit;
+   if(training?.mode==="combo"&&!echo&&m.finish)drillDamage(Object.keys(voidChains).find(k=>voidChains[k][6]===m.finish));
    if(holdsGround(e)){
      effect("hit",e.x,e.y-35,1,9);
      if(e.hp<=0)kill(e);
@@ -19537,13 +19658,15 @@ function practiceRoster(){
 }
 function leavePractice(){
  if(!practicePick&&!training)return;
- practicePick=false;training=null;roofArt=null;
+ if(training){finishNight();closeCounter();$("bossHud").style.display="none"}
+ practicePick=false;training=null;roofArt=null;drillDraft=null;
  $("roster").classList.remove("practice");document.body.classList.remove("practicing");
  $("restartButton").textContent="↻ RESTART RUN";
  $("switchMode").textContent="End run & change mode";
  $("leviCard").disabled=!leviUnlocked;$("emberCard").disabled=!emberUnlocked;
 }
 function startPractice(id,previous=null){
+ if(training){closeCounter();finishNight()}
  practicePick=false;picking=choosing=story=casino=gauntlet=rankedSurvival=false;
  cheatRun=true;cheatStart=null;gameStarted=true;
  rosterChoice=id==="reaper"?"chosen":id;
@@ -19554,18 +19677,196 @@ function startPractice(id,previous=null){
    clearShadows(voidTrial);
  }
  training={id,energy:previous?.energy??true,ult:previous?.ult??true,boxes:previous?.boxes??false,
+   mode:previous?.mode??"free",opponent:previous?.opponent??"Grunt",pace:previous?.pace??"Normal",
    index:previous?.index??0,done:new Set(),history:[],areas:[],step:"",hits:0,damage:0,dps:0,last:-Infinity};
  $("roster").style.display="none";$("roster").classList.remove("practice");
  document.body.classList.add("practicing");
  $("restartButton").textContent="Reset training";$("switchMode").textContent="Leave training";
  resetRun(false);
 }
+// The board edits a draft. Back or Resume leaves the current fight intact.
+const drillTypes={free:"Dummy",spar:"Spar",dodge:"Dodge",counter:"Counter",combo:"Combo"};
+const sparClan=["Grunt","Rusher","Guard","Gunner","Assassin","Brute"];
+const sparBosses=["Mardi Gras","Rouxgaroux","Kooshma","Letiche","Feu Follets","Honey Island Swamp Monster"];
+const pressures=["Relaxed","Normal","Fierce"];
+const comboPaths={
+ chosen:["AAAA","AAH","HAA"],
+ ember:["AAAA","AHA","HAH"],
+ levi:["AAAA","HHA","AHH"],
+ reaper:["AAAA","AAH","AAAH"]
+};
+let drillDraft=null;
+function drillButtons(root,field,choices){
+ for(const [key,label] of Object.entries(choices)){
+   const b=document.createElement("button");b.textContent=label;
+   b.dataset.field=field;b.dataset.value=key;
+   b.onclick=()=>{drillDraft[field]=key;renderDrillBoard()};
+   $(root).append(b);
+ }
+}
+drillButtons("drillTabs","mode",drillTypes);
+for(const [id,names] of [["drillClan",sparClan],["drillBosses",sparBosses],["drillLevels",pressures]]){
+ drillButtons(id,id==="drillLevels"?"pace":"opponent",Object.fromEntries(names.map(name=>[name,name])));
+}
+function openDrillBoard(){
+ if(!training)return;
+ if(!pauseOpen)openPause();
+ if(!pauseOpen)return;
+ const {mode,opponent,pace}=training;
+ drillDraft={mode,opponent,pace};
+ setPage("drillsPage");renderDrillBoard();
+ $("drillTabs").querySelector('[aria-pressed="true"]').focus({preventScroll:true});
+}
+function renderDrillBoard(){
+ const {mode,opponent,pace}=drillDraft,level=pressures.indexOf(pace);
+ for(const b of $("drillsPage").querySelectorAll("button[data-field]")){
+   b.setAttribute("aria-pressed",String(drillDraft[b.dataset.field]===b.dataset.value));
+ }
+ $("drillPace").hidden=mode==="free"||mode==="combo";
+ $("drillFoes").hidden=mode!=="spar";
+ const brief=$("drillBrief");brief.hidden=mode==="spar";brief.replaceChildren();
+ function put(tag,text){
+   const node=document.createElement(tag);node.textContent=text;brief.append(node);return node;
+ }
+ const name=training.id==="reaper"?"Void Reaper":characterDefinitions[training.id].name;
+ let tip,submit="Start drill";
+ if(mode==="spar"){
+   tip=opponent+" · "+[ "Slower pursuit and more time between attacks.","Standard pursuit and cooldowns.","Faster pursuit and shorter cooldowns."][level]+" HP refills on both sides. Watch your hits taken.";
+   submit="Start sparring";
+ }else if(mode==="combo"){
+   put("small",name.toUpperCase()+"  /  3 CHAINS");
+   const prev=guideInferno;guideInferno=false;
+   const guide=moveGuide(training.id).chains;guideInferno=prev;
+   for(const [i,code] of comboPaths[training.id].entries()){
+     const row=put("div",(i+1)+". "+guide.find(c=>c[0]===code)[1]);row.className="drillLine";
+     const b=document.createElement("b");b.textContent=code;row.append(b);
+   }
+   tip="Land each finisher on the dummy in order. A is light, H is heavy. Missed chains can be retried. Your clear time starts on the first input.";
+   submit="Start challenge";
+ }else if(mode==="free"){
+   put("small","FREE PRACTICE");put("strong","Training dummy");
+   put("p","Practice at your own pace. Tap the combo name to change the guide. A check means the finisher started.");
+   tip="Try Spar to face a clan fighter or boss. Use Dodge, Counter or Combo for a guided drill.";
+   submit="Start free practice";
+ }else{
+   const counter=mode==="counter";
+   put("small","GRUNT  /  DEFENSE");
+   put("strong",counter?"Land 3 counters":"Perfect dodge 3 times");
+   put("p","Stay close and wait for the gold cue. Tap Dodge"+(counter?", then tap Light (A) during the green window to land "+counterKits[training.id][0]+".":" as the grunt swings."));
+   tip=["Long windup and a generous dodge window.","A shorter windup and dodge window.","A quick windup with the standard eight-frame dodge window."][level]+" Misses don’t erase successful attempts.";
+ }
+ $("drillTip").textContent=tip;$("startDrill").textContent=submit+" →";
+}
+$("openDrills").onclick=$("quickDrills").onclick=openDrillBoard;
+$("drillBack").onclick=()=>{setPage("pauseHome");$("openDrills").focus({preventScroll:true})};
+$("startDrill").onclick=()=>{
+ if(!training||!pauseOpen||!drillDraft)return;
+ const config={...training,...drillDraft,index:0};
+ setPage("pauseHome");startPractice(training.id,config);
+};
+function sparTarget(t){
+ const i=sparClan.indexOf(t.opponent);
+ let e;
+ if(t.mode!=="spar"){
+   e=makeVoodoo(false,"standard");
+   if(t.defense){
+     // Single, repeatable melee attack. Keep the combat dodge and riposte paths.
+     Object.assign(e,{drill:true,styleCd:Infinity,attackCd:[85,66,48][t.level],damage:1});
+   }else Object.assign(e,{impactDummy:true,damage:0});
+ }else if(i>=0){
+   e=makeVoodoo(false,["standard","runner","guard"][i]||"standard");
+   if(i>=3)equipPatrol(e,i-3);
+ }else{
+   const name=t.opponent.toUpperCase();
+   if(Object.hasOwn(legendIntros,name))preloadLegends(name);
+   e=makeBoss(name);
+ }
+ const gap=e.impactDummy?64:t.defense?54:Math.min(W*.48,e.boss?180:i===3?205:125);
+ player.x=(W-gap)/2;player.y=H*.69;initSteps(player);
+ Object.assign(e,{x:player.x+gap,y:player.y,entering:false,facing:-1,maxHp:1e6});
+ if(!e.impactDummy)e.speed*=[.78,1,1.23][t.level];
+ return e;
+}
+// Change pursuit and recovery, never speed through the boss telegraphs.
+function sparRecovery(t,e){
+ if(t.level===1)return;
+ const extra=t.level===0?(t.clock%2?0:-1):(t.clock%3?1:0);
+ if(!extra)return;
+ for(const key of ["attackCd","specialCd","styleCd","beadCd","skillWait"]){
+   if(e[key]>0&&Number.isFinite(e[key]))e[key]=Math.max(0,e[key]-extra);
+ }
+}
+function drillFeedback(text,duration=55){
+ training.feedback=text;training.feedbackUntil=training.clock+duration;
+}
+function drillPoint(label){
+ const t=training;
+ if(t.clear)return;
+ t.points++;
+ if(t.points===3){
+   t.clear=true;t.time=(t.clock-(t.started??0))/60;
+   tone(1030,.16,.05);
+ }else{
+   if(t.mode==="combo")t.index=practiceChains().findIndex(row=>row[0]===t.path[t.points]);
+   drillFeedback(label,40);
+ }
+}
+function drillDamage(code){
+ const t=training;
+ if(t.mode!=="combo"||!t.attempt||t.clear||code!==t.path[t.points])return;
+ // Completion requires an impact, not just recognizing the button sequence.
+ if(t.clock>t.attempt&&t.clock-t.attempt<55){
+   t.attempt=0;
+   drillPoint("Finisher landed");
+ }
+}
+// Restrict challenge credit to the specific finisher that made contact.
+// Chip damage, burns and delayed echoes cannot complete a missed move.
+function drillMelee(){
+ if(emberStrike)drillDamage(emberStrike.step===4?"AAAA":emberStrike.key);
+ else if(windStrike){if(windStrike.step===4)drillDamage("AAAA")}
+ else if(activeFinish){
+   const code=training.path[training.points];
+   if(finishers[code]?.state===activeFinish.state)drillDamage(code);
+ }else if(combatMotion?.final)drillDamage("AAAA");
+}
+function drillStatus(t){
+ const panel=$("practiceMission");
+ if(t.mode==="free")return;
+ const hint=t.feedbackUntil>t.clock?t.feedback:"";
+ if(t.mode==="spar"){
+   const foe=t.opponent==="Honey Island Swamp Monster"?"Swamp Monster":t.opponent;
+   hudText("practiceMission",foe+" · "+t.pace+" · "+t.taken+" hits taken");
+ }else if(t.clear){
+   panel.classList.add("complete");panel.disabled=false;
+   hudText("practiceMission","✓ "+drillTypes[t.mode]+" clear · 3/3"+(t.mode==="combo"?" · "+t.time.toFixed(1)+"s":"")+" · Retry ↻");
+ }else if(t.mode==="combo"){
+   hudText("practiceMission",hint||"Land combo "+(t.points+1)+" / 3");
+ }else{
+   const prompt=t.mode==="counter"&&riposte&&!riposte.strike?"Tap A now":
+     dodgeTarget()?"Dodge now!":hint||(player.energy<activeDodgeCost()?"Recover energy":"Wait for gold");
+   hudText("practiceMission",drillTypes[t.mode]+" "+t.points+"/3 · "+prompt);
+ }
+}
+function drillSetup(t){
+ t.defense=t.mode==="dodge"||t.mode==="counter";
+ t.level=pressures.indexOf(t.pace);
+ t.path=comboPaths[t.id];t.points=t.taken=0;
+ t.feedbackUntil=0;t.clear=false;
+ if(t.mode==="combo")t.index=practiceChains().findIndex(c=>c[0]===t.path[0]);
+ $("practicePanel").classList.toggle("guided",t.mode!=="free");
+ $("practicePanel").classList.toggle("defense",t.defense);
+ $("practiceMission").hidden=t.mode==="free";
+ $("practiceMission").classList.remove("complete");
+ $("practiceNext").disabled=t.defense||t.mode==="combo";
+ $("practiceMission").disabled=true;
+}
+
 function setupPractice(){
  const t=training;
- player.inv=0;player.x=W*.5-32;player.y=H*.69;initSteps(player);
+ player.inv=0;drillSetup(t);
  lightStep=0;charge=t.ult?100:0;
- const target=makeVoodoo(false,"standard");
- Object.assign(target,{impactDummy:true,x:player.x+64,y:player.y,entering:false,facing:-1,damage:0,maxHp:1e6});
+ const target=sparTarget(t);
  // Capture individual damage events, including multi-hit moves, DoT and
  // scythe hits that go straight to HP. Restore the reserve every tick.
  let reserve=target.maxHp;
@@ -19590,14 +19891,17 @@ function practiceTick(){
  t.clock++;
  const e=t.target;
  e.hp=e.maxHp;
+ if(player.hp<player.maxHp){t.taken++;player.hp=player.maxHp}
+ if(t.attempt&&t.clock-t.attempt>54){t.attempt=0;drillFeedback("Missed · retry")}
+ if(t.energy)player.energy=player.maxEnergy;
+ if(t.ult&&!ultimate)charge=100;
+ if(!e.impactDummy)return;
  // Keep the spring-loaded target planted and leave room for the next swing.
  e.vx=e.vy=0;
  if(!player.locked&&!manualAir&&!e.skyLift&&!e.stormLift&&Math.abs(player.y-e.y)<21){
    const dx=e.x-player.x;
    if(Math.abs(dx)<40)player.x=clamp(player.x-(Math.sign(dx)||player.facing)*Math.min(2.5,40-Math.abs(dx)),W*.025,W*.975);
  }
- if(t.energy)player.energy=player.maxEnergy;
- if(t.ult&&!ultimate)charge=100;
 }
 function practiceChains(){
  const t=training,hot=!!infernoTime;
@@ -19613,12 +19917,22 @@ function practiceInput(action){
  const t=training;
  const letter={up:"↑",down:"↓",light:"A",heavy:"H",special:"S",dash:"D",ultimate:"U",form:"F"}[action];
  if(!t||!letter)return;
+ if(t.mode==="combo"&&!t.clear){
+   t.started??=t.clock;
+   if(action==="special"||action==="ultimate"||action==="form")t.attempt=0;
+ }
  if((action==="up"||action==="down")&&t.history.at(-1)==="H")t.history.splice(-1,0,letter);
  else t.history.push(letter);if(t.history.length>7)t.history.shift();
 }
 function practiceStep(path,finish=false){
  const t=training;if(!t)return;
  t.step=path;t.until=fxTick+(finish?56:48);
+ if(t.mode==="combo"&&!t.clear){
+   if(!finish)t.attempt=0;
+   else if(path===t.path[t.points])t.attempt=t.clock;
+   else drillFeedback("Try the shown combo",35);
+   return;
+ }
  if(finish){
    const i=practiceChains().findIndex(([key])=>key===path);
    if(i<0)return;
@@ -19628,11 +19942,16 @@ function practiceStep(path,finish=false){
 }
 function practiceHud(){
  const t=training,chains=practiceChains();
+ drillStatus(t);
  const [key,name]=chains[t.index],done=t.done.has((t.hot?"hot":"base")+key);
  const active=fxTick<=t.until&&key.startsWith(t.step)?t.step.length:0;
  const stats=t.hits+" HIT"+(t.hits===1?"":"S")+"  ·  "+Math.round(t.damage)+" DMG  ·  "+t.dps+" DPS";
  hudText("practiceScore",stats);
  hudText("practiceHistory",t.history.join("  ")||"—");
+ if(t.defense){
+   hudText("practiceName",t.mode==="counter"?"Dodge → Light (A)":"Perfect dodge");
+   return;
+ }
  const stamp=[key,name,active,done,t.done.size].join("/");
  if(stamp!==t.stamp){
    t.stamp=stamp;
@@ -19640,6 +19959,7 @@ function practiceHud(){
    const count=chains.filter(([c])=>t.done.has((t.hot?"hot":"base")+c)).length;
    $("practiceCount").textContent=count+"/"+chains.length;
    $("practiceNext").setAttribute("aria-label",name+" "+key+", "+count+" of "+chains.length+" complete. Next combo");
+   if(t.mode==="combo")$("practiceName").textContent=name;
    $("practiceName").classList.toggle("done",done);
    $("practiceKeys").replaceChildren(...Array.from(key.replace("+",""),(letter,i)=>{
      const b=document.createElement("b");b.textContent=letter;b.classList.toggle("lit",i<active-(key.includes("+")?1:0));return b;
@@ -19658,6 +19978,7 @@ $("practiceNext").onclick=()=>{
  if(!training)return;
  training.index=(training.index+1)%practiceChains().length;training.step="";practiceHud();
 };
+$("practiceMission").onclick=()=>{if(training?.clear)startPractice(training.id,training)};
 for(const [id,k] of [["practiceEnergy","energy"],["practiceUlt","ult"],["practiceBoxes","boxes"]]){
  $(id).onclick=()=>{
    if(!training)return;
@@ -21355,6 +21676,7 @@ source=
 }
  
 function handlePlayerDown(){
+ if(training){training.taken++;player.hp=player.maxHp;return}
  closeCounter();
  if(voidTrial?.guest){voidTrial.retry=true;player.inv=90;return}
  stopFlurry();
@@ -21590,7 +21912,7 @@ enemy
      )
    );
  
- if(enemy.drill)enemy.attackWindup=48;
+ if(enemy.drill)enemy.attackWindup=training?.defense?[48,33,19][training.level]:48;
  if(enemy.name==="ROUXGAROUX")enemy.clawWindup=enemy.attackWindup;
  if(enemy.name==="LETICHE"){enemy.leticheSwingWindup=enemy.attackWindup;enemy.leticheLastArt="basic";}
  // No consecutive doubles. Show the twirl at least once in three attempts.
@@ -21625,6 +21947,7 @@ enemy
 function resolveAttack(
 enemy
 ){
+ if(training?.defense&&!enemy.parried&&!training.clear)drillFeedback("Watch for gold",32);
  if(enemy.boss)bossBreak(enemy.x+enemy.facing*39,enemy.y,48,37);
  
  const dx=
@@ -21650,6 +21973,7 @@ enemy
      32;
  
  if(
+   !(training?.defense&&enemy.parried) &&
    (enemy.boss&&!enemy.cane || dx*enemy.facing >= -10) &&
    Math.abs(
      dx
@@ -21928,7 +22252,7 @@ function dangerZone(m){
 function imminent(e){
  if(!setTarget(e)||e.stun>0||e.locked>0)return false;
  const dx=player.x-e.x,dy=Math.abs(player.y-e.y);
- if(e.attackCommitted&&!e.parried&&e.attackWindup>0&&e.attackWindup<=(e.drill?30:8))
+ if(e.attackCommitted&&!e.parried&&e.attackWindup>0&&e.attackWindup<=(e.drill?(training?.defense?[26,16,8][training.level]:30):8))
    return (e.boss&&!e.cane||dx*e.facing>=-10)&&Math.abs(dx)<(e.boss?84:72)&&dy<(e.boss?37:32);
  if(e.shade&&e.specialQueued&&!e.evaded&&e.specialWindup<=12&&dangerZone(e.shade))return true;
  const a=e.play||e.art;
@@ -23726,7 +24050,7 @@ function stuntFoe(e){
  return !e.boss&&!e.rescueTarget&&!e.trainingPartner&&!e.windDuel&&e.dome==null&&!e.entering&&!e.dead&&!e.dying&&!e.drill&&!voidTrial?.guest;
 }
 function launchFoe(e,dir,strong=true){
- if(e===training?.target||!stuntFoe(e)||holdsGround(e)||e.flight||e.manualLift||e.skyLift||e.tackle&&fxTick-e.tackle.start<64||e.hp>0&&armored(e))return;
+ if((e===training?.target&&e.impactDummy)||!stuntFoe(e)||holdsGround(e)||e.flight||e.manualLift||e.skyLift||e.tackle&&fxTick-e.tackle.start<64||e.hp>0&&armored(e))return;
  const hero=voidTrial?"reaper":activeCharacterId;
  const wait=hero==="chosen"?6:0,span=hero==="ember"?17:hero==="levi"?25:20;
  const reach=strong?Math.min(W*.67,320):Math.min(W*.24,99);
@@ -23918,6 +24242,7 @@ function updateEnemies(){
  
  enemies.forEach(
    enemy=>{
+     if(training&&enemy===training.target&&!enemy.impactDummy)sparRecovery(training,enemy);
      if(enemy.stormLift&&tickStormLift(enemy))return;
      if(enemy.impactDummy&&!enemy.flight){if(enemy.hit>0)enemy.hit--;return}
      if(enemy.flight&&!enemy.dead){tickFlight(enemy);return}
@@ -27857,7 +28182,7 @@ function startEmberFight(){
  player.inv=Math.max(player.inv,75);msg(captiveName()+" · BREAK THE HOLD");
 }
 function drawEnemy(enemy){
- if(training&&enemy===training.target){practiceDummy(enemy);return}
+ if(training&&enemy===training.target&&enemy.impactDummy){practiceDummy(enemy);return}
  if(isBrute(enemy)&&enemy.dying){
    const q=clamp(1-enemy.deathTimer/15,0,1);
    ctx.save();ctx.globalAlpha*=1-q*q;
@@ -27967,10 +28292,10 @@ function drawLetiche(e){
 // Spectral flames use layered light and flowing trails rather than a humanoid model.
 // Official 8x8 sheets share a 320px cell and a (160,312) floor anchor.
 const spiritSheet=new Image(),titanSheet=new Image();
-function preloadLegends(){
- if(!leticheFullAtlas.src)leticheFullAtlas.src="./letiche-64.png";
- if(!spiritSheet.src)spiritSheet.src="./assets/Feu-Follets.png";
- if(!titanSheet.src)titanSheet.src="./assets/Honey-Island-Swamp-Monster.png";
+function preloadLegends(only=null){
+ if((!only||only==="LETICHE")&&!leticheFullAtlas.src)leticheFullAtlas.src="./letiche-64.png";
+ if((!only||only==="FEU FOLLETS")&&!spiritSheet.src)spiritSheet.src="./assets/Feu-Follets.png";
+ if((!only||only==="HONEY ISLAND SWAMP MONSTER")&&!titanSheet.src)titanSheet.src="./assets/Honey-Island-Swamp-Monster.png";
 }
 for(const surface of new Set([canvas,displayCanvas])){
  surface.addEventListener("contextrestored",()=>{
@@ -29803,6 +30128,7 @@ function getBosses(){
 }
  
 function updateBossHud(){
+ if(training){$("bossHud").style.display="none";return}
  
  const bosses=
    getBosses();
