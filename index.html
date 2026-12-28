@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- After editing either inline script, run node scripts/refresh-csp.mjs before publishing. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-7jMRN9uPKNCzRT2bWQhMHYp3QL76fypetmthV9yutek=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-b52/K42srt65GkxC6HnOiWZ278mCBrAWOiVaTmlFYCY=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
 <meta name="referrer" content="no-referrer">
 <meta name="author" content="CHOS3N GAMING">
 <meta name="copyright" content="© 2026 CHOS3N GAMING. All rights reserved.">
@@ -26808,6 +26808,24 @@ function paintStreetLines(g,world,curb){
  g.restore();
 }
 
+// One reflection per storefront. Keep the distortion in the same local
+// coordinates as the artwork so reversing or stopping never shifts the ripples.
+const wetStorefronts=new WeakMap();
+function wetStorefront(art){
+ const saved=wetStorefronts.get(art);
+ if(saved&&saved.src===art.currentSrc)return saved.image;
+ const w=512,h=192,g=lightCanvas(w,h);
+ const sw=art.naturalWidth,sh=art.naturalHeight;
+ g.translate(0,h);g.scale(1,-1);
+ for(let j=0;j<h;j++){
+   const f=j/h,shift=(.55+f*2.5)*(Math.sin(j*4.67)+.55*Math.cos(j*.57));
+   const step=sh*.68/h;
+   g.globalAlpha=(.23-.21*f)*(.8+.17*Math.sin(j*2.16));
+   g.drawImage(art,0,sh-(j+1)*step,sw,step,shift-4,h-j-1,w+8,1);
+ }
+ wetStorefronts.set(art,{src:art.currentSrc,image:g.canvas});
+ return g.canvas;
+}
 function drawStreet(world){
  const g=ctx,position=world/streetDistance(),span=streetSpan();
  const line=Math.round(H*.51),curb=Math.floor(roadTop()),time=impactReduced()?0:fxTick*.025;
@@ -26830,15 +26848,20 @@ function drawStreet(world){
    g.save();g.translate(x,0);
    if(flipped){g.translate(span,0);g.scale(-1,1)}
    g.drawImage(art,0,0,span+1,line);
-   // Broken strips reflect the actual windows in the rain-slick pavement.
-   g.save();g.translate(0,line);g.scale(1,-1);
-   const n=Math.min(56,Math.ceil((H-line)/4)),dy=(H-line)/n,sy=art.naturalHeight*.76/n;
-   for(let j=0;j<n;j++){
-     const f=j/n,shift=Math.sin(j*73+time*.76)*(2+f*6);
-     g.globalAlpha=(.228-.19*f)*(.78+.21*Math.cos(j*141));
-     g.drawImage(art,0,art.naturalHeight-(j+1)*sy,art.naturalWidth,sy,shift,-(j+1)*dy,span,dy+.45);
+   if(lightMode){
+     g.drawImage(wetStorefront(art),0,curb,span+1,H-curb);
+   }else{
+     // Broken strips reflect the actual windows in the rain-slick pavement.
+     g.save();g.translate(0,line);g.scale(1,-1);
+     const n=Math.min(56,Math.ceil((H-line)/4)),dy=(H-line)/n,sy=art.naturalHeight*.76/n;
+     for(let j=0;j<n;j++){
+       const f=j/n,shift=Math.sin(j*73+time*.76)*(2+f*6);
+       g.globalAlpha=(.228-.19*f)*(.78+.21*Math.cos(j*141));
+       g.drawImage(art,0,art.naturalHeight-(j+1)*sy,art.naturalWidth,sy,shift,-(j+1)*dy,span,dy+.45);
+     }
+     g.restore();
    }
-   g.restore();g.restore();
+   g.restore();
    const center=x+span*.5;
    if(!opening&&art!==img.stage){
      const [title,tag,,neon]=venue(Math.abs(i));
@@ -29794,17 +29817,22 @@ function lightStage(){
  const maps=lightMaps||(lightMaps=bakeLighting());
  // Reuse the complete material pass between animation samples. The game,
  // actors and telegraphs continue to render on the original clock.
- const key=name+"/"+wave+"/"+W+"/"+H+"/"+blockIndex+"/"+lightRich+"/"+lightStill;
+ // Bourbon already mirrors each building in drawStreet. A second viewport
+ // capture would double its edges, and force a rebuild for every camera step.
+ const street=name==="Bourbon"&&(!crossing||onStreetRun());
+ const reflect=!street&&p[3]&&lightRich;
+ const offset=street?0:scrollX;
+ const key=name+"/"+wave+"/"+W+"/"+H+"/"+blockIndex+"/"+lightRich+"/"+lightStill+"/"+street;
  const layer=maps.layer||(maps.layer=lightCanvas(512,240));
  const g=layer;
- if(maps.key===key&&maps.scroll===scrollX&&t>=maps.last&&
+ if(maps.key===key&&maps.scroll===offset&&t>=maps.last&&
     (lightStill||!lightRich||t-maps.last<10)){
    ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(g.canvas,0,0,W,H);ctx.restore();
    return;
  }
- maps.key=key;maps.last=t;maps.scroll=scrollX;
+ maps.key=key;maps.last=t;maps.scroll=offset;
  g.clearRect(0,0,512,240);g.save();g.scale(512/W,240/H);
- if(p[3]&&lightRich){
+ if(reflect){
    // Read only the unoccupied stage above the floor, never UI or players.
    const m=maps.mirror,src=ctx.canvas,w=m.canvas.width,h=m.canvas.height;
      m.setTransform(1,0,0,-1,0,h);m.globalCompositeOperation="copy";
@@ -29816,7 +29844,7 @@ function lightStage(){
  shade.addColorStop(0,"#06091f3c");shade.addColorStop(.46,"#04091e00");
  shade.addColorStop(.55,"#03071c50");shade.addColorStop(.72,"#10193720");shade.addColorStop(1,"#03061683");
  g.fillStyle=shade;g.fillRect(0,0,W,H);
- if(p[3]&&lightRich){
+ if(reflect){
    g.globalAlpha=p[3];g.imageSmoothingEnabled=true;
    g.drawImage(maps.mirror.canvas,0,top,W,floor);
  }
@@ -29824,7 +29852,7 @@ function lightStage(){
  if(lightRich){
    g.globalAlpha=name==="Swamp"||name==="Graveyard"?.37:.16;
    g.drawImage(lightTint("mist",p[2]),W*(-.23+.15*Math.sin(t*.004)),top-H*.25,W*1.46,H*.34);
-   if(p[3]>.5){
+   if(!street&&p[3]>.5){
      g.globalAlpha=.32*p[3];
      g.drawImage(lightTint("spark",p[2]),-14+7*Math.sin(t*.02),top,W+28,floor*.83);
    }
@@ -29881,7 +29909,10 @@ function lightPlayer(){
  if(!heroLayers||heroLayers.w!==w){
    heroLayers={w,pose:lightCanvas(w,b),mask:lightCanvas(w,b)};
  }
- const {pose,mask}=heroLayers,px=Math.round(player.x*s)-w/2,py=Math.round(player.y*s)-Math.round(182*s);
+ // Round the final screen position once. Rounding in world space and
+ // subtracting a fractional pan makes the runner shimmer against the HUD.
+ const pan=crossing?scrollX*s:0;
+ const {pose,mask}=heroLayers,px=Math.round(player.x*s-pan)+pan-Math.floor(w/2),py=Math.round(player.y*s)-Math.round(182*s);
  pose.save();pose.clearRect(0,0,w,b);pose.setTransform(s,0,0,s,-px,-py);
  pose.imageSmoothingEnabled=false;
  try{ctx=pose;drawPlayer()}finally{ctx=g;pose.restore()}
