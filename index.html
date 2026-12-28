@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- After editing either inline script, run node scripts/refresh-csp.mjs before publishing. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-fWnP+LCLoMdkfvUnyyGA5U9D4h87UkpZIcE+ZcOyaeA=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-G90rJrBmIU5jQ2XLAWvWFu+rz18H6jLYE7qoSCw09jY=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
 <meta name="referrer" content="no-referrer">
 <meta name="author" content="CHOS3N GAMING">
 <meta name="copyright" content="© 2026 CHOS3N GAMING. All rights reserved.">
@@ -110,134 +110,6 @@ canvas{
 TITLE SCREEN
 ========================================================= */
  
-#titleScreen{
- position:fixed;
- inset:0;
- z-index:100;
- display:flex;
- justify-content:center;
- align-items:center;
- overflow:hidden;
- background:#000;
- touch-action:manipulation;
-}
- 
-/* Use the same scale for the portrait artwork and its Start hit area.
-   Extend the street into the side margins on wider screens. */
-html[data-game-launch] #titleScreen::before{
- content:"";position:absolute;inset:0;pointer-events:none;
- background:linear-gradient(90deg,#03081644,#020611 49%,#03081644),
-  linear-gradient(0deg,#010410cb,#03081855 62%,#0104118c),
-  url("assets/bourbon.webp") center / cover;
-}
-#titleArtwork{
- position:absolute;
- inset:0;
- width:100%;
- height:100%;
- object-fit:contain;
- object-position:center center;
- pointer-events:none;
-}
- 
-#titleShade{
- position:absolute;
- inset:0;
- pointer-events:none;
- background:
-   linear-gradient(
-     180deg,
-     rgba(0,0,0,.01),
-     rgba(0,0,0,0) 55%,
-     rgba(0,0,0,.08)
-   );
-}
- 
-#startGameButton{
- position:absolute;
- z-index:5;
- border:0;
- border-radius:18px;
- background:transparent;
- color:transparent;
- cursor:pointer;
- touch-action:manipulation;
- outline:none;
-}
- 
-#startButtonPulse{
- position:absolute;
- z-index:4;
- pointer-events:none;
- 
- border:
-   3px solid
-   rgba(77,187,255,.88);
- 
- border-radius:
-   18px;
- 
- box-shadow:
-   0 0 8px rgba(40,165,255,.95),
-   0 0 18px rgba(31,126,255,.8),
-   inset 0 0 10px rgba(55,176,255,.38);
- 
- animation:
-   startPulse
-   1.15s
-   infinite
-   ease-in-out;
-}
- 
-#startButtonPulse:before,
-#startButtonPulse:after{
- content:"";
- position:absolute;
- inset:-7px;
- border-radius:22px;
- pointer-events:none;
-}
- 
-#startButtonPulse:before{
- border:
-   1px solid
-   rgba(150,225,255,.7);
- 
- box-shadow:
-   0 0 8px
-   rgba(70,185,255,.7);
- 
- animation:
-   startOuter
-   .78s
-   infinite
-   alternate;
-}
- 
-#startButtonPulse:after{
- inset:-2px;
- 
- background:
-   linear-gradient(
-     90deg,
-     transparent,
-     rgba(130,225,255,.42),
-     transparent 24%,
-     transparent 52%,
-     rgba(70,175,255,.3),
-     transparent 68%
-   );
- 
- filter:blur(2px);
- opacity:.75;
- 
- animation:
-   startCurrent
-   1.05s
-   linear
-   infinite;
-}
- 
 @keyframes startPulse{
  
  0%,
@@ -268,32 +140,6 @@ html[data-game-launch] #titleScreen::before{
  
  65%{
    opacity:1;
- }
- 
-}
- 
-@keyframes startOuter{
- 
- from{
-   transform:scale(.992);
-   opacity:.32;
- }
- 
- to{
-   transform:scale(1.018);
-   opacity:.95;
- }
- 
-}
- 
-@keyframes startCurrent{
- 
- from{
-   transform:translateX(-20%);
- }
- 
- to{
-   transform:translateX(20%);
  }
  
 }
@@ -2487,132 +2333,111 @@ html[data-game-launch] #officialLaunch{display:none!important}
  background:#8fe9ff;text-decoration:none;font-weight:800;touch-action:manipulation;
 }
 #officialLaunch small{margin-top:16px;color:#c1cee2}
+/* The launch illustration, wordmark and Start button each have a real layout
+   box. Keep the controls inside the safe area, even in standalone mode. */
+#titleScreen{
+ --top:env(safe-area-inset-top,0px);
+ --floor:max(6px,env(safe-area-inset-bottom,0px));
+ --left:env(safe-area-inset-left,0px);
+ --right:env(safe-area-inset-right,0px);
+ --room:calc(100dvh - var(--top) - var(--floor));
+ --center:calc(25% + var(--left)*.45);
+ --mark:min(48vw - var(--left),var(--room)*.9,800px);
+ --launch:min(30vw,var(--room)*.54,395px);
+ position:fixed;inset:0;z-index:100;height:100dvh;
+ overflow:hidden;isolation:isolate;touch-action:manipulation;
+ background:#010614;
+}
+#titleArtwork{
+ position:absolute;inset:0;width:100%;height:100%;pointer-events:none;
+ object-fit:cover;object-position:78% top;
+}
+#titleShade{
+ position:absolute;inset:0;pointer-events:none;
+ background:linear-gradient(90deg,#000518bc,#01081877 39%,transparent 55%),linear-gradient(transparent 73%,#000615d9);
+}
+#titleLogo{
+ position:absolute;pointer-events:none;left:var(--center);transform:translateX(-50%);
+ top:calc(var(--top) + var(--room)*.36 - var(--mark)*.39);
+ width:var(--mark);aspect-ratio:810/541;mix-blend-mode:screen;
+ background:center/contain no-repeat;
+ clip-path:polygon(0 0,100% 0,100% 82%,79% 87%,76% 100%,0 100%);
+ -webkit-mask-image:linear-gradient(transparent,#000 22% 90%,transparent),linear-gradient(90deg,transparent,#000 6% 94%,transparent);
+ mask-image:linear-gradient(transparent,#000 22% 90%,transparent),linear-gradient(90deg,transparent,#000 6% 94%,transparent);
+ -webkit-mask-composite:source-in;mask-composite:intersect;
+}
+html[data-game-launch] #titleLogo{background-image:url(assets/surge-logo.webp)}
+#startGameButton{
+ position:absolute;left:var(--center);transform:translate(-50%,50%);
+ bottom:calc(var(--floor) + var(--room)*.283);
+ width:var(--launch);aspect-ratio:626/172;min-height:44px;padding:0;
+ color:white;background:#030916;font:bold italic clamp(16px,4dvh,30px) Arial,sans-serif;
+ border:0;border-radius:12px;box-shadow:0 0 20px #008aff99,0 0 6px #2aceffba;
+ cursor:pointer;touch-action:manipulation;
+}
+html[data-game-launch] #startGameButton::before{
+ content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+ background:url(assets/surge-start.webp) center/100% 100% no-repeat;
+}
+@media(prefers-reduced-motion:no-preference){
+ #startGameButton::after{
+   content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+   animation:startPulse 1.8s infinite ease-in-out;
+ }
+}
+#startGameButton:active{filter:brightness(1.35)}
+#titleAudio{
+ position:absolute;right:calc(var(--right) + 14px);top:calc(var(--top) + 12px);
+ height:44px;display:flex;align-items:center;justify-content:center;gap:8px;
+ padding:0 14px;cursor:pointer;color:#e6f7ff;font:bold 13px Arial,sans-serif;
+ background:#030e20da;border:1px solid #7dcfffa3;border-radius:24px;
+}
+#titleAudio svg{width:18px;height:18px;stroke:#8eeaff;stroke-linecap:round;stroke-linejoin:round;fill:none;stroke-width:1.8}
+#titleAudio[aria-pressed=true] .silent,#titleAudio[aria-pressed=false] .audible{display:none}
+#titleScreen button:focus-visible{outline:2px solid white;outline-offset:4px}
 #gameRights{
- position:absolute;z-index:6;left:50%;top:var(--rights-line,96%);
- transform:translate(-50%,-50%);min-width:var(--rights-width,0px);
- white-space:nowrap;text-align:center;padding:6px 8px;
- font:600 clamp(10px,1.5vh,14px)/1.25 Arial,sans-serif;
- color:#d2dff1;background:#000;border-radius:5px;text-decoration:none;
- touch-action:manipulation;
+ position:absolute;left:var(--center);bottom:calc(var(--floor) + var(--room)*.074 - 10px);
+ transform:translateX(-50%);white-space:nowrap;text-align:center;padding:7px 4px;
+ font:600 clamp(10px,1.6dvh,14px)/16px Arial,sans-serif;
+ color:#d2dff1;text-shadow:0 1px 4px #000;text-decoration:none;touch-action:manipulation;
 }
 #gameRights span{color:#91d9ff}
-#startGameButton:focus-visible{outline:2px solid #fff;outline-offset:4px}
-@media(pointer:coarse){#startGameButton:after{content:"";position:absolute;inset:-5px 0}}
 #gameRights:hover,#gameRights:focus-visible{color:#fff;text-decoration:underline}
 #gameRights:focus-visible,#officialLaunch a:focus-visible{outline:2px solid #8fe9ff;outline-offset:2px}
-/* On phones, use the logo, character and Start art from the same poster.
-   Keep the real Start control and its artwork in a single hit area. */
-@media (pointer:coarse), (max-width:600px), (max-height:500px), (max-aspect-ratio:2/3){
- html[data-game-launch] #titleScreen{
-   --poster:url("assets/title-screen.PNG");
-   --safe-x:max(env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));
-   --top:env(safe-area-inset-top,0px);
-   --floor:max(6px,env(safe-area-inset-bottom,0px));
-   --room:calc(100dvh - var(--top) - var(--floor));
-   --center:50%;
-   --launch:max(165px,min(77vw,var(--room)*.35));
-   --foot:calc(var(--floor) + clamp(36px,5dvh,52px));
-   --stage:calc(var(--room) - var(--launch)*.275 - var(--foot) + var(--floor));
-   --art:min(100vw,var(--stage)*.65);
-   height:100dvh;
- }
- html[data-game-launch] #titleScreen::before{
-   background:linear-gradient(0deg,#010410 0%,#030917c2 49%,#010716ee 76%,#00040a),url("assets/bourbon.webp") center/cover;
+@media(max-aspect-ratio:11/10){
+ #titleScreen{
+   --center:50%;--mark:min(97vw,var(--room)*.51);
+   --launch:min(72vw,var(--room)*.34);
+   --extent:max(100dvh,var(--home-height,0px));
+   --floor:max(6px,env(safe-area-inset-bottom,0px),6px + var(--extent) - 100dvh);
+   --room:calc(var(--extent) - var(--top) - var(--floor));
+   --sky:calc(var(--top) + var(--mark)*.51);
+   height:var(--extent);
  }
  #titleArtwork{
-   inset:auto;top:calc(var(--top) + var(--stage)*.5 - var(--art)*.875);
-   left:calc(50% - var(--art)*.5);width:var(--art);height:auto;
-   -webkit-mask-image:linear-gradient(90deg,transparent,black 5% 95%,transparent),linear-gradient(transparent,black 6% 70%,transparent 75.9%);
-   mask-image:linear-gradient(90deg,transparent,black 5% 95%,transparent),linear-gradient(transparent,black 6% 70%,transparent 75.9%);
-   -webkit-mask-composite:source-in;mask-composite:intersect;
+   top:var(--sky);height:calc(100% - var(--sky));
+   object-position:89% top;
+   -webkit-mask-image:linear-gradient(transparent,black 8%);mask-image:linear-gradient(transparent,black 8%);
  }
- #titleShade{background:linear-gradient(transparent 68%,#00061b33 78%,#00030b 99%)}
- #startButtonPulse{display:none}
- #startGameButton{
-   /* The desktop script positions the transparent hotspot over the full poster. */
-   left:var(--center)!important;top:auto!important;bottom:var(--foot);
-   transform:translateX(-50%);width:var(--launch)!important;height:auto!important;min-height:44px;
-   aspect-ratio:626/172;border-radius:12px!important;padding:0;
-   color:white;background:#020811;font:bold italic clamp(15px,4dvh,28px) Arial,sans-serif;
-   box-shadow:0 0 20px #008aff99,0 0 6px #2aceffba;
+ #titleShade{background:linear-gradient(transparent 60%,#000515b0 80%,#010410 99%)}
+ #titleLogo{top:calc(var(--top) - var(--mark)*.098)}
+ #startGameButton{bottom:calc(var(--floor) + 84px + var(--launch)*.138)}
+ #titleAudio{
+   top:auto;right:50%;transform:translateX(50%);bottom:calc(var(--floor) + 31px);
+   white-space:nowrap;background:#01081788;border-color:transparent;
  }
- #startGameButton::before{
-   /* The button is the 626 x 172 region at (114,1396) in the 853 x 1844 source. */
-   content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
-   background:var(--poster) center 83.49% / 136.26% auto no-repeat;
- }
- @media (prefers-reduced-motion:no-preference){
-   #startGameButton::after{
-     content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
-     animation:startPulse 1.15s infinite ease-in-out;
-   }
- }
- #startGameButton:active{filter:brightness(1.4)}
- #gameRights{
-   top:auto;bottom:var(--floor);left:var(--center);min-width:0;
-   transform:translateX(-50%);background:transparent;line-height:16px;
-   font-size:clamp(10px,1.5dvh,13px);padding:7px 5px;
- }
- @media (orientation:portrait) and (max-aspect-ratio:2/3){
-   html[data-game-launch] #titleScreen{
-     --art:min(100vw,var(--stage)*.665);
-     --origin:min(0px,var(--top) + var(--stage)*.5 - var(--art)*.884);
-     --edge:clamp(0px,100vw - var(--art),var(--art)*.055);
-     --floor:max(env(safe-area-inset-bottom,0px),8px + var(--home-gap,0px),8px + var(--extent) - 100dvh);
-     --extent:max(100dvh,var(--home-height,0px));
-     --room:calc(var(--extent) - var(--top) - var(--floor));
-     height:var(--extent);
-   }
-   /* Continue the same street to the edges on shorter portrait screens.
-      Never show the desktop instruction or the old footer below the hero. */
-   html[data-game-launch] #titleScreen::before{
-     background:linear-gradient(#02040a77,#02040a99 55%,#010612 76%),
-                var(--poster) center var(--origin) / 100% calc(var(--art)*2.162) no-repeat,#010612;
-     filter:blur(10px);
-   }
-   #titleArtwork{
-     top:var(--origin);
-     clip-path:inset(0 0 24.3%);
-     --fade:linear-gradient(90deg,transparent,black var(--edge) calc(100% - var(--edge)),transparent),
-            linear-gradient(black 71%,transparent 75.7%);
-     -webkit-mask-image:var(--fade);mask-image:var(--fade);
-   }
-   #startGameButton{bottom:calc(var(--foot) + max(0px,var(--stage)*.5 - var(--art)*.87))}
-   #titleShade{
-     background:radial-gradient(ellipse 74% 22% at 50% 92%,#07579663,transparent),
-                linear-gradient(transparent 72%,#010612 94%);
-   }
- }
- @media (orientation:landscape){
-   html[data-game-launch] #titleScreen{
-     --center:calc(26vw + var(--safe-x)*.5);
-     --launch:clamp(174px,min(33vw,var(--room)*.68),360px);
-     --foot:calc(var(--floor) + var(--room)*.21);
-     --mark:min(52vw - var(--safe-x),var(--room)*1.1);
-     --art:min(60vw,97dvh);
-   }
-   #titleArtwork{
-     top:calc(50% - var(--art)*1.128);left:auto;right:max(0px,25vw - var(--art)*.56);
-     -webkit-mask-image:radial-gradient(ellipse 35% 11% at 98% 23%,transparent 96%,black 114%),linear-gradient(90deg,transparent,black 30% 91%,transparent),linear-gradient(transparent 28%,black 30% 74%,transparent 75.9%);
-     mask-image:radial-gradient(ellipse 35% 11% at 98% 23%,transparent 96%,black 114%),linear-gradient(90deg,transparent,black 30% 91%,transparent),linear-gradient(transparent 28%,black 30% 74%,transparent 75.9%);
-   }
-   #titleShade{
-     background:linear-gradient(90deg,#00051599,#02061b88 36%,transparent 62%),
-                linear-gradient(0deg,#01061399,transparent 14%);
-   }
-   #titleShade::before{
-     content:"";position:absolute;left:var(--center);transform:translateX(-50%);
-     top:calc(var(--top) + var(--room)*.321 - var(--mark)*.37);
-     width:var(--mark);height:calc(var(--mark)*.635);
-     background:var(--poster) center top / 100% auto no-repeat;
-     -webkit-mask-image:linear-gradient(transparent,black 18% 82%,transparent);
-     mask-image:linear-gradient(transparent,black 18% 82%,transparent);
-     clip-path:polygon(0 0,100% 0,100% 84%,89% 84%,70% 100%,0 100%);
-     mix-blend-mode:screen;
-   }
-   #gameRights{bottom:calc(var(--floor) + var(--room)*.07 - 10px)}
- }
+ #gameRights{bottom:var(--floor)}
 }
+@media(min-aspect-ratio:22/10){
+ #titleArtwork{width:220dvh;left:auto;right:calc((100vw - 220dvh)*.24);mask-image:linear-gradient(90deg,transparent,#000 14% 91%,transparent)}
+}
+#interruption{
+ padding:24px 36px;text-align:center;background:#061326;color:white;
+ border:1px solid #489dd3;border-radius:18px;box-shadow:0 0 32px #1199ff38;
+}
+#interruption::backdrop{background:#010615ae}
+#interruption h2{font:italic 900 26px Arial;margin:0 0 18px}
+#resumeRun{border:0;min-width:154px;height:48px;background:#67e5ff;color:#021628;cursor:pointer;border-radius:10px;font:bold 16px Arial}
 /* Story defeat keeps both choices reachable above the score and rewards. */
 #gameOver.storyLoss .card{
  width:min(96vw,570px);max-height:94dvh;padding:16px;display:flex;flex-direction:column;
@@ -3108,21 +2933,19 @@ TITLE SCREEN
  
 <div id="titleScreen">
  
- <img
-   id="titleArtwork"
-   data-src="assets/title-screen.PNG"
-   alt="Chosen Power Surge"
- >
- 
+ <img id="titleArtwork" data-src="assets/chosen-launch.webp" fetchpriority="high" alt="Chosen: Power Surge">
  <div id="titleShade"></div>
- 
- <div id="startButtonPulse"></div>
- 
+ <div id="titleLogo"></div>
  <button
    id="startGameButton"
    aria-label="Start Game"
  >
    START GAME
+ </button>
+ <button id="titleAudio" aria-label="Game sound" aria-pressed="false">
+   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l6-5v16l-6-5H3z"/>
+    <path class="silent" d="m17 10 5 5m0-5-5 5"/><path class="audible" d="M16 9q3 3 0 6m3-9q6 6 0 12"/></svg>
+   <span id="titleSoundState">Sound off</span>
  </button>
  <a id="gameRights" href="https://github.com/Ch0senGaming/Temple-Of-Ash/blob/main/LICENSE.md"
     target="_blank" rel="noopener noreferrer" aria-label="CHOS3N GAMING copyright and permissions (opens in a new tab)">© 2026 CHOS3N GAMING · <span>Terms</span></a>
@@ -3133,6 +2956,10 @@ TITLE SCREEN
 GAME
 ======================================================= -->
  
+<dialog id="interruption" aria-labelledby="interruptionTitle">
+ <h2 id="interruptionTitle">Game paused</h2>
+ <button id="resumeRun" autofocus>Resume</button>
+</dialog>
 <div id="parrySignal" hidden><span id="parryTitle"></span><span id="parryHelp"></span><i id="parryTime"></i></div>
 <div id="dodgeCue" hidden></div>
 <div id="routeCue" hidden><b id="routeName">GO →</b><div><span id="routeFill"></span></div></div>
@@ -4764,64 +4591,10 @@ function positionBossHud(){
 }
  
 /* =========================================================
-TITLE SCREEN BUTTON ALIGNMENT
+STANDALONE TITLE SCREEN
 ========================================================= */
- 
-const TITLE_REFERENCE_WIDTH=
- 712;
- 
-const TITLE_REFERENCE_HEIGHT=
- 1536;
- 
-const TITLE_BUTTON_BOX={
- 
- x:
-   96,
- 
- y:
-   1168,
- 
- width:
-   520,
- 
- height:
-   142
- 
-};
- 
-function positionTitleButton(){
- 
- const image=
-   $("titleArtwork");
- 
- const button=
-   $("startGameButton");
- 
- const pulse=
-   $("startButtonPulse");
- 
- if(
-   !image ||
-   !button ||
-   !pulse
- ){
-   return;
- }
- 
- const sourceWidth=
-   image.naturalWidth ||
-   TITLE_REFERENCE_WIDTH;
- 
- const sourceHeight=
-   image.naturalHeight ||
-   TITLE_REFERENCE_HEIGHT;
- 
- const viewportWidth=
-   window.innerWidth;
- 
- const viewportHeight=
-   window.innerHeight;
- 
+function syncTitleHeight(){
+ const viewportWidth=window.innerWidth,viewportHeight=window.innerHeight;
  const panel=$("titleScreen");
  // A Home Screen launch can report a shorter viewport than the display.
  // Extend only the portrait backdrop. Keep controls in the visible area.
@@ -4830,107 +4603,8 @@ function positionTitleButton(){
  const fullPhone=standalone&&viewportWidth<viewportHeight&&
    Math.abs(window.screen.width-viewportWidth)<=1&&gap>=0&&gap<=viewportHeight*.15;
  panel.style.setProperty("--home-height",fullPhone?window.screen.height+"px":"0px");
- panel.style.setProperty("--home-gap",fullPhone?gap+"px":"0px");
-
- const scale=
-   Math.min(
-     viewportWidth/
-     sourceWidth,
- 
-     viewportHeight/
-     sourceHeight
-   );
- 
- const renderedWidth=
-   sourceWidth*
-   scale;
- 
- const renderedHeight=
-   sourceHeight*
-   scale;
- 
- const imageLeft=
-   (
-     viewportWidth-
-     renderedWidth
-   )/
-   2;
- 
- const imageTop=
-   (
-     viewportHeight-
-     renderedHeight
-   )/
-   2;
- 
- // Align the current notice over the old credit baked into the artwork.
- panel.style.setProperty("--rights-line",(imageTop+renderedHeight*.961)+"px");
- panel.style.setProperty("--rights-width",(renderedWidth*.68)+"px");
-
- const referenceScaleX=
-   sourceWidth/
-   TITLE_REFERENCE_WIDTH;
- 
- const referenceScaleY=
-   sourceHeight/
-   TITLE_REFERENCE_HEIGHT;
- 
- const left=
-   imageLeft+
-   TITLE_BUTTON_BOX.x*
-   referenceScaleX*
-   scale;
- 
- const top=
-   imageTop+
-   TITLE_BUTTON_BOX.y*
-   referenceScaleY*
-   scale;
- 
- const width=
-   TITLE_BUTTON_BOX.width*
-   referenceScaleX*
-   scale;
- 
- const height=
-   TITLE_BUTTON_BOX.height*
-   referenceScaleY*
-   scale;
- 
- [
-   button,
-   pulse
- ].forEach(
-   element=>{
- 
-     element.style.left=
-       left+
-       "px";
- 
-     element.style.top=
-       top+
-       "px";
- 
-     element.style.width=
-       width+
-       "px";
- 
-     element.style.height=
-       height+
-       "px";
-     element.style.borderRadius=Math.min(18,height*.22)+"px";
- 
-   }
- );
- 
 }
- 
-$("titleArtwork")
- .addEventListener(
-   "load",
-   positionTitleButton
- );
- 
+
 function resize(){
  const prevW=W,prevH=H;
  const w=window.innerWidth,h=window.innerHeight;
@@ -4946,7 +4620,7 @@ function resize(){
  if(prevW&&prevH&&(prevW!==W||prevH!==H))reflowStreet(prevW,prevH);
  positionBossHud();
  
- positionTitleButton();
+ syncTitleHeight();
  
 }
  
@@ -5495,12 +5169,9 @@ let sfxMuted=
    0
  );
  
-let quickMuted=
- !!readNum(
-   "powerSurgeQuickMuted",
-   0
- );
- 
+// A new launch is silent. Channel preferences still apply after opting in.
+let quickMuted=true;
+
 let audioCtx=null;
 let sfxGain=null;
 let musicGain=null;
@@ -5517,7 +5188,7 @@ function stopVoidCue(){
  cue.source.disconnect();cue.gain.disconnect();
 }
 function syncVoidCue(){
- if(!surgeRadio.original()||!voidEnding||voidEnding>=voidCutFrame||document.hidden||quickMuted||musicMuted||musicVol<=0){
+ if(interruption.open||!surgeRadio.original()||!voidEnding||voidEnding>=voidCutFrame||document.hidden||quickMuted||musicMuted||musicVol<=0){
    stopVoidCue();return;
  }
  if(!audioCtx||audioCtx.state!=="running")return;
@@ -5708,7 +5379,7 @@ function refreshAudio(){
 }
 
 function syncMusicPlayback(){
- if(!surgeRadio.original())return;
+ if(quickMuted||!surgeRadio.original())return;
  if(gameStarted&&(!paused||pauseOpen)&&!gameOver&&!document.hidden&&music.paused){
    // Leave the media transport running even at zero gain. Pausing it on iOS
    // can affect the shared audio session; music mute is only a mixer setting.
@@ -5717,11 +5388,17 @@ function syncMusicPlayback(){
 }
 
 function ensureAudio(){
+ if(interruption.open)return;
+ if(quickMuted&&!audioCtx){refreshAudio();return}
  if(!audioCtx){
    const AC=window.AudioContext||window.webkitAudioContext;
    if(AC){
      try{
        audioCtx=new AC();
+       surgeRadio.connectLocal();
+       audioCtx.addEventListener("statechange",()=>{
+         if(audioCtx.state==="interrupted")interruptRun();
+       });
        sfxGain=audioCtx.createGain();
        sfxGain.connect(audioCtx.destination);
        const gain=audioCtx.createGain();
@@ -6081,6 +5758,8 @@ function updateAudioUI(){
      :
      "MUTE";
  
+ $("titleAudio").setAttribute("aria-pressed",String(!quickMuted));
+ $("titleSoundState").textContent=quickMuted?"Sound off":"Sound on";
  $("quickMuteButton").textContent=
    quickMuted
      ?
@@ -6174,6 +5853,7 @@ const surgeRadio=(()=>{
    routed=true;
    try{
      const g=audioCtx.createGain();
+     g.gain.value=quickMuted||musicMuted?0:musicVol;
      g.connect(audioCtx.destination);
      const src=audioCtx.createMediaElementSource(player);
      src.connect(g);gain=g;
@@ -6248,7 +5928,7 @@ const surgeRadio=(()=>{
  player.addEventListener("ended",()=>{if(local()&&player.ended)step(1,true)});
  player.addEventListener("playing",()=>{
    if(playing())retry.clear();
-   if(document.hidden){resume=playing();player.pause()}
+   if(document.hidden||interruption.open){resume=resume||playing();player.pause()}
    paint();
  });
  player.addEventListener("pause",paint);
@@ -6453,9 +6133,9 @@ const surgeRadio=(()=>{
  $("srClose").onclick=()=>panel.close();
  panel.onclose=()=>{edit("");clearInput()};
  return {
-   original:()=>mode==="score",mix,paint,
+   original:()=>mode==="score",mix,paint,connectLocal(){if(local())route()},
    visibility(){
-     if(document.hidden){resume=playing();player.pause()}
+     if(document.hidden||interruption.open){resume=resume||playing();player.pause()}
      else if(resume&&local()&&track){resume=false;play(track)}
    }
  };
@@ -6485,10 +6165,11 @@ $("sfxMute").onclick=()=>{
 };
 function toggleMasterAudio(){
  quickMuted=!quickMuted;
- writeNum("powerSurgeQuickMuted",quickMuted?1:0);
+
  ensureAudio();
  updateAudioUI();
 }
+$("titleAudio").onclick=toggleMasterAudio;
 $("quickMuteButton").onclick=toggleMasterAudio;
 $("audioMasterMute").onclick=toggleMasterAudio;
 
@@ -6507,7 +6188,7 @@ document.addEventListener(
      if(audioCtx&&bossScoreKey)bossScoreSwitch(null);
  
    }else{
-     ensureAudio();surgeRadio.visibility();
+     if(!interruption.open){ensureAudio();surgeRadio.visibility()}
    }
  
  }
@@ -7448,6 +7129,11 @@ function pollMenuPad(){
  for(const i of consumedPad)if(!down.has(i))consumedPad.delete(i);
  const press=[...down].find(i=>!lastButtons.has(i));lastButtons=down;
  if(press===undefined)return;
+ if(interruption.open){
+   consumedPad.add(press);
+   if(press===0||layout.pad.pause.includes(press))resumeRun();
+   return;
+ }
  if(captureSlot){
    if(layoutDevice==="pad"&&press<64){consumedPad.add(press);assignBinding(press)}
    return;
@@ -7497,7 +7183,7 @@ const keyState=
 document.addEventListener(
  "keydown",
  event=>{
-   if(event.target?.id==="gameRights")return;
+   if(event.target?.id==="gameRights"||event.target===$("titleAudio"))return;
    if($("surgeRadio").open||$("security").open||$("gate").open||$("gearFilm").open||$("setCinema").open||$("rewards").open||$("armory").open||$("masterPanel").open||$("codex").open||$("layoutPanel").open||$("playerHub").open||$("leaderboard").open||event.ctrlKey||event.altKey||event.metaKey)return;
    const binding=keyAction(event.code);
    if(choosing||chapterWon||gameOver){
@@ -8285,7 +7971,7 @@ $("startGameButton").onclick=
  
 hideGameUI();
  
-positionTitleButton();
+syncTitleHeight();
  
 /* =========================================================
 PAUSE
@@ -8363,6 +8049,69 @@ id
  
 }
  
+// Interruptions can occur in sequences where opening the regular pause menu
+// would allow an unsafe restart. Keep the current scene and require Resume.
+const interruption=$("interruption");
+const iosDevice=/iPhone|iPod|iPad/.test(navigator.userAgent)||
+  (navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const combatTimers=new Set();
+function armCombatTimer(t){
+ t.start=performance.now();
+ t.id=setTimeout(()=>{
+   combatTimers.delete(t);
+   t.fire();
+ },t.left);
+}
+function combatDelay(fire,left){
+ const timer={fire,left};
+ combatTimers.add(timer);
+ if(!interruption.open)armCombatTimer(timer);
+}
+function interruptRun(){
+ if(!gameStarted||paused||gameOver||choosing||picking||chapterWon||
+    interruption.open||document.querySelector("dialog[open]")||$("shop").style.display==="flex")return;
+ paused=true;
+ ultStamp=null;
+ clearInput(true);
+ interruption.showModal();
+ const now=performance.now();
+ for(const t of combatTimers){
+   clearTimeout(t.id);
+   t.left=Math.max(0,t.left-(now-t.start));
+ }
+ music.pause();
+ stopVoidCue();
+ surgeRadio.visibility();
+ if(audioCtx&&bossScoreKey)bossScoreSwitch(null);
+}
+function resumeRun(){
+ if(!interruption.open||document.hidden)return;
+ interruption.close();
+ lastFrame=performance.now();
+ accumulator=0;
+ paused=false;
+ for(const t of combatTimers)armCombatTimer(t);
+ ensureAudio();
+ surgeRadio.visibility();
+}
+$("resumeRun").onclick=resumeRun;
+interruption.oncancel=e=>e.preventDefault();
+window.addEventListener("blur",interruptRun);
+window.addEventListener("pagehide",interruptRun);
+document.addEventListener("freeze",interruptRun);
+navigator.audioSession?.addEventListener?.("statechange",()=>{
+ if(navigator.audioSession.state==="interrupted")interruptRun();
+});
+document.addEventListener("visibilitychange",()=>{if(document.hidden)interruptRun()});
+window.addEventListener("keydown",event=>{
+ if(!interruption.open)return;
+ event.stopImmediatePropagation();
+ if(event.key==="Enter"||event.key===" "||event.key==="Escape"){
+   event.preventDefault();
+   if(!event.repeat)resumeRun();
+ }
+},true);
+
 function openPause(){
  if(riposte?.strike)return;
  if(guestScene)return;
@@ -8771,8 +8520,8 @@ const stick=
 let joyPointer=
  null;
  
-function clearInput(){
- if(riposte)closeCounter();
+function clearInput(keepCounter=false){
+ if(riposte&&!keepCounter)closeCounter();
  $("dodgeCue").hidden=true;$("dashBtn").classList.remove("timed");
  stopFlurry();padStrikeMask=0;
  if(voidTrial){voidTrial.taps.length=0;voidTrial.padMask=0}
@@ -11073,7 +10822,7 @@ function triggerDashEvolution(){
    targets.forEach(
      (enemy,index)=>{
  
-       setTimeout(
+       combatDelay(
          ()=>{
  
            if(
@@ -11207,7 +10956,7 @@ function triggerVoltEvolution(facing){
      damage.
    */
  
-   setTimeout(
+   combatDelay(
      ()=>{
  
        if(
@@ -11301,7 +11050,7 @@ function triggerVoltEvolution(facing){
          }
        );
  
-       setTimeout(
+       combatDelay(
          ()=>{
  
            if(
@@ -11363,7 +11112,7 @@ function triggerCrossEvolution(){
      }
    );
  
-   setTimeout(
+   combatDelay(
      ()=>{
  
        if(
@@ -11421,7 +11170,7 @@ function triggerCrossEvolution(){
      18
    );
  
-   setTimeout(
+   combatDelay(
      ()=>{
  
        if(
@@ -11439,7 +11188,7 @@ function triggerCrossEvolution(){
      45
    );
  
-   setTimeout(
+   combatDelay(
      ()=>{
  
        if(
@@ -11502,7 +11251,7 @@ function triggerTwinEvolution(){
      }
    );
  
-   setTimeout(
+   combatDelay(
      ()=>{
  
        if(
@@ -21785,7 +21534,7 @@ function spawnWave(){
    i++
  ){
  
-   setTimeout(
+   combatDelay(
      ()=>{
  
        if(
@@ -31105,6 +30854,15 @@ const STEP=
 function gameLoop(
 now
 ){
+ // iOS may suspend animation frames under system UI without a blur.
+ // Discard the gap before accepting input or advancing a single simulation tick.
+ if(iosDevice&&now-lastFrame>750)interruptRun();
+ if(interruption.open){
+   lastFrame=now;accumulator=0;
+   if(!document.hidden)pollMenuPad();
+   requestAnimationFrame(gameLoop);
+   return;
+ }
  pollMenuPad();
  tickUltimateClock(now);
  if($("masterPanel").open)animateSeal(now);
@@ -33039,7 +32797,7 @@ $("modeBook").onclick=$("pauseBook").onclick=()=>{
 $("bookClose").onclick=()=>$("codex").close();
 $("codex").onclose=()=>clearInput();
 
-positionTitleButton();
+syncTitleHeight();
 refreshGuide();
 /*
  The first wave does NOT spawn
