@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- After editing either inline script, run node scripts/refresh-csp.mjs before publishing. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-oIkOtCVmK0xB+ind6weQy3W0K1h6kKzgCT9zoCpk9UM=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-fETbrMPnoqPNIXUORobxhuDuimMJPLB1ulwtTcFA/Ys=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
 <meta name="referrer" content="no-referrer">
 <meta name="author" content="CHOS3N GAMING">
 <meta name="copyright" content="© 2026 CHOS3N GAMING. All rights reserved.">
@@ -1710,7 +1710,38 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
 
 @media(orientation:portrait){#buttons #infernoBtn{width:96px;padding-inline:1px;height:42px}}
 #infernoBtn{position:absolute;right:1px;bottom:100%;margin-bottom:7px;background:#461b15;color:#ffdd98;font-size:12px;font-weight:bold;padding:10px;border:1px solid #ec8554;border-radius:12px}
-#movesPage.emberKit>.moveCard:not(#tapGuide){display:none}
+#pauseMenu>.showMoves{width:min(96vw,920px);max-height:94dvh;padding:0 14px 12px;scrollbar-width:thin}
+.showMoves>.title,.showMoves>.sub{display:none}
+.showMoves>.tabs{position:sticky;top:0;z-index:1;background:#111a25;grid-template-columns:repeat(4,1fr);gap:5px;margin:0;padding:9px 0}
+.showMoves>.tabs button{font-size:12px;padding:10px 2px}
+.guideBar,.guideLine,.guideSeq,.guideBar>div:not([hidden]){display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.guideBar{gap:7px}
+.guideBar>div:last-child{margin-left:auto}
+.guideBar h2{font-size:19px;text-transform:uppercase;margin:0 6px 0 0;color:var(--ink);letter-spacing:.04em}
+.guideBar button{padding:9px 12px;font:bold 13px Arial;border:1px solid #34485d;background:#182536;color:#e4ecf6;border-radius:7px}
+.guideBar button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#071221}
+#guideBody{text-align:left}
+#guideBody h3{color:var(--ink);font-size:11px;letter-spacing:.16em;margin:13px 0 6px;text-transform:uppercase}
+.guideGrid{display:grid;gap:6px;grid-template-columns:repeat(auto-fit,minmax(min(100%,295px),1fr))}
+.guideEntry{background:#172435;border:1px solid #29394c;border-radius:8px;padding:8px 10px}
+.guideLine{gap:5px 10px;justify-content:space-between;font-size:14px;color:white}
+.guideSeq{color:#aac0d6;font-weight:bold;font-size:14px;gap:4px}
+.guideSeq kbd{color:var(--ink);font:bold 13px Arial;border-radius:5px;min-width:24px;padding:3px 5px;text-align:center;background:#070e1b;box-shadow:0 1px #567089}
+.guideEntry p,.guideNote{color:#c5d4e5;font-size:13px;line-height:1.32;margin:5px 0 0}
+.guideNote{margin:11px 2px}
+@media(max-width:650px){
+ #pauseMenu>.showMoves{padding:0 8px 10px}
+ .showMoves>.tabs button{font-size:10px}
+ .guideBar button{padding:9px}
+ .guideBar h2{font-size:16px}
+}
+@media(max-height:480px){
+ .showMoves>.tabs{padding:6px 0}
+ .guideEntry{padding:6px 8px}
+ #guideBody h3{margin:8px 0 5px}
+ .guideEntry p{margin-top:4px}
+}
+
 #choices.emberShop{grid-template-rows:repeat(5,minmax(0,1fr))}
 @media(orientation:landscape){#infernoBtn{right:100%;bottom:12px}}
 #nextDome[hidden],#domeReplay[hidden],#casinoMode[hidden],#choices button[hidden]{display:none}
@@ -1721,10 +1752,6 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
 @keyframes casinoBlackout{0%,100%{opacity:0}12%,86%{opacity:1}}@keyframes casinoReveal{0%,15%{opacity:0;transform:translateY(9px)}38%,86%{opacity:1;transform:none}100%{opacity:0}}
 @media(prefers-reduced-motion:reduce){.casinoTitle,#chapterMarquee:not([hidden]){animation:none}}
 
-#leviMoves h3{margin:2px 0 14px;font-size:19px;color:#d6ffe8}#leviMoves h4{margin:0 0 4px;color:#9de3bd;font-size:14px}
-.staffGuide{display:grid;gap:18px}.staffMove{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px;border-bottom:1px solid #31433f;padding:9px 0}
-.staffMove strong{font-size:14px}.staffMove p,.staffControls p{grid-column:1/-1;font-size:13px;line-height:1.4;color:#c8d6d0;margin:4px 0 0}.staffKeys{white-space:nowrap;color:#86a99b}.staffKeys kbd{display:inline-block;min-width:20px;text-align:center;background:#16392f;border-radius:4px;color:#dbffec;font: bold 12px/21px system-ui}.staffControls{margin-top:15px}.staffControls summary{padding:10px 0;color:#bddfcf;font-weight:bold}.staffControls p{margin-bottom:8px}
-@media(min-width:660px){.staffGuide{grid-template-columns:1fr 1fr}}
 /* Keep the combat lane clear on wide screens, including Safari with tabs open. */
 @media (orientation:landscape){
  #hud{
@@ -3358,186 +3385,16 @@ PAUSE
      class="page"
      id="movesPage"
    >
-     <section><div class="moveCard"><b>Perfect Dodge → Light</b><p>Dodge when the button turns gold. Tap Light while the green timer runs to counter the marked attacker. The counter costs no extra energy.</p></div></section>
-     <div id="tapGuide" class="moveCard"><b>A → A → A → A</b><p id="tapDetails"></p><b>H → H → H</b><p id="heavyDetails"></p></div>
-     <section id="voidMoves" hidden><h3>Void Reaper · Practice</h3>
-     <div class="moveCard"><b>A · Shadow Cleave</b><p>Tap once per swing. Dodge to cancel queued attacks.</p></div>
-     <div class="moveCard"><b>H · Reap</b><p>Drive Umbra forward for a heavy cut.</p></div>
-     <div class="moveCard"><b>A → A → A → A · Midnight Fall</b><p>Low cut, reverse swing, rising spin, then an overhead slam.</p></div>
-     <div class="moveCard"><b>H → H → H · Gravebreaker</b><p>Two heavy swings set up a ground shockwave.</p></div>
-     <div class="moveCard"><b>A → H → A · Phantom Pass</b><p>Hook your target, then cut through to the other side.</p></div>
-     <div class="moveCard"><b>A → A → H · Soul Harvest</b><p>Sweep all around you. Try Void Pull first.</p></div>
-     <div class="moveCard"><b>A → H → H · Shadow Snare</b><p>Gather enemies in front of you for a close follow-up.</p></div>
-     <div class="moveCard"><b>H → H → A · Crescent Lift</b><p>Lift nearby foes with an upward scythe cut. Follow with a heavy swing.</p></div>
-     <div class="moveCard"><b>A → A → A → H · Eclipse Rift</b><p>Send a narrow slash through a line of enemies at long range.</p></div>
-     <div class="moveCard"><b>S · Void Pull</b><p>Gather nearby foes in front of you for 30 energy.</p></div>
-     <div class="moveCard"><b>Dodge · Shadow Step</b><p>Slip through attacks for 14 energy.</p></div>
-     <div class="moveCard"><b>Shadow Veil</b><p>Phase through hits for 8 seconds and deal 25% more damage. Two shadows repeat your scythe attacks at 25% base damage each. Cooldown starts on activation and lasts 20 seconds.</p></div>
-     <div class="moveCard"><b>Total Eclipse</b><p>Launch 60 spears and swords, then finish each enemy with a scythe. Cast during Veil for 25% more damage. Each round refills your Ultimate.</p></div>
-     <div class="moveCard"><b>Upgrades</b><p>Lv 5 adds a second sweep hit, a wider pull and a damaging step. Lv 10 marks pulled enemies for a stronger next hit and repeats the heavy cut.</p></div></section>
-     <section id="leviMoves" hidden><h3>Levi · Wind Staff</h3><div class="staffGuide"><section><h4>Basic moves</h4><div id="leviBasics"></div></section><section><h4>Three-hit combos</h4><div id="leviChains"></div></section></div><details class="staffControls"><summary>Keyboard &amp; controller inputs</summary><p>A · Light — J / Z or bottom face button<br>H · Heavy — K / X or right face button<br>S · Power — L / C or left face button<br>⚡ · Dodge — Shift / Space or top face button</p></details></section>
-     <div id="emberMoves" hidden><h3>Ember · Flaming Chain</h3><p><span id="emberFormHelp"></span> Hold an attack in Inferno to repeat it.</p><div class="moveCard"><b>A</b><p>Chain Snap → Firebolt</p></div><div class="moveCard"><b>H</b><p>Anvil Drop → Magma Lance</p></div><div class="moveCard"><b>S</b><p>Cinder Ring → Firestorm</p></div><div class="moveCard"><b>Dodge</b><p>Hotstep → Comet Step</p></div><div class="moveCard"><b>A → A → H</b><p>Furnace Hook → Phoenix Fan</p></div><div class="moveCard"><b>A → H → A</b><p>Chainwheel → Solar Flare</p></div><div class="moveCard"><b>H → A → H</b><p>Foundry Break → Caldera</p></div><div class="moveCard"><b>H → A → A</b><p>Rising Coil → Fire Spiral</p></div></div><div class="moveCard"><div class="moveTitle"><span>SKY CIRCUIT</span><span>H → A → A</span></div>
-     <p>Heavy, Slash, Slash. Chosen springs up, turns through a full circle and cuts nearby enemies on the way around.</p></div><div class="moveCard"><div class="moveTitle"><span>RISING BLADE</span><span>↑ + H</span></div><p>Hold up and tap Heavy near a regular enemy (18 energy). While airborne, tap Slash up to twice; steer left/right to aim. Tap Heavy to slam, or Dodge to cancel. Bosses cannot be launched.</p></div>
- 
-     <div class="moveCard">
- 
-       <div class="moveTitle">
- 
-         <span>
-           SWORD SLASH
-         </span>
- 
-         <span>
-           <span id="moveKey0"></span>
-         </span>
- 
+     <div class="guideBar">
+       <h2 id="guideName"></h2>
+       <div id="guideForms" role="group" aria-label="Preview Ember moves" hidden>
+         <button data-fire="chain">Chain</button><button data-fire="hot">Inferno</button>
        </div>
- 
-       <p>
-         Fast sword strike with a
-         short combat step and
-         target assistance.
-       </p>
- 
-     </div>
- 
-     <div class="moveCard">
- 
-       <div class="moveTitle">
- 
-         <span>
-           HEAVY SLASH
-         </span>
- 
-         <span>
-           <span id="moveKey1"></span>
-         </span>
- 
+       <div role="group" aria-label="Show inputs for">
+         <button data-device="touch">Touch</button><button data-device="keys">Keys</button><button data-device="pad">Pad</button>
        </div>
- 
-       <p>
-         Slower electric attack
-         with stronger damage and
-         knockback.
-       </p>
- 
      </div>
- 
-     <div class="moveCard">
- 
-       <div class="moveTitle">
- 
-         <span>
-           THUNDER BURST
-         </span>
- 
-         <span>
-           <span id="moveKey2"></span>
-         </span>
- 
-       </div>
- 
-       <p>
-         Electric area attack
-         centered around Chosen.
-       </p>
- 
-     </div>
- 
-     <div class="moveCard">
- 
-       <div class="moveTitle">
- 
-         <span>
-           LIGHTNING DODGE
-         </span>
- 
-         <span>
-           <span id="moveKey3"></span>
-         </span>
- 
-       </div>
- 
-       <p>
-         High-speed offensive dodge.
-         Chosen becomes briefly
-         invulnerable while surging
-         through danger. Parade Crash, Swamp Leap and Night Terror track you.
-          Keep enough energy ready (Chosen and Ember: 18, Levi: 12, Inferno: 6). Tap Dodge at the gold DODGE NOW cue, even during recovery.
-          Step out of the Bead Toss circle or dodge. Every second encounter gives each boss +15% HP and +10% damage, including visiting bosses with home portals. If caught by Night Terror, tap eight times to escape.
-       </p>
- 
-     </div>
- 
-     <div class="moveCard">
- 
-       <div class="moveTitle">
- 
-         <span>
-           VOLT RUSH
-         </span>
- 
-         <span>
-           A → A → H
-         </span>
- 
-       </div>
- 
-       <p>
-         Green launches a damaging
-         voltage blade. Royal Blue
-         releases three successive
-         electric sword waves.
-       </p>
- 
-     </div>
- 
-     <div class="moveCard">
- 
-       <div class="moveTitle">
- 
-         <span>
-           ELECTRIC CROSS
-         </span>
- 
-         <span>
-           A → H → A
-         </span>
- 
-       </div>
- 
-       <p>
-         Green detonates a secondary
-         electric ring. Royal Blue
-         pulls enemies inward before
-         the final blast.
-       </p>
- 
-     </div>
- 
-     <div class="moveCard">
- 
-       <div class="moveTitle">
- 
-         <span>
-           TWIN THUNDER
-         </span>
- 
-         <span>
-           H → A → H
-         </span>
- 
-       </div>
- 
-       <p>
-         Green creates a damaging
-         Thunderquake. Royal Blue
-         summons Twin Tempest with
-         multiple lightning strikes.
-       </p>
- 
-     </div>
- 
+     <div id="guideBody"></div>
    </div>
  
    <div
@@ -7246,8 +7103,7 @@ function refreshGuide(){
  $("pcControlTip").textContent="MOVE "+["up","left","down","right"].map(a=>keyName(layout.keys[a][0])).join(" ")+
    " • "+[...combatKeys,"form","ultimate","pause"].map(a=>controlNames[a].toUpperCase()+" "+kb(a)).join(" • ");
  $("boxKeys").textContent="Free · "+kb("interact")+" / "+gp("interact");
- $("emberFormHelp").textContent="Tap Inferno, press "+kb("form")+", or use "+gp("form")+".";
- for(const [i,name] of combatKeys.entries())$("moveKey"+i).textContent=["A","H","S","⚡"][i]+" / "+kb(name);
+ if($("movesPage").classList.contains("active"))renderMoveSheet();
 }
 function helpBindings(){
  $("bindingHelp").textContent=(layoutDevice==="keys"?"Escape always pauses or goes back.":
@@ -7335,6 +7191,10 @@ function pollMenuPad(){
  consumedPad.add(press);
  if(press===1){if(menu===$("mode")&&!$("morePage").hidden){menuPage(false);return}if(modal===$("security")&&securityBusy||modal===$("gate")&&cloudBusy||modal===$("gearFilm")&&$("gearDone").disabled)return;if(modal)modal.close();else if(pauseOpen)closePause();return}
  if(!modal&&pauseOpen&&layout.pad.pause.includes(press)&&press!==0&&!(press>=12&&press<=15)){closePause();return}
+ if(!modal&&pauseOpen&&$("movesPage").classList.contains("active")&&(press===12||press===13)){
+   const card=menu.querySelector(".card");
+   card.scrollBy(0,(press===12?-1:1)*card.clientHeight*.55);return;
+ }
  if(modal===$("codex")&&(press===12||press===13)){
    modal.scrollBy(0,(press===12?-1:1)*modal.clientHeight*.55);return;
  }
@@ -8140,6 +8000,15 @@ PAUSE
 function setPage(
 id
 ){
+ const card=$("pauseMenu").querySelector(".card");
+ card.classList.toggle("showMoves",id==="movesPage");
+ card.scrollTop=0;
+ if(id==="movesPage"){
+   guideDevice=activePad()?"pad":matchMedia("(pointer:coarse)").matches?"touch":"keys";
+   guideInferno=!!infernoTime;
+   renderMoveSheet();
+ }
+
  
  document
    .querySelectorAll(
@@ -12777,7 +12646,7 @@ function leaveGuest(){
  if(!voidTrial?.guest)return;
  Object.assign(player,voidTrial.original);
  voidTrial=null;emberHudKey=ultReadout="";
- $("voidMoves").hidden=true;$("playerNameDisplay").textContent=masteryLabel();
+ $("playerNameDisplay").textContent=masteryLabel();
  emberControls();
 }
 function guestBattle(){
@@ -13102,6 +12971,7 @@ function stadiumFrame(e){
  if(i===3&&!a){
    if(e.stun||e.hit>0)return reaperPose("hurt",e.hit||0,3);
    if(e.locked)return reaperPose("rise",16-e.locked,7);
+   return e.running?reaperRunPose(e):domeMotion(i,32,30-Math.abs(fxTick%60-30),10);
  }
  if(e.locked||e.stun&&!a)return demon?44:e.awakened?11:8;
  if(!a){
@@ -13110,7 +12980,7 @@ function stadiumFrame(e){
      return domeMotion(i,16,fxTick,3,true);
    }
    if(demon)return 44;
-   if(i===3)return domeMotion(i,32,30-Math.abs(fxTick%60-30),10);
+
    return e.awakened?11:restPose[i];
  }
  const beat=a.marks.find(z=>z.at+10>=a.age)||a.marks[a.marks.length-1],dt=a.age-beat.at;
@@ -13215,9 +13085,11 @@ function domeBossStep(e){
  if(!e.play){
    const dx=player.x-e.x,dy=player.y-e.y;
    e.facing=Math.sign(dx)||e.facing;
+   const startX=e.x,startY=e.y;
    e.vx=clamp(dx-e.facing*[83,142,122,68][i],-3,3);
    e.vy=clamp(dy+Math.sin(fxTick*.055)*i*6,-2.2,2.2);
    e.x+=e.vx;e.y+=e.vy;constrain(e);
+   if(i===3)advanceReaperStride(e,e,startX,startY);
    if(e.attackCd>0)return;
    const alt=++e.rounds%2===0;
    const wait=[44,40,53,34][i]-(e.awakened?6:0);
@@ -13337,7 +13209,8 @@ function paintDomeBoss(e){
  }
  const pose=stadiumFrame(e);
  const air=i===0&&a?.alt?Math.sin(Math.PI*clamp((a.age-a.wait+17)/17,0,1))*h*.36:0;
- domeSprite(i,e.x,e.y-air,h,e.facing,fxTick,0,0,pose);
+ const lean=i===3&&!a&&!e.stun&&!e.locked&&!(e.hit>0)?e.runLean||0:0;
+ domeSprite(i,e.x,e.y-air,h,e.facing,fxTick,0,lean,pose);
  g.restore();
 }
 // End times are combat ticks. The final line also sets the end of the scene.
@@ -13999,16 +13872,132 @@ const windForms={
  lance:{code:"HHA",track:"voltRush",name:"Gale Needle",duration:25,impact:9,reach:215,damage:36,knock:9,tip:"Drive a narrow jet of wind straight down the lane."}
 };
 Object.assign(windMoves,windForms);
-function guideRow(name,keys,tip){
- const badges=keys.map(k=>"<kbd>"+k+"</kbd>").join('<span aria-hidden="true"> › </span>');
- return '<div class="staffMove"><strong>'+name+'</strong><span class="staffKeys">'+badges+'</span><p>'+tip+'</p></div>';
+// Read the active kit and bindings on pause. Previewing a form never activates it.
+let guideDevice="touch",guideInferno=false;
+function moveGuide(id){
+ const chains=[],kit=[],extra=[];
+ const chain=(...row)=>chains.push(row),move=(keys,name,tip,cost)=>kit.push([keys,name,cost?tip.replace(/\.$/,"")+" · "+cost+" energy":tip]);
+ let note="";
+ if(id==="reaper"){
+   const tips={
+     fall:"Finish a rising spin with an overhead slam.",quake:"Drive the scythe down for a shockwave.",
+     pass:"Hook a target and cut through to the other side.",spin:"Sweep all around you after Void Pull.",
+     snare:"Gather foes in front for a close follow-up.",lift:"Lift nearby foes to set up a heavy cut.",
+     rift:"Send a long, narrow slash down the lane."
+   };
+   for(const [code,m] of Object.entries(voidChains))if(m[6])chain(code,m[6],tips[m[0]]);
+   move("A","Shadow Cleave","Tap once per scythe cut.");
+   move("H","Reap","Drive Umbra forward in a heavy arc.");
+   move("S","Void Pull","Draw nearby foes in front of you.",30);
+   move("D","Shadow Step","Slip through hits and cancel queued swings.",14);
+   note="Lv 5 adds a second sweep hit, a wider pull and a damaging step. Lv 10 marks pulled foes and repeats the heavy cut.";
+ }else if(id==="levi"){
+   chain("AAAA","Gale Breaker","Jab, sweep low, flick up, then dive forward.");
+   chain("HHH","Cyclone Break","Slam, spin back, then plant the staff for a cyclone.");
+   for(const m of Object.values(windForms))chain(m.code,m.name,m.tip);
+   chain("↓+H",windMoves.sweep.name,"Hold down and strike foes on both sides.");
+   move("A",windMoves.light.name,"Thrust straight ahead.");
+   move("H",windMoves.heavy.name,"Bring the staff down with compressed wind.");
+   move("S",windMoves.special.name,"Push enemies away. Lv 10 adds twin tornadoes.",burstEnergy());
+   move("D",windMoves.dash.name,"Slip past an attack on a gust of wind.",leviDodgeEnergy);
+ }else if(id==="ember"){
+   const fire=guideInferno?infernoMoves:emberMoves;
+   const tips=guideInferno?
+     ["Fan out a spread of firebolts.","Detonate a blast around you.","Raise pillars of fire across the ground.","Unleash a spiral of flame."]:
+     ["Hook an enemy and pull them close.","Spin the chain to clear space on both sides.","Smash the ground for a wide impact.","Send a fiery eruption up through nearby foes."];
+   if(guideInferno){
+     chain("AAAA","Sunburst","Finish a volley of firebolts with a piercing lance.");
+     chain("HHH","Solar Hammer","Fire a lance, spin, then raise a wall of flame.");
+   }else{
+     chain("AAAA","Cinder Crash","Lash, circle, pull, then smash the ground.");
+     chain("HHH","Forge Quake","Slam, hook low, then leap into a ground smash.");
+   }
+   ["AAH","AHA","HAH","HAA"].forEach((k,i)=>chain(k,fire[k][0],tips[i]));
+   const basics=guideInferno?["Fire a quick shot.","Pierce a line of foes.","Raise fire pillars.","Dash through danger."]:
+     ["Lash straight ahead.","Drop the chain for a heavy hit.","Burn surrounding enemies.","Evade with a burst of fire."];
+   combatKeys.forEach((k,i)=>move("AHSD"[i],fire[k][0],basics[i],fire[k][5]));
+   note="In Inferno, hold an attack to repeat it. Tap each hit separately for mixed combos.";
+ }else{
+   chain("AAAA","Storm Split","Slash, reverse, rise, then bring both swords down.");
+   chain("HHH","Thunderfall","Launch with Rising Storm, then slam both blades down.");
+   const tips={voltRush:"Cut forward. Green adds a wave, Royal Blue sends three.",
+     electricCross:"Cross your blades. Green adds a ring, Royal Blue pulls foes in.",
+     twinThunder:"Land a heavy blow. Green adds a quake, Royal Blue calls lightning.",
+     skyCircuit:"Launch regular enemies, cut in midair, then slam down."};
+   for(const [code,m] of Object.entries(finishers)){
+     const name=m.state.replace(/([A-Z])/g," $1");
+     chain(code,name[0].toUpperCase()+name.slice(1),tips[m.state]);
+   }
+   chain("↑+H","Rising Blade","Hold up near a regular enemy to launch them · "+manualAirRules.cost+" energy");
+   chain("↑+HAAH","Air follow-up","Steer after launch. Use up to two light hits, then Heavy to slam or Dodge to cancel.");
+   move("A","Sword Slash","Step in with a quick cut.");
+   move("H","Heavy Slash","Knock enemies back with an electric strike.");
+   move("S","Thunder Burst","Blast enemies around you.",burstEnergy());
+   move("D","Lightning Dodge","Surge through an incoming attack.",dodgeEnergy);
+   note="Dodge at the gold cue for Parade Crash, Swamp Leap or Night Terror. If Night Terror catches you, tap eight times to escape. Step out of the Bead Toss circle or dodge. Every second boss encounter adds 15% health and 10% damage, including visiting bosses with home portals.";
+ }
+ extra.push(["DA",counterKits[id][0],"Dodge on gold, then tap Light during the green timer to counter for free."]);
+ if(id==="reaper"){
+   extra.push(["F","Shadow Veil","Phase through hits for 8s with +25% damage. Two shadows echo your swings at 25% each. Cooldown 20s."],
+     ["U","Total Eclipse","At 100%, rain down 60 weapons and finish with the scythe. Use during Veil for +25% damage."]);
+ }else{
+   const detail={chosen:"Deal 25% more damage for 10s.",ember:"Switch to ranged fire attacks for "+formSeconds(emberLevel)+"s.",levi:"Move 30% faster and recover energy faster for 10s."};
+   extra.push(["F",forms[id][0],detail[id]],["U",finishArts[id][0],"At 100% charge · "+finishArts[id][2]]);
+ }
+ return {chains,kit,extra,note};
 }
-$("leviBasics").innerHTML=[
- ["light","A","Drive a focused wind jet straight ahead."],["heavy","H","Raise the staff overhead and slam down compressed wind."],["sweep","↓ + H","Hold down and press Heavy to perform the original low two-sided sweep."],
- ["special","S","Push enemies away. Rank 5 adds knockback. Rank 10 adds twin tornadoes."],
- ["dash","⚡","Slip past an incoming attack with a burst of wind. Costs only "+leviDodgeEnergy+" energy."]
-].map(([key,button,tip])=>guideRow(windMoves[key].name,[button],tip)).join("");
-$("leviChains").innerHTML=Object.values(windForms).map(m=>guideRow(m.name,[...m.code],m.tip)).join("");
+function renderMoveSheet(){
+ const id=voidTrial?"reaper":activeCharacterId;
+ const page=$("movesPage"),{chains,kit,extra,note}=moveGuide(id);
+ const hero={chosen:"Chosen",ember:"Ember",levi:"Levi",reaper:"Void Reaper"}[id];
+ page.style.setProperty("--ink",counterKits[id][1]);
+ $("guideName").textContent=hero;
+ $("guideForms").hidden=id!=="ember";
+ for(const b of page.querySelectorAll("[data-device]"))b.setAttribute("aria-pressed",b.dataset.device===guideDevice);
+ for(const b of page.querySelectorAll("[data-fire]"))b.setAttribute("aria-pressed",(b.dataset.fire==="hot")===guideInferno);
+ const touch={A:"A",H:"H",S:"S",D:"⚡",F:id==="reaper"?"VEIL":forms[id][0],U:"ULT","↑":"↑","↓":"↓"};
+ const actions={A:"light",H:"heavy",S:"special",D:"dash",F:"form",U:"ultimate","↑":"up","↓":"down"};
+ const bindings=k=>guideDevice==="touch"?[touch[k]]:layout[guideDevice][actions[k]].map(guideDevice==="pad"?buttonName:keyName);
+ const cap=k=>bindings(k)[0].replace("D-pad ","").replace(" / ","/");
+ const el=(tag,parent,txt,cls)=>{
+   const n=document.createElement(tag);
+   if(cls)n.className=cls;
+   if(txt!==undefined)n.textContent=txt;
+   parent.appendChild(n);return n;
+ };
+ const body=$("guideBody");
+ body.replaceChildren();
+ const sheet=el("section",body);
+ sheet.id=(id==="reaper"?"void":id)+"Moves";
+ for(const [title,rows] of [["Combos",chains],["Basic moves",kit],["Counter, form & ultimate",extra]]){
+   el("h3",sheet,title);
+   const grid=el("div",sheet,undefined,"guideGrid");
+   for(const [code,name,tip] of rows){
+     const card=el("div",grid,undefined,"guideEntry");
+     const header=el("div",card,undefined,"guideLine");
+     const seq=el("span",header,undefined,"guideSeq");
+     for(const [i,k] of [...code].entries()){
+       if(k==="+")continue;
+       if(i)el("span",seq,code[i-1]==="+"?"+":"›");
+       el("kbd",seq,cap(k));
+     }
+     el("strong",header,name);
+     el("p",card,tip);
+   }
+ }
+ if(note)el("p",sheet,note,"guideNote");
+ if(guideDevice!=="touch"){
+   const labels={A:"Light",H:"Heavy",S:"Power",D:"Dodge",F:"Form",U:"Ultimate"};
+   el("p",sheet,Object.entries(labels).map(([k,label])=>label+" "+bindings(k).join(" or ")).join("   •   "),"guideNote");
+ }
+}
+$("movesPage").addEventListener("click",e=>{
+ const {device,fire}=e.target.dataset;
+ if(!device&&!fire)return;
+ if(device)guideDevice=device;
+ if(fire)guideInferno=fire==="hot";
+ renderMoveSheet();
+});
 // Evolution I and II: actual secondary damage, simulation-clock pulses, matched telegraphs.
 // General power owns basic attacks and aerial routes; dedicated tracks own special/dodge/combos.
 const windEvolutions=Object.freeze({
@@ -15848,14 +15837,11 @@ function drawCasino(){
  if(b)detail(b,left-nextLeft,routeEase(p),!same);
 }
 function emberControls(){
- $("tapGuide").hidden=!!voidTrial;
  if(voidTrial){voidControls();return}
  const ember=emberActive();
  const hudKey=[isLevi(),ember,Math.ceil(surgeTime/60),Math.ceil(surgeRest/60),Math.ceil(infernoTime/60),Math.ceil(infernoRest/60)].join("/");
  if(hudKey===emberHudKey)return;
  emberHudKey=hudKey;
- $("heavyDetails").textContent=isLevi()?"Cyclone Break · Slam, reverse spin, then plant the staff to release a cyclone.":ember?infernoTime?"Solar Hammer · Lance, spiral, then raise a wall of fire.":"Forge Quake · Slam, hook low, then leap into a ground smash.":"Thunder Cleave → Rising Storm → Thunderfall · Cut down, launch enemies, then leap and slam both blades into the ground.";
- $("tapDetails").textContent=isLevi()?"Gale Breaker · Jab, low sweep, rising flick, then a diving strike.":ember?infernoTime?"Sunburst · Chain four fiery shots into a piercing lance.":"Cinder Crash · Lash, circle, pull, then smash the ground.":"Storm Split · Slash, reverse, rise, then bring both swords down.";
  const button=$("infernoBtn");
  button.hidden=false;
    const [name,color]=forms[activeCharacterId];
@@ -15864,9 +15850,6 @@ function emberControls(){
      button.disabled=!!(surgeTime||surgeRest);
      button.textContent=surgeTime?name+" "+Math.ceil(surgeTime/60)+"s":surgeRest?"WAIT "+Math.ceil(surgeRest/60)+"s":name;
    }
- $("emberMoves").hidden=!ember;
- $("movesPage").classList.toggle("emberKit",ember||isLevi());
- $("leviMoves").hidden=!isLevi();
  $("lightLabel").textContent=ember?"CHAIN":"SLASH";
  $("dodgeCostLabel").textContent=ember&&infernoTime?"COMET · 6":"DODGE · 18";
  if(ember){
@@ -16801,7 +16784,10 @@ function updatePlayer(){
    );
  if(manualAirCooldown>0)manualAirCooldown--;
  if(voidTrial){
-   if(!voidTrial.move||voidTrial.move.age>=voidTrial.move.duration)state(player,Math.hypot(player.vx,player.vy)>.35?"walk":"idle");
+   if(!voidTrial.move||voidTrial.move.age>=voidTrial.move.duration){
+     advanceReaperStride(voidTrial,player,startX,startY);
+     state(player,voidTrial.running?"walk":"idle");
+   }
    voidCombat(ix,iy);return;
  }
  if(manualAir){
@@ -18417,6 +18403,7 @@ function saveEmberUnlock(){
 let voidTrial=null;
 function startVoidRound(){
  const v=voidTrial;
+ v.stride=0;v.runLean=0;
  ++spawnId;pending=0;v.round++;v.wait=60;v.rest=v.veil=0;clearShadows(v);
  clearInput();player.dashCd=player.specialCd=0;combo=comboTimer=0;
  player.hp=player.maxHp;player.energy=player.maxEnergy;player.inv=60;
@@ -18438,10 +18425,6 @@ function voidControls(){
  const hud="void/"+Math.ceil(v.veil/60)+"/"+Math.ceil(v.rest/60);
  if(emberHudKey===hud)return;
  emberHudKey=hud;
- $("movesPage").classList.add("emberKit");
- $("leviMoves").hidden=$("emberMoves").hidden=true;
- $("voidMoves").hidden=false;
- $("voidMoves").querySelector("h3").textContent=v.guest?"Void Reaper · Hold Midfield":"Void Reaper · Practice";
  $("lightLabel").textContent="CLEAVE";$("heavyLabel").textContent="REAP";
  $("dodgeCostLabel").textContent="STEP · 14";
  b.hidden=false;b.disabled=!!v.rest;
@@ -18524,14 +18507,36 @@ function voidStrike(v,m,echo=false){
 function clearShadows(v){
  v.trail=[];v.twins=[];v.phase=0;
 }
+// Feet alternate between landing, loading, pushing off and flight. The atlas
+// stores the two airborne pairs out of travel order. Odd slots are in-betweens.
+const reaperSteps=[16,48,17,49,22,54,23,55,20,52,21,53,19,51,18,50];
+function advanceReaperStride(v,body,startX,startY){
+ const dx=body.x-startX,dy=(body.y-startY)/.67;
+ const distance=Math.hypot(dx,dy);
+ v.running=distance>.35;
+ if(!v.running){
+   v.stride=0;v.runLean=0;
+   return;
+ }
+ // The boss keeps facing the hero when backing up. Match the two sprite scales.
+ const stepLength=fighterWorldHeight(body.y)*(body===player?1.64:1.40);
+ const direction=dx*body.facing < -.35?-1:1;
+ v.stride=(1+(v.stride||0)+direction*distance/stepLength)%1;
+ v.runLean=impactReduced()?0:direction*Math.min(1,distance/4)*(.045+.021*Math.sin(v.stride*4*Math.PI));
+}
+function reaperRunPose(v){
+ const slot=Math.floor((v.stride||0)*reaperSteps.length);
+ return reaperSteps[domeBetween.naturalWidth?slot:slot&~1];
+}
 function shadowPartners(v){
  if(!v.veil){if(v.trail.length)clearShadows(v);return}
  if(v.phase)v.phase--;
  const m=v.move;
  const attack=m&&m.key!=="dash"&&m.key!=="pull";
  v.trail.unshift({x:player.x,y:player.y,face:m?.face||player.facing,
+   lean:!m&&player.state==="walk"?v.runLean||0:0,
    pose:m?.key==="dash"?reaperPose("dodge",m.age,3):m?.key==="pull"?reaperPose("release",m.age,6):
-     player.state==="walk"?domeMotion(3,16,fxTick,3,true):reaperPose("idle",fxTick,9,true),
+     player.state==="walk"?reaperRunPose(v):reaperPose("idle",fxTick,9,true),
    swing:attack?{key:m.key,age:m.age,duration:m.duration,impact:m.impact,range:m.range,
      lane:m.lane,dmg:m.dmg,face:m.face,x:m.x,finish:m.finish}:null});
  if(v.trail.length>9)v.trail.pop();
@@ -18563,7 +18568,7 @@ function paintShadowPartners(g,v){
    g.save();
    g.globalAlpha=.43*Math.min(1,v.veil/22);
    g.shadowBlur=calm?0:8;g.shadowColor="#a75aff";
-   let pose=f.pose,lift=0,shift=0,lean=0;
+   let pose=f.pose,lift=0,shift=0,lean=f.lean;
    if(f.swing){
      const a=f.swing;
      g.save();g.globalAlpha*=.54;
@@ -18766,7 +18771,8 @@ function voidSwing(g,m,x,y,h){
 function paintVoidTrial(){
  const g=ctx,v=voidTrial,m=v.move,h=fighterWorldHeight(player.y),x=player.x,y=player.y;
  const face=m?.face||player.facing;
- let lift=0,shift=0,lean=0,pose=player.hitFlash?44:player.state==="walk"?domeMotion(3,16,fxTick,3,true):reaperPose("idle",fxTick,9,true);
+ const running=!m&&!player.hitFlash&&player.state==="walk";
+ let lift=0,shift=0,lean=running?v.runLean||0:0,pose=player.hitFlash?44:player.state==="walk"?reaperRunPose(v):reaperPose("idle",fxTick,9,true);
  g.save();
  if(v.veil){paintShadowPartners(g,v);domeSeal(x,y,h*.58,fxTick,true)}
  for(const e of enemies)if(e.umbraUntil>fxTick)domeSeal(e.x,e.y-h*.97,h*.085,fxTick);
@@ -19339,7 +19345,7 @@ function chooseMode(){
  resetHeroForms();
  stopVoidCue();
  cheatRun=false;cheatStart=null;
- voidTrial=null;emberHudKey="";$("voidMoves").hidden=true;
+ voidTrial=null;emberHudKey="";
  cheatBossRewarded=cheatShopPending=cheatShopOpen=false;
  casinoScene=0;legendIntro=null;ritualFilm=voidEnding=0;$("sparYield").style.display="none";$("casinoSkip").hidden=true;$("casinoBrief").style.display="none";casino=false; $("casinoReport").style.display="none"; chapterTitleTicks=0;$("chapterMarquee").hidden=true;
  $("shockHint").hidden=true;
