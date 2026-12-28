@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- After editing either inline script, run node scripts/refresh-csp.mjs before publishing. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-HOVHl4tOPe5V+exiXLFTxI31vYO+VynnAl65zA++sJI=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-AAghLRLYesupb5cp/nrD9yQne19aAb36xVakxJ0tEJw=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
 <meta name="referrer" content="no-referrer">
 <meta name="author" content="CHOS3N GAMING">
 <meta name="copyright" content="© 2026 CHOS3N GAMING. All rights reserved.">
@@ -15201,9 +15201,72 @@ function crescentWallView(g,sheet,geo){
  g.fillStyle=shade;g.fillRect(-pad,0,full,edge);
  g.restore();
 }
+// The public rooms and salons have woven floors. Keep stone at the entrance,
+// planks on the quay and metal in the machinery and vault passages.
+function hasCasinoCarpet(scene){
+ return scene>=3&&scene<=8||scene>=13&&scene<=15;
+}
+let carpetStrip;
+function casinoCarpet(depth){
+ if(carpetStrip?.height===depth)return carpetStrip;
+ // Bake a seamless repeat once per viewport, independent of the combat RNG.
+ const c=document.createElement("canvas"),pitch=4*Math.round(clamp(depth*.095,16,27));
+ const w=c.width=pitch*4,h=c.height=depth,g=c.getContext("2d");
+ const velvet=g.createLinearGradient(0,0,0,h);
+ for(const [v,tint] of [[0,"#260614"],[.08,"#660b20"],[.24,"#981129"],[.5,"#780b21"],[.79,"#57091c"],[1,"#260619"]])velvet.addColorStop(v,tint);
+ g.fillStyle=velvet;g.fillRect(0,0,w,h);
+ const rows=Math.max(4,Math.round(h/47));
+ const lily=new Path2D("M0 -13 Q-6 -7 -1 2 C-5 -10 -15 -4 -8 2 Q-8 -3 -3 2 L-1 2 L0 3 L1 2 L3 2 Q8 -3 8 2 C15 -4 5 -10 1 2 Q6 -7 0 -13 M-5 3 H5 V5 H-5 Z M-2 6 L-5 9 L-1 8 L0 12 L1 8 L5 9 L2 6 Z");
+ for(let j=0;j<rows;j++){
+   const y=h*(.13+.66*((j+.5)/rows)**1.18),ry=h*.33/rows*(.77+.46*j/rows);
+   for(let i=-1;i<=4;i++){
+     const x=pitch*(i+(j%2)*.5);
+     g.save();g.translate(x,y);g.scale(pitch/80,ry/16);
+     // Staggered damask lozenges with a small stitched fleur-de-lis.
+     g.beginPath();g.moveTo(-39,0);g.quadraticCurveTo(-14,-7,0,-15);
+     g.quadraticCurveTo(14,-7,39,0);g.quadraticCurveTo(14,7,0,15);
+     g.quadraticCurveTo(-14,7,-39,0);g.closePath();
+     g.fillStyle="#3000182d";g.fill();g.strokeStyle="#f697503b";g.lineWidth=1;g.stroke();
+     g.fillStyle=(i+j)%2===0?"#ffbd634d":"#fc885442";g.fill(lily);
+     g.fillStyle="#ffd1848a";g.fillRect(38,-1,2,2);g.restore();
+   }
+ }
+ // A pair of gold-thread borders with braided diamonds and garnet centers.
+ for(const v of [.092,.84]){
+   const y=Math.round(v*h),r=Math.round(clamp(h*.026,5,10));
+   g.save();g.translate(0,y);
+   g.fillStyle="#400516";g.fillRect(0,-r-2,w,2*r+4);
+   const gold=g.createLinearGradient(0,-r,0,r);
+   ["#a55824","#ffdb86","#c68032","#ffce69","#9f5527"].forEach((col,i)=>gold.addColorStop(i/4,col));
+   g.fillStyle=g.strokeStyle=gold;
+   for(const side of [-1,1]){
+     g.fillRect(0,side*r-1,w,2);g.fillRect(0,side*(r+3),w,1);
+   }
+   const step=pitch/4;g.lineWidth=1.3;g.beginPath();
+   for(let x=0;x<w;x+=step){
+     g.moveTo(x,0);g.lineTo(x+step/2,-r*.67);g.lineTo(x+step,0);g.lineTo(x+step/2,r*.67);g.closePath();
+     g.fillRect(x+step/2-1,-1,2,2);
+   }
+   g.stroke();g.restore();
+ }
+ // Fine two-tone pile softens the weave without filtering the scene.
+ let seed=347;
+ for(let y=0;y<h;y+=2){
+   for(let x=0;x<w;x+=3){
+     seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+     g.fillStyle=seed&256?"#ffbb8810":"#1300181a";g.fillRect(x+(seed>>12&1),y+(seed>>16&1),2,1);
+   }
+ }
+ carpetStrip=c;return c;
+}
+function layCarpet(g,edge,width,phase){
+ const tile=casinoCarpet(H-edge),w=tile.width;
+ for(let x=-((Math.round(phase)%w+w)%w);x<width;x+=w)g.drawImage(tile,x,edge);
+}
 function paintCrescent(g,stage,sheet,geo){
  const {scene,edge,pad,color}=geo,full=W+2*pad;
  crescentWallView(g,sheet,geo);
+ if(hasCasinoCarpet(scene))return;
  const industrial=scene>=8&&scene<=12,wood=scene<2;
  const ground=g.createLinearGradient(0,edge,0,H);
  ground.addColorStop(0,wood?"#3b2c3a":industrial?"#203044":scene>12?"#242041":"#3b1c36");
@@ -15315,7 +15378,9 @@ function lobbyCrowd(){
 // Feather only the incoming overscan. The visible resting frame stays opaque.
 function casinoPlate(stage){
  const geo=casinoGeometry(stage),sheet=loadCrescent(stage),ready=!!sheet?.naturalWidth;
- const {pad}=geo,key=[W,H,stage,ready].join("/");
+ const {pad,scene,edge}=geo,carpet=hasCasinoCarpet(scene);
+ const phase=carpet?Math.round(railTravel*W+(crossing&&stage!==arenaStage()?travelLength:0)):0;
+ const key=[W,H,stage,ready,phase].join("/");
  if(!casinoPlates.has(key)){
    const c=document.createElement("canvas");c.width=W+2*pad;c.height=H;
    const g=c.getContext("2d");
@@ -15325,6 +15390,7 @@ function casinoPlate(stage){
      g.save();g.translate(pad,0);paintCasinoInterior(g,stage,W,H);g.restore();
    }
    g.setTransform(1,0,0,1,0,0);
+   if(carpet)layCarpet(g,edge,c.width,phase-pad);
    const fade=g.createLinearGradient(0,0,pad,0);
    for(const [stop,alpha] of [[0,0],[.18,.04],[.5,.5],[.82,.96],[1,1]])
      fade.addColorStop(stop,"rgba(0,0,0,"+alpha+")");
@@ -15807,7 +15873,10 @@ function drawCasino(){
    const y=wall?edge:0;
    ctx.drawImage(room.c,0,y,W+2*pad,H-y,x-pad,y,W+2*pad,H-y);
  }
- if(!b)ground(a,0);
+ if(wall&&b&&hasCasinoCarpet(geo.scene)&&hasCasinoCarpet(b.geo.scene)){
+   // Carry the weave at foot speed across long rooms without an overlapping seam.
+   layCarpet(ctx,edge,W,railTravel*W+offset);
+ }else if(!b)ground(a,0);
  else{
    // Tile only the deck. The last overlapping tile lands exactly at the
    // incoming room's origin so reversing direction retraces the same path.
@@ -26492,6 +26561,17 @@ function drawPassage(here,there){
      ctx.drawImage(b,0,0,W*(2-p),H);
    }
  }
+ // Cached district views contain only the scenery. Fade live rain with
+ // the Bourbon approach so the drops never freeze on the bridge.
+ if(here==="Bourbon"||there==="Bourbon"){
+   const leaving=here==="Bourbon";
+   const progress=leaving?p:1-p;
+   ctx.globalAlpha=1-smooth(connector()?progress/.22:(progress-.16)/.68);
+   if(ctx.globalAlpha>0){
+     const origin=(blockIndex+(leaving?0:1))*streetDistance();
+     bourbonRain(ctx,origin+scrollX-(leaving?0:travelLength),Math.floor(roadTop()));
+   }
+ }
  ctx.restore();
 }
 
@@ -26659,10 +26739,14 @@ function drawStage(){
  const here=district(wave),there=crossing?district(wave+1):here;
  if(!crossing){
    drawRegion(here,blockIndex);
+   if(here==="Bourbon")bourbonRain(ctx,blockIndex*streetDistance(),Math.floor(roadTop()));
    guestPortals(here);
    return;
  }
- if(here==="Bourbon"&&there===here){drawStreet(blockIndex*streetDistance()+scrollX);return}
+ if(here==="Bourbon"&&there===here){
+   const world=blockIndex*streetDistance()+scrollX;
+   drawStreet(world);bourbonRain(ctx,world,Math.floor(roadTop()));return;
+ }
  drawPassage(here,there);
 }
 
@@ -26826,6 +26910,43 @@ function wetStorefront(art){
  wetStorefronts.set(art,{src:art.currentSrc,image:g.canvas});
  return g.canvas;
 }
+// World-space drizzle behind the actors. Each drop reaches its own splash
+// point, and both use the same camera offset even when the runner reverses.
+function bourbonRain(g,world,curb){
+ if(impactReduced())return;
+ const count=clamp(Math.round(W*H/4300),46,174);
+ const t=fxTick;
+ g.save();
+ for(let band=0;band<2;band++){
+   g.lineWidth=band?1:.8;
+   g.strokeStyle=band?"#c0e5ff80":"#97cfff55";
+   g.beginPath();
+   for(let j=band;j<count;j+=2){
+     const lane=(j*.754877666+.17)%1;
+     const y=curb+(H-curb)*(.04+.90*lane);
+     const speed=(band?11:8)+3*((j*.4142)%1);
+     const flight=y/speed,period=Math.ceil(flight)+15+(j*7%21);
+     const clock=t+Math.floor(period*((j*.618034)%1));
+     const age=clock%period,cycle=Math.floor(clock/period);
+     const span=W+90,drift=.125+.045*lane;
+     const base=span*((j*.56984029+cycle*.381966)%1)-world;
+     const remaining=y-age*speed;
+     const x=((base+Math.max(0,remaining)*drift)%span+span)%span-45;
+     if(remaining>0){
+       const len=band?10+5*lane:6+3*lane;
+       g.moveTo(x,age*speed);g.lineTo(x+len*drift,age*speed-len);
+     }else if(age-flight<10){
+       const u=(age-flight)/10,r=(1.5+u*8)*(.7+lane*.55);
+       g.moveTo(x+r,y);g.ellipse(x,y,r,.45+r*.18,0,0,Math.PI*2);
+       if(u<.32){
+         g.moveTo(x-2,y-2);g.lineTo(x,y);g.lineTo(x+2,y-2);
+       }
+     }
+   }
+   g.stroke();
+ }
+ g.restore();
+}
 function drawStreet(world){
  const g=ctx,position=world/streetDistance(),span=streetSpan();
  const line=Math.round(H*.51),curb=Math.floor(roadTop()),time=impactReduced()?0:fxTick*.025;
@@ -26893,7 +27014,7 @@ function drawStreet(world){
  g.fillStyle="#09071c77";
  for(let x=-(world%58);x<W;x+=58)g.fillRect(x,line,1,curb-line);
  paintStreetLines(g,world,curb);
- // Rain streaks, slivers of reflected light and tiny expanding puddle rings.
+ // Neon puddles and broken highlights on the wet asphalt.
  for(let k=0;k<5;k++){
    const px=((W*(.13+k*.189)-world)%W+W)%W,py=curb+(H-curb)*(.19+.14*k);
    g.fillStyle="#080e255e";g.beginPath();g.ellipse(px,py,28+(k*17)%43,3+1.5*k,-.025,0,Math.PI*2);g.fill();
@@ -26904,17 +27025,6 @@ function drawStreet(world){
    const x=((j*313-offset)%W+W)%W,y=curb+4+(j*71.9)%(H-curb);
    g.fillStyle=["#ec74c328","#86d5ff24","#ffbf6526","#08081977"][j%4];
    g.fillRect(x,y,2+j*17%24,1);
- }
- g.lineWidth=.75;g.strokeStyle="#accaff4a";g.beginPath();
- for(let j=0;j<Math.ceil(W/17);j++){
-   const x=((j*191-offset+time*3)%W+W)%W,y=(j*73+time*106)%H;
-   g.moveTo(x,y);g.lineTo(x-1,y+4+j%5);
- }
- g.stroke();
- for(let j=0;j<9;j++){
-   const u=(time*.55+j*.317)%1;
-   g.globalAlpha=(1-u)*.34;g.strokeStyle="#98cbff";g.beginPath();
-   g.ellipse(((j*227-offset)%W+W)%W,curb+(H-curb)*(.1+j*37%80/100),2+u*17,.6+u*3,0,0,Math.PI*2);g.stroke();
  }
  g.restore();
 }
@@ -29796,7 +29906,8 @@ function lightStage(){
  }
  lightRich=lightMode===2||lightLevel===2;
  const name=atDome()?"Dome":inCrescent()?"Casino":district(wave).replace(/[0-9]/g,"");
- groundReflection=groundReflectivity[name]??0;
+ const velvet=name==="Casino"&&hasCasinoCarpet(crescentViews[roomAt()]?.[0]);
+ groundReflection=velvet?0:(groundReflectivity[name]??0);
  // Keep the view clear as the camera pans. Bourbon already draws its
  // own reflections in world coordinates alongside each storefront.
  if(!lightRich||!groundReflection||name==="Bourbon")return;
