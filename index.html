@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- After editing either inline script, run node scripts/refresh-csp.mjs before publishing. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-fETbrMPnoqPNIXUORobxhuDuimMJPLB1ulwtTcFA/Ys=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-7jMRN9uPKNCzRT2bWQhMHYp3QL76fypetmthV9yutek=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
 <meta name="referrer" content="no-referrer">
 <meta name="author" content="CHOS3N GAMING">
 <meta name="copyright" content="© 2026 CHOS3N GAMING. All rights reserved.">
@@ -3356,6 +3356,7 @@ PAUSE
  <button class="mainBtn" id="pauseGear">◇ VIEW RUN GEAR</button>
      <button class="mainBtn" id="pauseMaster">◆ CHARACTER MASTERY</button>
      <button class="mainBtn" id="pauseBook">CODEX</button>
+     <button class="mainBtn" id="visualQuality" aria-label="Change lighting quality">Lighting · Auto</button>
      <button class="mainBtn" id="pauseControls">CONTROLS</button>
      <button class="mainBtn" id="sparkSetting"></button>
 <button
@@ -7505,7 +7506,7 @@ function counterTick(){
        else applyAbilityDamage(e,48+3*(upgrades.power-1));
        if(e.hp<before){
          e.hit=9;
-         if(!e.boss&&!armored(e)){e.stun=Math.max(22,e.stun||0);e.vx=healShield(e)?0:c.face*9;e.attackCommitted=false;e.clanAction=null}
+         if(!e.boss&&!armored(e)){e.stun=Math.max(22,e.stun||0);e.vx=c.face*9;e.attackCommitted=false;e.clanAction=null}
          launchFoe(e,c.face);
          combo++;comboTimer=100;
          effect("hit",e.x,e.y-35,2,12);
@@ -10390,7 +10391,7 @@ options=null
  
        if(forward && dx*forward < -10)return;
        if(enemy.rivalEvade>0||enemy.duel?.dodge>0||chosenDodging(enemy))return;
-       if(enemy.clanAction?.kind==="guard"){
+       if(enemy.clanAction?.kind==="guard"&&!healShield(enemy)){
          if(lightStrike && (player.x-enemy.x)*enemy.facing>=0){
            effect("hit",enemy.x+enemy.facing*13,enemy.y-42,1,8);pickmsg("GUARD · BREAK WITH HEAVY");return;
          }
@@ -10418,12 +10419,8 @@ options=null
            :
            20;
  
-       if(healShield(enemy)){
-         enemy.vx=enemy.vy=0;
-       }else{
-         if(knockback>0)watchSlotPush(enemy);
-         enemy.vx+=(Math.sign(dx)||player.facing)*knockback*(enemy.boss?.6:1);
-       }
+       if(knockback>0)watchSlotPush(enemy);
+       enemy.vx+=(Math.sign(dx)||player.facing)*knockback*(enemy.boss?.6:1);
        if(
          enemy.boss
        ){
@@ -10539,7 +10536,7 @@ function pullEnemiesTowardPlayer(range,strength,facing=0,lane=Infinity){
        return;
      }
  
-     if(healShield(enemy)||facing&&(enemy.x-player.x)*facing < -10)return;
+     if(facing&&(enemy.x-player.x)*facing < -10)return;
      if(Math.abs(enemy.y-player.y)>=lane)return;
      const dx=player.x-enemy.x,dy=player.y-enemy.y;
      const distance=
@@ -11307,7 +11304,7 @@ const skyCircuitBeats=Object.freeze({launch:7,air:15,slam:30,end:36});
 const skyCircuitDamage=Object.freeze({launch:12,air:12,slam:18});
 function skyCircuitLaunchable(e){
  return !e.boss&&!e.dead&&!e.dying&&!e.entering&&!e.windDuel&&!e.duel&&
-  !e.chosenKit&&!e.trainingPartner&&!e.rescueTarget&&!armored(e)&&!healShield(e);
+  !e.chosenKit&&!e.trainingPartner&&!e.rescueTarget&&!armored(e);
 }
 function skyCircuitHeight(age){
  if(age<7||age>=30)return 0;
@@ -11751,7 +11748,8 @@ function ultHit(e,damage){
  if(!setTarget(e))return;
  const cap=e.boss?e.maxHp*.24:Infinity;
  if(!subtractFoeHp(e,Math.min(cap,damage*legendDamageScale(e))))return;
- e.hit=10;effect("hit",e.x,e.y-40,2,14);
+ if(!holdsGround(e))e.hit=10;
+ effect("hit",e.x,e.y-40,2,14);
  if(e.hp<=0)kill(e);
 }
 function resolveUltimate(){
@@ -11769,10 +11767,10 @@ function resolveUltimate(){
  formSound(id,true);camera(boost?8:5,12);
  for(const e of enemies.filter(setTarget)){
    ultHit(e,(id==="chosen"?144:id==="ember"?120:136)*power);
-   if(e.dead||e.dying||isBrute(e))continue;
+   if(e.dead||e.dying||holdsGround(e))continue;
    if(!e.boss){
      e.clanAction=null;e.cast=null;e.attackCommitted=false;e.styleCd=100;e.attackCd=70;
-     if(id==="levi"&&!healShield(e)){e.windLift=fxTick+24;e.x=lerp(e.x,player.x,.7);e.vx=(Math.sign(e.x-player.x)||1)*(boost?25:18);constrain(e)}
+     if(id==="levi"){e.windLift=fxTick+24;e.x=lerp(e.x,player.x,.7);e.vx=(Math.sign(e.x-player.x)||1)*(boost?25:18);constrain(e)}
    }
    if(!e.boss||!armored(e))e.stun=Math.max(e.stun||0,id==="chosen"?(e.boss?20:boost?120:78):22);
  }
@@ -12683,7 +12681,7 @@ function guestSupport(v){
  if(!a)return;
  if(n-a.start===14&&setTarget(a.target)){
    const e=a.target;
-   e.hp=Math.max(1,e.hp-26);e.stun=Math.max(e.stun,18);e.hit=8;
+   e.hp=Math.max(1,e.hp-26);if(!holdsGround(e)){e.stun=Math.max(e.stun,18);e.hit=8;}
    effect("hit",e.x,e.y-36,2,10);combatFoley(["bladeHit","fireHit","windSwing"][a.hero]);
  }
  if(n-a.start>28)v.cover=null;
@@ -14070,8 +14068,8 @@ function tickElementEvolution(f){
   if(!armored(e)){
    e.hit=Math.max(e.hit||0,5);e.stun=Math.max(e.stun||0,e.boss?3:7);
    const direction=Math.sign(e.x-z.x)||f.facing;
-   if(!healShield(e))e.vx=(e.vx||0)+direction*(f.style==="vacuum"?-5:3)*(e.boss?.35:1);
-   if(f.style==="column"&&!e.boss&&!healShield(e))e.windLift=fxTick+24;
+   e.vx=(e.vx||0)+direction*(f.style==="vacuum"?-5:3)*(e.boss?.35:1);
+   if(f.style==="column"&&!e.boss)e.windLift=fxTick+24;
   }
   if(e.hp<=0)kill(e,f.track==="power"?null:f.track);
  }
@@ -14149,11 +14147,9 @@ function updateWindForm(f){
    if(target.hp<before){combatContactSound("staffHit",f.level);if(isLevi())windImpactAt("finisher",target.x,target.y-35,f.facing,f.level);}
    if(!armored(target)){
      target.stun=Math.max(target.stun,f.key==="rising"?28:9);
-     if(!healShield(target)){
      if(m.knock>0&&target.hp<before)watchSlotPush(target);
      target.vx+=(Math.sign(dx)||f.facing)*m.knock*(target.boss?.3:.7);
      if(f.key==="rising")target.windLift=fxTick+24;
-     }
    }
    effect("hit",target.x,target.y-30,1,8);
    if(target.hp<=0)kill(target,m.track);
@@ -16377,7 +16373,7 @@ function tickForgeEcho(e){
    if(foe.hp>=before)continue;
    if(!armored(foe)){
      foe.hit=7;foe.stun=Math.max(foe.stun,6);
-     if(e.style==="reel"&&!healShield(foe))foe.vx+=Math.sign(e.x-foe.x)*(foe.boss?3:8);
+     if(e.style==="reel")foe.vx+=Math.sign(e.x-foe.x)*(foe.boss?3:8);
    }
    if(foe.hp<=0)kill(foe,track);
  }
@@ -18475,7 +18471,13 @@ function voidStrike(v,m,echo=false){
    const hit=Math.round(dmg*(1+.065*(v.rank-1))*(echo?.45:1)*(v.veil?1.25:1)*(marked?1.6:1));
    if(marked)e.umbraUntil=0;
    if(pull&&v.rank>=10)e.umbraUntil=fxTick+145;
-   e.hp-=hit;e.hit=8;e.stun=pull?45:m.finish?34:m.key==="rise"?28:22;
+   e.hp-=hit;
+   if(holdsGround(e)){
+     effect("hit",e.x,e.y-35,1,9);
+     if(e.hp<=0)kill(e);
+     continue;
+   }
+   e.hit=8;e.stun=pull?45:m.finish?34:m.key==="rise"?28:22;
    e.attackCommitted=false;e.attackWindup=0;e.cast=e.clanAction=null;
    const away=Math.sign(e.x-player.x)||m.face;
    e.vx=pull?0:m.finish?away*(echo?9:spin?6:15):m.key==="hook"?-m.face*4:m.face*1.1;e.vy=0;
@@ -18555,7 +18557,8 @@ function shadowPartners(v){
      if(Math.abs(dx)>a.range||Math.abs(e.y-f.y)>a.lane)continue;
      if(dx*a.face< -h*.65&&!["quake","spin","pass"].includes(a.key))continue;
      e.hp-=Math.round(a.dmg*(1+.065*(v.rank-1))*.25);
-     e.hit=Math.max(e.hit,5);hit=true;
+     if(!holdsGround(e))e.hit=Math.max(e.hit,5);
+     hit=true;
      effect("hit",e.x,e.y-h*.42,1,7);
      if(e.hp<=0)kill(e);
    }
@@ -18648,7 +18651,7 @@ function voidCombat(ix,iy){
      });
    }
    if(m.key==="pull")m.targets.forEach(({e,x,y},i)=>{
-     if(e.dead)return;
+     if(e.dead||holdsGround(e))return;
      const p=routeEase((t-8)/13);
      e.x=lerp(x,player.x+m.face*(50+i*9),p);e.y=lerp(y,player.y+(i%2?9:-9),p);constrain(e);
    });
@@ -18824,7 +18827,7 @@ function eclipseHit(s){
  if(!setTarget(s.e))return;
  if(s.wave===2)ultHit(s.e,s.damage);
  else setDamage(s.e,s.damage);
- s.e.stun=70;
+ if(!holdsGround(s.e))s.e.stun=70;
 }
 function tickArsenal(u){
  if(u.t===12)tone(98,.56,.075,"triangle");
@@ -19909,7 +19912,7 @@ function tickPierFight(){
     for(const e of enemies){
       if(e.boss||e.dead||e.dying||e.entering||windHits.has(e))continue;
       if(e.x<Math.min(last,front)-22||e.x>Math.max(last,front)+22||Math.abs(e.y-y)>43)continue;
-      windHits.add(e);e.hp-=28;e.hit=9;e.stun=Math.max(e.stun,15);e.vx+=windSide*8;
+      windHits.add(e);e.hp-=28;if(!holdsGround(e)){e.hit=9;e.stun=Math.max(e.stun,15);e.vx+=windSide*8;}
       effect("hit",e.x,e.y-37,1,9);
       if(e.hp<=0)kill(e);
     }
@@ -19995,7 +19998,7 @@ const squadRoles=[
  {name:"Brute",wave:32,role:"guard",color:"#ff8945",tint:[1,.39,.09],hp:1.38,
   desc:"Watch the bronze gauntlets. When the Brute draws back inside the orange ring, a ground slam is coming. He takes damage, but you can’t knock him back or interrupt his attacks.",tip:"Dodge the slam, then punish his long recovery."},
  {name:"Voodoo Healer",wave:42,role:"standard",color:"#64ffad",tint:[.16,1,.57],hp:.85,
-  desc:"A jade shield stops knockback while the thread heals a wounded fighter. Each Healer carries two charms.",tip:"Follow the green thread and stun the Healer before the charm closes."}
+  desc:"A jade shield stops knockback while the thread heals a wounded fighter. Each Healer carries two charms.",tip:"A shielded ally takes damage but resists stagger and knockback. Follow the green thread and interrupt the Healer."}
 ];
 // Fighters still take full damage. The tether ends immediately on interruption,
 // even if the target updates before its healer on this frame.
@@ -20168,6 +20171,7 @@ function squadAI(e){
      }
      a.ally=ally;ally.medic=e;
      if(ally.stun>0)ally.vx=ally.vy=0;
+     ally.stun=ally.hit=0;
    }
    e.facing=Math.sign((a.ally?.x??player.x)-e.x)||e.facing;
    e.vx=e.vy=0;e.clanAction=a;
@@ -21430,7 +21434,7 @@ function closeDistance(e,dx,dy,range){
  e.vx=lerp(e.vx,Math.sign(dx)*Math.min(pace,gap*.16),.24);
  e.vy=lerp(e.vy,clamp(dy*.14,-3.2,3.2),.24);
 }
-function armored(e){return !!(e.shade&&e.specialQueued)||isBrute(e)|| !!e.play||(e.dome===0&&!e.locked)||(e.officer?.i===0&&!!e.cast)||(e.name==="ROUXGAROUX"&&!e.exposed)||(e.brace>0&&!e.locked)||(e.name==="LETICHE"&&e.attackCommitted)||(e.name==="HONEY ISLAND SWAMP MONSTER"&&!e.titanRecovery)||!!(e.rescueTarget||e.trainingPartner||e.windDuel)||!!(e.art||e.chosenKit?.attack)||tracking(e)||nightmare?.boss===e||!!(e.duel&&(e.duel.dodge||e.duel.ignite||e.duel.attack))}
+function armored(e){return !!(e.shade&&e.specialQueued)||holdsGround(e)|| !!e.play||(e.dome===0&&!e.locked)||(e.officer?.i===0&&!!e.cast)||(e.name==="ROUXGAROUX"&&!e.exposed)||(e.brace>0&&!e.locked)||(e.name==="LETICHE"&&e.attackCommitted)||(e.name==="HONEY ISLAND SWAMP MONSTER"&&!e.titanRecovery)||!!(e.rescueTarget||e.trainingPartner||e.windDuel)||!!(e.art||e.chosenKit?.attack)||tracking(e)||nightmare?.boss===e||!!(e.duel&&(e.duel.dodge||e.duel.ignite||e.duel.attack))}
 function closeCast(e){
  const a=e.cast;
  return !!a&&!e.dead&&!e.dying&&!e.evaded&&a.left<=12&&Math.abs(player.x-a.x)<70&&Math.abs(player.y-a.y)<52;
@@ -23267,7 +23271,7 @@ function impactBurst(x,y,kind,dir){
  }
 }
 function crashDamage(e,amount,dir){
- if(!stuntFoe(e)||e.hp<=0||armored(e))return;
+ if(!stuntFoe(e)||e.hp<=0||armored(e)&&!healShield(e))return;
  e.hp-=amount;
  if(!e.flight&&!healShield(e)){
    e.stun=Math.max(e.stun||0,16);e.hit=5;e.vx=dir*6;
@@ -29691,6 +29695,219 @@ function draw(){
  if(opening){drawOpening();return}
  drawArena(false);
 }
+// Stage lighting is visual only. All noise uses a private seed, never the combat RNG.
+const lightKey="chosenPowerSurge.visuals.v1";
+let lightMode=1,lightLevel=2,lightSlow=0,lightFast=0,lightLast=0,lightActive=false;
+try{const pref=localStorage.getItem(lightKey);if(/^[012]$/.test(pref))lightMode=Number(pref)}catch{}
+function labelLighting(){
+ $("visualQuality").textContent="LIGHTING · "+["CLASSIC","AUTO","CINEMATIC"][lightMode];
+}
+$("visualQuality").onclick=()=>{
+ lightMode=(lightMode+1)%3;lightSlow=lightFast=0;lightLevel=2;lightLast=0;
+ try{localStorage.setItem(lightKey,String(lightMode))}catch{}
+ labelLighting();
+};
+labelLighting();
+const lightColors={
+ Bourbon:["#8170ff","#ff439f","#7bcaff",.82],
+ Swamp:["#60d8cd","#ffb45f","#a3ffea",.65],
+ Graveyard:["#ad9eff","#9684fc","#f0d6ff",.34],
+ Casino:["#ffa15e","#ff567b","#ffc477",.39],
+ Dome:["#799bff","#ae79ff","#9ccaff",0]
+};
+const lightPaint=new Map();
+function lightCanvas(w,h){
+ const a=document.createElement("canvas");a.width=w;a.height=h;
+ return a.getContext("2d",bufferedScreen?{willReadFrequently:true}:{});
+}
+// Bake falloff, including a diffuse halo and a filmic highlight shoulder.
+// Tone mapping is restricted to emitted light, leaving original sprite colors intact.
+function lightStamp(color){
+ if(lightPaint.has(color))return lightPaint.get(color);
+ const g=lightCanvas(96,96),grad=g.createRadialGradient(48,48,0,48,48,48);
+ const rgb=[1,3,5].map(i=>(parseInt(color.slice(i,i+2),16)/255)**2.2);
+ const film=x=>Math.round(255*Math.pow(Math.min(1,x*(2.51*x+.03)/(x*(2.43*x+.59)+.14)),1/2.2));
+ for(let i=0;i<=20;i++){
+   const r=i/20,power=.7/(1+22*r*r)+.07;
+   grad.addColorStop(r,"rgba("+rgb.map(c=>film(c*power)).join(",")+","+((1-r)**2)+")");
+ }
+ g.fillStyle=grad;g.fillRect(0,0,96,96);lightPaint.set(color,g.canvas);return g.canvas;
+}
+let lightMaps=null;
+function bakeLighting(){
+ const w=320,h=88,mask=lightCanvas(w,h),mist=lightCanvas(w,h),spark=lightCanvas(w,h);
+ const a=mask.createImageData(w,h),b=mist.createImageData(w,h),c=spark.createImageData(w,h);
+ let seed=5783;
+ const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+ const noise=Float32Array.from({length:w*h},rand);
+ function smooth(x,y){
+   const i=Math.floor(x),j=Math.floor(y),t=x-i,s=y-j;
+   const p=j*w+i;
+   return lerp(lerp(noise[p],noise[p+1],t),lerp(noise[p+w],noise[p+w+1],t),s);
+ }
+ // Sample a shallow height field. Its slopes and roughness break up the
+ // reflected street, with narrower glints on smooth, wet patches.
+ const height=(x,y)=>smooth(x*.091,y*.37)+.36*smooth(x*.28,y*.83);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+   const u=x/w,v=y/h,i=(y*w+x)*4;
+   const rough=smooth(x*.041,y*.142),dx=height(x+1,y)-height(x,y),dy=height(x,y+1)-height(x,y);
+   const spec=(1/Math.sqrt(1+dx*dx+(dy-.095)**2))**(36+rough*92);
+   const fresnel=(1-v)**1.6;
+   a.data[i+3]=Math.min(255,255*fresnel*(.16+.84*spec)*(1.28-rough*.85));
+   const cloud=.58*smooth(x*.025,y*.045)+.3*smooth(x*.06,y*.121)+.12*smooth(x*.12,y*.21);
+   b.data[i+3]=255*cloud**1.7*Math.sin(Math.PI*v)**2*Math.sin(Math.PI*u);
+   const ripple=Math.sin(x*.18+2*Math.sin(y*.36))+Math.cos(y*.69+1.4*Math.sin(x*.21));
+   c.data[i+3]=Math.round(255*spec*(1-rough)*Math.max(0,1-Math.abs(ripple))**5*Math.sin(v*Math.PI));
+ }
+ mask.putImageData(a,0,0);mist.putImageData(b,0,0);spark.putImageData(c,0,0);
+ return {mask:mask.canvas,mist:mist.canvas,spark:spark.canvas,mirror:lightCanvas(w,h),tints:new Map(),last:-1};
+}
+function lightTint(map,tint){
+ const maps=lightMaps,key=map+tint;
+ if(!maps.tints.has(key)){
+   const g=lightCanvas(320,88);
+   g.drawImage(maps[map],0,0);g.globalCompositeOperation="source-in";g.fillStyle=tint;g.fillRect(0,0,320,88);
+   maps.tints.set(key,g.canvas);
+ }
+ return maps.tints.get(key);
+}
+function lightPool(color,x,y,w,h,strength,g=ctx){
+ g.globalAlpha=strength;g.drawImage(lightStamp(color),x-w,y-h,w*2,h*2);
+}
+if(lightMode&&window.requestIdleCallback)requestIdleCallback(()=>{if(!gameStarted&&!lightMaps)lightMaps=bakeLighting()});
+let lightPalette,lightRich=false,lightStill=false;
+function lightStage(){
+ lightActive=lightMode!==0;
+ if(!lightActive)return;
+ const now=performance.now(),elapsed=now-lightLast;lightLast=now;
+ if(lightMode===1&&!paused&&elapsed>0&&elapsed<150){
+   lightSlow=Math.max(0,lightSlow+(elapsed>23?1:-1));
+   lightFast=elapsed<19?lightFast+1:0;
+   if(lightSlow>=12){lightLevel=1;lightSlow=0}
+   if(lightFast>=240){lightLevel=2;lightFast=0}
+ }
+ lightRich=lightMode===2||lightLevel===2;
+ lightStill=impactReduced();
+ const name=atDome()?"Dome":inCrescent()?"Casino":district(wave).replace(/[0-9]/g,"");
+ const p=lightPalette=lightColors[name]||lightColors.Bourbon;
+ const top=roadTop(),floor=H-top,t=lightStill?0:fxTick;
+ const maps=lightMaps||(lightMaps=bakeLighting());
+ // Reuse the complete material pass between animation samples. The game,
+ // actors and telegraphs continue to render on the original clock.
+ const key=name+"/"+wave+"/"+W+"/"+H+"/"+blockIndex+"/"+lightRich+"/"+lightStill;
+ const layer=maps.layer||(maps.layer=lightCanvas(512,240));
+ const g=layer;
+ if(maps.key===key&&maps.scroll===scrollX&&t>=maps.last&&
+    (lightStill||!lightRich||t-maps.last<10)){
+   ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(g.canvas,0,0,W,H);ctx.restore();
+   return;
+ }
+ maps.key=key;maps.last=t;maps.scroll=scrollX;
+ g.clearRect(0,0,512,240);g.save();g.scale(512/W,240/H);
+ if(p[3]&&lightRich){
+   // Read only the unoccupied stage above the floor, never UI or players.
+   const m=maps.mirror,src=ctx.canvas,w=m.canvas.width,h=m.canvas.height;
+     m.setTransform(1,0,0,-1,0,h);m.globalCompositeOperation="copy";
+     m.drawImage(src,0,src.height*.11,src.width,src.height*.44,0,0,w,h);
+     m.setTransform(1,0,0,1,0,0);m.globalCompositeOperation="destination-in";
+     m.drawImage(maps.mask,0,0);
+ }
+ const shade=g.createLinearGradient(0,0,0,H);
+ shade.addColorStop(0,"#06091f3c");shade.addColorStop(.46,"#04091e00");
+ shade.addColorStop(.55,"#03071c50");shade.addColorStop(.72,"#10193720");shade.addColorStop(1,"#03061683");
+ g.fillStyle=shade;g.fillRect(0,0,W,H);
+ if(p[3]&&lightRich){
+   g.globalAlpha=p[3];g.imageSmoothingEnabled=true;
+   g.drawImage(maps.mirror.canvas,0,top,W,floor);
+ }
+ g.globalCompositeOperation="lighter";g.imageSmoothingEnabled=true;
+ if(lightRich){
+   g.globalAlpha=name==="Swamp"||name==="Graveyard"?.37:.16;
+   g.drawImage(lightTint("mist",p[2]),W*(-.23+.15*Math.sin(t*.004)),top-H*.25,W*1.46,H*.34);
+   if(p[3]>.5){
+     g.globalAlpha=.32*p[3];
+     g.drawImage(lightTint("spark",p[2]),-14+7*Math.sin(t*.02),top,W+28,floor*.83);
+   }
+ }
+ for(let i=0;i<3;i++){
+   const x=W*(.14+.36*i),hue=p[i];
+   lightPool(hue,x,top*.60,W*.27,H*.42,i===1?.23:.32,g);
+   lightPool(hue,x,top+floor*.34,W*.23,floor*.71,.2,g);
+ }
+ g.restore();
+ ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(g.canvas,0,0,W,H);ctx.restore();
+}
+function lightFloor(){
+ if(!lightActive)return;
+ const g=ctx,x=player.x,y=player.y,h=fighterWorldHeight(y);
+ const power=!!(surgeTime||infernoTime||voidTrial?.veil);
+ const color=counterKits[voidTrial?"reaper":activeCharacterId][1];
+ const lit=!!(player.electric||windStrike||emberStrike||voidTrial?.move);
+ g.save();g.imageSmoothingEnabled=true;
+ // Feathered contact shadows and cast shadows aimed away from the key.
+ const shade=e=>{
+   const hh=fighterWorldHeight(e.y)*(e.boss?1.24:1);
+   lightPool("#000000",e.x,e.y+1,hh*.64,hh*.16,.82);
+   if(lightRich){
+     const d=(e.x-(crossing?scrollX:0))/W-.5;
+     g.save();g.translate(e.x,e.y);g.transform(1,0,d*1.65,1,0,0);
+     lightPool("#000000",0,hh*.14,hh*.33,hh*.35,.52);g.restore();
+   }
+ };
+ if(lightRich)for(const e of enemies)if(!e.dead&&!e.entering&&!e.dying)shade(e);
+ if(!respawning){
+   shade(player);g.globalCompositeOperation="lighter";
+   lightPool(color,x,y-h*.53,h*.92,h*.98,power?.4:lit?.29:.17);
+   lightPool(color,x,y,h*1.1,h*.29,power?.48:lit?.36:.2);
+   if(lightRich){
+     let n=0;
+     for(let j=effects.length-1;j>=0&&n<4;j--){
+       const f=effects[j];
+       if((f.type==="hit"||f.type==="electricHit")&&f.life>0){
+         lightPool(color,f.x,f.y,h*.73,h*.7,.26*f.life/f.maxLife);n++;
+       }
+     }
+   }
+ }
+ g.restore();
+}
+let heroLayers;
+function lightPlayer(){
+ // Keep large, unbounded dash trails and special effects on the main canvas.
+ if(!lightActive||!lightRich||respawning||nightmare||riposte||manualAir||player.state==="dash"||
+    player.locked>0||player.hitFlash||voidTrial?.veil||chosenDashTrail.length||effects.some(f=>f.type==="leviGhost"||f.type==="emberGhost")||assistFrame>0&&assistFrame<assistEnd){drawPlayer();return}
+ const g=ctx,s=DPR;
+ const w=Math.ceil(352*s),b=Math.ceil(222*s);
+ if(!heroLayers||heroLayers.w!==w){
+   heroLayers={w,pose:lightCanvas(w,b),mask:lightCanvas(w,b)};
+ }
+ const {pose,mask}=heroLayers,px=Math.round(player.x*s)-w/2,py=Math.round(player.y*s)-Math.round(182*s);
+ pose.save();pose.clearRect(0,0,w,b);pose.setTransform(s,0,0,s,-px,-py);
+ pose.imageSmoothingEnabled=false;
+ try{ctx=pose;drawPlayer()}finally{ctx=g;pose.restore()}
+ const x=px/s,y=py/s,sw=w/s,sh=b/s;
+ g.save();g.imageSmoothingEnabled=true;
+ if(lightPalette[3]){
+   // Compressed planar reflection, fading with distance below the shoes.
+   g.save();g.translate(0,player.y);g.scale(1,-.44);g.translate(0,-player.y);
+   mask.save();mask.globalCompositeOperation="copy";mask.drawImage(pose.canvas,0,0);
+   mask.globalCompositeOperation="destination-in";
+   const fade=mask.createLinearGradient(0,60*s,0,182*s);
+   fade.addColorStop(0,"transparent");fade.addColorStop(1,"black");
+   mask.fillStyle=fade;mask.fillRect(0,0,w,b);mask.restore();
+   g.globalAlpha=.42*lightPalette[3];
+   g.drawImage(mask.canvas,0,60*s,w,122*s,x,y+60,sw,122);
+   g.restore();
+ }
+ // Directional rim from the visible silhouette, preserving transparent holes.
+ mask.save();mask.globalCompositeOperation="copy";mask.drawImage(pose.canvas,0,0);
+ mask.globalCompositeOperation="source-in";mask.fillStyle=counterKits[voidTrial?"reaper":activeCharacterId][1];mask.fillRect(0,0,w,b);
+ mask.globalCompositeOperation="destination-out";mask.drawImage(pose.canvas,1.55*s,1.4*s);mask.restore();
+ g.drawImage(pose.canvas,x,y,sw,sh);
+ g.globalCompositeOperation="lighter";g.globalAlpha=.52;g.drawImage(mask.canvas,x,y,sw,sh);
+ g.restore();
+}
+
 function drawArena(frozen,finishing=null){
  ctx.save();
  
@@ -29711,6 +29928,7 @@ function drawArena(frozen,finishing=null){
  }
  if(inCrescent()&&passage){drawEntrance();ctx.restore();return}
  drawStage();
+ if(gameStarted)lightStage();
  if(crossing)ctx.translate(-scrollX,0);
  if(story&&gameStarted){
    // A utility cabinet belongs to its street. Fade it out with the approach
@@ -29777,13 +29995,14 @@ function drawArena(frozen,finishing=null){
          player.y,
  
        draw:
-         drawPlayer
+         lightPlayer
  
      }
  
    ];
  
    fireFloor(ctx);
+   lightFloor();
    actors.sort(
      (a,b)=>
        a.y-
@@ -30061,7 +30280,7 @@ function setTarget(e){
 function setDamage(e,d){
  if(!setTarget(e))return;
  if(!subtractFoeHp(e,d*legendDamageScale(e)))return;
- e.hit=Math.max(4,e.hit||0);
+ if(!holdsGround(e))e.hit=Math.max(4,e.hit||0);
  if(e.hp<=0)kill(e);
 }
 function setStrike(e,dealt,hit,crit){
