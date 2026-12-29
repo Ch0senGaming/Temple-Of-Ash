@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- After editing either inline script, run node scripts/refresh-csp.mjs before publishing. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-o8crYnRgDCCoxAF70jHj7lY99bHC9CYcztMOvV3VJWM=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-GpKbZYJNXdQAtAmKLq6sFrtO4lCyWYU/sg5j/rBcVQs=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
 <meta name="referrer" content="no-referrer">
 <meta name="author" content="CHOS3N GAMING">
 <meta name="copyright" content="© 2026 CHOS3N GAMING. All rights reserved.">
@@ -33253,17 +33253,36 @@ function mountArcade(root){
  .pick{position:relative;isolation:isolate;overflow:hidden;flex:1;min-width:0;height:clamp(120px,44vh,318px);display:flex;justify-content:end;flex-direction:column;text-align:left;background:linear-gradient(transparent 30%,#05091c 86%),var(--art) center 20%/cover,#152342;border-bottom:3px solid var(--c)}
  b{display:block;font:italic 1000 clamp(16px,4.6vmin,30px) Arial;color:var(--c);text-transform:uppercase}
  .pick:hover,.pick:focus-visible{box-shadow:inset 0 0 24px var(--c)}
- .perk{flex:1;min-width:0;padding:20px 10px;background:linear-gradient(150deg,#1b2a4a,#0b1124);border-top:3px solid var(--c)}
- .perk b{margin:14px 0;font-size:clamp(15px,3.7vmin,24px)}
  .primary,[aria-pressed=true]{background:var(--c)!important;color:#070c1b}
  footer{margin-top:10px;display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
  #pause{position:absolute;top:8px;right:max(10px,env(safe-area-inset-right));width:46px}
  #burst{position:absolute;bottom:max(16px,env(safe-area-inset-bottom));right:max(24px,env(safe-area-inset-right));border:2px solid var(--c);border-radius:50%;width:78px;height:78px;padding:0;background:#09122de6;color:var(--c);touch-action:none}
  #burst:enabled{background:var(--c);color:#07142b;box-shadow:0 0 25px var(--c)}
  @media(max-height:450px),(max-width:600px){button{padding:6px 8px;font-size:12px}p{font-size:12px;margin:6px 0}h1{margin-bottom:8px}.pick{height:40vh}.row{gap:5px}}
- @media(orientation:portrait){.pick{height:32vh}.perk{padding:12px 5px}.perk small{letter-spacing:0}}
+ @media(orientation:portrait){.pick{height:32vh}}
+ .upgrade h1{font-size:clamp(21px,6.4vh,42px);margin:0 0 2vh}
+ .upgrade h1 small{vertical-align:middle;display:inline-block;margin-right:9px;border:1px solid #78eafa69;border-radius:5px;padding:5px 8px}
+ .upgrade p{margin:2vh 0 0;font-size:clamp(11px,3vh,15px)}
+ .hand{display:flex;gap:clamp(7px,2vw,24px);justify-content:center}
+ button.perk{position:relative;display:flex;flex-direction:column;align-items:center;isolation:isolate;overflow:hidden;
+  flex:0 1 min(45vh,244px);min-width:0;padding:4px 4px 10px;border:1px solid var(--ink);border-radius:15px;
+  background:linear-gradient(155deg,var(--ink),#101428 53%,#080c1b 90%,var(--ink) 170%);
+  box-shadow:0 8px 18px #0009,inset 0 0 0 2px #090c1a;transition:transform .16s}
+ .perk:after{content:"";position:absolute;inset:4px;border:1px solid var(--ink);opacity:.45;border-radius:11px;pointer-events:none}
+ .perk .illustration{display:block;width:100%;aspect-ratio:1;background:url(assets/arcade-cards.webp) var(--pos)/400% 400%;border-radius:11px 11px 0 0;mask-image:linear-gradient(#000 78%,transparent)}
+ .perk small{position:relative;margin-top:-12%;color:var(--ink);border:1px solid var(--ink);font-size:clamp(9px,2.4vh,11px);letter-spacing:.1em;padding:3px 9px;border-radius:4px;background:#080d1e}
+ .perk b{font-size:clamp(14px,4vh,21px);color:var(--ink);margin:1vh 0 .5vh;letter-spacing:-.04em;line-height:1.04}
+ .desc{font:600 clamp(11px,2.9vh,14px)/1.2 Arial;color:#e6eafb;padding:0 6px;min-height:2.4em}
+ .pips{display:flex;gap:6px;margin-top:auto;padding:7px 0 2px}
+ .pips i{width:7px;height:7px;transform:rotate(45deg);border:1px solid var(--ink)}
+ .pips .lit{background:var(--ink);box-shadow:0 0 6px var(--ink)}
+ .perk:focus-visible{outline:2px solid white;outline-offset:2px}
+ @media(hover:hover){.perk:hover{transform:translateY(-4px);box-shadow:0 0 14px var(--ink)}}
+ @media(max-height:380px){button.perk{flex-basis:42vh}.upgrade h1,.upgrade p{margin:2px}.perk b{font-size:13px}.desc{font-size:11px}}
+ @media(max-width:540px){.upgrade h1{font-size:6vw}.upgrade h1 small{font-size:9px}.perk b{font-size:13px}.desc{font-size:11px;padding:0 2px}.upgrade p{font-size:11px}.perk small{letter-spacing:0}}
  </style><main><canvas></canvas><button id="pause" aria-label="Pause">Ⅱ</button><button id="burst"></button><section><article></article></section></main>`;
  const el=q=>root.querySelector(q),canvas=el("canvas"),g=canvas.getContext("2d"),panel=el("section"),box=el("article"),burst=el("#burst"),pause=el("#pause");
+ const cardArt=new Image();cardArt.src="assets/arcade-cards.webp";
  const heroes=[
   ["Chosen","#61eaff","Chain lightning","Static Field","Lightning jumps to more targets","Shock nearby enemies","Godspeed"],
   ["Ember","#ff935a","Fireball barrage","Ring of Fire","Wider blasts leave burning ground","Ignite a ring around Ember","Inferno"],
@@ -33291,8 +33310,8 @@ function mountArcade(root){
    hero=i;color=heroes[i][1];el("main").style.setProperty("--c",color);
    canvas.hidden=false;panel.style.background=panel.style.backdropFilter="";
    const life=[100,75,90][i];
-   r={x:0,y:0,hp:life,max:life,t:0,level:1,xp:0,need:5,kills:0,charge:0,ult:0,hit:0,attack:0,fire:0,field:0,spawn:0,face:1,
-     foes:[],drops:[],effects:[],zones:[],warn:[],perks:[1,0,0,0,0,0],stage:0,final:false,evolved:false,msg:"Collect crystals to level up",until:4};
+   r={x:0,y:0,hp:life,max:life,t:0,level:1,xp:0,need:7,kills:0,charge:0,ult:0,hit:0,attack:0,fire:0,field:0,spawn:0,face:1,
+     foes:[],drops:[],effects:[],zones:[],warn:[],perks:[1,...Array(11).fill(0)],healClock:0,stage:0,final:false,evolved:false,msg:"Collect crystals to level up",until:4};
    resize();ensureAudio();resume();cancelAnimationFrame(frame);frame=requestAnimationFrame(loop);
  }
  function resume(){last=performance.now();screen("play")}
@@ -33305,26 +33324,55 @@ function mountArcade(root){
    screen("done",'<small>'+heroes[hero][0]+'　 /　 '+clock(r.t)+'</small><h1>'+(won?"Street cleared":"Run over")+'</h1><b>'+r.kills+' KOs　·　 Lv '+r.level+'</b><p>Session best for this fighter and mode　 '+best[key]+' KOs</p><footer>'+btn("retry","Try again","primary")+btn("home","Arcade")+btn("exit","Modes")+'</footer>');
  }
  function announce(msg){r.msg=msg;r.until=r.t+2.5}
+ // One signature slot keeps both paths to evolution within reach as the deck grows.
  function level(){
-   r.xp-=r.need;r.need+=duration===900?4:3;r.level++;r.hp=Math.min(r.max,r.hp+6);
-   const a=heroes[hero],p=r.perks,choices=[
-    [a[2],a[4]],[a[3],a[5]],["Quickdraw","Fire 12% faster"],["Magnet","Collect crystals from farther away"],["Vitality","+20 max HP and recover 30 HP"],["Power","+22% attack damage"],["Recover","Restore 40 HP"],["Overcharge","Gain 35% Surge"],["Focus","Boost damage by 5%"]];
+   r.xp-=r.need;r.level++;r.hp=Math.min(r.max,r.hp+6);
+   r.need=Math.round(1.3*(5+(r.level-1)*(duration===900?4:3)));
+   const a=heroes[hero],p=r.perks;
+   const cards=[
+     [a[2],a[4],2*hero,color],[a[3],a[5],2*hero+1,color],
+     ["Quickdraw","+12% attack speed",6,"#ffe197"],
+     ["Magnet","+32 pickup range",7,"#ff83dc"],
+     ["Vitality","+20 max HP and heal 30",8,"#ff859c"],
+     ["Power","+22% basic attack damage",9,"#ffc46c"],
+     ["Bulwark","Take 7% less damage",10,"#90baff"],
+     ["Fleetfoot","+6% movement speed",11,"#74f4ff"],
+     ["Night Orbit","Add a dagger that circles you and cuts nearby foes",12,"#d2a0ff"],
+     ["Deadeye","+8% chance to deal double damage",13,"#ffd074"],
+     ["Surge Cell","+15% Surge gained per KO",14,"#de9dff"],
+     ["Second Wind","Heal 2 HP every 10 seconds",15,"#acff81"],
+     ["Recover","Restore 40 HP now",15,"#acff81"],
+     ["Overcharge","Gain 35% Surge now",14,"#de9dff"],
+     ["Focus","+5% basic attack damage",13,"#ffd074"]
+   ];
    let pool=p.map((v,i)=>v<5?i:-1).filter(i=>i>=0);
-   while(pool.length<3)pool.push(6+pool.filter(i=>i>=6).length);
    const ids=[];
-   if(r.level===2)ids.push(pool.splice(1,1)[0]);
-   while(ids.length<3)ids.push(pool.splice(Math.floor(random()*pool.length),1)[0]);
+   function take(i){ids.push(i);pool.splice(pool.indexOf(i),1)}
+   if(r.level===2)take(1);
+   else if(!r.evolved)take(p[0]===5?1:p[1]===5?0:Math.floor(random()*2));
+   while(pool.length&&ids.length<3)take(pool[Math.floor(random()*pool.length)]);
+   while(ids.length<3)ids.push(12+ids.filter(i=>i>=12).length);
    tone(880,.15,.035);
-   screen("level",'<small>Level '+r.level+'</small><h1>Choose a <em>power</em></h1><div class="row">'+ids.map(i=>btn("up"+i,'<small>'+(i<6?'Rank '+(p[i]+1)+' / 5':'Bonus')+'</small><b>'+choices[i][0]+'</b>'+choices[i][1],"perk")).join("")+'</div><p>'+(r.evolved?a[6]+" active":"Max "+a[2]+" and "+a[3]+" to unlock "+a[6])+'</p>');
+   const hand=ids.map(i=>{
+     const [name,desc,art,tint]=cards[i],rank=i<p.length?p[i]+1:0;
+     const label=rank?"Rank "+rank+" / 5":"Bonus";
+     const dots=rank?Array.from({length:5},(_,j)=>'<i class="'+(j<rank?"lit":"")+'"></i>').join(""):"";
+     return '<button class="perk" data-go="up'+i+'" style="--ink:'+tint+';--pos:'+(art%4*100/3)+'% '+(Math.floor(art/4)*100/3)+'%"><span class="illustration"></span><small>'+label+'</small><b>'+name+'</b><span class="desc">'+desc+'</span><span class="pips" aria-hidden="true">'+dots+'</span></button>';
+   }).join("");
+   screen("level",'<div class="upgrade"><h1><small>Level '+r.level+'</small> Choose a <em>power</em></h1><div class="hand">'+hand+'</div><p>'+(r.evolved?a[6]+" active":a[2]+" "+p[0]+"/5　+　"+a[3]+" "+p[1]+"/5　→　"+a[6])+'</p></div>');
  }
  function upgrade(i){
-   if(i<6)r.perks[i]++;
+   if(i<r.perks.length)r.perks[i]++;
    if(i===4)r.max+=20;
-   if(i===4||i===6)r.hp=Math.min(r.max,r.hp+(i===4?30:40));
-   if(i===7)r.charge=Math.min(100,r.charge+35);
-   if(i===8)r.focus=(r.focus||0)+.05;
+   if(i===4||i===12)r.hp=Math.min(r.max,r.hp+(i===4?30:40));
+   if(i===13)r.charge=Math.min(100,r.charge+35);
+   if(i===14)r.focus=(r.focus||0)+.05;
    if(!r.evolved&&r.perks[0]+r.perks[1]===10){r.evolved=true;r.charge=100;announce(heroes[hero][6]+" unlocked")}
    resume();
+ }
+ function orbit(blade){
+   const angle=r.t*3.4+tau*blade/r.perks[8];
+   return {angle,x:r.x+cos(angle)*83,y:r.y+sin(angle)*83};
  }
  box.onclick=e=>{
    const id=e.target.closest("button")?.dataset.go;if(!id)return;
@@ -33383,9 +33431,9 @@ function mountArcade(root){
  }
  function hit(e,d){
    if(e.hp<=0)return;
-   e.hp-=d;e.flash=.09;
+   e.hp-=r.perks[9]&&random()<.08*r.perks[9]?2*d:d;e.flash=.09;
    if(e.hp>0)return;
-   r.kills++;r.charge=Math.min(100,r.charge+(e.big?25:1.4));
+   r.kills++;r.charge=Math.min(100,r.charge+(e.big?25:1.4)*(1+.15*r.perks[10]));
    if(e.boss&&duration)r.final=true;
    if(e.big)r.hp=Math.min(r.max,r.hp+25);
    effect("pop",e.x,e.y,e.big?64:17,.26);
@@ -33394,7 +33442,7 @@ function mountArcade(root){
  }
  function damage(d){
    if(r.hit>0)return;
-   r.hit=.65;r.hp=Math.max(0,r.hp-d);tone(92,.16,.05,"triangle");
+   r.hit=.65;r.hp=Math.max(0,r.hp-d*(1-.07*r.perks[6]));tone(92,.16,.05,"triangle");
  }
  function nearest(at,range,skip){
    let pick;
@@ -33444,7 +33492,7 @@ function mountArcade(root){
    const key=(a,b)=>+(keys.has(a)||keys.has(b));
    let dx=key("KeyD","ArrowRight")-key("KeyA","ArrowLeft"),dy=key("KeyS","ArrowDown")-key("KeyW","ArrowUp");
    if(stick){dx=stick.dx/31;dy=stick.dy/31}
-   const len=hypot(dx,dy),speed=(hero===0?185:169)*dt/Math.max(1,len);
+   const len=hypot(dx,dy),speed=(hero===0?185:169)*(1+.06*r.perks[7])*dt/Math.max(1,len);
    r.moving=len>.09;
    if(r.moving){r.x+=dx*speed;r.y+=dy*speed;if(Math.abs(dx)>.1)r.face=Math.sign(dx)}
    // Later waves break up safe circular paths with delayed strikes ahead.
@@ -33483,6 +33531,15 @@ function mountArcade(root){
    }
    r.warn=r.warn.filter(z=>z.t>0);
    if(!r.hp){finish(false);return}
+   if(r.perks[11]&&(r.healClock+=dt)>=10){
+     r.hp=Math.min(r.max,r.hp+2*r.perks[11]);r.healClock-=10;
+   }
+   for(let i=0;i<r.perks[8];i++){
+     const blade=orbit(i);
+     for(const e of r.foes)if(dist(e,blade)<25&&(e.cutUntil||0)<=r.t){
+       e.cutUntil=r.t+.25;hit(e,36+2*r.level);
+     }
+   }
    if(!r.fire){const t=nearest(r,300);if(t)shoot(t)}
    const rank=r.perks[1],hot=r.ult>0;
    if(!r.field&&(rank||hot)){
@@ -33595,6 +33652,13 @@ function mountArcade(root){
    }
    for(const e of r.foes)actor(e);
    actor(r);
+   for(let i=0;i<r.perks[8];i++){
+     const blade=orbit(i);
+     g.save();g.translate(blade.x,blade.y);g.rotate(blade.angle);
+     g.strokeStyle="#bc71ff99";g.lineWidth=4;g.beginPath();g.arc(-83,0,83,-.52,0);g.stroke();
+     g.fillStyle="#efe0ff";g.beginPath();g.moveTo(0,17);g.lineTo(-6,-9);g.lineTo(5,-9);g.closePath();g.fill();
+     g.fillStyle="#933aff";g.fillRect(-8,-11,16,4);g.restore();
+   }
    for(const f of r.effects){
      const u=1-f.left/f.life;
      g.save();g.translate(f.x,f.y);g.globalAlpha=1-u;
@@ -33627,7 +33691,7 @@ function mountArcade(root){
    g.fillStyle="#06091ee6";g.fillRect(0,0,W,51);
    label("LV "+r.level+"   "+r.kills+" KOs",pad,20,13,color,"left");
    for(const [y,k,c] of [[26,r.hp/r.max,"#ff5878"],[38,r.xp/r.need,color]]){
-     g.fillStyle="#35354c";g.fillRect(pad,y,width,6);g.fillStyle=c;g.fillRect(pad,y,width*k,6);
+     g.fillStyle="#35354c";g.fillRect(pad,y,width,6);g.fillStyle=c;g.fillRect(pad,y,width*Math.min(1,k),6);
    }
    label(clock(duration?Math.max(0,Math.ceil(duration-r.t)):r.t),W/2,31,21);
    const big=r.foes.find(e=>e.big);
