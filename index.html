@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- After editing either inline script, run node scripts/refresh-csp.mjs before publishing. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-m0fxeJ8J1SMloNOT72wGyhs4rhwoAztkAQynfuL6vho=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-Rdak91okZPm2eEW9RfiQF3eCDDZMS6pYtJ8o9mDY8+c=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
 <meta name="referrer" content="no-referrer">
 <meta name="author" content="CHOS3N GAMING">
 <meta name="copyright" content="© 2026 CHOS3N GAMING. All rights reserved.">
@@ -24154,7 +24154,8 @@ function drawOriginalAttack(e){
  const lift=wolf&&a.type===2&&left>=0&&left<=18?Math.sin(Math.PI*left/18)*Math.min(92,H*.21):0;
  const wind=clamp((t+1)/22,0,1)*clamp((left+10)/10,0,1);
  const snap=Math.max(...a.marks.map(p=>Math.max(0,1-Math.abs(t-p.at)/10)));
- drawOriginalPose(e,t,wind*(1-snap),snap,Math.sin(t*.16)*2+snap*6,lift);
+ if(wolf&&a.type===0&&img.roux.naturalWidth)bloodMoonClaws(e);
+ else drawOriginalPose(e,t,wind*(1-snap),snap,Math.sin(t*.16)*2+snap*6,lift);
  for(const [i,p] of a.marks.entries()){
    const age=t-p.at;
    if(age>18||age< -44)continue;
@@ -24222,8 +24223,129 @@ function nightmareRite(x,y,t,calm){
  }
  g.restore();
 }
+// Keep the chain, muzzle and claws together, including the first live warning.
+// The artwork changes with the attack clock, never the other way around.
+function bloodMoonClaws(e){
+ const {marks,time}=e.art;
+ let pose=time<9?70:time<17?20:21;
+ for(const mark of marks){
+   const age=time-mark.at;
+   if(age>=-6)pose=age<0?22:age<4?23:age<7?24:age<10?25:age<13?26:age<16?27:0;
+ }
+ const [x,y,w,h,pivot=w/2]=rouxPoses[pose],k=depth(e.y)*foeSize(e);
+ ctx.save();ctx.translate(e.x,e.y+2);ctx.scale(e.facing*k,k);
+ ctx.drawImage(img.roux,x-2,y-2,w+4,h+4,-pivot-2,-h-2,w+4,h+4);
+ ctx.restore();
+}
+
+// Three beats: brace, eclipse at the existing sound cue, return to the hunt.
+function bloodMoonScene(e,t){
+ const g=ctx,phase=originalPhases[e.name],calm=impactReduced(),wide=W>1.16*H;
+ const step=(a,b)=>routeEase((t-a)/(b-a)),rage=step(25,62),release=step(62,103);
+ const clock=calm?0:t,burst=calm?0:step(56,62)*(1-step(62,86));
+ const rnd=i=>{const n=Math.sin(i*84.129+8)*3473.22;return n-Math.floor(n)};
+ const x=W*(wide?.711:.5),floor=H*(wide?.805:.564);
+ const h=Math.min(W*(wide?.405:.758),H*(wide?.614:.398))*(calm?1:.91+.09*step(5,63)+burst*.035);
+ const r=h*.60,cy=floor-h*.62,turn=Math.PI*2;
+ const circle=(cx,yy,rad,c)=>{
+   g.beginPath();g.arc(cx,yy,rad,0,turn);g.fillStyle=c;g.fill();
+ };
+ function glow(cx,yy,rad,c,amount){
+   g.save();roomGlow(g,cx,yy,rad,c,amount);g.restore();
+ }
+ g.save();
+ const sky=g.createLinearGradient(0,0,0,floor);
+ sky.addColorStop(0,"#05040e");sky.addColorStop(.48,"#2d1020");sky.addColorStop(.93,"#9e2827");sky.addColorStop(1,"#2f0c1c");
+ g.fillStyle=sky;g.fillRect(0,0,W,H);
+ glow(x,cy,2.1*r,"#ff4218",.52+.39*rage);
+ for(let j=0;j<92;j++)circle(rnd(j)*W,rnd(j+71)*floor,.4+rnd(j+42),"#ffeac38c");
+ // A dark disk overtakes the moon as his fists rise. Leave a hot solar rim.
+ const light=g.createLinearGradient(x,cy-r,x,cy+r);
+ light.addColorStop(0,"#fff5ce");light.addColorStop(.38,"#ffac64");light.addColorStop(1,"#fd2e17");
+ circle(x,cy,r,light);g.save();g.clip();
+ for(let j=0;j<87;j++)circle(x+(2*rnd(j+3)-1)*r,cy+(2*rnd(j+99)-1)*r,r*(.01+.093*rnd(j+56)),"#c537221c");
+ const veil=g.createRadialGradient(x,cy,0,x,cy,r);
+ veil.addColorStop(0,"#100516");veil.addColorStop(.68,"#3c0519");veil.addColorStop(.91,"#c51116");veil.addColorStop(1,"#ff762d");
+ circle(x+r*(calm?0:1.61*(1-rage)),cy,r*(calm?.957*rage:.957),veil);
+ g.restore();
+ for(let j=0;j<19;j++){
+   const side=j%2?1:-1,y=cy+r*(rnd(j+92)*1.89-.86);
+   const edge=x+side*r*(.5+.74*rnd(j)+clock*.001);
+   g.fillStyle="#390d25a3";g.beginPath();
+   g.moveTo(edge,y);g.lineTo(edge+side*r*1.62,y-r*.073);g.lineTo(edge+side*r*2.3,y+r*.021);g.fill();
+ }
+ // Jagged skyline around the clearing. Seeded details don't disturb combat RNG.
+ for(let j=0;j<38;j++){
+   const xx=W*j/37,side=xx<x?-1:1;
+   if(Math.abs(xx-x)<r*1.05)continue;
+   const a=(.18+.76*rnd(j+23))*floor;
+   g.save();g.translate(xx,floor);g.scale(a*side,a);g.fillStyle="#120814b0";
+   g.beginPath();g.moveTo(-.11,0);g.lineTo(-.036,-.18);g.lineTo(.05,-1);
+   g.lineTo(.01,-.19);g.lineTo(.082,0);g.fill();
+   for(let n=0;n<5;n++){
+     const py=-.29-.109*n,dx=(n%2?1:-1)*(.08+.14*rnd(j+n)),px=-py*.07-.019;
+     g.beginPath();g.moveTo(px,py);g.lineTo(px+dx,py-.14);
+     g.lineTo(px+dx*.82,py-.093);g.lineTo(px+dx*1.45,py-.14);g.lineTo(px,py+.027);g.fill();
+     for(let m=1;m<5;m++)g.fillRect(px+dx*m/5,py-.125*m/5,.005,.105*rnd(j+n+m));
+   }
+   g.restore();
+ }
+ const shade=g.createLinearGradient(0,0,wide?x:0,wide?0:floor);
+ shade.addColorStop(0,wide?"#04030dfc":"#050311b0");shade.addColorStop(.55,wide?"#0b0411be":"#10051600");shade.addColorStop(1,"#12051800");
+ g.fillStyle=shade;g.fillRect(0,0,W,floor);
+ g.fillStyle="#080512";g.fillRect(0,floor-1,W,H-floor+1);
+ g.save();g.translate(x,floor);g.scale(1,.14);
+ glow(0,0,h,"#fb2517",.4+.55*rage);
+ for(let j=0;j<3;j++){
+   const ring=calm?.45:((clock*.007+j/3)%1);
+   g.lineWidth=h*.012;g.strokeStyle="#ff7443";g.globalAlpha=(1-ring)*rage;
+   g.beginPath();g.arc(0,0,h*(.36+ring*.79),0,turn);g.stroke();
+ }
+ g.restore();
+ // The initial crouch reads against the light. The roar hits with the bass.
+ const pose=t<9?70:t<17?10:t<34?35:t<40?10:t<45?70:t<50?72:t<54?73:t<58?74:t<62?75:
+   t<88?76:t<93?75:t<98?74:t<103?73:t<112?72:70;
+ const [sx,sy,sw,sh]=rouxPoses[pose],k=h/140;
+ glow(x,floor-h*.39,h*.66,"#ff2008",.24+.58*rage);
+ if(!calm&&t>=62&&t<103){
+   g.save();g.globalAlpha=(1-release)**2;g.lineWidth=h*.013;g.strokeStyle="#ffde91";
+   g.beginPath();g.arc(x,cy,r*(1+release*1.12),0,turn);g.stroke();g.restore();
+ }
+ // Feet measured from this sheet, including the off-centre chain on frame 74.
+ g.save();g.translate(x,floor);g.scale(-k,k);
+ const pivot=pose===74?80:sw/2;
+ g.shadowColor="#ff3814";g.shadowBlur=Math.min(22,k*8)*rage;
+ if(img.roux.naturalWidth)g.drawImage(img.roux,sx-2,sy-2,sw+4,sh+4,-pivot-2,-sh-2,sw+4,sh+4);
+ g.restore();
+ for(let i=0;i<66;i++){
+   const u=(rnd(i+2)+clock*(.004+.005*rnd(i)))%1,side=i%2?1:-1;
+   const px=x+side*h*(.26+.58*rnd(i+22)+u*.18+release*.24),py=floor-u*h*1.17;
+   g.fillStyle=i%3?"#ff5737":"#ffdd84";
+   g.fillRect(px,py,1+h*.005*rnd(i+31),h*(.004+rnd(i)*.021));
+ }
+ // Keep title and hint outside the complete silhouette, including on narrow phones.
+ const tx=wide?W*.236:W*.50,ty=H*(wide?.49:.747),width=W*(wide?.391:.84);
+ const size=Math.min(width/3.45,H*(wide?.202:.122));
+ g.textAlign="center";g.textBaseline="middle";
+ g.font="bold "+Math.max(12,size*.215)+"px Arial";g.fillStyle="#ffc394";
+ g.fillText("ROUGAROUX   /   PHASE 2",tx,ty-size*1.03,width);
+ g.font=size+"px Fight,Impact,sans-serif";
+ g.shadowColor="#0e000b";g.shadowOffsetY=3;g.shadowBlur=7;
+ g.fillStyle="#fff3d6";g.fillText("BLOOD",tx,ty-size*.34,width);
+ const red=g.createLinearGradient(0,ty+size*.06,0,ty+size*.86);
+ red.addColorStop(0,"#ffa964");red.addColorStop(.66,"#ff4727");red.addColorStop(1,"#c51022");
+ g.fillStyle=red;g.fillText("MOON",tx,ty+size*.42,width);
+ g.shadowBlur=g.shadowOffsetY=0;
+ g.fillStyle="#ff5535";g.fillRect(tx-width*.29,ty+size*.942,width*.58,2);
+ g.font="bold "+Math.max(13,Math.min(21,H*.039,W*.043))+"px Arial";g.fillStyle="#ffdec8";
+ if(wide)g.fillText(phase.hint,W/2,H*.937,W*.89);
+ else phase.hint.split(". ").forEach((line,i)=>g.fillText(line+(i?"":"."),W/2,H*(.912+i*.035),W*.9));
+ g.fillStyle="#04040d";g.globalAlpha=1-step(0,8)*(1-step(118,126));
+ g.fillRect(0,0,W,H);g.restore();
+}
+
 function drawOriginalScene(e,t){
- const g=ctx,phase=originalPhases[e.name],wolf=e.name==="ROUXGAROUX",ghost=e.name==="KOOSHMA";
+ const g=ctx,phase=originalPhases[e.name],ghost=e.name==="KOOSHMA";
  const x=W*.5,y=H*.795,calm=impactReduced(),bar=Math.max(32,H*.11);
  const age=t;
  g.save();g.fillStyle="#040308";g.fillRect(0,0,W,H);
@@ -24231,15 +24353,13 @@ function drawOriginalScene(e,t){
  const power=rise;
  const glow=g.createRadialGradient(x,H*.57,4,x,H*.57,H*.61);
  glow.addColorStop(0,phase.color+"88");glow.addColorStop(1,"#04030800");g.fillStyle=glow;g.fillRect(0,0,W,H);
- if(wolf)drawMoon(x,H*.51,H*(.095+.14*power));
- if(!ghost&&!wolf)carnivalShower(x,bar,W,H-bar*2,calm?12:t,78);
+ if(!ghost)carnivalShower(x,bar,W,H-bar*2,calm?12:t,78);
  if(ghost)nightmareRite(x,y,t,calm);
  else for(let i=0;i<8;i++){
    const a=i*Math.PI/4+(calm?0:age*.014),r=H*.39;
    const px=x+Math.cos(a)*r,py=H*.55+Math.sin(a)*r*.55;
    g.save();
-   if(!wolf)drawMask(px,py,.55+power*.22);
-   else{g.fillStyle="#ffa777";g.fillRect(px,py,3,7);}
+   drawMask(px,py,.55+power*.22);
    g.restore();
  }
  g.save();g.translate(x,y);
@@ -24250,7 +24370,7 @@ function drawOriginalScene(e,t){
  g.restore();
  g.fillStyle="#05040cf2";g.fillRect(0,0,W,bar);g.fillRect(0,H-bar,W,bar);
  g.textAlign="center";g.textBaseline="middle";g.fillStyle=phase.color;g.font="bold 14px Arial";
- g.fillText((wolf?"ROUGAROUX":e.name)+"  /  PHASE 2",x,bar*.5,W*.56);
+ g.fillText(e.name+"  /  PHASE 2",x,bar*.5,W*.56);
  g.fillStyle="#fff4dd";g.font="900 "+Math.min(35,H*.074)+"px Arial";
  g.fillText(phase.title,x,H*.214,W*.88);
  g.font="bold "+Math.min(17,bar*.41)+"px Arial";g.fillStyle=phase.color;
@@ -24780,6 +24900,7 @@ function startLegendScene(e,defeat){
  $("dodgeCue").hidden=true;$("message").style.opacity=0;messageTimer=0;
 }
 function finishLegendScene(e){
+ if(!e.legendScene.defeat&&e.name==="ROUXGAROUX")silenceHowl();
  bossSkipCue(null);
  if(e.legendScene.defeat){e.deathTimer=1;resetCinematicImpact();}
  e.legendScene=null;refreshAudio();clearInput();$("casinoSkip").hidden=true;showGameUI();
@@ -24794,6 +24915,11 @@ function tickLegendScene(e){
    if(!s.defeat&&s.t===116)tone([49,392,294,82][e.dome],.46,.055,"triangle");
    if(s.t>=s.duration)finishLegendScene(e);
    return;
+ }
+ if(!s.defeat&&e.name==="ROUXGAROUX"){
+   if(s.t===41)combatFoley("thunderfall");
+   if(s.t===64)combatFoley("chainDrag");
+   if(s.t===80)bayouHowl();
  }
  if(s.defeat)scoreBossFinish(s);
  else if(s.t===86){
@@ -24811,23 +24937,30 @@ function drawLegendScene(e){
  const cx=W*.5,cy=H*.79;
  // Keep even the tallest rage pose below the title and above the hint.
  const h=Math.min(H*(kind==="titan"?.25:.28),160),r=h*.69;
- const color=kind==="stalker"?"#8fffd4":kind==="spirits"?"#cbacff":"#ffbb68";
+ const wolf=e.name==="ROUXGAROUX";
+ const color=wolf?spec.color:kind==="stalker"?"#8fffd4":kind==="spirits"?"#cbacff":"#ffbb68";
  if(t<0||t>=126){
    // Render the warning once. No animation, effect or attack timer advances here.
-   if(t>=126&&!s.preview){
+   if(t>=126&&(!s.preview||(wolf&&(s.still.width!==W||s.still.height!==H)))){
+     if(wolf){s.still.width=W;s.still.height=H;}
      drawArena(true);
      s.still.getContext("2d").drawImage(canvas,0,0,s.still.width,s.still.height);
      s.preview=true;
    }
    g.save();g.drawImage(s.still,0,0,W,H);
    const bar=Math.max(36,H*.13);
+   if(wolf){
+     g.globalAlpha=1-routeEase(t<0?-t/16:(t-126)/8);
+     g.fillStyle="#04040d";g.fillRect(0,0,W,H);g.globalAlpha=1;
+   }
    g.fillStyle=t<0?"#08061566":"#08061500";g.fillRect(0,0,W,H);
    g.fillStyle="#06050ef2";g.fillRect(0,0,W,bar);
    g.fillStyle=color;g.fillRect(0,bar-2,W,2);
    g.textAlign="center";g.textBaseline="middle";g.font="900 "+Math.min(21,bar*.41)+"px Arial";
-   g.fillText(t<0?"PHASE 2  •  POWERING UP":"PHASE 2  •  "+e.art.spec.name.toUpperCase(),cx,bar*.5,W*.55);
+   g.fillText(t<0&&wolf?"PHASE 2  •  BLOOD MOON":t<0?"PHASE 2  •  POWERING UP":"PHASE 2  •  "+e.art.spec.name.toUpperCase(),cx,bar*.5,W*.55);
    g.restore();return;
  }
+ if(wolf)return bloodMoonScene(e,t);
  if(originalPhases[e.name]){drawOriginalScene(e,t);return;}
  const titles={stalker:"APEX INSTINCT",spirits:"LOST SOULS UNBOUND",titan:"PRIMAL FURY"};
  const hints={stalker:"Leave the charge lane. Counter after the roll.",spirits:"Keep moving until the last wandering light locks on.",titan:"Dodge the slam. Strike when the gold ring appears."};
