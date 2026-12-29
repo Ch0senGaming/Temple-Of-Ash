@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- After editing either inline script, run node scripts/refresh-csp.mjs before publishing. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-/1qJwlzlQu506o8ovQvQcwO7Hz+YDt3NqnTvG0C1EmQ=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-WUCLLurMJsHB9yvcyBHz/+Gir/LrOkTBhVMnXhjYsIg=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
 <meta name="referrer" content="no-referrer">
 <meta name="author" content="CHOS3N GAMING">
 <meta name="copyright" content="© 2026 CHOS3N GAMING. All rights reserved.">
@@ -7391,6 +7391,9 @@ function pollMenuPad(){
  if(!modal&&!pauseOpen&&gameStarted&&!gameOver&&layout.pad.pause.includes(press)){
    if(!paused)openPause();return;
  }
+ if(wolfIntro()&&!paused&&!modal&&(press===0||press===1)){
+   consumedPad.add(press);finishBossIntro();return;
+ }
  if(picking&&!modal){consumedPad.add(press);fighterPicker.pad(press);return}
  const menu=modal||(choosing&&!picking?$("mode"):pauseOpen&&paused?$("pauseMenu"):gameOver?$("gameOver"):null);
  if(!menu||!menu.getClientRects().length)return;
@@ -7433,6 +7436,11 @@ const keyState=
 document.addEventListener(
  "keydown",
  event=>{
+   if(wolfIntro()&&!paused&&["Enter"," ","Escape"].includes(event.key)){
+     event.preventDefault();event.stopPropagation();
+     if(!event.repeat)finishBossIntro();
+     return;
+   }
    if(event.target?.id==="gameRights"||event.target===$("titleAudio"))return;
    if($("surgeRadio").open||$("security").open||$("gate").open||$("gearFilm").open||$("setCinema").open||$("rewards").open||$("armory").open||$("masterPanel").open||$("codex").open||$("layoutPanel").open||$("playerHub").open||$("leaderboard").open||event.ctrlKey||event.altKey||event.metaKey)return;
    const binding=keyAction(event.code);
@@ -13686,7 +13694,7 @@ function duelInvitation(){
  $("sparTitle").textContent=isLevi()?"Chosen offers a hand":"Levi offers a hand";
  paused=true;clearInput();hideGameUI();$("casinoBrief").style.display="flex";$("casinoBegin").focus();
 }
-$("casinoSkip").onclick=()=>{if(guestScene){guestAdvance();return}if(ultimate){resolveUltimate();return}if(heroFilm){finishHeroFilm();return;}const scene=activeLegendScene();if(scene)finishLegendScene(scene);else if(legendIntro)finishLegendIntro();else if(casinoScene)duelInvitation()};
+$("casinoSkip").onclick=()=>{if(wolfIntro()){if(!paused)finishBossIntro();return}if(guestScene){guestAdvance();return}if(ultimate){resolveUltimate();return}if(heroFilm){finishHeroFilm();return;}const scene=activeLegendScene();if(scene)finishLegendScene(scene);else if(legendIntro)finishLegendIntro();else if(casinoScene)duelInvitation()};
 $("casinoBegin").onclick=()=>{
  if(!casino||roomAt()!=="levi-duel"||$("casinoBrief").style.display!=="flex")return;
  $("casinoBrief").style.display="none";paused=false;showGameUI();clearInput();ensureAudio();spawnTrainingRival();
@@ -18280,6 +18288,272 @@ name
  
 }
  
+// Only the solo Chapter 1 entrance uses this shot. All the movement is visual.
+// Keep the simulation's position fixed at the eventual landing point.
+const wolfFilmLength=198;
+function wolfIntro(){return bossIntroActive&&bossIntroBoss?.name==="ROUXGAROUX"}
+function wolfMark(boss){
+ boss.x=W*.72;
+ boss.y=clamp(H*.70,roadTop()+20,roadBottom()-20);
+}
+let howlVoice=null;
+function silenceHowl(){
+ if(!howlVoice)return;
+ const {bus,voices}=howlVoice,now=bus.context.currentTime;
+ howlVoice=null;
+ bus.gain.cancelScheduledValues(now);bus.gain.setTargetAtTime(0,now,.014);
+ for(const source of voices)source.stop(now+.07);
+}
+function bayouHowl(){
+ if(!combatReady())return;
+ const ac=audioCtx,now=ac.currentTime,bus=ac.createGain(),voices=[];
+ bus.connect(sfxGain);
+ // Breath, a rising throat sound and a rough, slowly falling upper register.
+ combatLayer(.45,.26,370,1060,1.2,0,"bandpass",.09);
+ for(const [ratio,level] of [[1,.119],[1.993,.042],[3.016,.023],[.501,.05]]){
+   const source=ac.createOscillator(),gain=ac.createGain();
+   source.type=ratio<1?"triangle":"sine";
+   source.frequency.setValueAtTime(127*ratio,now);
+   for(const [s,hz] of [[.095,208],[.23,373],[.36,395],[.55,364],[.69,370],[.91,323],[1.16,182]])
+     source.frequency.exponentialRampToValueAtTime(hz*ratio,now+s);
+   gain.gain.setValueAtTime(0,now);gain.gain.linearRampToValueAtTime(level,now+.21);
+   gain.gain.linearRampToValueAtTime(level*.66,now+.74);
+   gain.gain.exponentialRampToValueAtTime(.0001,now+1.16);
+   source.connect(gain);gain.connect(bus);source.start(now);source.stop(now+1.18);
+   voices.push(source);
+ }
+ const voice=howlVoice={bus,voices};
+ voices[0].onended=()=>{bus.disconnect();if(howlVoice===voice)howlVoice=null};
+}
+function startWolfFilm(boss){
+ wolfMark(boss);
+ bossIntroTimer=wolfFilmLength;
+ hideGameUI();$("bossHud").style.display="none";
+ bossSkipCue(boss);$("casinoSkip").hidden=false;
+}
+function clearWolfFilm(){
+ silenceHowl();bossSkipCue(null);$("casinoSkip").hidden=true;
+ showGameUI();
+}
+function tickWolfFilm(){
+ if(document.hidden||paused)return;
+ bossIntroTimer--;
+ const t=wolfFilmLength-bossIntroTimer;
+ if(t===22)combatFoley("chainDrag");
+ if(t===38)bayouHowl();
+ if(t===113)combatLayer(.48,.33,480,2500,1,0,"bandpass",.1);
+ if(t===146){
+   combatLayer(.51,.31,132,31,1,0,"sine");
+   combatLayer(.38,.34,1700,142,.7);
+   combatLayer(.26,.14,5100,870,1,.075);
+ }
+ if(t>=wolfFilmLength)finishBossIntro();
+}
+// The bayou is a cutaway. The actual street is visible again before impact.
+function paintWolfFilm(){
+ const g=ctx,b=bossIntroBoss,t=wolfFilmLength-bossIntroTimer;
+ const {sin,cos,PI}=Math,turn=PI*2,calm=impactReduced(),wide=W>H*1.12;
+ const unit=Math.min(W,H),step=(a,z)=>routeEase(clamp((t-a)/(z-a),0,1));
+ const rand=i=>{const n=sin(i*73.19+7)*4583.5;return n-Math.floor(n)};
+ const land=clamp((t-146)/49,0,1),arena=t>=(calm?142:123);
+ const push=calm?0:step(0,102);
+ const rockX=W*(wide?.725:.52),floor=H*(wide?.757:.581);
+ const height=Math.min(H*(wide?.505:.345),W*(wide?.337:.705))*(1+.085*push);
+ const mx=rockX-.11*height,my=floor-.76*height,r=.665*height;
+ const mask=H*(wide?.084:.068);
+ const ground=clamp(H*.7,roadTop()+20,roadBottom()-20),target=W*.72;
+ const power=step(32,48)*(1-step(84,104));
+ function circle(x,y,r,c){
+   g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,turn);g.fill();
+ }
+ function glow(x,y,r,c,a){
+   g.save();roomGlow(g,x,y,r,c,a);g.restore();
+ }
+ function shape(points,c){
+   g.fillStyle=c;g.beginPath();
+   for(const [x,y] of points)g.lineTo(x,y);
+   g.closePath();g.fill();
+ }
+ function sky(){
+   const night=g.createLinearGradient(0,0,0,H);
+   night.addColorStop(0,"#070918");night.addColorStop(.24,"#16213f");
+   night.addColorStop(.53,"#803646");night.addColorStop(.74,"#201125");night.addColorStop(1,"#050710");
+   g.fillStyle=night;g.fillRect(0,0,W,H);
+   glow(mx,my,r*2.05,"#ff6036",.68+.14*power);
+   for(let i=0;i<83;i++)circle(rand(i)*W,rand(i+125)*floor,.45+rand(399+i),"#fff1d878");
+   const moon=g.createLinearGradient(mx,my-r,mx,my+r);
+   moon.addColorStop(0,"#fff7d7");moon.addColorStop(.56,"#ffb16e");moon.addColorStop(1,"#ec4734");
+   circle(mx,my,r,moon);
+   g.save();g.clip();
+   for(let j=0;j<84;j++)circle(mx+r*(rand(j+11)*2-1),my+r*(rand(91+j)*2-1),r*(.01+rand(j+7)*.122),"#b9472918");
+   g.restore();
+   const drift=calm?0:t*.001;
+   for(let i=0;i<15;i++){
+     const side=i%2?1:-1,y=my+(rand(i+46)*2-1)*r;
+     const x=mx+side*r*(.36+rand(i)*.68+drift);
+     shape([[x,y],[x+side*r*.78,y-.046*r],[x+side*W,y-.04*r],[x+side*W,y+.04*r]],"#30172e59");
+   }
+   // Receding cypress trunks and hanging moss. No combat random numbers.
+   for(let layer=0;layer<2;layer++){
+     const color=layer?"#0c0b1cec":"#25132c9c";
+     for(let j=0;j<16;j++){
+       const x=j<2?W*(j?.975:.025):(rand(570+j+layer*48)*1.1-.05)*W;
+       if(Math.abs(x-mx)<.975*r)continue;
+       const h=floor*(.36+rand(j+29+layer*7)*.72),lean=sin(j*3.8)*h*.14;
+       g.save();g.translate(x,floor);g.scale(h,h);
+       const bend=lean/h;
+       shape([[-.12,.08],[-.046,-.18],[bend*.4-.023,-.51],[bend,-1],[bend*.4+.018,-.51],[.042,-.18],[.105,.08]],color);
+       for(let n=0;n<6;n++){
+         const seed=j*7+n,y=-.34-.087*n,dir=n%2?1:-1,x0=-y*bend;
+         const dx=dir*(.072+.14*rand(seed)),dy=.042+.13*rand(seed+16);
+         shape([[x0,y+.024],[x0+dx,y-dy],[x0+dx*1.31,y-dy-.086],[x0+dx,y-dy-.013],[x0,y-.018]],color);
+         shape([[x0+dx*.68,y-dy*.68],[x0+dx,y-dy-.017],[x0+dx*1.6,y-dy-.04]],color);
+         g.fillStyle=color;
+         for(let m=1;m<6;m++)g.fillRect(x0+dx*m/6,y-dy*m/6,.002+.004*rand(m+j),.03+.13*rand(j*11+m+n));
+       }
+       g.restore();
+     }
+   }
+   // The howl sends a flock across the moon.
+   if(!calm&&t>35){
+     for(let j=0;j<11;j++){
+       const u=(t-35-j*1.4)/62;
+       if(u<=0||u>=1)continue;
+       const x=mx+r*(1.65-3.55*u),y=my+r*(.13-.92*u-.42*rand(j));
+       const wing=r*(.033+.037*rand(36+j))*sin(PI*u),flap=wing*sin(t*.54+j);
+       shape([[x-wing,y-flap],[x,y],[x+wing,y-flap],[x+wing*.36,y-flap*.15+wing*.21],[x,y+wing*.38],[x-wing*.36,y-flap*.15+wing*.18]],"#1a1120");
+     }
+   }
+   const shade=g.createLinearGradient(0,0,wide?W*.62:0,wide?0:floor);
+   shade.addColorStop(0,wide?"#020512f6":"#00000000");
+   shade.addColorStop(1,wide?"#03051400":"#05081549");
+   g.fillStyle=shade;g.fillRect(0,0,W,H);
+   g.fillStyle="#070918";g.fillRect(0,floor,W,H-floor);
+   g.save();g.translate(rockX,floor);g.scale(height,height);
+   shape([[-1,.26],[-.7,-.016],[-.43,-.044],[.39,-.042],[.69,.02],[1,.39]],"#150f1e");
+   for(let k=-9;k<10;k++){
+     const x=k*.08,y=Math.max(0,Math.abs(x)-.46)*.72-.029*rand(k);
+     shape([[x-.12,y+.04],[x+.074,y],[x+.05,y+.065],[x-.14,y+.26*rand(k+5)]],"#241625");
+     shape([[x-.1,y+.09],[x,y],[x+.1,y+.009],[x+.02,y+.06]],"#492337");
+     shape([[x-.058,y+.04],[x,y],[x+.1,y+.009]],"#a84a42");
+   }
+   g.restore();
+   const fog=g.createLinearGradient(0,floor,0,H);
+   fog.addColorStop(0,"#130d2100");fog.addColorStop(.7,"#04050e");fog.addColorStop(1,"#090810");
+   g.fillStyle=fog;g.fillRect(0,floor,W,H-floor);
+   if(power&&!calm)for(let i=0;i<3;i++){
+     const u=((t-32+i*13)%39)/39;
+     g.strokeStyle="rgba(255,229,185,"+(.46*power*(1-u))+")";
+     g.lineWidth=(.003+.012*(1-u))*height;
+     g.beginPath();g.arc(rockX-.09*height,floor-.897*height,(.12+u*.84)*height,PI*.87,PI*1.84);g.stroke();
+   }
+   for(let i=0;i<47;i++){
+     const u=(rand(i+570)+(calm?0:t*.005))%1;
+     const x=rockX+height*(rand(i+92)*2-1+.15*sin(6*u+i)),y=floor-u*1.27*height;
+     g.fillStyle=i%2?"#f6713d":"#ffce77";g.fillRect(x,y,height*.005,height*(.006+.011*rand(i)));
+   }
+ }
+ function title(){
+   const reveal=step(24,47);
+   if(!reveal)return;
+   const x=wide?W*.283:W*.5,y=H*(wide?.47:.734),w=wide?W*.47:W*.884;
+   const size=Math.min(H*(wide?.186:.114),w/4.2);
+   g.save();g.globalAlpha*=reveal;
+   g.translate(x-(calm?0:(1-reveal)*size*.48),y);
+   g.textAlign="center";g.textBaseline="middle";
+   for(let j=-1;j<=1;j++){
+     const d=size*.27*j;
+     shape([[d-size*.56,size*.61],[d+size*.27,-size*.75],[d+size*.6,-size*.92],[d+size*.15,-size*.19]],"#bd2627a6");
+   }
+   g.fillStyle="#ffba82";g.font="bold "+Math.max(11,size*.194)+"px Arial";
+   g.fillText("T H E   B E A S T",0,-size*.636,w*.81);
+   const steel=g.createLinearGradient(0,-size*.39,0,size*.36);
+   steel.addColorStop(0,"#fffdf3");steel.addColorStop(.56,"#ffedcd");steel.addColorStop(1,"#fd885d");
+   g.shadowBlur=8;g.shadowColor="#06020a";g.shadowOffsetY=3;
+   g.font=size+"px Fight, Impact, sans-serif";g.fillStyle=steel;
+   g.fillText("ROUGAROUX",0,0,w);g.shadowBlur=0;g.shadowOffsetY=0;
+   const cut=step(39,61)*w*.46;
+   shape([[-cut,size*.514],[cut,size*.42],[cut*.58,size*.48],[-cut*.63,size*.55]],"#ff593f");
+   if(b.home){
+     g.font="bold "+Math.max(11,size*.168)+"px Arial";g.fillStyle="#b1ffbb";
+     g.fillText(districtName(turf[b.name]).toUpperCase()+"  •  +15% HP  •  +10% DAMAGE",0,.87*size,w);
+   }
+   g.restore();
+ }
+ g.save();
+ // Cut on the leap. Rougaroux springs left off the ledge, then comes
+ // down from the upper right in the wider street shot, still facing left.
+ const scale=depth(ground)*foeSize(b);
+ const fly=calm?1:clamp((t-123)/23,0,1);
+ const launch=calm?0:clamp((t-109)/14,0,1);
+ let x=rockX,y=floor,s=height/138;
+ if(!arena){
+   sky();
+   x-=launch*height*.87;y-=height*(.57*launch-.28*launch*launch);
+   s*=1+launch*.55;
+ }else{
+   g.save();
+   if(!calm){
+     const zoom=1+.072*(1-step(143,190));
+     g.translate(target,ground);g.scale(zoom,zoom);g.translate(-target,-ground);
+     if(t>=146&&t<162)g.translate(0,unit*.015*sin((t-146)*1.1)*(1-step(146,162)));
+   }
+   drawArena(true,b);lightPlayer();g.restore();
+   x=lerp(W+52*scale,target,fly);
+   y=ground-Math.min(ground*.7,310*scale)*(1-fly*fly);
+   s=scale*(1+.19*(1-fly));
+   if(fly<1){
+     for(let j=0;j<17;j++){
+       const dx=x+scale*(rand(j)*92-28),dy=y-scale*(12+rand(j+8)*79);
+       shape([[dx,dy],[dx+W*.26,dy-H*.16],[dx+34,dy-6]],j%2?"#ffad5444":"#fa50194f");
+     }
+   }
+ }
+ if(t>=146){
+   if(b.home)homeAura(b);
+   g.save();g.translate(target,ground);g.scale(scale,scale);
+   g.fillStyle="#0405139c";g.beginPath();g.ellipse(0,0,49,9,0,0,turn);g.fill();g.restore();
+ }
+ let pose=t<11?70:t<20?72:t<29?73:t<36?74:t<42?75:t<83?76:t<90?75:t<96?74:t<101?73:t<107?72:t<112?40:t<119?41:t<129?42:t<146?43:t<151?35:t<156?36:t<162?55:t<170?70:Math.floor((t-170)/5)%8;
+ if(calm)pose=t<138?76:0;
+ if(img.roux.naturalWidth){
+   const [sx,sy,sw,sh,pivot=sw/2]=rouxPoses[pose];
+   g.save();g.translate(x,y+2);g.scale(-s,s);
+   g.drawImage(img.roux,sx-2,sy-2,sw+4,sh+4,-pivot-2,-sh-2,sw+4,sh+4);
+   g.restore();
+ }
+ if(!arena){
+   g.save();g.globalAlpha=1-step(97,110);title();g.restore();
+ }
+ if(t>=117&&t<=132&&!calm){
+   const pass=(t-117)/15;
+   g.save();g.globalAlpha=sin(pass*PI);
+   for(let j=-1;j<=1;j++){
+     const cut=W*(1.42-pass*1.95+j*.21);
+     shape([[cut+W*.56,0],[cut+W*.91,0],[cut-W*.19,H],[cut-W*.29,H]],"#150b17");
+     shape([[cut+W*.56,0],[cut+W*.62,0],[cut-W*.29,H]],"#ef6439");
+   }
+   g.restore();
+ }
+ if(t>=146&&!calm){
+   const k=step(146,184),rain=district(wave)==="Bourbon";
+   g.save();g.translate(target,ground);g.globalAlpha=1-k;
+   g.strokeStyle=rain?"#abddff":"#ffa665";g.lineWidth=3*(1-k)+.4;
+   g.beginPath();g.ellipse(0,0,(55+119*k)*scale,(9+23*k)*scale,0,0,turn);g.stroke();
+   for(let j=0;j<38;j++){
+     const u=clamp(land*(1.6+rand(j)*.8),0,1);
+     const dx=(j%2?1:-1)*(42+(38+rand(j+5)*91)*u)*scale;
+     const dy=(4*u*(u-1)*(15+rand(j+18)*67)+7*sin(j*52))*scale;
+     g.fillStyle=rain?"#bbdef9":j%3?"#9c6844":"#e99343";
+     g.fillRect(dx,dy,2+rand(j)*3,2+rand(j)*4);
+   }
+   g.restore();
+ }
+ const bar=mask*(1-step(173,198));g.fillStyle="#020309";
+ g.fillRect(0,0,W,bar);g.fillRect(0,H-bar,W,bar);
+ g.restore();
+}
+
 function startBossIntro(
 boss
 ){
@@ -18380,6 +18654,7 @@ boss
      "entrance"
  );
  
+ if(wolfIntro()){startWolfFilm(boss);return}
  $("bossCinema").style.display=
    "block";
  
@@ -18461,31 +18736,6 @@ function updateBossIntro(){
  
    if(
      boss.name===
-     "ROUXGAROUX"
-   ){
- 
-     effect(
-       "rouxRoar",
-       boss.x,
-       boss.y-
-       52,
-       1,
-       34
-     );
- 
-     msg(
-       "🐺 ROUXGAROUX!"
-     );
- 
-     camera(
-       6,
-       12
-     );
- 
-   }
- 
-   else if(
-     boss.name===
      "MARDI GRAS"
    ){
  
@@ -18542,11 +18792,14 @@ function updateBossIntro(){
      bossAnim
  );
  
- if(
-   bossIntroTimer<=
-   0
- ){
- 
+ if(bossIntroTimer<=0)finishBossIntro();
+}
+function finishBossIntro(){
+   if(!bossIntroActive||!bossIntroBoss)return;
+   const boss=bossIntroBoss;
+   if(wolfIntro()){
+     wolfMark(boss);clearWolfFilm();bossIntroTimer=0;
+   }
    rankOpen();
    bossIntroActive=
      false;
@@ -18598,12 +18851,8 @@ function updateBossIntro(){
      const atHome=boss.home && territory===turf[boss.name];
      if(first||atHome)receiveSpark((first?"legend/":"aura/")+boss.name,"boss");
    }
-
- 
- }
- 
 }
- 
+
 /* =========================================================
 BOSS SPAWNING
 ========================================================= */
@@ -22324,6 +22573,7 @@ function spawnWave(){
  pending=
    0;
  
+ if(wolfIntro())clearWolfFilm();
  bossIntroActive=
    false;
  
@@ -27717,6 +27967,7 @@ function endGame(){
  pauseOpen=
    false;
  
+ if(wolfIntro())clearWolfFilm();
  bossIntroActive=
    false;
  
@@ -27908,6 +28159,7 @@ function resetRun(withOpening=false,checkpoint=null){
  respawnTimer=
    0;
  
+ if(wolfIntro())clearWolfFilm();
  bossIntroActive=
    false;
  
@@ -31276,6 +31528,7 @@ UPDATE
 ========================================================= */
  
 function update(){
+ if(wolfIntro()){tickWolfFilm();return}
  if(training)practiceTick();
  if(guestScene){
    if(!document.hidden&&!paused&&++guestScene.t>=guestScene.lines.at(-1)[0])guestAdvance();
@@ -31484,6 +31737,7 @@ DRAW
 ========================================================= */
  
 function draw(){
+ if(wolfIntro()){paintWolfFilm();return}
  if(guestScene){paintGuestScene();return}
  if(ultimate){drawUltimate();return}
  if(heroFilm){paintHeroFilm(ctx,W,H,heroFilm.id,heroFilm.frame,heroFilm.calm,emberLevel);return;}
