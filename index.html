@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- After editing either inline script, run node scripts/refresh-csp.mjs before publishing. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-56fJi5CElB40CPEFz7m7S3kTcpCHrafHd4dhl7MPIjc=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-Ab7AFcDFkBawSKL8ZuIrAIskncp6w0XY0x22u5C+AXU=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
 <meta name="referrer" content="no-referrer">
 <meta name="author" content="CHOS3N GAMING">
 <meta name="copyright" content="© 2026 CHOS3N GAMING. All rights reserved.">
@@ -13707,7 +13707,7 @@ $("casinoBegin").onclick=()=>{
  $("casinoBrief").style.display="none";paused=false;showGameUI();clearInput();ensureAudio();spawnTrainingRival();
 };
 function casinoRound(){
- sparWon=false;casinoScene=0;legendIntro=null;ritualFilm=voidEnding=0;casinoDoor=false;sceneExtras=[];$("casinoSkip").hidden=true;
+ sparWon=false;casinoScene=0;if(legendIntro&&!legendIntro.dome)bossSkipCue(null);legendIntro=null;ritualFilm=voidEnding=0;casinoDoor=false;sceneExtras=[];$("casinoSkip").hidden=true;
  for(const key of Object.keys(upgrades))upgrades[key]=duelLoadout.ranks[key];
  emberLevel=duelLoadout.form;infernoTime=duelLoadout.formTime;infernoRest=duelLoadout.formRest;
  player.maxHp=getActiveCharacter().baseHp+vitHp[upgrades.vitality]-100;
@@ -13854,12 +13854,13 @@ const legendIntros={
 };
 function startLegendIntro(boss){
  const spec=legendIntros[boss.name];if(!spec)return;
+ preloadLegends(boss.name);bossSkipCue(boss);
  legendIntro={boss,spec,time:0};player.vx=player.vy=0;clearInput();hideGameUI();
  $("bossHud").style.display="none";$("casinoSkip").hidden=false;
 }
 function finishLegendIntro(){
  if(!legendIntro)return;
- const {boss}=legendIntro;legendIntro=null;$("casinoSkip").hidden=true;
+ const {boss}=legendIntro;bossSkipCue(null);legendIntro=null;$("casinoSkip").hidden=true;
  if(!boss){showGameUI();clearInput();receiveSpark(wave,"casinoRoom");return}
  if(!enemies.includes(boss))return;
  boss.x=W*.76;boss.y=clamp(H*.73,roadTop(),roadBottom());boss.entering=false;boss.facing=-1;
@@ -13871,69 +13872,413 @@ function finishLegendIntro(){
 function tickLegendIntro(){
  if(!legendIntro||document.hidden)return;
  if(legendIntro.dome){domeFilmStep(legendIntro);return}
+ if(paused)return;
  const a=legendIntro,t=++a.time;
- if(t===32)tone(a.spec.kind==="spirits"?330:72,.5,.065,"triangle");
- if(t===112)combatFoley(a.spec.kind==="titan"?"heavy":"finish");
+ crescentCue(a.spec.kind,t,false);
  if(t===162){sfx("boss");bossSignature(a.boss.name);}
  if(t>=a.spec.length)finishLegendIntro();
 }
 function drawLegendIntro(){
  if(legendIntro.dome){paintDomeFilm(legendIntro);return}
- const {boss,spec,time:t}=legendIntro,g=ctx;
- const cx=W*.74,cy=clamp(H*.73,roadTop(),roadBottom()),unit=Math.min(W/600,H/380),radius=68*Math.max(.62,unit);
- const calm=typeof impactReduced==="function"&&impactReduced();
- const ramp=(a,b)=>clamp((t-a)/(b-a),0,1);
- const reveal=ramp(83,153),titleAlpha=ramp(150,172)*(1-ramp(spec.length-22,spec.length));
- const pulse=calm?.5:.5+.5*Math.sin(t*.12);
- g.save();drawCasino();
- g.fillStyle="rgba(4,5,12,.50)";g.fillRect(0,0,W,H);
- const glow=g.createRadialGradient(cx,cy-30,2,cx,cy-30,Math.max(W*.42,150));
- glow.addColorStop(0,spec.kind==="spirits"?"#6d32c94f":spec.kind==="titan"?"#a46b323f":"#427d3b3d");glow.addColorStop(1,"#00000000");
- g.fillStyle=glow;g.fillRect(0,0,W,H);
- // Binding seal and unique environmental motion.
- g.save();g.translate(cx,cy);g.strokeStyle=spec.color;g.lineWidth=2;g.globalAlpha=.35+.3*pulse;
- for(const n of [1,.77]){g.beginPath();g.ellipse(0,0,radius*n,radius*n*.34,0,0,Math.PI*2);g.stroke();}
- for(let i=0;i<8;i++){const a=i*Math.PI/4;g.beginPath();g.moveTo(Math.cos(a)*radius,Math.sin(a)*radius*.34);g.lineTo(Math.cos(a+2.35)*radius*.75,Math.sin(a+2.35)*radius*.26);g.stroke();}
- g.restore();
- if(spec.kind==="stalker"){
-   for(let i=0;i<7;i++){const q=(t*.016+i/7)%1;g.globalAlpha=(1-q)*.43;g.strokeStyle="#8fb5a4";g.lineWidth=1.5;g.beginPath();g.ellipse(cx,cy,12+q*radius*1.75,4+q*radius*.48,0,0,Math.PI*2);g.stroke();}
-   g.globalAlpha=1;
-   if(t>28&&t<115){g.shadowColor="#a6ff65";g.shadowBlur=9;g.fillStyle="#ccff82";for(const i of [-1,1]){g.beginPath();g.ellipse(cx+radius*.25+i*5,cy-26,3,1.5,0,0,7);g.fill();}g.shadowBlur=0;}
- }else if(spec.kind==="spirits"){
-   for(let i=0;i<8;i++){const a=i*Math.PI/4+t*.035,r=radius*(1.6-.75*reveal),x=cx+Math.cos(a)*r,y=cy-35+Math.sin(a)*r*.52;
-     const f=g.createRadialGradient(x,y,0,x,y,16);f.addColorStop(0,"#eaf5ff");f.addColorStop(.27,"#41bdff");f.addColorStop(.6,"#a344f777");f.addColorStop(1,"#7831ee00");g.fillStyle=f;g.fillRect(x-16,y-16,32,32);
-     g.strokeStyle="#8867fb88";g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x-Math.sin(a)*22,y+22,x-Math.sin(a)*40,y+12);g.stroke();
-   }
+ crescentFilm(legendIntro.boss,legendIntro.time,false);
+}
+const crescentCues={
+ stalker:{phase:"APEX INSTINCT",hint:"Leave the charge lane. Counter after the roll.",light:"#a8ffab",hot:"#31edaa",sky:"#0f5657"},
+ spirits:{phase:"LOST SOULS UNBOUND",hint:"Keep moving until the last wandering light locks on.",light:"#dfbeff",hot:"#9f58ff",sky:"#522381"},
+ titan:{phase:"PRIMAL FURY",hint:"Dodge the slam. Strike when the gold ring appears.",light:"#ffdb83",hot:"#ff782b",sky:"#70241b"}
+};
+// Use the scene clock for every cue, including the anticipation before the
+// existing impact at tick 86. Skipping never queues a later sequence of sounds.
+function crescentCue(kind,t,phase){
+ const water=kind==="stalker",souls=kind==="spirits";
+ if(phase){
+   if(t===37)combatFoley(water?"windSwing":souls?"fire":"chainHeavy");
+   if(t===71)combatLayer(.45,.21,175,1260,1,0,"bandpass",.22);
+   if(t===86)combatFoley(water?"slash":souls?"windPower":"thunderfall");
+   if(t===104&&water)combatFoley("windHeavy");
  }else{
-   g.strokeStyle="#c39872";g.lineWidth=3;g.globalAlpha=1-ramp(110,151);
-   for(let i=0;i<7;i++){const x=cx-radius*.9+i*radius*.3;g.beginPath();g.ellipse(x,cy-45+Math.sin(i*.8)*14,8,4,.65,0,7);g.stroke();}
-   g.globalAlpha=1;
-   if(t>105&&t<155){const u=ramp(105,155);g.strokeStyle="#d0a276";g.globalAlpha=1-u;
-     for(let i=0;i<9;i++){const a=i*Math.PI*2/9;g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+Math.cos(a)*radius*u*.7,cy+Math.sin(a)*radius*u*.22);g.lineTo(cx+Math.cos(a+.12)*radius*u*1.5,cy+Math.sin(a+.12)*radius*u*.48);g.stroke();}
-     g.globalAlpha=1;
+   if(t===32)legendSound(kind,"step");
+   if(t===68&&!water&&!souls)combatFoley("chainDrag");
+   if(t===94&&souls)combatFoley("windSwing");
+   if(t===112)combatFoley(water?"windHeavy":souls?"fire":"chainHeavy");
+   if(t===134&&water)combatLayer(.42,.27,2700,230,.73);
+   if(t===162)combatFoley(water?"slash":souls?"windPower":"thunderfall");
+   if(t===196&&!water&&!souls)legendSound(kind,"step");
+ }
+}
+function crescentFilm(b,t,phase){
+ const g=ctx,spec=legendIntros[b.name],kind=spec.kind,cue=crescentCues[kind];
+ const water=kind==="stalker",souls=kind==="spirits",titan=kind==="titan";
+ const {light,hot,sky}=cue,{PI,sin,cos}=Math,tau=2*PI;
+ const calm=impactReduced(),wide=W>H*1.18,clock=calm?0:t;
+ const step=(a,z)=>routeEase((t-a)/(z-a)),clip=(start,count,k)=>start+Math.min(count-1,Math.floor(k*count));
+ const rnd=n=>{const f=sin(n*79.37+16.8)*17351;return f-Math.floor(f)};
+ const beat=phase?62:162,age=t-beat,charge=step(beat-55,beat),pulse=calm?0:charge*(1-step(beat,beat+29));
+ const x=W*(wide?.709:.5),y=H*(wide?.79:.565),u=Math.min(H*(wide?.53:.345),W*(wide?.321:water?.482:.541));
+ const h=u*(calm?1:.91+.09*step(beat-79,beat)+.044*pulse);
+ const black="#050511",tint=water?"#deffbc":souls?"#82edff":"#ffac48";
+ function dot(a,b,r,c){
+   g.fillStyle=c;g.beginPath();g.arc(a,b,r,0,tau);g.fill();
+ }
+ function glow(a,b,r,c,v){
+   g.save();roomGlow(g,a,b,r,c,g.globalAlpha*v);g.restore();
+ }
+ function ring(a,b,r,d,c,w=1){
+   g.beginPath();g.ellipse(a,b,r,d,0,0,tau);g.strokeStyle=c;g.lineWidth=w;g.stroke();
+ }
+ function path(p,c,w=0){
+   g.beginPath();for(let i=0;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);
+   if(w){g.lineWidth=w;g.strokeStyle=c;g.stroke()}
+   else{g.closePath();g.fillStyle=c;g.fill()}
+ }
+ function veil(c,v){
+   g.save();g.globalAlpha*=v;g.fillStyle=c;g.fillRect(0,0,W,H);g.restore();
+ }
+ // One consistent foot anchor for each full-body sheet. Do not sample another
+ // fighter while an asset is decoding. The titan has its own embedded preview.
+ function actor(a,bottom,height,frame,opacity=1){
+   if(opacity<=0)return;
+   const pose={...b,x:a,y:bottom,facing:-1,entering:false,state:"idle",frame:0,hit:0,art:null,sceneFrame:frame};
+   const k=height/(fighterWorldHeight(bottom)*(water?1.12:souls?1.17:1.45));
+   g.save();g.globalAlpha*=opacity;g.translate(a,bottom);g.scale(k,k);g.translate(-a,-bottom);
+   if(water)drawLetiche(pose);
+   else if(souls)drawFeuFollets(pose);
+   else drawCasinoBoss(pose,false);
+   g.restore();
+ }
+ function wave(a,b,r,progress,n){
+   if(calm||progress<=0||progress>=1)return;
+   g.save();g.globalAlpha*=1-progress*progress;
+   for(let j=0;j<n;j++){
+     const v=(j%2?1:-1)*(.18+rnd(j)*.94),q=progress;
+     const dx=r*v*q,dy=r*(q*q-q*(.41+1.19*rnd(j+63)));
+     const k=r*(.004+.011*rnd(j+99));
+     if(titan)path([a+dx-2*k,b+dy,a+dx,b+dy-2*k,a+dx+2*k,b+dy+k,a+dx,b+dy+3*k],j%4?"#632b24":tint);
+     else dot(a+dx,b+dy,k,j%3?tint:"#fcffe7");
+   }
+   g.restore();
+ }
+ function ripple(a,b,r){
+   for(let j=0;j<5;j++){
+     const v=(clock*.016+j/5)%1;
+     g.save();g.globalAlpha*=.78*(1-v);
+     ring(a,b,r*(.13+v),r*(.028+.152*v),j%2?light:hot,r*.009);g.restore();
    }
  }
- // Hero advances, then braces as the summoning completes.
- const hx=W*(.23+.15*ramp(25,85)-.15*ramp(106,146));
- if(isLevi())paintLevi(g,hx,cy,fighterWorldHeight(cy),1,t>25&&t<85,t*.22,null,1);
- else if(emberActive())paintEmber(g,hx,cy,fighterWorldHeight(cy),1,t>25&&t<85,t*.22,null,false,t);
- else paintChosenPose(g,t>25&&t<85?3:0,hx,cy,fighterWorldHeight(cy));
- if(reveal>0){
-   g.save();g.globalAlpha=reveal;
-   const pose={...boss,x:cx+(spec.kind==="stalker"?radius*.4*(1-reveal):0),y:cy+(spec.kind==="titan"?20*(1-reveal):0),facing:-1,entering:false,state:"idle",frame:0,hit:0};
-   // These use the current combat renderer; finished atlases will automatically appear here.
-   drawEnemy(pose);g.restore();
+ function wisp(a,b,r,ang){
+   glow(a,b,3.4*r,"#8c5bff",.63);
+   g.save();g.translate(a,b);g.rotate(ang);
+   for(let j=0;j<3;j++){
+     g.fillStyle=["#824dffb8","#62dfff","#faffff"][j];
+     g.beginPath();g.moveTo(-r,0);g.bezierCurveTo(-r,-1.9*r,.63*r,-1.28*r,.95*r,-3.41*r);
+     g.bezierCurveTo(.82*r,-1.52*r,1.1*r,-r,r,0);g.arc(0,0,r,0,PI);g.fill();r*=.63;
+   }
+   g.restore();
  }
- // Letterbox, readable title and caption (fit even in landscape mobile).
- const bar=Math.max(28,H*.11);g.fillStyle="#04050be8";g.fillRect(0,0,W,bar);g.fillRect(0,H-bar,W,bar);
- g.textAlign="center";g.textBaseline="middle";
- function fitted(label,y,size,color,weight="bold"){g.font=weight+" "+size+"px Arial";const w=g.measureText(label).width;if(w>W*.90)g.font=weight+" "+Math.floor(size*W*.90/w)+"px Arial";g.fillStyle=color;g.fillText(label,W*.5,y);}
- fitted("CHAPTER II  /  THE SUMMONED LEGENDS",bar*.48,Math.max(10,Math.min(14,H*.035)),spec.color);
- if(titleAlpha>0){g.save();g.globalAlpha=titleAlpha;g.shadowColor="#000";g.shadowBlur=8;
-   fitted(spec.title,H*.23,Math.min(38,H*.085), "#fff4e0");fitted(spec.sub,H*.23+Math.min(28,H*.068),Math.min(18,H*.044),spec.color);g.restore();}
- fitted(spec.lines[t<83?0:t<158?1:2],H-bar*.5,Math.max(12,Math.min(18,H*.043)),"#f0e9df","normal");
+ function spirits(a,b,r,bind){
+   for(let j=0;j<7;j++){
+     const angle=j*tau/7+clock*.031+bind*.99;
+     const px=a+r*cos(angle),py=b+r*sin(angle)*.64;
+     g.strokeStyle="#adceff85";g.lineWidth=Math.max(1,r*.011);g.beginPath();
+     g.ellipse(a,b,r,r*.64,0,angle-.51,angle);g.stroke();
+     wisp(px,py,u*.031,angle-PI*.5);
+   }
+ }
+ function chain(ax,ay,bx,by,depth,broken){
+   const dx=bx-ax,dy=by-ay,len=Math.hypot(dx,dy);
+   if(len<1)return;
+   const n=Math.max(2,Math.ceil(len/depth)),d=len/n;
+   g.save();g.translate(ax,ay);g.rotate(Math.atan2(dy,dx));
+   for(let j=0;j<n;j++){
+     const left=j<n*.5,offset=left?-1:1;
+     g.save();g.translate((j+.5)*d+offset*broken*len*.59,broken*(broken-.44)*len*(.3+rnd(j+7)));
+     g.rotate(broken*offset*(2+rnd(j)));
+     const ry=d*(j%2?.16:.36);
+     ring(0,0,d*.644,ry,"#130e17",d*.34);
+     ring(0,0,d*.644,ry,j%2?"#805441":"#c38b5d",d*.206);
+     path([-d*.35,-ry,d*.28,-ry],"#ffe3a6",d*.072);g.restore();
+   }
+   g.restore();
+ }
+ function cracks(a,b,r,q){
+   g.save();g.translate(a,b);g.scale(1,.28);
+   for(let j=0;j<12;j++){
+     const d=r*q*(.54+rnd(j)*.53);
+     g.rotate(tau/12);
+     const p=[0,0,.33*d,-.061*d,.5*d,.075*d,.7*d,0,d,d*.046];
+     path(p,"#2f0e1a",r*.036);path(p,j%2?light:hot,r*.009);
+     path([.5*d,.075*d,.61*d,.21*d,.8*d,.23*d],hot,r*.005);
+   }
+   g.restore();
+ }
+ // Begin and end in the actual room. The cutaway never moves a live actor.
+ function room(returning){
+   const a=W*.76,floor=clamp(H*.73,roadTop(),roadBottom()),r=Math.min(W*.217,H*.237),z=fighterWorldHeight(floor);
+   drawCasino();veil(black,returning?.43*(1-step(spec.length-38,spec.length)):.38);
+   const hx=W*(.23+(calm||returning?0:.127*step(28,67))),walk=!returning&&t>28&&t<67&&!calm;
+   if(isLevi())paintLevi(g,hx,floor,z,1,walk,clock*.22,null,1);
+   else if(emberActive())paintEmber(g,hx,floor,z,1,walk,clock*.22,null,false,clock);
+   else if(walk?chosenRunReady():chosenIdleReady()){
+     g.save();g.translate(hx,floor);g.scale(z/116,z/116);
+     if(walk)paintChosenRun(g,(t-28)/26);else paintChosenIdle(g,clock);
+     g.restore();
+   }else if(walk&&motionSheet.naturalWidth){
+     const k=z/170,f=Math.floor((t-28)*4/26)%4;
+     g.drawImage(motionSheet,f*256,0,256,232,hx-128*k,floor-214*k,256*k,232*k);
+   }else paintChosenPose(g,0,hx,floor,z);
+   glow(a,floor-.36*r,r*1.5,hot,returning?.26:.55);
+   if(returning){
+     actor(a,floor,z*(water?1.12:souls?1.17:1.45),Math.floor(clock/8)%6);
+   }else if(water){
+     const ax=a-r*.75*(1-step(9,58));
+     ripple(ax,floor,r);
+     g.save();g.globalAlpha=step(21,39);
+     for(const d of [-1,1]){
+       glow(ax+d*r*.105,floor-.079*r,.14*r,"#a8ff39",.84);
+       path([ax+d*r*.044,floor-r*.103,ax+d*r*.19,floor-r*.158,ax+d*r*.12,floor-r*.063],"#daff6c");
+     }
+     g.restore();
+   }else if(souls)spirits(a,floor-r*.72,r*(1-.43*step(30,76)),0);
+   else{
+     cracks(a,floor,r,step(7,61));
+     for(const d of [-1,1])chain(a+d*r*.9,floor-r*.96,a-d*r*.8,floor,r*.185,0);
+   }
+ }
+ function skyPlate(){
+   const skyFill=g.createLinearGradient(0,0,0,H);
+   skyFill.addColorStop(0,black);skyFill.addColorStop(wide?.64:.46,sky);skyFill.addColorStop(wide?.91:.68,black);
+   g.fillStyle=skyFill;g.fillRect(0,0,W,H);
+   glow(x,y-h*.53,h*1.18,hot,.34+pulse*.34);
+   for(let i=0;i<85;i++){
+     const q=(rnd(i)+clock*.0017)%1;
+     dot(W*rnd(i+97),y*(1-q),.55+1.06*rnd(i+44),i%3?light+"8f":hot);
+   }
+   if(water){
+     const my=y-.701*h;
+     if(!phase){
+       glow(x,my,.63*h,"#adfff6",.81);dot(x,my,.355*h,"#d7ffeb");
+       g.fillStyle="#35757762";
+       for(let j=0;j<12;j++)g.fillRect(x-h*.7+h*.41*rnd(j),my+h*(rnd(j+22)-.43),h*(.51+.61*rnd(j+41)),h*.014);
+     }
+     for(let j=0;j<25;j++){
+       const a=j*W/24;
+       if(Math.abs(a-x)<h*.58)continue;
+       const k=y*(.48+.58*rnd(j)),d=a<x?1:-1;
+       g.save();g.translate(a,y);g.scale(d*k,k);
+       const c=j%3?"#041927":"#133438";
+       path([-.13,0,-.04,-.15,.06,-1,.044,-.46,.031,-.13,.11,0],c);
+       for(let i=0;i<4;i++){
+         const b=-.38-.13*i,v=(i%2?1:-1)*(.15+rnd(j+i)*.13);
+         path([0,b,.02+v*.5,b-.13,v,b-.16,v*.57,b-.105,.02,b+.04],c);
+         g.fillStyle=c;
+         for(let m=1;m<=4;m++)g.fillRect(v*m/5,b-.037*m,.006,.07+.11*rnd(i+j+m));
+       }
+       g.restore();
+     }
+   }else{
+     // Vault piers flank the seal. The spirits' arches recede towards the core.
+     for(let j=0;j<4;j++){
+       const span=h*(.51+j*.194),top=y-h*(.713+j*.133);
+       g.strokeStyle=souls?"#1e1643":"#2d181f";g.lineWidth=.066*h;
+       g.beginPath();g.moveTo(x-span,y);g.lineTo(x-span,top);g.arc(x,top,span,PI,tau);g.lineTo(x+span,y);g.stroke();
+       g.lineWidth=.006*h;g.strokeStyle=light+"80";g.stroke();
+       for(const d of [-1,1]){
+         const xx=x+d*span;
+         g.fillStyle=black;g.fillRect(xx-.061*h,top,.122*h,.041*h);
+         g.fillStyle=light;g.fillRect(xx-.054*h,top,.108*h,.008*h);
+         if(titan)glow(xx,top+.05*h,.18*h,hot,.72);
+       }
+     }
+   }
+   const floor=g.createLinearGradient(0,y-h*.052,0,y+h*.229);
+   floor.addColorStop(0,water?"#164949":"#140f23");floor.addColorStop(1,black);
+   g.fillStyle=floor;g.fillRect(0,y-.051*h,W,H);
+   if(water)for(let j=0;j<110;j++){
+     g.fillStyle=j%2?"#6ae5bf42":"#02202d77";
+     g.fillRect(W*rnd(j+77)+sin(j+clock*.04)*.03*h,y+h*(rnd(j)*.18-.045),h*.15*rnd(j*2),h*.005);
+   }
+   if(wide){
+     const shade=g.createLinearGradient(0,0,x-h*.36,0);
+     shade.addColorStop(0,"#040513ff");shade.addColorStop(.62,"#05051be8");shade.addColorStop(1,"#06051800");
+     g.fillStyle=shade;g.fillRect(0,0,W,H);
+   }
+ }
+ function bayou(){
+   ripple(x,y,.811*h);
+   if(phase){
+     // Reptile pupils narrow before the slash. Only the aura crosses the lane.
+     for(const d of [-1,1]){
+       g.save();g.translate(x+d*h*.407,y-.966*h);g.scale(d*h,h);
+       g.globalAlpha=step(3,31);
+       glow(0,0,.36,"#b3fa20",.44);
+       g.fillStyle="#daff6c";g.beginPath();g.moveTo(-.296,.059);g.quadraticCurveTo(-.08,-.178,.284,-.112);
+       g.quadraticCurveTo(.12,.115,-.296,.059);g.fill();
+       const pupil=.067-.048*charge;
+       path([0,-.127,pupil,-.038,0,.06,-pupil,-.038],black);dot(.017,-.075,.014,"#fff");g.restore();
+     }
+   }
+   const jump=calm||phase?0:clamp((t-109)/53,0,1),air=4*jump*(1-jump);
+   const reveal=phase?1:step(81,118);
+   const px=x+(calm?0:h*(wide?.198:.106)*(1-step(110,166)));
+   const f=phase?clip(56,8,step(4,79)):t<110?clip(6,4,step(81,109)):t<162?clip(24,6,jump):
+     t<190?clip(18,6,step(162,190)):Math.floor(clock/8)%6;
+   g.save();g.beginPath();g.rect(0,0,W,y+h*.021);g.clip();
+   actor(px,y+h*((1-reveal)*.87-air*.211),h*(.9+.1*charge),f,reveal);g.restore();
+   if(!phase)wave(px,y,.73*h,(t-103)/56,54);
+   wave(x,y,h*.86,age/48,64);
+   if(!calm&&age>=0&&age<40){
+     for(let j=-1;j<=1;j++){
+       const q=clamp((age-2*j)/34,0,1),dx=h*j*.1;
+       g.save();g.globalAlpha=.81*sin(PI*q);
+       const a=px+dx+.42*h,b=y-h*1.08;
+       path([a,b,a-h*.81*q,b+h*1.1*q,a-h*.32*q,b+h*.528*q],"#72ffc275");
+       path([a,b,a-h*.81*q,b+h*1.1*q],light,h*.009);g.restore();
+     }
+   }
+ }
+ function follets(){
+   const bind=phase?1:step(81,146),open=step(beat-8,beat+26);
+   const r=h*(.73-.49*bind+.416*open),cy=y-h*.558;
+   if(phase){
+     // Draw the escaping souls behind the unbound sprite, leaving its face clear.
+     const surge=step(29,72);
+     glow(x,cy,h*.91,"#38cdff",.59*surge);
+     for(const d of [-1,1]){
+       g.save();g.translate(x,cy);g.scale(d*h,h);g.globalAlpha=surge*.92;
+       for(let n=0;n<7;n++){
+         const l=.34+.043*n,wave=.079*sin(clock*.076+1.07*n),v=.36-n*.154+wave;
+         g.fillStyle=n%2?"#5195f999":"#ce64ffa8";g.beginPath();
+         g.moveTo(.092,.29);g.bezierCurveTo(.41,.28,l-.07,v+.21,l,v);
+         g.bezierCurveTo(l+.09,v+.32,.38,.37,.092,.29);g.fill();
+         g.lineWidth=.006;g.strokeStyle=n%2?"#98f9ff":"#d0afff";g.stroke();
+       }
+       g.restore();
+     }
+   }
+   glow(x,cy,h*.72,"#7762ff",.82);
+   const turn=clock*.009;
+   for(let i=0;i<3;i++){
+     const radius=h*(.4+.054*i+.124*open);
+     g.save();if(phase)g.globalAlpha*=1-open*.87;
+     ring(x,cy,radius,radius,i===1?"#f7e9ffb0":"#8bcaff72",h*.004);
+     for(let j=0;j<12;j++){
+       const a=tau*j/12+(i===1?turn:-turn),px=x+radius*cos(a),py=cy+radius*sin(a);
+       if(i===1){
+         g.save();g.translate(px,py);g.rotate(a);g.scale(h,h);
+         path([-.043,0,0,-.012,.043,0,0,.012],light);g.restore();
+       }else dot(px,py,h*.005,tint);
+     }
+     g.restore();
+   }
+   ripple(x,y,h*.565);
+   if(!phase&&t<145){g.save();g.globalAlpha=1-step(130,145);spirits(x,cy,r,bind);g.restore();}
+   const f=phase?clip(56,8,step(2,88)):t<128?clip(48,8,step(95,128)):t<178?clip(24,6,step(129,177)):Math.floor(clock/8)%6;
+   const lift=calm?0:.026*sin(clock*.074)+.031*pulse;
+   actor(x,y-lift*h,h*(.63+.37*bind),f,phase?1:step(101,144));
+   if(phase||t>=145){
+     g.save();g.globalAlpha=phase?1:step(145,173);
+     spirits(x,cy,phase?h*(.65-.29*charge+.39*open):r,open);g.restore();
+   }
+   if(phase){
+     for(let j=0;j<5;j++){
+       const a=tau*j/5+clock*.037;
+       // The broken seal expands into five moving arcs around the spirits.
+       g.save();g.translate(x,cy);g.rotate(a);g.strokeStyle="#94eaff";g.lineWidth=h*.009;
+       g.beginPath();g.arc(0,0,h*(.48+.24*open),0,.88);g.stroke();g.restore();
+     }
+   }
+   wave(x,cy,h*.9,age/54,41);
+ }
+ function brute(){
+   const snap=step(beat-4,beat+18);
+   const shift=calm?0:sin(clock*.84)*pulse*h*.015;
+   const foot=y+shift;
+   const f=phase?clip(56,8,step(2,79)):t<105?clip(6,4,step(75,105)):t<162?clip(48,7,step(106,161)):
+     t<173?55:t<209?clip(56,8,step(174,209)):Math.floor(clock/9)%6;
+   const leap=phase||calm?0:clamp((t-116)/46,0,1);
+   glow(x,foot-h*.46,h*.78,"#ff7117",.47+.38*charge);
+   cracks(x,foot,h*.845,.47+.53*snap);
+   if(phase){
+     // A halo of basalt rises from the shattered seal.
+     for(let j=0;j<22;j++){
+       const a=j*2.4,r=h*(.56+.132*rnd(j)),q=(rnd(31+j)+clock*.005)%1;
+       const px=x+cos(a)*r,py=y-h*(.06+q*.93)*charge;
+       const s=h*(.025+.045*rnd(22+j));
+       g.save();g.translate(px,py);g.rotate(a+clock*.026);
+       path([-s,0,-s*.4,-s,s*.65,-s*.5,s,.56*s,.2*s,s],"#291824");
+       path([-s,0,.2*s,s,s,.56*s],hot,s*.18);g.restore();
+     }
+     for(let j=0;j<17;j++){
+       const a=PI+j*PI/16,l=(.43+.35*rnd(j))*charge;
+       path([x,y-.32*h,x+cos(a)*h*l,y-.37*h+sin(a)*l*h,x+cos(a+.084)*h*l,y-.37*h+sin(a+.084)*l*h],"#ffb33a5e");
+     }
+   }
+   actor(x,foot-h*.41*leap*(1-leap),h*(phase?1.046:1.005),f);
+   if(!phase&&age<18){
+     g.save();g.globalAlpha=1-snap;
+     for(const d of [-1,1])chain(x+d*h*.675,foot-h*1.014,x-d*h*.661,foot-h*.084,h*.094,calm?0:snap);
+     g.restore();
+   }
+   wave(x,foot,h*.956,age/48,53);
+   if(age>=0&&age<45&&!calm){
+     g.save();g.globalAlpha=1-age/45;
+     ring(x,foot,h*(.31+age*.023),h*(.05+.003*age),light,h*.013);g.restore();
+   }
+ }
+ function title(){
+   const tx=wide?W*.238:W*.5,ty=H*(wide?.489:.733);
+   const width=W*(wide?.407:.869);
+   const words=phase?(water?["APEX","INSTINCT"]:souls?["LOST SOULS","UNBOUND"]:["PRIMAL","FURY"]):
+     titan?["HONEY ISLAND","SWAMP MONSTER"]:[spec.title];
+   const tag=phase?spec.title+"   /   PHASE 2":spec.sub;
+   const fs=Math.min(width/(titan&&!phase?6.6:souls?4.99:4.13),H*(wide?.171:.109));
+   const offset=words.length===2?.416:0;
+   g.save();g.translate(tx,ty);g.globalAlpha*=phase?1:step(99,134)*(1-step(spec.length-68,spec.length-47));
+   g.textBaseline="middle";g.textAlign="center";g.fillStyle=light;
+   g.font="bold "+Math.max(12,fs*.216)+"px Arial";g.fillText(tag,0,(-.71-offset)*fs,width);
+   g.font=fs+"px Fight, Impact, sans-serif";g.shadowColor="#00000a";g.shadowOffsetY=3;g.shadowBlur=6;
+   for(let j=0;j<words.length;j++){
+     const dy=fs*(j*.832-offset),v=g.createLinearGradient(0,dy-.4*fs,0,dy+.41*fs);
+     v.addColorStop(0,j?light:"#fffdf6");v.addColorStop(.58,j?hot:light);v.addColorStop(1,j?hot:water?"#5dd59d":souls?"#9193fc":"#ff9940");
+     g.fillStyle=v;g.fillText(words[j],0,dy,width);
+   }
+   g.shadowBlur=g.shadowOffsetY=0;
+   const sy=fs*(.59+offset);
+   for(const d of [-1,1])path([d*fs*.18,sy,d*width*.413,sy],light,1.4);
+   path([0,sy-fs*.105,fs*.082,sy,0,sy+fs*.105,-fs*.082,sy],light);g.restore();
+ }
+ function caption(){
+   const text=phase?cue.hint:spec.lines[t<83?0:t<158?1:2];
+   g.textAlign="center";g.textBaseline="middle";
+   g.fillStyle="#050610ee";g.fillRect(0,H*.888,W,H*.112);
+   g.font="bold "+Math.max(12,Math.min(wide?20:18,H*.038,W*.041))+"px Arial";
+   const tokens=text.split(" "),lines=[""];
+   for(const word of tokens){
+     const next=(lines.at(-1)+" "+word).trim();
+     if(g.measureText(next).width>W*.9)lines.push(word);else lines[lines.length-1]=next;
+   }
+   g.fillStyle=phase?light:"#fff7e9";
+   lines.forEach((line,j)=>g.fillText(line,W*.5,H*.943+(j-(lines.length-1)/2)*Math.min(24,H*.039),W*.914));
+ }
+ g.save();
+ const end=spec.length-43;
+ if(!phase&&(t<76||t>=end))room(t>=end);
+ else{
+   skyPlate();
+   if(water)bayou();else if(souls)follets();else brute();
+   title();
+ }
+ if(!phase){
+   g.fillStyle="#050511f7";g.fillRect(0,0,W,H*.09);
+   g.fillStyle=light;g.font="bold "+Math.max(11,Math.min(16,H*.032))+"px Arial";
+   g.textAlign="center";g.textBaseline="middle";g.fillText("CHAPTER II   /   THE SUMMONED LEGENDS",W*.5,H*.046,W*.64);
+   veil(black,step(65,76)*(1-step(76,87))+step(end-10,end)*(1-step(end,end+10)));
+ }
+ caption();
+ if(phase)veil(black,1-step(0,8)*(1-step(118,126)));
  g.restore();
 }
+
 // Wave 49 actors are visual only. Use the patrol sheet's boot pivot and
 // depth scaling without spawning combatants, attacks or healing targets.
 function drawSummoner(x,y,facing,delay,t,cx,cy,calm){
@@ -20974,7 +21319,7 @@ function chooseMode(){
  cheatRun=false;cheatStart=null;
  voidTrial=null;emberHudKey="";
  cheatBossRewarded=cheatShopPending=cheatShopOpen=false;
- casinoScene=0;legendIntro=null;ritualFilm=voidEnding=0;$("sparYield").style.display="none";$("casinoSkip").hidden=true;$("casinoBrief").style.display="none";casino=false; $("casinoReport").style.display="none"; chapterTitleTicks=0;$("chapterMarquee").hidden=true;
+ casinoScene=0;if(legendIntro&&!legendIntro.dome)bossSkipCue(null);legendIntro=null;ritualFilm=voidEnding=0;$("sparYield").style.display="none";$("casinoSkip").hidden=true;$("casinoBrief").style.display="none";casino=false; $("casinoReport").style.display="none"; chapterTitleTicks=0;$("chapterMarquee").hidden=true;
  $("shockHint").hidden=true;
  closeRoster();
  choosing=true;paused=true;gameStarted=false;++spawnId;
@@ -25318,6 +25663,7 @@ function tickLegendScene(e){
    if(s.t===80)bayouHowl();
  }
  if(!s.defeat&&(e.name==="MARDI GRAS"||e.name==="KOOSHMA"))revelSound(e.name==="MARDI GRAS",true,s.t);
+ if(!s.defeat&&legendIntros[e.name])crescentCue(legendIntros[e.name].kind,s.t,true);
  if(s.defeat)scoreBossFinish(s);
  else if(s.t===86){
    if(originalPhases[e.name])bossSignature(e.name);
@@ -25329,69 +25675,32 @@ function drawLegendScene(e){
  if(e.legendScene.dome){paintDomeScene(e);return}
  if(e.legendScene.defeat)return drawBossFinish(e,e.legendScene);
  const s=e.legendScene,g=ctx,spec=legendIntros[e.name]||originalPhases[e.name],kind=spec.kind;
- const t=s.t-24,burst=62;
- const u=clamp((t-burst)/45,0,1),focus=clamp(Math.min(t/14,(126-t)/14),0,1),calm=impactReduced();
- const cx=W*.5,cy=H*.79;
- // Keep even the tallest rage pose below the title and above the hint.
- const h=Math.min(H*(kind==="titan"?.25:.28),160),r=h*.69;
+ const t=s.t-24,cx=W*.5;
  const wolf=e.name==="ROUXGAROUX";
  const localPhase=originalPhases[e.name];
  const color=localPhase?spec.color:kind==="stalker"?"#8fffd4":kind==="spirits"?"#cbacff":"#ffbb68";
  if(t<0||t>=126){
    // Render the warning once. No animation, effect or attack timer advances here.
-   if(t>=126&&(!s.preview||(localPhase&&(s.still.width!==W||s.still.height!==H)))){
-     if(localPhase){s.still.width=W;s.still.height=H;}
+   if(t>=126&&(!s.preview||s.still.width!==W||s.still.height!==H)){
+     if(s.still.width!==W||s.still.height!==H){s.still.width=W;s.still.height=H;}
      drawArena(true);
      s.still.getContext("2d").drawImage(canvas,0,0,s.still.width,s.still.height);
      s.preview=true;
    }
    g.save();g.drawImage(s.still,0,0,W,H);
    const bar=Math.max(36,H*.13);
-   if(localPhase){
-     g.globalAlpha=1-routeEase(t<0?-t/16:(t-126)/8);
-     g.fillStyle="#04040d";g.fillRect(0,0,W,H);g.globalAlpha=1;
-   }
+   g.globalAlpha=1-routeEase(t<0?-t/16:(t-126)/8);
+   g.fillStyle="#04040d";g.fillRect(0,0,W,H);g.globalAlpha=1;
    g.fillStyle=t<0?"#08061566":"#08061500";g.fillRect(0,0,W,H);
    g.fillStyle="#06050ef2";g.fillRect(0,0,W,bar);
    g.fillStyle=color;g.fillRect(0,bar-2,W,2);
    g.textAlign="center";g.textBaseline="middle";g.font="900 "+Math.min(21,bar*.41)+"px Arial";
-   g.fillText(t<0&&localPhase?"PHASE 2  •  "+localPhase.title:t<0?"PHASE 2  •  POWERING UP":"PHASE 2  •  "+e.art.spec.name.toUpperCase(),cx,bar*.5,W*.55);
+   g.fillText("PHASE 2  •  "+(t<0?(localPhase?.title??crescentCues[kind].phase):e.art.spec.name.toUpperCase()),cx,bar*.5,W*.55);
    g.restore();return;
  }
  if(wolf)return bloodMoonScene(e,t);
  if(originalPhases[e.name])return revelShot(e,t,true);
- const titles={stalker:"APEX INSTINCT",spirits:"LOST SOULS UNBOUND",titan:"PRIMAL FURY"};
- const hints={stalker:"Leave the charge lane. Counter after the roll.",spirits:"Keep moving until the last wandering light locks on.",titan:"Dodge the slam. Strike when the gold ring appears."};
- g.save();drawStage();g.fillStyle="#080615ad";g.fillRect(0,0,W,H);
- g.translate(cx,cy);if(!calm)g.scale(.93+focus*.12,.93+focus*.12);
- const glow=g.createRadialGradient(0,-h*.46,2,0,-h*.46,h*1.31);
- glow.addColorStop(0,color+"ad");glow.addColorStop(1,color+"00");g.fillStyle=glow;g.fillRect(-h*1.4,-h*2,h*2.8,h*3);
- // The same eight-point seal seen in the summon splits into individual fragments.
- g.save();g.scale(1,.34);g.lineWidth=3;g.strokeStyle=color;
- for(let i=0;i<8;i++){
-   g.save();g.rotate(i*Math.PI/4+(calm?0:t*.012));
-   g.beginPath();g.arc(0,0,r,0,Math.PI/4);g.moveTo(r,0);g.lineTo(-r*.52,r*.52);g.stroke();g.restore();
- }
- g.restore();
- if(t>=burst&&u<1)paintLegendBurst({kind,x:0,y:0,rx:r,ry:r*.36},u);
- g.save();const scale=h/fighterWorldHeight(e.y);
- g.scale(scale,scale);g.translate(-e.x,-e.y);
- const pose={...e,hit:0,art:null,sceneFrame:56+Math.min(7,Math.floor(t/12))};
- if(kind==="stalker")drawLetiche(pose);
- else if(kind==="spirits")drawFeuFollets(pose);
- else if(!drawCasinoBoss(pose,false))drawEnemy(pose);
- g.restore();
- g.restore();
- const bar=Math.max(29,H*.11);
- g.save();g.fillStyle="#06050ef2";g.fillRect(0,0,W,bar);g.fillRect(0,H-bar,W,bar);
- g.textAlign="center";g.textBaseline="middle";g.fillStyle=color;g.font="bold 13px Arial";
- g.fillText(spec.title+"  /  PHASE 2",cx,bar*.5,W*.58);
- g.fillStyle=color;g.font="bold "+Math.min(15,H*.036)+"px Arial";
- g.fillText(t<burst?"POWERING UP":"POWER-UP COMPLETE",cx,H*.292,W*.72);
- g.fillStyle="#fff4de";g.font="900 "+Math.min(33,H*.075)+"px Arial";
- g.fillText(titles[kind],cx,H*.208,W*.91);
- g.font="bold "+Math.min(17,bar*.43)+"px Arial";g.fillStyle=color;
- g.fillText(hints[kind],cx,H-bar*.5,W*.93);g.restore();
+ crescentFilm(e,t,true);
 }
 
 // Letiche's attacks share the original boss telegraph and damage pipeline.
