@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- After editing either inline script, run node scripts/refresh-csp.mjs before publishing. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-8guGDJ/R/TQmtiGTVR1pWuPZH+ZnrTDWliktFVKkE0s=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-/1qJwlzlQu506o8ovQvQcwO7Hz+YDt3NqnTvG0C1EmQ=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
 <meta name="referrer" content="no-referrer">
 <meta name="author" content="CHOS3N GAMING">
 <meta name="copyright" content="© 2026 CHOS3N GAMING. All rights reserved.">
@@ -20732,7 +20732,7 @@ function startSelected(){
  $('lockForm').textContent=roster[active].kit[4][0];
  arena.classList.add('locking');scene.hidden=false;
  scene.focus({preventScroll:true});
- const duration=active===1?1750:1500;
+ const duration=[1500,1750,1900][active];
  let elapsed=0,previous=null;
  function frame(now){
    if(!locking)return;
@@ -20803,17 +20803,97 @@ function paintLock(p,t){
      g.restore();
    }
  }
- function vortex(front){
-   for(let i=0;i<5;i++){
-     const u=(i*.2+t*.78)%1,r=.37+.46*u;
-     g.beginPath();
-     for(let j=0;j<=30;j++){
-       const a=PI*(j/30+(front?0:1));
-       const X=r*cos(a),Y=-1.29*u+.13*sin(a)+.14*cos(a);
-       if(!j)g.moveTo(X,Y);else g.lineTo(X,Y);
+ // The updraft starts at the floor. Register the three drawings by the crown
+ // of Levi's head so pulling his knees up doesn't jerk his torso upwards.
+ function tempest(){
+   const lift=smooth((p-.09)/.4),settle=smooth((p-.49)/.48);
+   const wind=smooth(p/.24),catchStaff=smooth((p-.12)/.28);
+   const bob=.038*settle+.019*lift*sin(t*6);
+   const head=-.968-.234*lift+bob;
+   const center=-.065-.03*lift;
+   const frame=p<.195?0:p<.343?1:2;
+   const [sx,sy,sw,sh,anchor]=poses[2][frame];
+   const crown=[893,849,909][frame],unit=1/350;
+   const raised=head+150*unit;
+   // One stationary shadow and a pair of climbing helices, wider at the top.
+   halo(center,0,.38-.15*lift,'#00050a',.94-.52*lift,.16);
+   halo(center,-.22,.43,hue,wind*.5,.88);
+   function spiral(front){
+     for(let j=0;j<2;j++){
+       const path=[],steps=86;
+       for(let k=0;k<=steps;k++){
+         const u=k/steps,a=1.47*tau*u-t*8+j*PI;
+         const radius=.125+.34*u+.024*sin(a+t*3);
+         path.push([center+radius*cos(a),-.018-(.29+.44*lift)*u+.19*radius*sin(a),sin(a)]);
+       }
+       // Taper the ribbon at both ends and split at the silhouette's depth plane.
+       for(let first=0;first<steps;){
+         const near=path[first][2]>0;
+         let end=first+1;
+         while(end<steps&&(path[end][2]>0)===near)end++;
+         if(near===front){
+           g.beginPath();
+           for(let k=first;k<=end;k++)g.lineTo(path[k][0],path[k][1]);
+           for(let k=end;k>=first;k--)g.lineTo(path[k][0],path[k][1]+.05*sin(PI*k/steps));
+           g.closePath();g.fillStyle='rgba(59,255,188,'+(.26*wind)+')';g.fill();
+           g.beginPath();
+           for(let k=first;k<=end;k++)g.lineTo(path[k][0],path[k][1]);
+           stroke(hue,.04,.19*wind);stroke('#c7ffef',.007,wind*.94);
+         }
+         first=end;
+       }
      }
-     const a=sin(u*PI)*charge;
-     stroke(hue,.068,a*.15);stroke(lit,.012,a*.64);stroke('#fff',.004,a);
+   }
+   spiral(false);
+   if(!emotes.naturalWidth){
+     // A first visit on a slow connection may still be loading the pose sheet.
+     if(leviStaffAtlas.naturalWidth){
+       const frames=leviPoses.wheel.frames;
+       const f=frames[Math.round((frames.length-1)*smooth((p-.08)/.87))];
+       g.drawImage(leviStaffAtlas,f[0],f[1],f[2],f[3],f[4]/136,f[5]/136-.22*lift,f[2]/136,f[3]/136);
+     }else allyPose(g,0,1,0,-.22*lift,1);
+     spiral(true);return;
+   }
+   halo(center,head+.36,.64,hue,.3+.27*lift);
+   g.drawImage(emotes,sx,sy,sw,sh,center+(sx-anchor)*unit,head+(sy-crown)*unit,sw*unit,sh*unit);
+   spiral(true);
+   // Spin in a tilted plane around the open palm, braking into an upright catch.
+   const gripX=center+.44-.157*catchStaff,gripY=-.524+(raised+.524)*catchStaff;
+   const phase=ramp((p-.08)/.9),speed=sin(PI*phase);
+   const angle=-PI/2+tau*2.535*(phase-sin(tau*phase)/tau);
+   // Foreshorten the far end as the shaft swings past his shoulder.
+   const tilt=1-.33*speed;
+   g.save();g.translate(gripX,gripY);
+   halo(0,0,.15,hue,.32+catchStaff*.53);
+   g.transform(tilt,0,-.34*speed,1-.12*speed,0,0);
+   for(const side of [0,PI]){
+     const end=angle+side;
+     for(let i=0;i<3;i++){
+       const r=.507-i*.015;
+       g.beginPath();g.arc(0,0,r,end-(1.64-i*.38)*speed,end);
+       stroke(hue,.042,.14*speed);stroke(i===0?'#eaffd5':lit,.008,speed*(.95-.27*i));
+     }
+     halo(.506*cos(end),.506*sin(end),.106,lit,.36+.63*speed);
+   }
+   g.rotate(angle);
+   g.beginPath();g.moveTo(-.508,0);g.lineTo(.508,0);
+   stroke('#101714',.038,1);stroke('#177148',.028,1);
+   g.fillStyle='#92db91';g.fillRect(-.498,-.009,.996,.005);
+   for(const sign of [-1,1]){
+     g.save();g.scale(sign,1);
+     for(const k of [.069,.372,.444,.477,.505]){
+       g.fillStyle='#44290e';g.fillRect(k-.012,-.021,.024,.042);
+       g.fillStyle='#eaa344';g.fillRect(k-.009,-.018,.018,.036);
+       g.fillStyle='#fff8bc';g.fillRect(k-.009,-.013,.018,.011);
+     }
+     g.restore();
+   }
+   g.restore();
+   // The curled fingertips pass in front of the grip.
+   if(frame===2){
+     g.save();g.beginPath();g.arc(center+100*unit,raised+9*unit,14*unit,0,tau);g.clip();
+     g.drawImage(emotes,sx,sy,sw,sh,center+(sx-anchor)*unit,head+(sy-crown)*unit,sw*unit,sh*unit);g.restore();
+     halo(gripX,gripY,.052,'#d0ff89',.46);
    }
  }
  orbit(false);
@@ -20878,19 +20958,7 @@ function paintLock(p,t){
    }
    flames(0,.014,.63,.115+.03*sin(t*10),15);
  }else{
-   vortex(false);
-   if(leviStaffAtlas.naturalWidth){
-     const frames=leviPoses.wheel.frames,u=ramp((p-.075)/.78);
-     const index=Math.round((frames.length-1)*u),f=frames[index];
-     for(let j=0;j<4&&index>j;j++){
-       const a=frames[index-j],b=frames[index-j-1];
-       g.beginPath();g.moveTo(a[6]/136,a[7]/136);g.lineTo(b[6]/136,b[7]/136);
-       stroke(hue,.043,sin(u*PI)*.4);stroke('#edffca',.011,sin(u*PI)*(1-j/4));
-     }
-     g.drawImage(leviStaffAtlas,f[0],f[1],f[2],f[3],f[4]/136,f[5]/136,f[2]/136,f[3]/136);
-     halo(f[6]/136,f[7]/136,.15,lit,sin(u*PI));
-   }else allyPose(g,0,1,0,0,1);
-   vortex(true);
+   tempest();
  }
  orbit(true);g.restore();
 }
