@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- After editing either inline script, run node scripts/refresh-csp.mjs before publishing. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-6O83SEN/mrL5AoWgJMsxtt3MId/VRkND98N7wzzsW6s=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-ekA6Ge7hg5CeT3GUyfwxAJJVo4MBvvFat+9hjsqOCB4=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
 <meta name="referrer" content="no-referrer">
 <meta name="author" content="CHOS3N GAMING">
 <meta name="copyright" content="© 2026 CHOS3N GAMING. All rights reserved.">
@@ -26355,7 +26355,7 @@ function paintVictory(v){
      }
      const f=sat((n-release)/(catchAt-release));
      const turn=1-(f<.81?1-f/.905:(1-f)**2/(.38*.905));
-     const angle=lerp(pitch,seat-2*tau,turn),offset=blade+13-pivot;
+     const angle=lerp(pitch,seat-3*tau,turn),offset=blade+13-pivot;
      const x0=held.hx+pivot*cos(pitch),y0=held.hy-3+pivot*sin(pitch);
      const cx=lerp(x0,47-offset*cos(seat),f);
      const cy=lerp(y0,-290-offset*sin(seat),f)-892*f*(1-f);
@@ -26373,7 +26373,7 @@ function paintVictory(v){
        for(const end of [177,145]){
          g.beginPath();
          for(let i=0;i<=10;i++){
-           const [x,y,a]=sword(Math.max(release,t-i*.62));
+           const [x,y,a]=sword(Math.max(release,t-i*.40));
            g.lineTo(x+end*cos(a),y+end*sin(a));
          }
          line(color,17,.39*speed);line(light,3,.91*speed);
@@ -26426,7 +26426,7 @@ function paintVictory(v){
  }
  function ember(){
    const blow=ease(69,126),lift=ease(2,19),settle=ease(52,68);
-   const phase=.92-2*tau*ease(2,61),twirl=lift*(1-settle);
+   const phase=.92-3*tau*ease(2,61),twirl=lift*(1-settle);
    if(t<68){
      // A bent elbow lifts the chain clear of the hip. The forearm leads each
      // revolution and the free links follow the ring in the clenched hand.
