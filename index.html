@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- After editing either inline script, run node scripts/refresh-csp.mjs before publishing. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-NPMtyF9eZNuS14NlLo+xW9cnNv3uwwxIz7nzkIqUiLI=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-mxxdEpoCLAjlSyLpr1D31MuvxvVDm2048RwwdiDl0Ms=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
 <meta name="referrer" content="no-referrer">
 <meta name="author" content="CHOS3N GAMING">
 <meta name="copyright" content="© 2026 CHOS3N GAMING. All rights reserved.">
@@ -10588,21 +10588,62 @@ function subtractFoeHp(e,amount){
  e.hp-=amount;
  return Math.min(before,amount);
 }
+// Count distinct close contacts, not damage ticks, echoes or a single huge hit.
+// The rolling window runs on simulation time, so a pause or hit stop costs no time.
 function noteNightHit(e){
- if(e.art||e.locked||e.specialQueued||e.attackCommitted||nightmare||fxTick<e.stepReadyAt)return;
+ if(e.hp<=0||e.entering||e.locked||e.specialQueued||e.art?.transform||e.legendScene||
+    nightmare||respawning||bossIntroActive||gameOver||riposte?.e===e||fxTick<e.stepReadyAt)return;
  if(Math.abs(player.x-e.x)>155||Math.abs(player.y-e.y)>56)return;
- if(fxTick-e.pressStart>86){e.pressStart=fxTick;e.pressHits=0}
- if(e.lastContact===fxTick)return;
- e.lastContact=fxTick;e.pressHits++;
+ const hits=e.pressHits;
+ if(hits.at(-1)===fxTick)return;
+ hits.push(fxTick);
+ if(hits.length>3)hits.shift();
 }
 function nightCounter(e){
- if(!e.nightDuel||e.entering||e.locked||e.specialQueued||e.attackCommitted||nightmare||respawning||bossIntroActive||gameOver)return false;
+ const hits=e.pressHits;
+ if(hits.length<3||fxTick-hits[0]>66||fxTick-hits[2]>1)return false;
+ hits.length=0;
+ if(e.hp<=0||e.entering||e.dead||e.dying||e.locked||e.specialQueued||e.legendScene||
+    nightmare||respawning||bossIntroActive||gameOver||e.art?.transform)return false;
  if(!e.awakened&&e.hp<=e.maxHp*legendPhaseTwoRatio)return false;
- if(e.pressHits<3||fxTick-e.pressStart>86||e.specialCd<=15||bossRest||player.inv>45)return false;
- e.returnCd=e.specialCd;
- e.teleportNext=true;
- beginSpecial(e);
- return true;
+
+ // A defensive escape has its own cooldown. A second blitz can draw out the
+ // existing marked counter, but never replace a committed spell or its markers.
+ e.stepReadyAt=fxTick+(e.awakened?120:150);
+ const counter=e.counterNext&&!e.art&&!e.attackCommitted&&e.specialCd>15&&!bossRest&&player.inv<=45;
+ e.counterNext=!counter;
+ e.route=null;e.slip=e.returnStep=e.hit=e.stun=e.windLift=0;
+ e.vx=e.vy=0;e.stepWait=36;
+ effect("nightEcho",e.x,e.y,1,16,{facing:e.facing});
+ if(counter){
+   e.returnCd=e.specialCd;e.teleportNext=true;
+   beginSpecial(e);return true;
+ }
+
+ // Prefer the far flank. When the player has their back to the edge,
+ // retreat into the open lane instead of blinking into the wall.
+ const left=W*.055,right=W-left,x=player.x,y=player.y;
+ let side=e.x===x?-player.facing:Math.sign(x-e.x);
+ const reach=Math.min(188,W*.40);
+ const retreat=(side>0?right-x:x-left)<reach*.8;
+ if(retreat)side=-side;
+ const nextX=clamp(x+side*(retreat?226:reach),left,right);
+ const lane=(roadTop()+roadBottom())/2;
+ // A narrow arena can force a same-side retreat. Change lanes there.
+ const near=Math.abs(nextX-e.x)<64;
+ e.x=nextX;
+ e.y=near?(e.y<lane?roadBottom():roadTop()):
+   clamp(y+(y<lane?1:-1)*Math.min(64,H*.135),roadTop(),roadBottom());
+ e.facing=-side;
+ initSteps(e);
+ if(!e.art){
+   e.attackCommitted=false;e.attackWindup=0;
+   e.attackCd=Math.max(e.attackCd,18);e.specialCd=Math.max(e.specialCd,18);
+   state(e,"idle");
+ }
+ effect("nightArrival",e.x,e.y,1,13);
+ // An existing seal or clone keeps its exact impact frame.
+ return !e.art;
 }
 // Both the counter and the normal Shadow Step warn at a fixed position.
 // Move out of melee range during the tell, then return to the marked spot.
@@ -10614,7 +10655,7 @@ function openShade(e){
  e.shade={x,y,rx:90,ry:43};
  e.specialQueued=true;e.sleepCast=false;e.teleportNext=false;e.evaded=false;
  e.specialWindup=e.awakened?34:40;
- e.stepReadyAt=fxTick+265;e.pressHits=e.stun=e.hit=e.slip=0;
+ e.pressHits.length=0;e.stun=e.hit=e.slip=0;
  e.vx=e.vy=0;
  effect("teleport",e.x,e.y-43,8,18);
  e.x=x+flank*offset;e.y=y+(y>H*.705?-31:31);
@@ -19284,7 +19325,7 @@ side=
  }
  return scaleFoe({
    home,beadCd:46,bead:null,
-   ...(nightDuel?{nightDuel:true,stepReadyAt:0,pressHits:0,pressStart:-100}:{}),
+   ...(nightDuel?{nightDuel:true,stepReadyAt:0,pressHits:[],counterNext:false}:{}),
    boss:true,
  
    elite:true,
@@ -20676,6 +20717,7 @@ function voidStrike(v,m,echo=false){
    if(marked)e.umbraUntil=0;
    if(pull&&v.rank>=10)e.umbraUntil=fxTick+145;
    e.hp-=hit;
+   if(e.nightDuel&&!echo&&!pull)noteNightHit(e);
    if(training?.mode==="combo"&&!echo&&m.finish)drillDamage(Object.keys(voidChains).find(k=>voidChains[k][6]===m.finish));
    if(holdsGround(e)){
      effect("hit",e.x,e.y-35,1,9);
@@ -25531,7 +25573,7 @@ function startOriginalArt(e){
  e.awakened=true;
  let type=e.phaseMove||0;
  if(e.nightDuel){
-   e.pressHits=e.slip=0;
+   e.pressHits.length=0;e.slip=0;
    // Open with clones. Follow a moving player with seals or split a camper's lane.
    if(!type)e.nextRealm=Math.hypot(player.vx,player.vy)>1.2?1:2;
    else type=type===1?e.nextRealm:3-e.nextRealm;
@@ -27502,6 +27544,7 @@ function updateEnemies(){
      if(respawning||enemy.dead||enemy.dying||gameOver){
        if(enemy.dome!=null)enemy.play=null;
        enemy.art=null;enemy.linkedLeap=null;enemy.clanAction=null;enemy.cast=null;
+       if(enemy.nightDuel)enemy.pressHits.length=0;
        if(enemy.chosenKit){enemy.chosenKit.attack=null;enemy.chosenKit.queue=[];enemy.chosenKit.wait=24}
      }
      if(enemy.bead && (respawning||enemy.dead||enemy.dying||nightmare))enemy.bead=null;
@@ -27733,6 +27776,7 @@ function updateEnemies(){
        enemy.linkedLeap=null;
      }
      if(enemy.dome!=null){domeBossStep(enemy);return}
+     if(enemy.nightDuel&&nightCounter(enemy))return;
      if(enemy.art){if(enemy.art.original)tickOriginalArt(enemy);else if(enemy.art.feu)tickFeuArt(enemy);else if(enemy.art.titan)tickTitanArt(enemy);else tickLegendArt(enemy);return}
      if(enemy.boss&&originalPhases[enemy.name]&&enemy.hp>0&&!enemy.cane&&!enemy.bead&&
         !enemy.locked&&!enemy.attackCommitted&&!enemy.specialQueued&&!nightmare&&!bossIntroActive){
@@ -27751,7 +27795,6 @@ function updateEnemies(){
          (enemy.name==="HONEY ISLAND SWAMP MONSTER"&&!enemy.titanRage&&!enemy.titanRecovery&&enemy.hp<=enemy.maxHp*legendPhaseTwoRatio))){
        enemy.specialCd=0;
      }
-     if(nightCounter(enemy))return;
      if(footwork[enemy.name]?.pace&&quickStep(enemy,footwork[enemy.name]))return;
      if(enemy.name==="FEU FOLLETS"){tickFeuMove(enemy);return;}
      if(enemy.name==="HONEY ISLAND SWAMP MONSTER"){tickTitanMove(enemy);return;}
@@ -31156,6 +31199,29 @@ function cutSpirit(){
  cut([364,246,389,237,404,280,431,328,443,364,455,398,447,419,423,423,418,399,419,371,402,343,375,306,362,273])
  ];
 }
+// A fading, unmarked silhouette identifies the departure. Only the real
+// boss has bright eyes and a solid body. Neither wisp is a damage zone.
+function drawNightBlink(f,t){
+ const out=f.type==="nightEcho",calm=impactReduced(),s=depth(f.y);
+ ctx.save();
+ if(out&&!calm){
+   ctx.globalAlpha=.42*(1-t)*(1-t);
+   drawKooshma({x:f.x,y:f.y,facing:f.facing,rig:{time:fxTick,raise:.32,swing:0}});
+ }
+ ctx.translate(f.x,f.y);ctx.scale(s,s);ctx.lineCap="round";
+ ctx.globalAlpha=(1-t)*(out?.62:.9);
+ const height=calm?0:22*t;
+ for(let i=0;i<(calm?2:6);i++){
+   const d=i%2?1:-1,b=1+(i>>1);
+   const r=calm?28:14+b*7+(out?1-t:t)*14;
+   const y=-8-b*5-height;
+   ctx.beginPath();ctx.moveTo(d*r*.36,y);
+   ctx.bezierCurveTo(d*r*1.5,y-27,d*r*.36,y-54,d*r*.9,y-88+b*5);
+   ctx.strokeStyle=b===1?"#ebceff":b===2?"#b375ff":"#7639ce";
+   ctx.lineWidth=4-b;ctx.stroke();
+ }
+ ctx.restore();
+}
 function drawKooshma(e){
  if(!spirit.naturalWidth)return;
  const [body,arm]=spiritParts||(spiritParts=cutSpirit());
@@ -32152,6 +32218,7 @@ function drawEffects(list=effects){
        ctx.strokeText(label,x,y);ctx.fillText(label,x,y);ctx.restore();return;
      }
      if(effectItem.type==="bodyCrash"){drawCrash(effectItem,progress);return}
+     if(effectItem.type==="nightEcho"||effectItem.type==="nightArrival"){drawNightBlink(effectItem,progress);return}
  
      const level=
        effectItem.level||
@@ -36859,7 +36926,7 @@ const bookHeroes=[
 const bookBosses=[
  ["MARDI GRAS","Mardi Gras","A parade king who calls down explosive beads and false faces.","Bait the sidestep. Let the beads land before you close on his cane."],
  ["ROUXGAROUX","Rougaroux","The bayou’s wolf walks through blows. Under the Blood Moon, one leap can become two.","Wait for the gold EXPOSED ring. Only then can he stagger, and hits deal 25% extra damage."],
- ["KOOSHMA","Kooshma","The nightmare that sits on a sleeper’s chest now stalks the waking city.","Dodge Night Terror on gold. Escape the Shadow Step ring and punish his landing. Move again after each clone."],
+ ["KOOSHMA","Kooshma","The nightmare that sits on a sleeper’s chest now stalks the waking city.","In a duel, three quick hits can make him blink. Follow the violet wisps. Dodge Night Terror on gold, leave each seal and punish his landing."],
  ["LETICHE","Letiche","A child of the marsh, summoned into the Clan’s service. Its Death Roll cuts across a whole lane.","Move across the lane. After Death Roll, your hits deal 30% extra damage."],
  ["FEU FOLLETS","Feu Follets","Marsh lights that lead travelers off the path. Follow one flame and a second ignites underfoot.","Wait out the last flare. Strike during recovery for 20% extra damage."],
  ["HONEY ISLAND SWAMP MONSTER","Honey Island Swamp Monster","A giant from Honey Island. Each heavy step shakes the ground long before its fist lands.","Leave the marked lane. The gold ring after a slam signals a 35% damage bonus."]
