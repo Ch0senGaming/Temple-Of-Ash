@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- After editing either inline script, run node scripts/refresh-csp.mjs before publishing. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-VwkyzBfY9FeNihIrwxFol52FlewPVQKLOCQVsMAjrxE=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-o4iXpW1Oftzm3kzlowoyUYVlQ9TRSmPcJlHiXGPoX7Y=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
 <meta name="referrer" content="no-referrer">
 <meta name="author" content="CHOS3N GAMING">
 <meta name="copyright" content="© 2026 CHOS3N GAMING. All rights reserved.">
@@ -2753,7 +2753,7 @@ html[data-game-launch] #startGameButton::before{
   <div id="pierDialog"><small id="pierPlace">Lantern Pier</small><div aria-live="polite"><strong id="pierVoice"></strong>
   <p id="pierLine"></p></div><button id="pierNext">Next →</button></div>
 </section>
-<div hidden id="shockHint"><small id="shockName"></small><button id="shockBtn" hidden><b id="shockVerb">⚡ Shock</b> <span id="boxKeys"></span></button></div>
+<div hidden id="shockHint"><small id="shockName"></small><button id="shockBtn" hidden><b id="shockVerb"></b> <span id="boxKeys"></span></button></div>
 <div hidden id="shockScene"><button id="shockSkip">Skip scene ›</button><p id="shockCaption" aria-live="polite"></p></div><div id="roster" class="overlay" role="dialog" aria-modal="true" aria-label="Fighter Select"></div>
 <template id="fighterView"><style>
 *{box-sizing:border-box}
@@ -7021,6 +7021,13 @@ function reflowStreet(oldW,oldH){
  const sx=(W+(crossing?travelLength:0))/oldSpan,sy=H/oldH;
  for(const actor of [player,...enemies]){
    actor.x*=sx;actor.y*=sy;
+   if(actor.art?.titan){
+     const a=actor.art;
+     for(const m of a.marks){
+       m.x*=sx;m.y*=sy;m.rx*=sx;m.ry*=sy;
+     }
+     if(a.type===1){a.fromX*=sx;a.end*=sx;a.reach*=sx}
+   }
    if(actor.dome!=null&&actor.play){
      const p=actor.play;
      p.x*=sx;p.y*=sy;p.targetX*=sx;p.targetY*=sy;p.destX*=sx;p.destY*=sy;
@@ -7714,6 +7721,10 @@ function perfectStep(e){
  else if(e.attackCommitted)e.parried=true;
  else if(e.clanAction)e.clanAction.parried=true;
  else if(e.bead)e.bead.parried=true;
+ else if(e.art?.titan){
+   // A perfect dodge covers this charge or quake, never later quakes.
+   for(const m of e.art.marks)if(titanImminent(e.art,m))m.evaded=true;
+ }
  else if(e.nightDuel&&e.art?.original){
    for(const m of e.art.marks)if(!m.hit&&m.at-e.art.time<=10&&dangerZone(m))m.evaded=true;
  }
@@ -24740,8 +24751,10 @@ function closeCast(e){
  const a=e.cast;
  return !!a&&!e.dead&&!e.dying&&!e.evaded&&a.left<=12&&Math.abs(player.x-a.x)<70&&Math.abs(player.y-a.y)<52;
 }
-function dangerZone(m){
- const x=(player.x-m.x)/m.rx,y=(player.y-m.y)/m.ry;
+function dangerZone(m,inset=0){
+ const rx=m.rx-inset,ry=m.ry-inset;
+ if(rx<=0||ry<=0)return false;
+ const x=(player.x-m.x)/rx,y=(player.y-m.y)/ry;
  return m.lane?Math.max(Math.abs(x),Math.abs(y))<=1:x*x+y*y<=1;
 }
 function imminent(e){
@@ -24751,6 +24764,7 @@ function imminent(e){
    return (e.boss&&!e.cane||dx*e.facing>=-10)&&Math.abs(dx)<(e.boss?84:72)&&dy<(e.boss?37:32);
  if(e.shade&&e.specialQueued&&!e.evaded&&e.specialWindup<=12&&dangerZone(e.shade))return true;
  const a=e.play||e.art;
+ if(a?.titan)return a.marks.some(m=>titanImminent(a,m));
  if(a&&!a.parried){
    const age=a.age??a.time;
    if(a.marks?.some(m=>!m.hit&&!m.evaded&&m.at>age&&m.at-age<=10&&dangerZone(m)))return true;
@@ -26301,6 +26315,18 @@ function tickFeuMove(e){
  e.x+=e.vx;e.y+=e.vy;constrain(e);
  e.facing=Math.sign(dx)||e.facing;state(e,"walk");
 }
+// Check the center of the player's feet. Leave a safe strip just inside the paint.
+const titanInset=4;
+function titanImminent(a,m){
+ if(m.hit||m.evaded||m.at-a.time>10||!dangerZone(m,titanInset))return false;
+ return m.lane?a.time<m.at+17:a.time<m.at;
+}
+// The lane starts at the boss and shortens as he passes. Collision clips the
+// warned lane to the distance swept this tick, including the leading shoulder.
+function titanLane(a,m,x){
+ const far=a.end+a.dir*a.reach;
+ m.x=(x+far)/2;m.rx=Math.abs(far-x)/2;
+}
 // Titan: heavy telegraphs followed by a stagger-vulnerable recovery window.
 function startTitanArt(e,force=null){
  bossSignature(e.name);
@@ -26312,25 +26338,37 @@ function startTitanArt(e,force=null){
  const tell=rage?38:52,marks=[];
  const put=(x,y,rx,ry,at,lane=false)=>marks.push({x:clamp(x,W*.025,W*.975),y:clamp(y,roadTop(),roadBottom()),rx,ry,at,lane,hit:false});
  e.facing=Math.sign(player.x-e.x)||e.facing||1;
- const a={titan:true,transform,type,time:0,tell,marks,fromX:e.x,fromY:e.y,hit:false,spec:{name:["Earthshaker","Bayou Bulldozer","Quake Breaker","Crushing Fist"][type],color:rage?"#ff955c":"#e7c078"}};
+ const a={titan:true,transform,type,time:0,tell,marks,fromX:e.x,spec:{name:["Earthshaker","Bayou Bulldozer","Quake Breaker","Crushing Fist"][type],color:rage?"#ff955c":"#e7c078"}};
  if(type===0)put(e.x,e.y,122,52,tell);
- if(type===1){a.end=clamp(e.x+e.facing*300,W*.025,W*.975);a.y=e.y;put((e.x+a.end)/2,e.y,Math.abs(a.end-e.x)/2+23,25,tell,true);}
+ if(type===1){
+   a.dir=e.facing;a.reach=23;a.end=clamp(e.x+a.dir*300,W*.025,W*.975);
+   put(e.x,e.y,0,25,tell,true);titanLane(a,marks[0],e.x);
+ }
  if(type===2){put(player.x,player.y,65,29,tell);put(player.x+85*e.facing,player.y,73,34,tell+23);if(rage)put(player.x-85*e.facing,player.y,79,37,tell+46);}
- if(type===3){a.tell=rage?19:25;put(e.x+e.facing*43,e.y,57,27,a.tell);}
+ if(type===3){
+   a.tell=rage?19:25;
+   // Keep the original 100px forward reach. Clamping the center near a
+   // screen edge would slide the fist back through the boss.
+   marks.push({x:e.x+e.facing*50,y:e.y,rx:50,ry:27,at:a.tell,hit:false});
+ }
  e.titanRecovery=0;e.art=a;e.vx=e.vy=0;e.route=null;state(e,"special");
 }
 function tickTitanArt(e){
  const a=e.art;a.time++;
  if(a.type===1&&a.time>=a.tell&&a.time<a.tell+18){
-   const prev=e.x;e.x=lerp(a.fromX,a.end,clamp((a.time-a.tell+1)/18,0,1));constrain(e);
-   bossBreak(e.x,a.y,26,25);
-   if(!a.hit&&Math.abs(player.y-a.y)<=25&&player.x>=Math.min(prev,e.x)-23&&player.x<=Math.max(prev,e.x)+23){a.hit=true;damagePlayer(Math.round(e.damage*1.42),e);}
+   const m=a.marks[0];
+   e.x=lerp(a.fromX,a.end,(a.time-a.tell+1)/18);constrain(e);
+   bossBreak(e.x,m.y,26,m.ry);
+   if(!m.hit&&!m.evaded&&dangerZone(m,titanInset)&&a.dir*(player.x-e.x)<=a.reach-titanInset){
+     m.hit=true;damagePlayer(Math.round(e.damage*1.42),e);
+   }
+   titanLane(a,m,e.x);
  }
  for(const m of a.marks){
-   if(m.hit||a.time<m.at)continue;
-   m.hit=true;if(a.type===1)continue;
+   if(m.lane||m.hit||a.time<m.at)continue;
+   m.hit=true;
    bossBreak(m.x,m.y,m.rx,m.ry);
-   if(Math.hypot((player.x-m.x)/m.rx,(player.y-m.y)/m.ry)<=1)damagePlayer(Math.round(e.damage*(a.type===3?1:1.42)),e);
+   if(!m.evaded&&dangerZone(m,titanInset))damagePlayer(Math.round(e.damage*(a.type===3?1:1.42)),e);
    legendBurst(e,m.x,m.y,m.rx,m.ry);camera(a.type===3?3:6,10);
  }
  const end=a.type===1?a.tell+18:a.marks[a.marks.length-1].at+8;
@@ -26442,7 +26480,15 @@ function drawFightMarker(e){
        fightMarker(m.x,m.y,m.rx,m.ry,m.retarget?"#ffbf83":s.color,m.retarget?"LAST LIGHT":s.name,m.rx>W*.4);
      return;
    }
-   if(a.titan){for(const m of a.marks)if((!m.hit||m.lane)&&m.at-a.time<=52)fightMarker(m.x,m.y,m.rx,m.ry,s.color,s.name,m.lane);return;}
+   if(a.titan){
+     // A quake shows its next impact, not overlapping previews of every hit.
+     const m=a.marks.find(z=>!z.hit&&!z.evaded&&(!z.lane||a.time<z.at+17));
+     if(m&&m.at-a.time<=52){
+       const color=m.at-a.time<=10?"#ffdf70":s.color;
+       fightMarker(m.x,m.y,m.rx,m.ry,color,s.name,m.lane);
+     }
+     return;
+   }
    if(s.rush)fightMarker((a.x+a.end)/2,a.y,Math.abs(a.end-a.x)/2+16,s.radius,s.color,s.name,true);
    else fightMarker(a.x,a.y,s.radius,s.radius*.5,s.color,s.name);
  }else if(e.clanAction){
@@ -27508,8 +27554,18 @@ function withinBoxReach(){
  return Math.abs(player.x-b.x)<=62*b.scale && Math.abs(player.y-b.y)<=46*b.scale;
 }
 function boxPadDown(){return padHeld(activePad(),"interact")}
+const powerBoxActions={
+ chosen:["⚡ Shock","Discharge the corrupted circuit"],
+ ember:["🔥 Burn mark","Burn away the binding mark"],
+ levi:["🌪️ Slice mark","Slice through the binding mark"]
+};
+function powerBoxAction(){
+ return powerBoxActions[activeCharacterId]||powerBoxActions.chosen;
+}
 function showBoxAction(){
  const ready=withinBoxReach();
+ const verb=powerBoxAction()[0];
+ if($("shockVerb").textContent!==verb)$("shockVerb").textContent=verb;
  $("shockHint").hidden=false;
  $("shockName").textContent=ready?"CORRUPTED POWER BOX":"Approach the marked power box";
  $("shockBtn").hidden=!ready;
@@ -27523,7 +27579,7 @@ function startShock(){
  if(boxPhase!=="approach" || !withinBoxReach() || paused || calling || !gameStarted || gameOver)return;
  boxPhase="film";boxFrame=0;
  $("shockHint").hidden=true;$("shockScene").hidden=false;
- $("shockCaption").textContent=emberActive()?"Burn away the binding mark":isLevi()?"Sever the binding mark":"Discharge the corrupted circuit";
+ $("shockCaption").textContent=powerBoxAction()[1];
  $("shockSkip").focus({preventScroll:true});
  hideGameUI();clearInput();boxPadHeld=boxPadDown();
  const b=boxPosition();
@@ -29572,7 +29628,7 @@ function resetRun(withOpening=false,checkpoint=null){
    try{progressStore.setItem(casino?chapterTwoKey:checkpointKey,JSON.stringify({...resume,runBuild}))}
    catch{pickmsg("Gear locked for this session only")}
  }
- $("shockVerb").textContent=emberActive()?"🔥 Burn mark":"⚡ Shock";
+
  
  const character=
    getActiveCharacter();
