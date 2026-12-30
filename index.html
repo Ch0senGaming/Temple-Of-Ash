@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- After editing either inline script, run node scripts/refresh-csp.mjs before publishing. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-9tQp5oFGsbEdurfk9pq8/0kV/UwFQoNhBmvNOS944jY=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-NPMtyF9eZNuS14NlLo+xW9cnNv3uwwxIz7nzkIqUiLI=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
 <meta name="referrer" content="no-referrer">
 <meta name="author" content="CHOS3N GAMING">
 <meta name="copyright" content="© 2026 CHOS3N GAMING. All rights reserved.">
@@ -7022,6 +7022,21 @@ function reflowStreet(oldW,oldH){
  const sx=(W+(crossing?travelLength:0))/oldSpan,sy=H/oldH;
  for(const actor of [player,...enemies]){
    actor.x*=sx;actor.y*=sy;
+   for(const point of [actor.bead,actor.shade]){
+     if(point){point.x*=sx;point.y*=sy}
+   }
+   if(actor.specialQueued){actor.landingX*=sx;actor.landingY*=sy}
+   const dash=actor.windDuel?.attack;
+   if(dash?.key==="dash"){dash.startX*=sx;dash.startY*=sy;dash.goalX*=sx;dash.goalY*=sy}
+   if(actor.art&&!actor.art.titan){
+     const a=actor.art;
+     for(const key of ["x","end","fromX"])if(Number.isFinite(a[key]))a[key]*=sx;
+     for(const key of ["y","fromY"])if(Number.isFinite(a[key]))a[key]*=sy;
+     for(const m of a.marks||[]){
+       m.x*=sx;m.y*=sy;
+       if(m.lane){m.rx*=sx;m.ry*=sy}
+     }
+   }
    if(actor.art?.titan){
      const a=actor.art;
      for(const m of a.marks){
@@ -7043,6 +7058,7 @@ function reflowStreet(oldW,oldH){
  }
  for(const item of pickups){item.x*=sx;item.y*=sy;groundDrop(item)}
  for(const effect of effects){
+   if(effect.type==="windForm"&&effect.owner!==player)effect.origin*=sx;
    if(Number.isFinite(effect.x))effect.x*=sx;
    if(Number.isFinite(effect.y))effect.y*=sy;
  }
@@ -7726,7 +7742,8 @@ function perfectStep(e){
  if(training)training.report.dodges++;
  if(training?.mode==="dodge")drillPoint("Perfect!");
  if(training?.mode==="counter")drillFeedback("Tap Light (A)",ANSWER_TICKS);
- if(tracking(e)||closeCast(e)||e.shade&&e.specialQueued){e.evaded=true;e.landingX=player.x;e.landingY=player.y}
+ if(tracking(e)||closeCast(e)){e.evaded=true;e.landingX=player.x;e.landingY=player.y}
+ else if(e.specialQueued)e.evaded=true;
  else if(e.attackCommitted)e.parried=true;
  else if(e.clanAction)e.clanAction.parried=true;
  else if(e.bead)e.bead.parried=true;
@@ -7734,12 +7751,10 @@ function perfectStep(e){
    // A perfect dodge covers this charge or quake, never later quakes.
    for(const m of e.art.marks)if(titanImminent(e.art,m))m.evaded=true;
  }
- else if(e.nightDuel&&e.art?.original){
-   for(const m of e.art.marks)if(!m.hit&&m.at-e.art.time<=10&&dangerZone(m))m.evaded=true;
- }
- else if(e.dome!=null&&e.play){
-   // Counter only the incoming strike. Later beats still offer their own dodge.
-   for(const m of e.play.marks)if(!m.hit&&m.at>e.play.age&&m.at-e.play.age<=10&&dangerZone(m))m.evaded=true;
+ else if(e.art?.marks||e.play?.marks){
+   // Only evade the incoming patch. The following beat gets its own prompt.
+   const a=e.play||e.art;
+   for(const m of a.marks)if(markDue(m,a.age??a.time))m.evaded=true;
  }
  else if(e.art||e.play)(e.art||e.play).parried=true;
  if(firstStoryReward("d")){tallyBook("dodges");earnMastery(5,0)}
@@ -15539,10 +15554,23 @@ function windCombo(input){
  if(result){comboSequence=[];pickmsg(windMoves[result].name.toUpperCase());return result}
  return input;
 }
+function windPatch(key,x,y,face,r,u){
+ if(key==="crescent"||key==="lance"){
+   x+=face*u*r;
+   return key==="lance"?{x,y,rx:24,ry:19,lane:true}:{x,y,rx:23,ry:23/1.8};
+ }
+ const reach=key==="wake"?u*r+19:r,inner=key==="wake"?Math.max(0,u*r-19):0;
+ return {x,y,rx:reach,ry:reach/1.8,inner};
+}
+function windContact(m){
+ if(!dangerZone(m))return false;
+ return !m.inner||Math.hypot(player.x-m.x,(player.y-m.y)*1.8)>=m.inner;
+}
+const windTravelTicks=key=>key==="crescent"?34:30;
+const windTravelReach=(key,rank)=>windForms[key].reach+4*(rank-1);
 function castWindForm(owner,key,rank){
- const m=windForms[key];
- effect("windForm",owner.x,owner.y,rank,key==="crescent"?34:30,
-   {owner,key,origin:owner.x,facing:owner.facing,radius:m.reach+4*(rank-1),hit:new Set()});
+ effect("windForm",owner.x,owner.y,rank,windTravelTicks(key),
+   {owner,key,origin:owner.x,facing:owner.facing,radius:windTravelReach(key,rank),hit:new Set()});
 }
 function updateWindForm(f){
  if(gameOver||respawning||f.owner.dead||f.owner.dying){f.life=0;return}
@@ -15562,7 +15590,9 @@ function updateWindForm(f){
    const dx=target.x-f.x,dy=target.y-f.y;
    const radius=f.key==="crescent"?23:f.radius;
    const distance=Math.hypot(dx,dy*1.8);
-   if(f.key==="wake"){
+   if(!friendly){
+     if(!windContact(windPatch(f.key,f.origin,f.y,f.facing,f.radius,u)))continue;
+   }else if(f.key==="wake"){
      if(Math.abs(distance-u*radius)>19)continue;
    }else if(f.key==="lance"){
      if(Math.abs(dx)>24||Math.abs(dy)>19)continue;
@@ -15646,13 +15676,14 @@ function vortexPoints(f){
  const drift=Math.sin(age/35)*14*f.facing;
  return [-1,1].map(side=>({x:f.x+drift+side*offset,y:f.y+side*Math.sin(age/24)*16}));
 }
+function vortexZone(p){return {x:p.x,y:p.y,rx:38,ry:38/1.5}}
 function tickVortices(f){
  if(f.owner.dead||respawning||gameOver){f.life=0;return}
  if((f.maxLife-f.life)%12!==0)return;
  const points=vortexPoints(f);
  if(f.owner===player)for(const p of points)strikeProps(p.x,p.y,38,26,2,0,f);
  const inside=e=>points.some(p=>Math.hypot(e.x-p.x,(e.y-p.y)*1.5)<38);
- if(f.owner!==player){if(inside(player))damagePlayer(10,f.owner);return}
+ if(f.owner!==player){if(points.some(p=>dangerZone(vortexZone(p))))damagePlayer(10,f.owner);return}
  for(const e of enemies){
    if(e.dead||e.dying||e.entering||!inside(e))continue;
    applyAbilityDamage(e,8,"thunderBurst",true);
@@ -15682,10 +15713,9 @@ function updateWindDuel(e){
      e.x+=(a.goalX-a.startX)/7;e.y+=(a.goalY-a.startY)/7;constrain(e);
    }
    if(a.age===a.impact){
-     const dx=player.x-e.x,dy=Math.abs(player.y-e.y),front=dx*e.facing>=-10;
-     const reach=(a.key==="light"?112:windMoves[a.key].reach)+(a.key==="special"?18:0);
+     if(a.key==="dash"){e.x=a.goalX;e.y=a.goalY;constrain(e)}
      if(windForms[a.key])castWindForm(e,a.key,a.rank);
-     else if(Math.abs(dx)<reach&&dy<(a.key==="light"?30:45)&&(a.key!=="light"||front))
+     else if(dangerZone(leviZone(e,a)))
        damagePlayer({light:13,sweep:22,dash:16,special:25}[a.key],e);
      if(a.key==="special"&&a.rank===10)vortexPair(e,10);
      tone(a.key==="heavy"?294:659,.14,.045,"sine");
@@ -17355,11 +17385,16 @@ function emberControls(){
    $("lightLabel").textContent="THRUST";$("heavyLabel").textContent="SLAM";$("dodgeCostLabel").textContent="WIND · "+leviDodgeEnergy;
  }else $("heavyLabel").textContent="HEAVY";
 }
+const fireSpeed=shape=>shape==="pierce"?16:12;
+const fireAngles=shape=>shape==="fan"?[-2.6,0,2.6]:[0];
 function fireShot(move,rank,facing,dy=0,owner=player,launch=false){
- const [,shape,range,damage]=move,speed=shape==="pierce"?16:12;
+ const [,shape,range,damage]=move,speed=fireSpeed(shape);
  effect("emberShot",owner.x,owner.y,4,Math.ceil(range/speed),{
    owner,launch,rank,formRank:owner===player?emberLevel:1,vx:facing*speed,vy:dy,shape,damage:(damage+3*(rank-1))*1.85,targets:new Set()
  });
+}
+function shotZone(x,y,vx,vy){
+ return {x:x+vx/2,y:y+vy,rx:Math.abs(vx)/2+16,ry:29,lane:true};
 }
 function tickFireShot(f){
  const last=f.x;f.x+=f.vx;f.y+=f.vy;
@@ -17367,7 +17402,7 @@ function tickFireShot(f){
  if(f.owner===player)strikeProps(f.x,f.y,12,20,f.shape==="pierce"?2:1,0,f);
  if(f.owner&&f.owner!==player){
    if(f.owner.dead||f.owner.dying||respawning||gameOver){f.life=0;return}
-   if(Math.abs(player.y-f.y)<=29&&player.x>=Math.min(last,f.x)-16&&player.x<=Math.max(last,f.x)+16){
+   if(dangerZone(shotZone(last,f.y-f.vy,f.vx,f.vy))){
      damagePlayer(Math.round(f.damage*.48),f.owner);f.life=0;
    }
    return;
@@ -17403,7 +17438,7 @@ function emberImpact(strike,owner=player){
  const [name,shape,reach,damage]=move;
  if(owner===player)combatFoley(strike.hot||key==="dash"?"fire":key==="heavy"||shape==="slam"?"chainHeavy":"chainSwing",rank);
  if(["bolt","pierce","fan"].includes(shape)){
-   for(const dy of shape==="fan"?[-2.6,0,2.6]:[0])fireShot(move,rank,facing,dy,owner,strike.step===4||strike.beat===3);
+   for(const dy of fireAngles(shape))fireShot(move,rank,facing,dy,owner,strike.step===4||strike.beat===3);
  }else{
    const radius=chainRange(move,rank,upgrades.power);
    // Basic melee combos strike forward throughout. The AHA spin
@@ -17414,9 +17449,8 @@ function emberImpact(strike,owner=player){
    const vertical=basic?Math.min(.45,(shape==="slam"||shape==="crater"?58:46)/radius):.45;
    if(owner===player&&shape==="pull")pullEnemiesTowardPlayer(radius,28,facing,basic?radius*vertical:Infinity);
    if(owner!==player){
-     const dx=player.x-owner.x,dy=player.y-owner.y;
-     const radial=["ring","wheel","nova","spiral","crater","eruption","pillars"].includes(shape);
-     if(Math.abs(dx)<=radius&&Math.abs(dy)<=46&&(radial||dx*facing>=-12)){
+     const dx=player.x-owner.x;
+     if(dangerZone(emberZone(owner,strike))){
        const contact=player.inv<=0&&!respawning;
        damagePlayer(Math.round((damage+3*(rank-1))*(strike.hot?.86:.48)),owner);
        if(shape==="pull"&&contact)player.vx-=Math.sign(dx)*11;
@@ -17856,13 +17890,17 @@ function echoZone(e,i){
  default:return [0,r*(.65+.35*q),r*.40];
  }
 }
+function echoPatch(e,i){
+ const [offset,rx,ry]=echoZone(e,i);
+ return {x:e.x+offset,y:e.y,rx,ry,lane:true};
+}
 function tickForgeEcho(e){
  const age=e.maxLife-e.life;
  if(age!==8&&!(e.rank===10&&(age===17||age===26)))return;
- const i=(age-8)/9,[offset,rx,ry]=echoZone(e,i),x=e.x+offset;
+ const patch=echoPatch(e,(age-8)/9),{x,rx,ry}=patch;
  if(e.owner&&e.owner!==player){
    if(e.owner.dead||e.owner.dying||respawning||gameOver){e.life=0;return}
-   if(Math.abs(player.x-x)<=rx&&Math.abs(player.y-e.y)<=ry)damagePlayer(e.hot?9:6,e.owner);
+   if(dangerZone(patch))damagePlayer(e.hot?9:6,e.owner);
    return;
  }
  for(const foe of enemies){
@@ -24682,50 +24720,14 @@ function resolveAttack(
 enemy
 ){
  if(training?.defense&&!enemy.parried&&!training.clear)drillFeedback("Watch for gold",32);
- if(enemy.boss)bossBreak(enemy.x+enemy.facing*39,enemy.y,48,37);
- 
- const dx=
-   player.x-
-   enemy.x;
- 
- const dy=
-   player.y-
-   enemy.y;
- 
- const range=
-   enemy.boss
-     ?
-     84
-     :
-     72;
- 
- const verticalRange=
-   enemy.boss
-     ?
-     37
-     :
-     32;
- 
- if(
-   !(training?.defense&&enemy.parried) &&
-   (enemy.boss&&!enemy.cane || dx*enemy.facing >= -10) &&
-   Math.abs(
-     dx
-   )<
-   range &&
-   Math.abs(
-     dy
-   )<
-   verticalRange
- ){
- 
-   damagePlayer(
-     enemy.damage,
-     enemy
-   );
- 
+ const dx=player.x-enemy.x,dy=player.y-enemy.y;
+ if(enemy.boss){
+   const m=bossSwing(enemy);
+   bossBreak(m.x,m.y,m.rx,m.ry);
+   if(!enemy.parried&&dangerZone(m))damagePlayer(enemy.damage,enemy);
+ }else if(!(training?.defense&&enemy.parried)&&dx*enemy.facing>=-10&&Math.abs(dx)<72&&Math.abs(dy)<32){
+   damagePlayer(enemy.damage,enemy);
  }
- 
  if(enemy.cane?.double && !enemy.cane.back && !gameOver && !respawning){
    enemy.cane.back=true;
    enemy.parried=false;enemy.attackWindup=24;
@@ -24985,22 +24987,45 @@ function dangerZone(m,inset=0){
  const x=(player.x-m.x)/rx,y=(player.y-m.y)/ry;
  return m.lane?Math.max(Math.abs(x),Math.abs(y))<=1:x*x+y*y<=1;
 }
+// Ground warnings, dodge prompts and collision all use the player's foot point.
+// A swept strike paints the remaining lane, then tests only this tick's travel.
+function strikeLane(start,end,y,ry){
+ return {x:(start+end)/2,y,rx:Math.abs(end-start)/2,ry,lane:true};
+}
+function bossSwing(e){
+ return strikeLane(e.x,e.x+e.facing*84,e.y,37);
+}
+function shadowLanding(e){
+ return {x:e.landingX,y:e.landingY,rx:110,ry:55};
+}
+function legendZone(e,end=e.art.end){
+ const a=e.art,s=a.spec;
+ if(!s.rush)return {x:a.x,y:a.y,rx:s.radius,ry:s.radius*.5};
+ return strikeLane(e.x,end+e.facing*16,a.y,s.radius);
+}
+function markDue(m,t){
+ return !m.hit&&!m.evaded&&m.at>t&&m.at-t<=10&&dangerZone(m);
+}
+function zoneMarker(m,color,label=""){
+ fightMarker(m.x,m.y,m.rx,m.ry,color,label,m.lane);
+}
 function imminent(e){
  if(!setTarget(e)||e.stun>0||e.locked>0)return false;
  const dx=player.x-e.x,dy=Math.abs(player.y-e.y);
  if(e.attackCommitted&&!e.parried&&e.attackWindup>0&&e.attackWindup<=(e.drill?(training?.defense?[26,16,8][training.level]:30):8))
-   return (e.boss&&!e.cane||dx*e.facing>=-10)&&Math.abs(dx)<(e.boss?84:72)&&dy<(e.boss?37:32);
- if(e.shade&&e.specialQueued&&!e.evaded&&e.specialWindup<=12&&dangerZone(e.shade))return true;
+   return e.boss?dangerZone(bossSwing(e)):dx*e.facing>=-10&&Math.abs(dx)<72&&dy<32;
+ if(e.specialQueued&&!tracking(e)&&!e.evaded&&e.specialWindup<=12)
+   return dangerZone(e.shade||shadowLanding(e));
  const a=e.play||e.art;
  if(a?.titan)return a.marks.some(m=>titanImminent(a,m));
  if(a&&!a.parried){
    const age=a.age??a.time;
-   if(a.marks?.some(m=>!m.hit&&!m.evaded&&m.at>age&&m.at-age<=10&&dangerZone(m)))return true;
+   if(a.marks)return a.marks.some(m=>markDue(m,age));
    const s=a.spec;
-   if(s&&!s.rush&&s.tell>age&&s.tell-age<=10&&Math.hypot((player.x-a.x)/s.radius,(player.y-a.y)/(s.radius*.5))<=1)return true;
+   if(s&&!a.hit&&s.tell-age<=10&&(s.rush||age<s.tell))return dangerZone(legendZone(e));
  }
  const b=e.bead;
- if(b&&!b.parried&&b.age>=44&&b.age<54&&Math.hypot((player.x-b.x)/76,(player.y-b.y)/44)<=1)return true;
+ if(b&&!b.parried&&b.age>=44&&b.age<54&&dangerZone(b))return true;
  const m=e.clanAction;
  if(m?.skill)return m.kind!=="mend"&&!m.parried&&m.duration-m.age<=11&&inStrike(m);
  if(m?.kind==="curse")return !m.parried&&m.duration-m.age<=11&&insideCurse(m);
@@ -25031,7 +25056,7 @@ function drawDodgeCue(){
  if(cue.hidden)return;
  cue.classList.toggle("timed",!!now);
  const name=e.rescueTarget?(e.name==="EMBER"?"Chain Lash":"Volt Cross"):e.sleepCast?"Night Terror":e.name==="MARDI GRAS"?"Parade Crash":"Swamp Leap";
- const text=name+" • "+(e.evaded?"DODGED":now?"DODGE NOW":"GET READY");
+ const text=name+" • "+(e.evaded?"DODGED":now?"DODGE NOW":"LOCKED ON");
  if(cue.textContent!==text)cue.textContent=text;
  ctx.save();
  ctx.strokeStyle=e.evaded?"#77efc2":now?"#ffdd62":"#cf91ff";
@@ -25342,30 +25367,8 @@ enemy
      "special"
    );
  
-   enemy.x=
-     clamp(
-       enemy.landingX+
-       rnd(
-         -80,
-         80
-       ),
-       W*
-       .025,
-       W*
-       .975
-     );
- 
-   enemy.y=
-     clamp(
-       enemy.landingY+
-       rnd(
-         -28,
-         28
-       ),
-       roadTop(),
-       roadBottom()
-     );
- 
+   const landing=shadowLanding(enemy);
+   enemy.x=landing.x;enemy.y=landing.y;constrain(enemy);
    effect(
      "teleport",
      enemy.x,
@@ -25375,14 +25378,7 @@ enemy
      18
    );
  
-   if(
-     dist(
-       enemy,
-       player
-     )<
-     110
-   ){
- 
+   if(!enemy.evaded&&dangerZone(landing)){
      damagePlayer(
        enemy.damage+
        3+
@@ -25465,7 +25461,7 @@ function steerBoss(e,dx,dy,stopX,stopY){
 
 // Bead Toss is a fixed-area throw. Parade Crash remains the tracking special.
 function tossBeads(e){
- e.bead={x:player.x,y:player.y,age:0};
+ e.bead={x:player.x,y:player.y,rx:76,ry:44,age:0};
  e.beadCd=Math.round(rnd(235,325));
  e.facing=Math.sign(player.x-e.x)||e.facing;
  e.vx=e.vy=0;e.stride=.06;e.lane=0;
@@ -25476,7 +25472,7 @@ function tickBeads(e){
  if(e.stun>0 && b.age<22){e.bead=null;return false}
  b.age++;
  if(b.age===54){
-   if(((player.x-b.x)/76)**2+((player.y-b.y)/44)**2<=1)
+   if(!b.parried&&dangerZone(b))
      damagePlayer(e.damage,e);
    effect("mardiRing",b.x,b.y,8,18,{radius:76});
  }
@@ -25490,8 +25486,8 @@ function drawBeads(e){
  const b=e.bead;if(!b||e.dead||e.dying)return;
  const s=depth(e.y)*foeSize(e),u=clamp((b.age-22)/32,0,1);
  ctx.save();
- if(b.age<54){
-   ctx.beginPath();ctx.ellipse(b.x,b.y,76,44,0,0,Math.PI*2);
+ if(b.age<54&&!b.parried){
+   ctx.beginPath();ctx.ellipse(b.x,b.y,b.rx,b.ry,0,0,Math.PI*2);
    ctx.fillStyle="#bb26cd35";ctx.fill();ctx.strokeStyle="#ef98ff";ctx.lineWidth=2.5;ctx.stroke();
    ctx.font="bold 13px Arial";ctx.textAlign="center";ctx.lineWidth=4;
    ctx.strokeStyle="#25112d";ctx.fillStyle="white";
@@ -25598,8 +25594,7 @@ function tickOriginalArt(e){
    if(left>0)continue;
    m.hit=true;
    bossBreak(m.x,m.y,m.rx,m.ry);
-   const dx=(player.x-m.x)/m.rx,dy=(player.y-m.y)/m.ry;
-   if(!m.evaded&&(m.lane?Math.max(Math.abs(dx),Math.abs(dy))<=1:dx*dx+dy*dy<=1))
+   if(!m.evaded&&dangerZone(m))
      damagePlayer(Math.round(e.damage*(e.nightDuel&&a.type===0 ? (e.tier===1 ? .64 : .76) : a.marks.length===1?1.32:1.04)),e);
    effect(wolf?"swampImpact":ghost?"terror":"mardiRing",m.x,m.y,6,19,{radius:Math.min(114,m.rx)});
    camera(wolf?4:2,6);
@@ -25622,7 +25617,7 @@ function originalMarkers(e){
  let labeled=false;
  for(const [i,m] of a.marks.entries()){
    const left=m.at-a.time;
-   if(m.hit||left>55)continue;
+   if(m.hit||m.evaded||left>55)continue;
    if(i&&left>36&&((e.nightDuel&&a.type===0)||(e.name==="ROUXGAROUX"&&a.type===2)||(e.name==="KOOSHMA"&&a.type===1)))continue;
    fightMarker(m.x,m.y,m.rx,m.ry,left<=10?"#fff0bf":a.spec.color,labeled?"":a.spec.name,m.lane);
    labeled=true;
@@ -26880,7 +26875,7 @@ function startFeuArt(e){
  if(transform){e.fever=true;e.specialCdBase=Math.max(52,Math.round(e.specialCdBase*.76));msg("FEU FOLLETS · LOST SOULS UNBOUND");}
  const type=(e.feuCycle||0)%3;e.feuCycle=(e.feuCycle||0)+1;
  const tell=rage?39:49,marks=[];
- const put=(x,y,rx,ry,at)=>marks.push({x:clamp(x,W*.065,W*.935),y:clamp(y,roadTop(),roadBottom()),rx,ry,at,hit:false});
+ const put=(x,y,rx,ry,at)=>marks.push({x:clamp(x,W*.065,W*.935),y:clamp(y,roadTop(),roadBottom()),rx,ry,at,lane:type===1,hit:false});
  if(type===0){
    put(player.x,player.y,48,24,tell);
    put(player.x-83,player.y+22,45,22,tell+20);
@@ -26908,9 +26903,8 @@ function tickFeuArt(e){
    if(m.hit||a.time<m.at)continue;
    m.hit=true;
    bossBreak(m.x,m.y,m.rx,m.ry);
-   const inside=m.rx>W*.4?Math.abs(player.x-m.x)<=m.rx&&Math.abs(player.y-m.y)<=m.ry:Math.hypot((player.x-m.x)/m.rx,(player.y-m.y)/m.ry)<=1;
-   if(inside)damagePlayer(Math.round(e.damage*1.18),e);
-   legendBurst(e,m.x,m.y,m.rx,m.ry,m.rx>W*.4);
+   if(!m.evaded&&dangerZone(m))damagePlayer(Math.round(e.damage*1.18),e);
+   legendBurst(e,m.x,m.y,m.rx,m.ry,m.lane);
    camera(2,4);
  }
  if(a.time>=a.marks[a.marks.length-1].at+18){
@@ -27061,14 +27055,15 @@ function tickLegendArt(e){
  if(a.time<s.tell)return;
  if(!s.rush)bossBreak(a.x,a.y,s.radius,s.radius*.5);
  if(s.rush){
-   const prev=e.x;
-   e.x=lerp(a.x,a.end,clamp((a.time-s.tell+1)/14,0,1));
+   const next=lerp(a.x,a.end,clamp((a.time-s.tell+1)/14,0,1));
+   const contact=!a.hit&&!a.parried&&dangerZone(legendZone(e,next));
+   e.x=next;
    bossBreak(e.x,a.y,22,s.radius);
-   if(!a.hit&&Math.abs(player.y-a.y)<=s.radius&&player.x>=Math.min(prev,e.x)-16&&player.x<=Math.max(prev,e.x)+16){
+   if(contact){
      a.hit=true;damagePlayer(Math.round(e.damage*1.35),e);
    }
    if(a.time<s.tell+13)return;
- }else if(Math.hypot((player.x-a.x)/s.radius,(player.y-a.y)/(s.radius*.50))<=1){
+ }else if(!a.parried&&dangerZone(legendZone(e))){
    damagePlayer(Math.round(e.damage*(a.partner?1.72:1.35)),e);
  }
  if(a.letiche)legendBurst(e,s.rush?e.x:a.x,a.y,s.rush?48:s.radius,s.radius*.5);
@@ -27082,7 +27077,7 @@ function fightMarker(x,y,rx,ry,color,label,lane=false){
  if(lane)ctx.rect(-rx,-ry,rx*2,ry*2);
  else ctx.ellipse(0,0,rx,ry,0,0,Math.PI*2);
  ctx.globalAlpha=.17;ctx.fill();ctx.globalAlpha=.9;ctx.stroke();
- ctx.font="bold 10px Arial";ctx.textAlign="center";ctx.fillText(label,0,-ry-5);
+ if(label){ctx.font="bold 10px Arial";ctx.textAlign="center";ctx.fillText(label,0,-ry-5)}
  ctx.restore();
 }
 function drawFightMarker(e){
@@ -27091,8 +27086,8 @@ function drawFightMarker(e){
    const a=e.art,s=a.spec;
    if(a.original){originalMarkers(e);return;}
    if(a.feu){
-     for(const m of a.marks)if(!m.hit&&m.at-a.time<=(m.retarget?34:49))
-       fightMarker(m.x,m.y,m.rx,m.ry,m.retarget?"#ffbf83":s.color,m.retarget?"LAST LIGHT":s.name,m.rx>W*.4);
+     for(const m of a.marks)if(!m.hit&&!m.evaded&&m.at-a.time<=(m.retarget?34:49))
+       fightMarker(m.x,m.y,m.rx,m.ry,m.retarget?"#ffbf83":s.color,m.retarget?"LAST LIGHT":s.name,m.lane);
      return;
    }
    if(a.titan){
@@ -27104,8 +27099,7 @@ function drawFightMarker(e){
      }
      return;
    }
-   if(s.rush)fightMarker((a.x+a.end)/2,a.y,Math.abs(a.end-a.x)/2+16,s.radius,s.color,s.name,true);
-   else fightMarker(a.x,a.y,s.radius,s.radius*.5,s.color,s.name);
+   if(!a.hit&&!a.parried)zoneMarker(legendZone(e),a.time>=s.tell-10?"#ffdf70":s.color,s.name);
  }else if(e.clanAction){
    const a=e.clanAction;
    if(a.skill){squadMarker(e,a);return}
@@ -27212,21 +27206,48 @@ const chosenAttacks={
  voltRush:["Volt Rush","swordWave",126,1.18],electricCross:["Electric Cross","cross",136,1.25],
  twinThunder:["Twin Thunder","twin",150,1.4],skyCircuit:["Sky Circuit","shockFloor",122,1.35]
 };
+function chosenZone(e,a,steps){
+ const range=chosenAttacks[a.state][2];
+ if(a.state==="dash"){
+   const end=clamp(e.x+e.facing*12*steps,W*.025,W*.975);
+   return strikeLane(e.x,end+e.facing*18,e.y,27);
+ }
+ if(a.state==="special"||a.state==="skyCircuit")return {x:e.x,y:e.y,rx:range,ry:range*.5};
+ return strikeLane(e.x,e.x+e.facing*range,e.y,range*.5);
+}
+function emberZone(e,a){
+ const shape=a.move[1],r=chainRange(a.move,a.rank,upgrades.power);
+ let x=e.x,y=e.y;
+ // Preview where Hotstep will actually land, including wall stops and drag.
+ if(a.key==="dash"){
+   for(let j=a.age,vx=e.vx,vy=e.vy;j<a.impact;j++,vx*=.82,vy*=.82){
+     x=clamp(x+vx,W*.025,W*.975);y=clamp(y+vy,roadTop(),roadBottom());
+   }
+ }
+ if(["ring","wheel","nova","spiral","crater","eruption","pillars"].includes(shape))return {x,y,rx:r,ry:46};
+ return strikeLane(x,x+a.facing*r,y,46);
+}
+function leviZone(e,a){
+ if(a.key==="light")return strikeLane(e.x,e.x+112*e.facing,e.y,30);
+ const dash=a.key==="dash";
+ return {x:dash?a.goalX:e.x,y:dash?a.goalY:e.y,rx:windMoves[a.key].reach+(a.key==="special"?18:0),ry:45};
+}
 function tickChosenDuel(e){
  const k=e.chosenKit,a=k.attack;
  if(a){
    const [label,fx,range,power]=chosenAttacks[a.state];
    a.age++;e.frame=clamp(7*a.age/a.duration,0,7)|0;
-   const oldX=e.x;
-   if(a.state==="dash"&&a.age>=5&&a.age<=12){e.x+=e.facing*12;constrain(e)}
+   const moving=a.state==="dash"&&a.age>=5&&a.age<=12;
+   const swept=moving&&!a.hit&&dangerZone(chosenZone(e,a,1));
+   if(moving){e.x+=e.facing*12;constrain(e)}
    if(a.age===a.impact){
      const ground=fx==="shockFloor"||fx==="burst";
      effect(fx,e.x+(ground?0:e.facing*20),e.y-(ground?4:42),1,19,{radius:range,facing:e.facing});
-     if(a.state!=="dash"&&Math.abs(player.x-e.x)<range&&Math.abs(player.y-e.y)<range*.5)
+     if(a.state!=="dash"&&dangerZone(chosenZone(e,a)))
        damagePlayer(Math.max(1,Math.round(e.damage*power)),e);
      sfx(a.state==="light"?"slash":a.state==="heavy"?"heavy":"zap");
    }
-   if(a.state==="dash"&&a.age>=5&&a.age<=12&&!a.hit&&Math.abs(player.y-e.y)<27&&player.x>=Math.min(oldX,e.x)-18&&player.x<=Math.max(oldX,e.x)+18){
+   if(swept){
      a.hit=true;damagePlayer(Math.round(e.damage*power),e);
    }
    if(a.age>=a.duration){k.attack=null;k.wait=k.queue.length?3:13;state(e,"idle")}
@@ -33196,7 +33217,63 @@ function drawEffects(list=effects){
 ATTACK TELEGRAPHS
 ========================================================= */
  
+function drawDuelTell(e){
+ const a=e.windDuel?.attack||e.duel?.attack||e.chosenKit?.attack;
+ if(!a||a.hit)return;
+ if(a.state==="dash"){
+   if(a.age<12)zoneMarker(chosenZone(e,a,12-Math.max(4,a.age)),"#81daff");
+   return;
+ }
+ if(a.age>=a.impact)return;
+ if(e.chosenKit){zoneMarker(chosenZone(e,a),"#81daff");return}
+ if(e.duel){
+   const shape=a.move[1];
+   if(["bolt","pierce","fan"].includes(shape)){
+     // Warn the full flight during windup. Only the moving shot can hit.
+     const speed=fireSpeed(shape),vx=a.facing*speed,steps=Math.ceil(a.move[2]/speed);
+     const slopes=fireAngles(shape),launch=shotZone(e.x,e.y,vx,0);
+     launch.ry+=Math.abs(slopes[0]);
+     zoneMarker(launch,"#ffb66e");
+     ctx.save();ctx.strokeStyle="#ffb66e";ctx.lineWidth=2;ctx.setLineDash([6,4]);
+     ctx.beginPath();
+     for(const dy of slopes){ctx.moveTo(e.x,e.y);ctx.lineTo(e.x+vx*steps,e.y+dy*steps)}
+     ctx.stroke();ctx.restore();
+     return;
+   }
+   zoneMarker(emberZone(e,a),"#ff9c63");return;
+ }
+ const c=windPalette[a.rank-1],form=windForms[a.key];
+ if(!form){zoneMarker(leviZone(e,a),c);return}
+ const r=windTravelReach(a.key,a.rank),last=1-1/windTravelTicks(a.key);
+ if(a.key==="crescent"||a.key==="lance"){
+   const start=windPatch(a.key,e.x,e.y,e.facing,r,0);
+   const end=windPatch(a.key,e.x,e.y,e.facing,r,last);
+   zoneMarker(strikeLane(start.x-e.facing*start.rx,end.x+e.facing*end.rx,e.y,start.ry),c,form.name.toUpperCase());
+ }else zoneMarker(windPatch(a.key,e.x,e.y,e.facing,r,last),c,form.name.toUpperCase());
+}
+// Damage from a traveling spell belongs to the spell, even after the caster moves.
+function drawDuelEffects(){
+ for(const f of effects){
+   if(!f.owner||f.owner===player||f.owner.dead||f.owner.dying)continue;
+   const age=f.maxLife-f.life;
+   if(f.type==="emberShot")zoneMarker(shotZone(f.x,f.y,f.vx,f.vy),"#ffb67b");
+   else if(f.type==="forgeEcho"){
+     const i=Math.max(0,Math.ceil((age-8)/9));
+     if(i<(f.rank===10?3:1))zoneMarker(echoPatch(f,i),"#ff9c63");
+   }else if(f.type==="windVortices"){
+     for(const p of vortexPoints(f))zoneMarker(vortexZone(p),age%12?"#80efca":"#ffdf70");
+   }else if(f.type==="windForm"&&!f.hit.has(player)&&!(f.key==="rising"&&age>13)){
+     const m=windPatch(f.key,f.origin,f.y,f.facing,f.radius,age/f.maxLife);
+     if(!m.inner){zoneMarker(m,"#80efca");continue}
+     // Halo Wake is hollow. Leave its safe center completely unpainted.
+     ctx.save();ctx.beginPath();
+     for(const r of [m.rx,m.inner]){ctx.moveTo(m.x+r,m.y);ctx.ellipse(m.x,m.y,r,r/1.8,0,0,Math.PI*2)}
+     ctx.fillStyle="#80efca30";ctx.fill("evenodd");ctx.strokeStyle="#80efca";ctx.lineWidth=2;ctx.stroke();ctx.restore();
+   }
+ }
+}
 function drawTelegraphs(){
+ drawDuelEffects();
  
  enemies.forEach(
    enemy=>{
@@ -33209,12 +33286,13 @@ function drawTelegraphs(){
      }
  
      if(tracking(enemy)||enemy.dying)return;
-     if(enemy.windDuel){
-       const a=enemy.windDuel.attack;
-       if(a&&a.age<a.impact){
-         const dash=a.key==="dash",area=["sweep","special","wake"].includes(a.key);
-         fightMarker(dash?a.goalX:enemy.x,dash?a.goalY:enemy.y,area?96:34,area?29:12,windPalette[a.rank-1],windMoves[a.key].name.toUpperCase());
-       }
+     if(enemy.windDuel||enemy.duel||enemy.chosenKit){drawDuelTell(enemy);return}
+     if(enemy.boss&&enemy.attackCommitted){
+       if(!enemy.parried)zoneMarker(bossSwing(enemy),enemy.attackWindup<=8?"#ffdf70":"#ff6965");
+       return;
+     }
+     if(enemy.boss&&enemy.specialQueued&&!enemy.shade){
+       if(!enemy.evaded)zoneMarker(shadowLanding(enemy),enemy.specialWindup<=12?"#ffdf70":"#cb95ff","SHADOW STEP");
        return;
      }
      if(enemy.unit)squadAfter(enemy);
@@ -33224,134 +33302,14 @@ function drawTelegraphs(){
      }
      drawFightMarker(enemy);
      if(enemy.shade&&enemy.specialQueued)return;
-     const windup=
-       enemy.attackCommitted
-         ?
-         enemy.attackWindup
-         :
-         enemy.specialQueued
-           ?
-           enemy.specialWindup
-           :
-           0;
- 
-     if(
-       !windup
-     ){
-       return;
-     }
- 
-     ctx.save();
- 
-     const boss=
-       enemy.boss;
- 
-     const radius=
-       enemy.specialQueued
-         ?
-         boss
-           ?
-           58
-           :
-           42
-         :
-         boss
-           ?
-           42
-           :
-           30;
- 
-     const pulse=
-       .55+
-       .45*
-       Math.sin(
-         performance.now()/
-         70
-       );
- 
-     ctx.globalAlpha=
-       .45+
-       .35*
-       pulse;
- 
-     ctx.strokeStyle=
-       enemy.specialQueued
-         ?
-         "#ffd75a"
-         :
-         "#ff5a55";
- 
-     ctx.lineWidth=
-       boss
-         ?
-         4
-         :
-         3;
- 
-     ctx.shadowColor=
-       ctx.strokeStyle;
- 
-     ctx.shadowBlur=
-       12;
- 
-     ctx.beginPath();
- 
-     ctx.ellipse(
-       enemy.x,
-       enemy.y-
-       4,
-       radius,
-       radius*
-       .34,
-       0,
-       0,
-       Math.PI*
-       2
-     );
- 
-     ctx.stroke();
- 
-     if(
-       enemy.specialQueued &&
-       (
-         enemy.name===
-         "ROUXGAROUX" ||
-         enemy.name===
-         "MARDI GRAS"
-       )
-     ){
- 
-       ctx.beginPath();
- 
-       ctx.ellipse(
-         enemy.landingX,
-         enemy.landingY-
-         3,
- 
-         enemy.name===
-         "ROUXGAROUX"
-           ?
-           48
-           :
-           42,
- 
-         enemy.name===
-         "ROUXGAROUX"
-           ?
-           18
-           :
-           15,
- 
-         0,
-         0,
-         Math.PI*
-         2
-       );
- 
-       ctx.stroke();
- 
-     }
- 
+     const windup=enemy.attackCommitted?enemy.attackWindup:enemy.specialQueued?enemy.specialWindup:0;
+     if(!windup)return;
+     const radius=enemy.specialQueued?42:30;
+     const pulse=.55+.45*Math.sin(performance.now()/70);
+     ctx.save();ctx.globalAlpha=.45+.35*pulse;
+     ctx.strokeStyle=enemy.specialQueued?"#ffd75a":"#ff5a55";
+     ctx.lineWidth=3;ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=12;
+     ctx.beginPath();ctx.ellipse(enemy.x,enemy.y-4,radius,radius*.34,0,0,Math.PI*2);ctx.stroke();
      ctx.restore();
  
    }
