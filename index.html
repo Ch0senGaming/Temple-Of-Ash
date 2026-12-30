@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- After editing either inline script, run node scripts/refresh-csp.mjs before publishing. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-mxxdEpoCLAjlSyLpr1D31MuvxvVDm2048RwwdiDl0Ms=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-zQjROuFbJo7feuFuc0f9PoK73MFw+tjUAaGSNBjVg6E=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
 <meta name="referrer" content="no-referrer">
 <meta name="author" content="CHOS3N GAMING">
 <meta name="copyright" content="© 2026 CHOS3N GAMING. All rights reserved.">
@@ -13147,6 +13147,7 @@ const storyRooms=casinoOrder.concat(domeOrder);
 function atDome(){return casino&&wave>=81&&wave<=120}
 let blitz=null,blitzWait=0,blitzSide=1;
 function enterDome(){
+ resetSideline();
  preloadDomeMotion();
  blitz=null;blitzWait=38;blitzSide=wave%2?1:-1;
  breakables.length=blasts.length=0;propPushes.clear();
@@ -13746,6 +13747,256 @@ function domeEnd(){
 }
 // A five-wave stretch shares one elevation. Track the ground at foot speed,
 // and move the wall through its available crop independently of the lanes.
+// Only the service tunnel and sideline have movable equipment. Place it in
+// world space so it enters the frame as the player walks into the next room.
+const domeEquipment={
+ 102:{kind:"cart",u:.65},104:{kind:"cart",u:.37},
+ 116:{kind:"cooler",u:.63},118:{kind:"cooler",u:.38}
+};
+let sideline=null,lockerHit=null;
+function resetSideline(){
+ lockerHit=null;
+ const layout=domeEquipment[wave];
+ sideline=layout?{...layout,dir:0,start:0,spent:false,targets:new Set()}:null;
+}
+function gearLane(){return roadTop()+Math.min(27,H*.046)}
+function gearScale(){return clamp(Math.min(W/410,H/420),.76,1.08)}
+function gearX(p){return p.u*W}
+function spillShape(p){
+ const s=gearScale(),t=fxTick-p.start;
+ // The dispenser tips around the lower rim. Water starts at the lid.
+ const r=routeEase((t-12)/15),dir=p.dir;
+ const lip=gearX(p)+dir*52*s;
+ return {x:lip+dir*r*30*s,y:gearLane()+4*s,rx:58*s*r,ry:22*s*r};
+}
+function tipEquipment(p,d){
+ p.dir=d;p.start=fxTick;
+ combatFoley(p.kind==="cart"?"chainDrag":"foot");
+}
+function strikeSideline(x,y,rx,ry,power,face,source){
+ const p=sideline;
+ if(!p||p.spent||crossing||respawning||gameOver)return;
+ const spill=p.kind==="cooler"&&p.dir;
+ const a=spill?spillShape(p):{x:gearX(p),y:gearLane(),rx:(p.kind==="cart"?30:15)*gearScale(),ry:10};
+ const dx=a.x-x;
+ if(face&&dx*face< -10||Math.abs(dx)>rx+a.rx||Math.abs(y-a.y)>ry+a.ry)return;
+ if(!p.dir){
+   if(power<2)return;
+   tipEquipment(p,face||Math.sign(dx)||player.facing);
+   p.source=source;
+ }else if(spill&&fxTick-p.start>=21&&fxTick-p.start<208&&(!source||p.source!==source)){
+   p.spent=true;p.active=fxTick;p.hero=voidTrial?"reaper":activeCharacterId;
+   p.aim=face||Math.sign(dx)||player.facing;
+   combatFoley(({chosen:"zap",ember:"fire",levi:"staffHit",reaper:"chainDrag"})[p.hero]);
+ }
+}
+function windSkid(p){
+ const a=spillShape(p),t=clamp((fxTick-p.active)/21,0,1);
+ return {...a,x:a.x+p.aim*Math.min(156,W*.38)*t,rx:24*gearScale(),ry:a.ry*(1-.25*t)};
+}
+function tickSideline(){
+ const p=sideline;
+ if(!p?.dir)return;
+ const age=fxTick-p.start,cart=p.kind==="cart",s=gearScale();
+ let a;
+ if(cart){
+   if(p.spent)return;
+   const old=gearX(p),edge=34*s;
+   const x=clamp(old+p.dir*(p.targets.size?3.5:10)*s*(1-clamp(age/42,0,1)),edge,W-edge);
+   p.u=x/W;
+   a={x:(x+old)/2,y:gearLane(),rx:30*s+Math.abs(x-old)/2,ry:19*s};
+   if(x===old||age>=42){p.spent=true;return}
+ }else{
+   if(age>=240){p.source=null;return}
+   if(!p.hero||fxTick-p.active>21)return;
+   a=p.hero==="levi"?windSkid(p):spillShape(p);
+ }
+ if(crossing||respawning||gameOver)return;
+ for(const e of enemies){
+   if(!stuntFoe(e)||e.hp<=0||e.flight||e.manualLift||e.skyLift||e.stormLift||
+      e.windLift>fxTick||e.tackle&&fxTick-e.tackle.start<64||p.targets.has(e))continue;
+   if(cart?Math.abs(e.x-a.x)>a.rx+6||Math.abs(e.y-a.y)>a.ry:
+     Math.hypot((e.x-a.x)/a.rx,(e.y-a.y)/a.ry)>1)continue;
+   if(cart&&(e.x-a.x)*p.dir< -3)continue;
+   if(armored(e)){
+     if(cart&&holdsGround(e)){p.spent=true;combatFoley("foot");return}
+     continue;
+   }
+   p.targets.add(e);
+   if(cart||p.hero==="levi"){
+     crashDamage(e,cart?9:7,cart?p.dir:p.aim);
+     if(cart){
+       combatFoley("bladeHit");
+       if(p.targets.size>=2){p.spent=true;return}
+     }
+   }else{
+     // Interrupt the current attack once. A shield, a boss or a grounded
+     // brute never loses its knockback immunity to a sideline reaction.
+     e.attackCommitted=false;e.attackWindup=0;e.cast=e.clanAction=null;
+     e.vx=e.vy=0;
+     e.stun=Math.max(e.stun||0,p.hero==="chosen"?34:p.hero==="ember"?16:44);
+     if(p.hero==="ember"){
+       e.attackCd=Math.max(e.attackCd||0,65);
+       e.skillWait=Math.max(e.skillWait||0,65);
+     }
+   }
+ }
+}
+
+// Use the same camera and atlas coordinates as the actual locker room.
+const lockerCenters=[75,176,251,387,475,550];
+function domeBackdrop(k,progress){
+ const edge=Math.round(H*.55);
+ const h=Math.min(edge,Math.max(W*.25,fighterWorldHeight(H*.7)*(k===3?2.05:3.85)));
+ const w=Math.max(W*1.4,h*2);
+ return {h,w,left:(W-w)*progress};
+}
+function equipmentContact(e,f,x,d,distance,t){
+ if(!sideline||sideline.dir||crossing||Math.abs(e.y-gearLane())>19*gearScale())return;
+ const dx=(gearX(sideline)-x)*d;
+ const reach=(sideline.kind==="cart"?30:15)*gearScale();
+ if(dx< -reach||dx>distance+reach)return;
+ // A high launch clears the prop. Keep the physical arc even in reduced motion.
+ if(flightHeight(f,t/f.span,fighterWorldHeight(e.y))>43*gearScale())return;
+ tipEquipment(sideline,d);
+}
+function rackContact(e,x,d,delta){
+ if(wave<96||wave>99||e.y>roadTop()+28||crossing||!domeArt.naturalWidth)return;
+ const {w,left}=domeBackdrop(3,(wave-96)/4);
+ for(const center of lockerCenters){
+   const point=left+center*w/619,dist=(point-x)*d;
+   if(point>W*.025&&point<W*.975&&dist>=0&&dist<delta)return {point,center};
+ }
+}
+function rattleLocker(g,left,w,h,edge){
+ if(!lockerHit||impactReduced())return;
+ const t=fxTick-lockerHit.start;
+ if(t<0||t>=19)return;
+ const c=lockerHit.center,k=(1-t/19)**2,dx=lockerHit.d*4*k*Math.sin(t*1.04);
+ // Repaint only the inside of the cubby, behind the original upright rails.
+ const x=left+(c-31)*w/619,y=edge-h+66*h/305;
+ g.save();g.beginPath();g.rect(x,y,62*w/619,169*h/305);g.clip();
+ g.drawImage(domeArt,631+c-35,317.5+62,70,177,x-4*w/619+dx,y-4*h/305-2*k*Math.abs(Math.sin(t*.61)),70*w/619,177*h/305);
+ g.restore();
+}
+function drawSideline(){
+ const g=ctx,s=gearScale(),y=gearLane();
+ function paint(p,offset){
+   const x=gearX(p)+offset;
+   if(x< -310||x>W+110)return;
+   const cart=p.kind==="cart",age=p.dir?fxTick-p.start:0;
+   if(!cart&&age>=13&&age<240)paintSpill(p,age,offset);
+   g.save();g.translate(Math.round(x),Math.round(y));g.scale(s,s);
+   const tip=cart?0:clamp(age/13,0,1)**1.68;
+   g.fillStyle="#02041588";g.beginPath();
+   g.ellipse(cart?0:p.dir*tip*34,0,cart?35:19+tip*4,cart?6:5,0,0,7);g.fill();
+   if(cart){
+     // Road case with corner protectors, a recessed handle and two casters.
+     for(const cx of [-22,22]){
+       domeBox(cx-4,-11,8,7,"#86869b");domeBox(cx-5,-8,10,7,"#080e1a");
+       domeBox(cx-3,-7,6,5,"#323647");domeBox(cx-2,-6,3,3,"#9ca4af");
+       if(!impactReduced())domeBox(cx+Math.round(2*Math.cos(x/4)),-5+Math.round(2*Math.sin(x/4)),1,1,"#ffdaa1");
+     }
+     // Shallow top and a fixed push rail keep the case readable from above.
+     for(const cx of [-27,24]){
+       domeBox(cx,-55,3,14,"#080d19");domeBox(cx,-55,1,14,"#b7a796");
+     }
+     domeBox(-27,-56,54,4,"#0d0e1c");domeBox(-26,-56,52,1,"#d4c5ac");
+     domeBox(-18,-57,36,5,"#26202c");domeBox(-18,-57,36,1,"#716b76");
+     for(let n=0;n<5;n++)domeBox(-30+n,-45-n,60-2*n,1,n===4?"#aa8d69":"#454151");
+     domeBox(-31,-44,62,35,"#0b0e1a");domeBox(-29,-42,58,30,"#25253b");
+     domeBox(-25,-41,50,27,"#191d2f");
+     for(const z of [-44,-35,-13]){
+       domeBox(-30,z,60,3,"#806443");domeBox(-30,z,60,1,"#f2d897");
+     }
+     for(const cx of [-29,26]){
+       domeBox(cx,-43,3,32,"#ada6a0");domeBox(cx+1,-43,1,32,"#5d5964");
+       for(const z of [-43,-16])domeBox(cx-1,z,5,5,"#dfc18a");
+     }
+     for(const cx of [-19,14]){
+       domeBox(cx,-38,6,9,"#080d18");domeBox(cx+1,-37,4,6,"#c3bcb6");
+       domeBox(cx+1,-35,4,2,"#6c666d");
+     }
+     for(const cx of [-21,14])for(let z=-26;z<=-20;z+=3)domeBox(cx,z,7,2,"#080d18");
+     domeBox(-9,-28,18,10,"#3f4355");domeBox(-8,-27,16,8,"#080d18");
+     domeBox(-6,-24,12,2,"#bdbdca");domeBox(-5,-24,10,1,"#f9d391");
+   }else{
+     g.scale(p.dir||1,1);g.translate(16,0);g.rotate(tip*Math.PI*.5);g.translate(-16,0);
+     domeBox(-12,-44,24,3,"#d1b784");domeBox(-10,-44,16,2,"#fff6db");
+     domeBox(-15,-40,30,40,"#311d20");domeBox(-14,-36,28,34,"#8a3019");
+     domeBox(-13,-36,23,33,"#d6531b");domeBox(-10,-35,14,31,"#f77526");
+     domeBox(-10,-33,3,23,"#ff9937");domeBox(-14,-6,28,3,"#dcd0b4");
+     domeBox(-16,-41,32,7,"#4a4a55");domeBox(-15,-40,30,5,"#c1c8cf");
+     domeBox(-13,-41,24,3,"#fff4df");domeBox(-14,-34,28,2,"#87311e");
+     for(const cx of [-15,12])domeBox(cx,-32,3,10,"#f8e6bd");
+     domeBox(-5,-27,10,2,"#ffe9c5");domeBox(-3,-25,6,2,"#fff7e3");
+     domeBox(-1,-23,3,4,"#fff7e3");domeBox(-4,-15,8,6,"#4f302c");
+     domeBox(-3,-15,6,3,"#d8e2ed");domeBox(-1,-12,3,4,"#ffc78f");
+   }
+   g.restore();
+ }
+ const offset=crossing?-scrollX:0;
+ if(sideline)paint(sideline,offset);
+ if(crossing&&domeEquipment[wave+1])paint(domeEquipment[wave+1],offset+travelLength);
+}
+function paintSpill(p,age,offset){
+ const g=ctx,a=spillShape(p),s=gearScale(),calm=impactReduced();
+ const t=fxTick-p.active,lit=p.hero&&t<30;
+ const fade=p.hero?clamp((32-t)/10,0,1):clamp((240-age)/24,0,1);
+ if(!fade)return;
+ const c=lit?({chosen:"#8ceaff",ember:"#ffce9c",levi:"#a4ffe8",reaper:"#c795ff"})[p.hero]:"#a4def8";
+ g.save();g.translate(a.x+offset,a.y);g.scale(p.dir,1);
+ g.globalAlpha=fade;g.lineWidth=1.3;
+ if(age<32){
+   const x=gearX(p)*p.dir-a.x*p.dir+55*s;
+   g.strokeStyle="#c4edffac";g.lineWidth=clamp((32-age)*.21,1,3);
+   g.beginPath();g.moveTo(x,-18*s);g.quadraticCurveTo(x+6*s,-16*s,x+8*s,-2);g.stroke();
+ }
+ g.save();g.scale(a.rx,a.ry);
+ g.beginPath();g.moveTo(-.98,0);
+ g.bezierCurveTo(-.96,-.7,-.75,-.52,-.53,-.77);
+ g.bezierCurveTo(-.25,-1.15,.13,-.96,.48,-.78);
+ g.bezierCurveTo(.72,-.67,.97,-.48,1,0);
+ g.bezierCurveTo(1,.6,.55,.67,.35,.88);
+ g.bezierCurveTo(-.2,1.14,-.25,.78,-.64,.68);
+ g.bezierCurveTo(-.94,.58,-1,.32,-.98,0);g.fillStyle=lit?c+"5a":"#3897bc73";g.fill();g.restore();
+ g.strokeStyle=c+"ba";g.lineWidth=1.1;
+ for(const b of [.31,1.91,3.48,4.92]){
+   g.beginPath();g.ellipse(0,0,a.rx*.92,a.ry*.89,0,b,b+.55);g.stroke();
+ }
+ if(lit){
+   const q=calm?0:t/30;
+   g.strokeStyle=c;g.lineWidth=1.6;g.lineCap="round";
+   if(p.hero==="chosen"){
+     for(const v of [-1,1]){
+       g.beginPath();g.moveTo(v*a.rx*.87,0);
+       g.lineTo(v*a.rx*.39,6*Math.sin(19*q+v));g.lineTo(v*a.rx*.54,-4);
+       g.lineTo(0,-2);g.stroke();
+     }
+   }else if(p.hero==="ember"){
+     g.globalAlpha=fade*.57;
+     for(const x of [-24,0,24]){
+       const h=(16+q*22)*s;
+       g.beginPath();g.moveTo(x,0);g.bezierCurveTo(x-14,-h*.5,x+12,-h*.55,x,-h);
+       g.strokeStyle="#ffebd6";g.lineWidth=3;g.stroke();
+     }
+   }else if(p.hero==="levi"){
+     const b=windSkid(p);
+     g.translate((b.x-a.x)*p.dir,0);g.scale(p.dir*p.aim,1);
+     for(const v of [-1,1]){
+       g.beginPath();g.moveTo(-b.rx,v*12*s);g.quadraticCurveTo(b.rx*1.5,v*11*s,b.rx*.86,0);
+       g.lineTo(0,v*3*s);g.fillStyle="#c5fff8bc";g.fill();g.stroke();
+     }
+   }else{
+     g.fillStyle="#281236d9";g.beginPath();g.ellipse(0,0,a.rx*.88,a.ry*.86,0,0,7);g.fill();
+     for(const v of [-1,1]){
+       g.beginPath();g.ellipse(0,0,a.rx*.72,a.ry*.66,0,Math.PI*v/2+q*4,Math.PI*v/2+q*4+2.5);g.stroke();
+     }
+   }
+ }
+ g.restore();
+}
+
 function drawDome(clock=fxTick){
  const g=ctx,zone=Math.floor((wave-81)/5),span=(wave-81)%5,edge=Math.round(H*.55);
  const offset=crossing?scrollX:0,p=crossing?clamp(offset/travelLength,0,1):0;
@@ -13753,13 +14004,13 @@ function drawDome(clock=fxTick){
  const world=Math.ceil(W*.84)*span+offset,portal=Math.min(164,W*.26);
  const seam=W+portal-(W+portal*2)*p;
  function section(k,progress,shift){
-   const h=Math.min(edge,Math.max(W*.25,fighterWorldHeight(H*.7)*(k===3?2.05:3.85)));
-   const w=Math.max(W*1.4,h*2),left=(W-w)*progress;
+   const {h,w,left}=domeBackdrop(k,progress);
    g.save();g.translate(shift,0);
    g.fillStyle="#09081d";g.fillRect(0,0,W,edge);
    if(domeArt.naturalWidth){
      const sx=k%2*627+4,sy=Math.floor(k/2)*313.5+4;
      g.drawImage(domeArt,sx,sy,619,305,left,edge-h,w,h);
+     if(k===3&&lockerHit)rattleLocker(g,left,w,h,edge);
      if(edge>h){
        g.fillStyle="#1c1831";g.fillRect(0,0,W,edge-h);
        for(let j=0;j<edge-h;j+=24)domeBox(0,j,W,2,"#574255");
@@ -16976,6 +17227,7 @@ function damageProp(p,power,hero=activeCharacterId,dir=player.facing){
 }
 function strikeProps(x,y,rx,ry,power,face=0,source=null,fromBoss=false){
  if(bossIntroActive||gameOver)return;
+ if(atDome()&&!fromBoss)strikeSideline(x,y,rx,ry,power,face,source);
  for(const p of breakables){
    if(!p.hp||p.kind==="slot"||p.kind==="crystal")continue;
    const dx=propX(p)-x,dy=p.v*H-y;
@@ -17115,6 +17367,7 @@ const slotCenters=[.041,.126,.21,.412,.5,.588,.79,.874,.959];
 const casinoPushes=new Map(),shorts=[];
 let chandelierTick=-100;
 function resetRoomReactions(){
+ sideline=lockerHit=null;
  casinoPushes.clear();shorts.length=0;chandelierTick=-100;
 }
 function strikeChandelier(){
@@ -20705,6 +20958,7 @@ function voidStrike(v,m,echo=false){
  const pull=m.key==="pull",spin=m.key==="spin",dash=m.key==="dash",pass=m.key==="pass";
  const radial=pull||spin||dash||m.key==="quake";
  if(training?.boxes)practiceBox(pass?m.x:player.x,player.y,m.range,m.lane,radial?0:m.face,20);
+ if(atDome()&&!echo&&!pull)strikeSideline(pass?m.x:player.x,player.y,m.range,m.lane,(m.finish||m.key==="heavy"||m.key==="return")?2:1,radial?0:m.face,m);
  let contact=null;
  for(const e of enemies){
    if(!setTarget(e))continue;
@@ -27388,7 +27642,14 @@ function tickFlight(e){
    if(car&&d>0&&Math.abs(e.y-car.y)<22*car.s+9&&start<=car.x+8*car.s){
      stop=Math.max(start,car.x-6*car.s);kind="cab";
    }
+   const rack=f.strong&&atDome()?rackContact(e,start,d,delta):null;
+   if(rack){
+     stop=rack.point;kind="locker";lockerHit={center:rack.center,start:fxTick,d};
+     f.rack={at:t,progress:t/f.span};
+     f.span=Math.min(t+8,f.span);f.end=f.wait+f.span+13;
+   }
    const distance=Math.max(0,Math.min(delta,(stop-start)*d));
+   if(f.strong&&atDome())equipmentContact(e,f,start,d,distance,t);
    e.x=start+d*distance;
    if(f.strong){
      for(const other of enemies){
@@ -27406,7 +27667,8 @@ function tickFlight(e){
    if(distance<delta){
      f.stopped=true;
      if(f.strong){
-       impactBurst(e.x,e.y-32,kind,d);
+       if(kind==="locker")combatFoley("chainHeavy");
+       else impactBurst(e.x,e.y-32,kind,d);
        crashDamage(e,kind==="cab"?12:10,d);
      }
    }
@@ -27430,12 +27692,16 @@ function drawCrash(f,q){
  }
  g.restore();
 }
+function flightHeight(f,p,h){
+ const arc=f.hero==="ember"?Math.sin(Math.PI*p**1.65):4*p*(1-p);
+ return h*arc*(f.uppercut?1.12:f.hero==="levi"?1.29:f.hero==="ember"?.94:.6);
+}
 function drawFlight(e){
  const g=ctx,f=e.flight,t=f.age-f.wait,d=f.dir,h=fighterWorldHeight(e.y);
  const p=clamp(t/f.span,0,1),rest=clamp((t-f.span)/13,0,1),u=f.age/f.end;
  const fire=f.hero==="ember",wind=f.hero==="levi",voided=f.hero==="reaper"&&e.dying;
- const arc=fire?Math.sin(Math.PI*p**1.65):4*p*(1-p);
- const lift=f.calm?0:h*arc*(f.uppercut?1.12:wind?1.29:fire?.94:.6);
+ // After hitting the lockers the body falls from its actual impact height.
+ const lift=f.calm?0:f.rack?flightHeight(f,f.rack.progress,h)*(1-routeEase((t-f.rack.at)/Math.max(1,f.span-f.rack.at))):flightHeight(f,p,h);
  const shake=t<=0&&!f.calm?Math.sin(t*4)*4:0;
  const rot=f.calm?0:d*(wind?Math.PI*2*p:0)+d*1.46*routeEase(p*1.35)*(e.dying?1:1-routeEase(rest));
  const fade=e.dying?(voided?routeEase((u-.24)/.67):routeEase(rest)):0;
@@ -33766,6 +34032,7 @@ function update(){
  if(voidTrial?.guest)guestSupport(voidTrial);
  recordBook("combo",combo);
  tickRoomReactions();tickProps();
+ if(atDome())tickSideline();
  if(!training)tickParade();
  if(!respawning&&!gameOver&&!nightmare){
    for(const e of enemies){
@@ -34005,6 +34272,7 @@ function drawArena(frozen,finishing=null){
  if(inCrescent()&&passage){drawEntrance();ctx.restore();return}
  const wetness=drawStage();
  if(gameStarted)lightStage(wetness);
+ if(gameStarted&&atDome()&&!training)drawSideline();
  if(crossing)ctx.translate(-scrollX,0);
  if(story&&gameStarted){
    // A utility cabinet belongs to its street. Fade it out with the approach
@@ -36916,7 +37184,7 @@ const bookAreas=[
  ["quay","River landing","The ferry brings the Clan’s cargo ashore under cover of the casino lights."],
  ["floor","Crescent Casino","Listen between spins. Every machine on the floor clicks in perfect time with the chanting below."],
  ["vault","Behind the cage","The money follows one route. The summoning supplies take another. Both end at the vault."],
- ["dome","Superdome","The Clan wired the stands into a binding circle. A sold-out crowd powers the trap."]
+ ["dome","Superdome","The Clan wired the stands into a binding circle. A sold-out crowd powers the trap. Launch enemies into the lockers. Hit carts and coolers with a heavy attack, then strike spilled water to use your element."]
 ];
 const bookHeroes=[
  ["chosen","Chosen","Twin katanas carry his current. When the Clan takes Ember, he follows the broken power grid to find her.","Overload raises attack by 25%. Save it for a boss opening."],
