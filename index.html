@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- After editing either inline script, run node scripts/refresh-csp.mjs before publishing. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-zQjROuFbJo7feuFuc0f9PoK73MFw+tjUAaGSNBjVg6E=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-hQhdbde0HujBf+StdGFVcnu9d9PJ+IJFbnF5JkALcQM=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
 <meta name="referrer" content="no-referrer">
 <meta name="author" content="CHOS3N GAMING">
 <meta name="copyright" content="© 2026 CHOS3N GAMING. All rights reserved.">
@@ -28538,7 +28538,13 @@ function finishShock(){
  state(player,"idle");initSteps(player);clearInput();showGameUI();
  wavePending=false;
  if(wave!==40&&!shouldShop(wave))startCrossing();
- msg("POWER RESTORED");pickmsg(districtName(district(wave))+" · Circuit clear");
+ msg("POWER RESTORED");
+ // Skipping and watching the film both finish here. Rescue retries resume past this box.
+ if(story&&wave===40&&!emberReleased){
+   lives++;
+   pickmsg("♥ +1 LIFE");
+   sfx("life");
+ }else pickmsg(districtName(district(wave))+" · Circuit clear");
 }
 function tickShock(){
  if(document.hidden)return;
