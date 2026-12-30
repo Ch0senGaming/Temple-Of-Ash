@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- After editing either inline script, run node scripts/refresh-csp.mjs before publishing. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-GpKbZYJNXdQAtAmKLq6sFrtO4lCyWYU/sg5j/rBcVQs=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-ve9OOdfXW/uN0nnggVmpKspyh9SJUBjhF2HmZ55OhoU=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
 <meta name="referrer" content="no-referrer">
 <meta name="author" content="CHOS3N GAMING">
 <meta name="copyright" content="© 2026 CHOS3N GAMING. All rights reserved.">
@@ -7022,8 +7022,13 @@ function reflowStreet(oldW,oldH){
  for(const actor of [player,...enemies]){
    actor.x*=sx;actor.y*=sy;
    if(actor.dome!=null&&actor.play){
-     actor.play.x*=sx;actor.play.y*=sy;
-     for(const z of actor.play.marks){z.x*=sx;z.y*=sy;if(z.lane)z.rx=W/2}
+     const p=actor.play;
+     p.x*=sx;p.y*=sy;p.targetX*=sx;p.targetY*=sy;p.destX*=sx;p.destY*=sy;
+     for(const z of p.marks){
+       z.x*=sx;z.y*=sy;
+       if(z.lane)z.rx*=sx;
+       z.ry*=sy;
+     }
    }
    if(Number.isFinite(actor.previousStepX))actor.previousStepX*=sx;
    if(Number.isFinite(actor.previousStepY))actor.previousStepY*=sy;
@@ -7711,6 +7716,10 @@ function perfectStep(e){
  else if(e.bead)e.bead.parried=true;
  else if(e.nightDuel&&e.art?.original){
    for(const m of e.art.marks)if(!m.hit&&m.at-e.art.time<=10&&dangerZone(m))m.evaded=true;
+ }
+ else if(e.dome!=null&&e.play){
+   // Counter only the incoming strike. Later beats still offer their own dodge.
+   for(const m of e.play.marks)if(!m.hit&&m.at>e.play.age&&m.at-e.play.age<=10&&dangerZone(m))m.evaded=true;
  }
  else if(e.art||e.play)(e.art||e.play).parried=true;
  if(firstStoryReward("d")){tallyBook("dodges");earnMastery(5,0)}
@@ -13015,7 +13024,15 @@ function blackoutFilm(b,t,opening){
    });
  }
  function stage(){
-   if(phase){drawDome(0);drawPlayer();paintDomeBoss(b);return}
+   if(phase){
+     drawDome(0);drawPlayer();
+     if(i===3&&t>=end){
+       const size=fighterWorldHeight(b.y);
+       domeSeal(b.x,b.y,size*.5,clock,true);
+       domeSprite(3,b.x,b.y,size,b.facing,t,0,0,15);
+     }else paintDomeBoss(b);
+     return;
+   }
    const back=t>=end,F=H*(wide?.721:.61),z=Math.min(H*.334,W*.319);
    const ax=W*.716,hero=W*.237;
    drawDome(clock);wash(ink,.43);
@@ -13244,7 +13261,7 @@ function blackoutFilm(b,t,opening){
      }
    }
    const lift=calm?0:unit*.052*charge*(1-wavelet);
-   const f=phase?t<109?8+clamp(Math.floor((t-32)/21),0,3):t<148?reaperPose("release",t-109,10):32:
+   const f=phase?eclipsePose(Math.max(0,t-32),77,21):
      age<40?reaperPose("dodge",age,10):age<113?reaperPose("heavy",age-45,15):
      age<201?reaperPose("idle",clock,12,true):age<253?domeMotion(3,24,age-201,12):reaperPose("idle",clock,11,true);
    const dash=phase||calm?0:unit*.22*(1-ease(start,start+47));
@@ -13679,45 +13696,55 @@ function domeMotion(i,first,age,period,loop=false){
  const row=first===16?0:first===24?8:first===28?12:(first===32||(first===8&&i!==3))?16:20;
  return 48+row+(step>>1);
 }
+// Follow the current hit, including the few recovery frames before the next tell.
+function domeBeat(a){
+ return a.marks.find(m=>m.at+7>=a.age)||a.marks.at(-1);
+}
 function stadiumFrame(e){
- const i=e.dome,a=e.play;
- const demon=i===1&&e.awakened;
- if(i===3&&!a){
-   if(e.stun||e.hit>0)return reaperPose("hurt",e.hit||0,3);
-   if(e.locked)return reaperPose("rise",16-e.locked,7);
-   return e.running?reaperRunPose(e):domeMotion(i,32,30-Math.abs(fxTick%60-30),10);
- }
- if(e.locked||e.stun&&!a)return demon?44:e.awakened?11:8;
+ const i=e.dome,a=e.play,demon=i===1&&e.awakened;
  if(!a){
-   if(Math.abs(e.vx)+Math.abs(e.vy)>.65){
-     if(demon)return domeMotion(i,32,fxTick,4,true);
-     return domeMotion(i,16,fxTick,3,true);
+   if(i===3){
+     if(e.stun||e.hit>0)return reaperPose("hurt",e.hit||0,3);
+     if(e.locked)return reaperPose("rise",18-e.locked,7);
+     return e.running?reaperRunPose(e):domeMotion(i,32,30-Math.abs(fxTick%60-30),10);
    }
-   if(demon)return 44;
-
-   return e.awakened?11:restPose[i];
+   if(e.locked||e.stun)return demon?44:e.awakened?11:8;
+   if(Math.abs(e.vx)+Math.abs(e.vy)>.65){
+     if(demon)return domeMotion(i,32,(e.stride||0)*4,1,true);
+     return domeMotion(i,16,(e.stride||0)*8,1,true);
+   }
+   return demon?44:e.awakened?11:restPose[i];
  }
- const beat=a.marks.find(z=>z.at+10>=a.age)||a.marks[a.marks.length-1],dt=a.age-beat.at;
- if(i===3){
-   if(a.age<=12)return reaperPose("dodge",a.age-1,3);
-   if(a.pull)return reaperPose("pull",dt+14,10);
-   if(a.alt)return reaperPose("release",dt+12,5);
-   if(beat!==a.marks[0])return domeMotion(i,28,dt+9,4);
-   return e.rounds%4===1?reaperPose("heavy",dt+12,5):domeMotion(i,24,dt+12,5);
+ const m=domeBeat(a),dt=a.age-m.at;
+ if(i===0){
+   if(m.move==="rush"){
+     if(dt< -18)return 8;
+     if(dt< -6)return domeMotion(0,16,dt+18,2,true);
+     return dt<3?13:5;
+   }
+   if(m.move==="quake")return dt< -10?7:domeMotion(0,24,dt+10,4);
+   if(dt< -19)return 8;
+   return dt< -10?12:dt< -2?14:dt<5?15:7;
  }
- if(demon){
-   if(dt< -16)return 44;
-   return a.alt?domeMotion(i,44,dt+13,5):36+clamp(Math.floor((dt+13)/5),0,3);
+ if(i===1){
+   if(dt< -14)return demon?44:4;
+   const swing=(a.marks.indexOf(m)+a.k)%2;
+   if(demon)return swing?36+clamp(Math.floor((dt+12)/4),0,3):domeMotion(1,44,dt+12,4);
+   return domeMotion(1,swing?24:28,dt+12,4);
  }
- if(dt< -22)return e.awakened?11:restPose[i];
- if(!e.awakened){
-   
-   if(i===0&&!a.alt&&dt< -8)return domeMotion(i,16,a.age,2,true);
-   if(beat!==a.marks[0]&&a.marks.indexOf(beat)%2)return 4+clamp(Math.floor((dt+8)/4),0,3);
-   return domeMotion(i,a.alt?28:24,dt+15,5);
+ if(i===2){
+   if(m.move==="echo")return dt< -22?8:domeMotion(2,8,dt+22,7);
+   if(m.move==="crown")return dt< -15?11:12+clamp(Math.floor((dt+15)/5),0,3);
+   return dt< -15?4:domeMotion(2,m.at===a.wait?24:28,dt+15,5);
  }
- if(i===0)return a.alt?(dt< -8?10:dt<0?14:15):domeMotion(i,12,dt+8,4);
- return domeMotion(i,12,dt+14,6);
+ if(m.move==="rain")return 8+clamp(Math.floor((dt+33)/10),0,3);
+ if(m.move==="drop")return dt< -21?11:dt< -8?reaperPose("jump",dt+21,4):domeMotion(3,28,dt+8,3);
+ if(a.age<=12)return reaperPose("dodge",a.age-1,3);
+ if(m.move==="pull")return reaperPose("pull",dt+15,9);
+ if(m.move==="sweep")return reaperPose("heavy",dt+13,5);
+ if(m.move==="cross")return domeMotion(3,28,dt+11,4);
+ if(dt< -14)return reaperPose("idle",a.age,6,true);
+ return a.k===1?reaperPose("release",dt+14,5):domeMotion(3,24,dt+12,4);
 }
 function domeSprite(i,x,y,h,face,t,run=0,lean=0,pose=null){
  const g=ctx;
@@ -13788,9 +13815,108 @@ function drawBlitz(){
 function beginDomePhase(e){
  if(e.dome==null||e.awakened||e.dead||e.dying||respawning||gameOver||e.hp>e.maxHp*.5)return false;
  e.awakened=true;e.play=null;e.stun=e.hit=e.locked=e.vx=e.vy=0;e.attackCd=32;
- if(e.dome===2)e.rounds=1; // Open phase two with the paired summon.
+ // Each transformation leads directly into its signature pattern.
+ e.rounds=[0,0,1,2][e.dome];
  startDomeScene(e,false);
  return true;
+}
+// Lock attack geometry when casting. Animation, dodge cues and damage read
+// the same ordered marks. There are no independent timers or summoned foes.
+function planDomeAttack(e){
+ const i=e.dome,power=e.awakened,k=e.rounds++%3;
+ const wait=[44,40,53,34][i]-(power?6:0)+(k===2?10:0);
+ const x=player.x,y=player.y,gap=(roadBottom()-roadTop())/3;
+ const a={age:0,wait,k,marks:[],x:e.x,y:e.y,targetX:x,targetY:y,destX:e.x,destY:e.y,
+   recovery:[40,23,26,18][i]+(k===2?10:0)};
+ const add=(x,y,rx,ry,delay,move,mult=1,lane=false)=>{
+   const at=wait+delay;
+   // Stagger reveal times so a combo never paints the entire floor at once.
+   const tell=delay===0?wait:Math.min(delay,move==="beat"?19:move==="echo"?34:28);
+   a.marks.push({x,y,rx,ry,at,move,mult,lane,tell});
+ };
+ const row=(lane,delay,strength)=>add(W*.5,roadTop()+gap*(lane+.5),W*.5,gap*.464,delay,"beat",strength,true);
+ const radius=Math.min(49,gap*.84);
+ if(i===0){
+   a.label=["Blindside","Goal Line Stand","Pocket Collapse"][k];
+   a.destY=y;
+   if(k===0){
+     const inset=Math.min(W*.16,Math.max(42,fighterWorldHeight(y)*.57));
+     a.destX=e.facing>0?Math.max(x,W-inset):Math.min(x,inset);
+     // Only the lane forward of his starting point is dangerous.
+     const near=e.x,far=e.facing>0?W:0;
+     add((near+far)/2,y,Math.abs(far-near)/2,Math.min(26,gap*.59),0,"rush",1,true);
+     if(power)add(a.destX,y,86,radius,32,"slam",.56);
+   }else{
+     a.destX=x;
+     add(x,y,k===1?94:68,radius,0,"slam");
+     if(k===2){
+       for(const s of [-1,1]){
+         const edge=x+s*Math.min(W*.28,131);
+         if(edge>0&&edge<W)add(edge,y,64,radius*.81,34,"quake",power?.72:.6);
+       }
+     }else if(power){
+       a.returning=true;
+       add(e.x,e.y,87,radius,36,"slam",.7);
+     }
+   }
+ }else if(i===1){
+   const first=clamp(Math.floor((y-roadTop())/gap),0,2);
+   a.label=[power?"Infernal Cadence":"Downbeat","Reprise","Final Measure"][k];
+   const spacing=power?21:26;
+   if(k===2){
+     // The downbeat leaves two lanes. The chord leaves exactly one.
+     row(first,0,.65);
+     for(const offset of [1,2])row((first+offset)%3,36,.57);
+     if(power)row(first,72,.52);
+   }else{
+     const pattern=k===0?[0,1,2,0]:[0,2,0,1];
+     for(let j=0;j<(power?4:3);j++)row((first+pattern[j])%3,j*spacing,.65);
+   }
+ }else if(i===2){
+   if(k===1){
+     a.echo=Math.floor((e.rounds-2)/3)%2;
+     a.label=power?"Possession":a.echo?"Echo • Downbeat":"Echo • Blindside";
+     const w=Math.min(25,gap*.54);
+     add(W/2,y,W/2,w,0,"echo",1,true);
+     if(power){
+       const other=y>H*.705?roadTop()+gap*.5:roadBottom()-gap*.5;
+       add(W/2,other,W/2,w,36,"echo",.78,true);
+     }
+   }else{
+     a.label=k===2?"Crown of Thorns":"Blood Seal";
+     const spread=Math.min(116,W*.26);
+     const center=clamp(x,spread*.93,W-spread*.93);
+     const sideDelay=k===2?0:31;
+     if(!k)add(x,y,72,radius,0,"seal");
+     for(const sign of [-1,1]){
+       const sy=clamp(y+sign*gap*.43,roadTop(),roadBottom());
+       add(center+sign*spread,sy,Math.min(spread*.58,55),radius*.74,sideDelay,"seal",.7);
+     }
+     if(k===2)add(center,y,power?86:72,radius,37,"crown");
+   }
+ }else{
+   const side=x<W/2?1:-1;
+   a.destX=clamp(x+side*74,30,W-30);a.destY=y;
+   a.face=-side;
+   const r=Math.min(39,gap*.82);
+   a.label=k===0?"Shadow Cleave":k===1?(power?"Reaper’s Release":"Void Pull"):"Eclipse Fall";
+   if(k===2){
+     // The blades are a single strike per marked patch, not one hit per blade.
+     const spread=Math.min(W*.27,130);
+     for(const s of [-1,1]){
+       const px=x+s*spread;
+       if(px>0&&px<W)add(px,y,spread*.44,r,0,"rain",.55);
+     }
+     add(x,y,84,r,35,"drop",.9);
+     if(power)add(W*.5,y,W*.5,Math.min(25,gap*.55),67,"sweep",.56,true);
+   }else{
+     a.pull=k===1&&!power;
+     add(x,y,87,r,0,a.pull?"pull":"cleave",.78);
+     if(k===1||power)add(a.destX,y,76,r,22,"cross",.78);
+     if(k===1&&power)add(W/2,y,W/2,Math.min(29,gap*.59),53,"sweep",.65,true);
+   }
+ }
+ return a;
 }
 function domeBossStep(e){
  const i=e.dome;
@@ -13804,71 +13930,55 @@ function domeBossStep(e){
    e.vy=clamp(dy+Math.sin(fxTick*.055)*i*6,-2.2,2.2);
    e.x+=e.vx;e.y+=e.vy;constrain(e);
    if(i===3)advanceReaperStride(e,e,startX,startY);
+   else{
+     const distance=Math.hypot(e.x-startX,e.y-startY);
+     e.stride=((e.stride||0)+(e.vx*e.facing<0?-1:1)*distance/(fighterWorldHeight(e.y)*1.25)+1)%1;
+   }
    if(e.attackCd>0)return;
-   const alt=++e.rounds%2===0;
-   const wait=[44,40,53,34][i]-(e.awakened?6:0);
-   const a=e.play={age:0,wait,alt,marks:[],x:e.x,y:e.y};
-   if(i===3){
-     a.pull=alt&&!e.awakened;
-     a.label=alt?(e.awakened?"Reaper’s Release":"Void Pull"):"Shadow Cleave";
-   }
-   const mark=(x,y,rx,ry,delay=0,lane=false)=>a.marks.push({x,y,rx,ry,at:wait+delay,lane});
-   if(i===0){
-     if(alt){mark(player.x,player.y,98,55);if(e.awakened)mark(e.x,e.y,104,50,22)}
-     else{mark(W/2,player.y,W/2,26,0,true);e.y=player.y}
-   }else if(i===1){
-     const gap=(roadBottom()-roadTop())/3;
-     const first=clamp(Math.floor((player.y-roadTop())/gap),0,2);
-     for(let j=0;j<(e.awakened?4:3);j++)mark(W/2,roadTop()+gap*((first+j*(alt?2:1))%3+.5),W/2,gap*.46,j*(e.awakened?19:26),true);
-   }else if(i===2){
-     if(alt){
-       // Echoes belong to this cast. Interrupting it also removes all pending hits.
-       a.echo=(e.rounds/2-1)%2;
-       a.label=a.echo?"Echo • Downbeat":"Echo • Blindside";
-       a.targetX=player.x;
-       mark(W/2,player.y,W/2,25,0,true);
-       if(e.awakened){
-         const y=player.y>(roadTop()+roadBottom())/2?roadTop()+28:roadBottom()-28;
-         mark(W/2,y,W/2,24,34,true);
-       }
-     }else{
-       mark(player.x,player.y,72,46);
-       for(const sign of [-1,1])mark(player.x+sign*106,clamp(player.y+sign*36,roadTop(),roadBottom()),52,39,16);
-     }
-   }else{
-     const side=player.x<W/2?1:-1;
-     a.destX=clamp(player.x+side*74,30,W-30);a.destY=player.y;e.facing=-side;
-     mark(player.x,player.y,93,39);
-     if(e.awakened||alt)mark(player.x+side*74,player.y,83,46,18);
-     if(e.awakened&&alt)mark(W/2,player.y,W*.5,29,42,true);
-   }
+   e.vx=e.vy=0;e.running=false;
+   e.play=planDomeAttack(e);
    tone(115+i*56,.24,.05,"triangle");
  }
- const a=e.play,t=++a.age,m=a.marks[0],last=a.marks[a.marks.length-1];
- if(i===3){
-   const u=routeEase((t-1)/11);
-   e.x=lerp(a.x,a.destX,u);e.y=lerp(a.y,a.destY,u);
- }
+ const a=e.play,t=++a.age,first=a.marks[0],last=a.marks.at(-1);
  if(i===0){
-   const p=routeEase((t-a.wait+10)/10);
-   e.x=lerp(a.x,m.lane?(e.facing===1?W-42:42):m.x,p);e.y=lerp(a.y,m.y,p);constrain(e);
+   const back=a.returning&&t>first.at;
+   const p=back?1-routeEase((t-last.at+20)/20):routeEase((t-a.wait+18)/18);
+   // Meet the original target on impact, then follow through without a second hit.
+   e.x=a.k===0?(t<=a.wait?lerp(a.x,a.targetX,p):lerp(a.targetX,a.destX,routeEase((t-a.wait)/10))):lerp(a.x,a.destX,p);
+   e.y=lerp(a.y,a.destY,a.k===0?routeEase(t/16):p);
+   if(back)e.facing=Math.sign(a.x-a.destX)||e.facing;
+   constrain(e);
+ }else if(i===3){
+   const drop=a.k===2;
+   const p=drop?routeEase((t-a.wait-14)/21):routeEase((t-1)/11);
+   if(p>0)e.facing=a.face;
+   // Meet the original target on impact, then follow through without a second hit.
+   e.x=a.k===0?(t<=a.wait?lerp(a.x,a.targetX,p):lerp(a.targetX,a.destX,routeEase((t-a.wait)/10))):lerp(a.x,a.destX,p);e.y=lerp(a.y,a.destY,p);constrain(e);
  }
- for(const z of a.marks)if(t===z.at){
-   combatFoley(i===3?"slash":"heavy");
-   const dx=(player.x-z.x)/z.rx,dy=(player.y-z.y)/z.ry;
-   if(z.lane?Math.abs(dx)<=1&&Math.abs(dy)<=1:dx*dx+dy*dy<=1){
-     const before=player.hp;
-     damagePlayer(e.damage*(i===1?.65:i===3?.78:1),e);
-     if(a.pull&&z===m&&player.hp<before&&!respawning){
-       player.vx=clamp((e.x-player.x)*.16,-13,13);player.vy=(e.y-player.y)*.08;
-     }
-     if(i===2&&a.echo==null&&player.hp<before&&!respawning){
-       e.hp=Math.min(e.maxHp,e.hp+Math.round(e.maxHp*.016));
-       if(e.awakened)player.energy=Math.max(0,player.energy-12);
-     }
+ if(t===a.wait-15)combatFoley(["windHeavy","windSwing","chainSwing","chainDrag"][i]);
+ let struck=false;
+ for(const m of a.marks){
+   if(t!==m.at)continue;
+   m.hit=true;
+   if(!struck)combatFoley(i===0?m.move==="rush"?"heavy":"thunderfall":
+     i===1?e.awakened?"fireHit":"staffHit":i===2?"chainHit":m.move==="drop"?"bladeHeavyHit":"slash");
+   struck=true;
+   if(m.evaded||!dangerZone(m)||respawning||gameOver)continue;
+   const before=player.hp;
+   damagePlayer(e.damage*m.mult,e);
+   if(player.hp>=before||respawning||gameOver)continue;
+   if(m.move==="pull"){
+     player.vx=clamp((e.x-player.x)*.16,-13,13);player.vy=(e.y-player.y)*.08;
+   }
+   if(i===2&&a.echo==null&&!a.drained){
+     a.drained=true;
+     e.hp=Math.min(e.maxHp,e.hp+Math.round(e.maxHp*.016));
+     if(e.awakened)player.energy=Math.max(0,player.energy-12);
    }
  }
- if(t>last.at+16){e.play=null;e.locked=[40,23,26,16][i];e.attackCd=e.locked+(e.awakened?20:37)}
+ if(t>last.at+16){
+   e.play=null;e.locked=a.recovery;e.attackCd=e.locked+(e.awakened?20:37);
+ }
 }
 function drawDomeEcho(a,m,dt){
  if(dt< -42||dt>=16)return;
@@ -13883,48 +13993,138 @@ function drawDomeEcho(a,m,dt){
  if(i)domeArc(x+dir*h*.25,m.y-h*.5,h,clamp((dt+12)/24,0,1),"#ffbb64");
  ctx.restore();
 }
+function domeWarning(e,a,m,dt,c){
+ const g=ctx,p=1+dt/m.tell;
+ const active=m===a.marks.find(z=>!z.hit&&!z.evaded);
+ const color=dt>=-10?"#ffdf70":c;
+ g.save();
+ g.lineWidth=2;
+ g.beginPath();
+ if(m.lane)g.rect(m.x-m.rx,m.y-m.ry,m.rx*2,m.ry*2);
+ else g.ellipse(m.x,m.y,m.rx,m.ry,0,0,Math.PI*2);
+ g.fillStyle=color;g.globalAlpha=.09+p*.17;g.fill();
+ g.globalAlpha=active?.98:.67;g.strokeStyle=color;g.stroke();
+ if(m.lane){
+   const length=m.rx*p;
+   g.fillRect(m.x-length,m.y+m.ry-3,2*length,3);
+   if(m.move==="rush"){
+     const dir=e.facing;
+     for(let x=m.x-m.rx+21;x<m.x+m.rx-8;x+=49){
+       g.beginPath();g.moveTo(x,m.y-6);g.lineTo(x+dir*8,m.y);g.lineTo(x,m.y+6);g.stroke();
+     }
+   }
+ }else{
+   g.beginPath();g.ellipse(m.x,m.y,m.rx+4,m.ry+4,0,-Math.PI*.5,Math.PI*(2*p-.5));g.stroke();
+ }
+ if(active){
+   g.globalAlpha=1;g.font="bold 11px Arial";g.textAlign="center";g.textBaseline="middle";
+   const label=a.label.toUpperCase(),w=g.measureText(label).width+12;
+   const px=clamp(m.x,w/2+6,W-w/2-6);
+   // Keep the callout above both fighters, even as a charge crosses the lane.
+   const py=Math.min(m.y-m.ry-12,roadTop()-fighterWorldHeight(roadTop())*.9-12);
+   domeBox(px-w/2,py-9,w,17,"#07091de8");g.fillStyle=color;g.fillText(label,px,py);
+ }
+ g.restore();
+}
+function domeImpact(m,dt,c){
+ const g=ctx,p=dt/16;
+ g.save();g.globalAlpha=(1-p)*.94;g.lineWidth=2;
+ if(m.lane){
+   domeBox(m.x-m.rx,m.y-m.ry,m.rx*2,m.ry*2,c+"77");
+   for(const s of [-1,1])domeBox(m.x-m.rx,m.y+s*m.ry*p,2*m.rx,2,c);
+ }else{
+   g.beginPath();g.ellipse(m.x,m.y,m.rx,m.ry,0,0,2*Math.PI);
+   g.fillStyle=c+"4a";g.fill();g.strokeStyle=c;g.stroke();
+ }
+ if(m.move==="slam"||m.move==="quake"){
+   for(let n=0;n<12;n++){
+     const v=n*2.4,r=m.rx*(.5+.5*p),x=m.x+r*Math.cos(v),y=m.y+m.ry*Math.sin(v)*p;
+     g.strokeStyle=n%2?c:"#fff5ac";g.beginPath();g.moveTo(m.x,m.y);
+     g.lineTo((x+m.x)/2+6,(y+m.y)/2-3);g.lineTo(x,y);g.stroke();
+     domeBox(x,y-(14+n%5*6)*Math.sin(Math.PI*p),4,5,c);
+   }
+ }else if(m.move==="beat"){
+   for(let j=0;j<10;j++){
+     const x=(j+.5)*W/10,dy=Math.sin(p*Math.PI)*(12+18*Math.abs(Math.sin(j*34)));
+     domeBox(x-1,m.y-dy,2,dy,c);
+     g.fillStyle="#fff4bc";g.font="bold 15px serif";g.fillText(j%2?"♪":"♫",x-5,m.y-dy);
+   }
+ }else if(m.move==="seal"||m.move==="crown"){
+   domeSeal(m.x,m.y,m.rx,dt,true);
+   for(let j=-2;j<=2;j++){
+     const x=m.x+m.rx*j*.36,h=m.ry*(2.4-.32*Math.abs(j))*Math.sin(Math.PI*p);
+     g.fillStyle=j%2?c:"#ffd2f6";g.beginPath();g.moveTo(x-6,m.y);
+     g.lineTo(x+j*5,m.y-h);g.lineTo(x+6,m.y);g.fill();
+   }
+ }else if(m.move==="sweep"||m.move==="cleave"||m.move==="cross"||m.move==="drop"){
+   domeArc(m.x,m.y-m.ry*.78,m.ry*2.6,(dt+1)/17,c);
+ }
+ g.restore();
+}
+function domeRift(m,dt,c){
+ const g=ctx,p=clamp((dt+21)/21,0,1),h=fighterWorldHeight(m.y);
+ g.save();g.globalAlpha=dt<0?p:1-dt/9;
+ for(let j=-2;j<=2;j++){
+   const px=m.x+j*m.rx*.37,py=m.y-h*(1-p*p)*(1.28-.07*Math.abs(j));
+   const w=h*.48;
+   domeBox(px-1,py-w*.88,2,w*.88,c+"99");
+   paintEclipseBlade(g,{wave:Math.abs(j)%2},px,py-w*.44,Math.PI/2,w,1,false);
+ }
+ g.restore();
+}
 function paintDomeBoss(e){
  const g=ctx,i=e.dome,a=e.play,d=domeRoster[i],h=fighterWorldHeight(e.y)*[1.37,1.28,1.22,1][i];
+ const calm=impactReduced(),c=i===1&&e.awakened?"#ff594d":d[5];
  g.save();
  if(e.awakened)domeSeal(e.x,e.y,h*.5,fxTick,true);
- if(e.hit>0)g.globalAlpha=.7;
+ let air=0,lean=i===3&&!a&&!e.stun&&!e.locked&&!(e.hit>0)?e.runLean||0:0;
  if(a){
-   if(a.pull){
-     const u=clamp(a.age/a.wait,0,1),m=a.marks[0];
-     for(let j=0;j<18;j++){
-       const p=j/18*u,x=lerp(e.x,m.x,p),y=lerp(e.y,m.y,p)-h*.49+Math.sin(p*8+a.age*.17)*9;
-       g.strokeStyle=j%2?"#d490ff":"#6c2493";g.lineWidth=2;
-       g.beginPath();g.ellipse(x,y,4,2,j*.4,0,7);g.stroke();
+   const beat=domeBeat(a),dt=a.age-beat.at;
+   if(i===0){
+     if(beat.move==="slam")air=Math.sin(Math.PI*clamp((dt+19)/19,0,1))*h*.42;
+     if(beat.move==="rush"&&dt<0){
+       lean=dt< -18?-.105:.125;
+       if(dt> -18&&!calm)for(let n=0;n<8;n++){
+         domeBox(e.x-e.facing*(h*.23+n*5),e.y-h*(.16+n*.078),-e.facing*(20+n*5),2,n%2?c:"#f9d1ff");
+       }
      }
-   }
-   if(i===3&&e.awakened&&a.alt){
-     domeBox(0,0,W,H,"#09011c70");
-     for(const m of a.marks)if(!m.lane&&a.age<m.at){
-       g.save();g.globalAlpha=.38;domeSprite(3,m.x,m.y,h,-e.facing,fxTick);g.restore();
+   }else if(i===1){
+     if(!calm&&dt>=-10&&dt<8)domeArc(e.x+e.facing*h*.22,e.y-h*.54,h,(dt+10)/18,c);
+   }else if(i===2){
+     if(!calm)air=h*.093*Math.sin(Math.PI*a.age/(a.marks.at(-1).at+17));
+     if(dt<0)domeSeal(e.x,e.y-h*.61-air,h*.32,a.age);
+   }else{
+     if(beat.move==="drop")air=Math.sin(Math.PI*clamp((dt+21)/21,0,1))*h*.65;
+     if(a.pull&&a.age<=a.wait+10){
+       const u=clamp(a.age/a.wait,0,1)*clamp((a.wait+10-a.age)/10,0,1);
+       for(let j=0;j<18;j++){
+         const p=j/18*u,x=lerp(e.x,beat.x,p),y=lerp(e.y,beat.y,p)-h*.49+Math.sin(p*8+(calm?0:a.age*.17))*9;
+         g.strokeStyle=j%2?"#d490ff":"#6c2493";g.lineWidth=2;g.beginPath();g.ellipse(x,y,4,2,j*.4,0,7);g.stroke();
+       }
      }
-   }
-   if(i===3&&a.age<12&&!impactReduced()){
-     g.save();g.globalAlpha*=.48*(1-a.age/12);
-     domeSprite(i,a.x,a.y,h,e.facing,fxTick,0,0,37);g.restore();
+     if(e.awakened&&beat.move==="cross"&&dt<6){
+       g.save();g.globalAlpha=.45;
+       domeSprite(3,a.targetX,a.targetY,h,-e.facing,a.age,0,0,domeMotion(3,24,dt+13,4));g.restore();
+     }
+     if(a.k!==2&&a.age<12&&!calm){
+       g.save();g.globalAlpha=.48*(1-a.age/12);
+       domeSprite(i,a.x,a.y,h,e.facing,fxTick,0,0,37);g.restore();
+     }
    }
    for(const m of a.marks){
-     const dt=a.age-m.at;
-     if(a.echo!=null)drawDomeEcho(a,m,dt);
-     if(dt<0&&dt>=-54)fightMarker(m.x,m.y,m.rx,m.ry,d[5],m===a.marks[0]?(a.label||d[e.awakened?3:2]):"",m.lane);
-     if(dt>=0&&dt<16){
-       g.save();g.globalAlpha*=1-dt/16;g.strokeStyle=d[5];g.lineWidth=4;
-       if(m.lane)domeBox(0,m.y-m.ry,W,m.ry*2,d[5]+"99");
-       if(i===3)domeArc(m.x,m.y-h*.35,h*1.4,(dt+1)/17,d[5]);
-       else if(i===2)domeSeal(m.x,m.y,m.rx,fxTick,true);
-       else{g.beginPath();g.ellipse(m.x,m.y,m.rx*(.6+dt/26),m.ry,0,0,7);g.stroke()}
-       g.restore();
-     }
+     const age=a.age-m.at;
+     if(age< -m.tell||age>=16)continue;
+     if(m.move==="echo")drawDomeEcho(a,m,age);
+     if(m.move==="rain"&&!calm&&age>=-21&&age<9)domeRift(m,age,c);
+     if(age<0&&!m.evaded)domeWarning(e,a,m,age,c);
+     if(age>=0)domeImpact(m,age,c);
    }
  }
- const pose=stadiumFrame(e);
- const air=i===0&&a?.alt?Math.sin(Math.PI*clamp((a.age-a.wait+17)/17,0,1))*h*.36:0;
- const lean=i===3&&!a&&!e.stun&&!e.locked&&!(e.hit>0)?e.runLean||0:0;
- domeSprite(i,e.x,e.y-air,h,e.facing,fxTick,0,lean,pose);
+ if(e.hit>0)g.globalAlpha=.7;
+ if(air>0){
+   g.fillStyle="#05051c85";g.beginPath();g.ellipse(e.x,e.y,h*.34,h*.062,0,0,Math.PI*2);g.fill();
+ }
+ domeSprite(i,e.x,e.y-air,h,e.facing,fxTick,0,calm?0:lean,stadiumFrame(e));
  g.restore();
 }
 // End times are combat ticks. The final line also sets the end of the scene.
@@ -20602,6 +20802,10 @@ function paintEclipseBlade(g,s,x,y,angle,size,alpha,boost){
  else{g.moveTo(-32,0);g.lineTo(33,0)}
  g.stroke();g.fillStyle="#fff";g.fillRect(-2,-2,4,4);g.restore();
 }
+// One descent per cast. Frame 15 stays planted until the combat clock ends it.
+function eclipsePose(t,drop,period){
+ return t<drop?domeMotion(3,8,t,period):reaperPose("release",t-drop,6);
+}
 function paintTotalEclipse(u){
  const g=ctx,t=u.t,d=Math.min(W,H),r=d*.174,cx=W*.5,cy=H*.26;
  const fade=routeEase(t/16)*(1-routeEase((t-u.end+14)/14));
@@ -20623,8 +20827,7 @@ function paintTotalEclipse(u){
  g.globalAlpha*=1-routeEase((t-32)/9);g.fillText("TOTAL ECLIPSE",cx,cy+5,r*1.85);g.restore();
  for(const e of enemies)if(!e.dead&&!e.dying)drawEnemy(e);
  const h=fighterWorldHeight(player.y);
- const cast=t<39?domeMotion(3,8,t,14):reaperPose("release",t<108?(t-39)%23:t-108,7);
- domeSprite(3,player.x,player.y,h,player.facing,t,0,0,t>136?32:cast);
+ domeSprite(3,player.x,player.y,h,player.facing,t,0,0,eclipsePose(t,39,12));
 
  const gap=Math.min(.24*W,r*1.22),pitch=(cx-gap-.025*W)/6;
  for(const s of u.shots){
