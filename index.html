@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- After editing either inline script, run node scripts/refresh-csp.mjs before publishing. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-kDH19Xo3WTW9M5IZyAQD2vYxowvupZedx4RNOWxHszA=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-eVmwIQxa4UYv1eBkcuYgPeJBe8fAGfmhooIpdnLmTw4=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
 <meta name="referrer" content="no-referrer">
 <meta name="author" content="CHOS3N GAMING">
 <meta name="copyright" content="© 2026 CHOS3N GAMING. All rights reserved.">
@@ -7018,8 +7018,8 @@ function reflowStreet(oldW,oldH){
    if(dash?.key==="dash"){dash.startX*=sx;dash.startY*=sy;dash.goalX*=sx;dash.goalY*=sy}
    if(actor.art&&!actor.art.titan){
      const a=actor.art;
-     for(const key of ["x","end","fromX"])if(Number.isFinite(a[key]))a[key]*=sx;
-     for(const key of ["y","fromY"])if(Number.isFinite(a[key]))a[key]*=sy;
+     for(const key of ["x","end","fromX","originX"])if(Number.isFinite(a[key]))a[key]*=sx;
+     for(const key of ["y","fromY","originY"])if(Number.isFinite(a[key]))a[key]*=sy;
      for(const m of a.marks||[]){
        m.x*=sx;m.y*=sy;
        if(m.lane){m.rx*=sx;m.ry*=sy}
@@ -7031,6 +7031,10 @@ function reflowStreet(oldW,oldH){
        m.x*=sx;m.y*=sy;m.rx*=sx;m.ry*=sy;
      }
      if(a.type===1){a.fromX*=sx;a.end*=sx;a.reach*=sx}
+     if(a.grab){
+       const b=a.grab;b.x*=sx;b.y*=sy;b.hand*=sx;b.end*=sx;
+     }
+     for(const m of a.marks)if(m.wave){m.start*=sx;m.step*=sx}
    }
    if(actor.dome!=null&&actor.play){
      const p=actor.play;
@@ -7664,8 +7668,11 @@ function activeDodgeCost(){return voidTrial?14: isLevi()?leviDodgeEnergy:emberAc
 function burstEnergy(){
  return Math.max(20,35-(upgrades.thunderBurst-1)*1.5);
 }
+function titanHolding(e){
+ return !!e.art?.grab&&!e.dead&&!e.dying&&e.hp>0;
+}
 function acceptsCombatInput(){
- return gameStarted && !guestScene && !passage && !ultimate && !heroFilm && !activeLegendScene() && !chapterTitleTicks && !legendIntro && !ritualFilm && !paused && !gameOver && !respawning && !bossIntroActive &&
+ return gameStarted && !guestScene && !passage && !enemies.some(titanHolding) && !ultimate && !heroFilm && !activeLegendScene() && !chapterTitleTicks && !legendIntro && !ritualFilm && !paused && !gameOver && !respawning && !bossIntroActive &&
         pierState!=="scene" && boxPhase!=="film" && !opening && !calling && !nightmare && !(assistFrame>0 && assistFrame<assistEnd);
 }
 // Pointer and keyboard already send one event per press. Poll only pad edges.
@@ -10568,6 +10575,7 @@ secondary=
 // Resolve damage before reporting hit credit. The first blow to reach half
 // health starts a phase break, even during a multi-hit finisher or a burn.
 function subtractFoeHp(e,amount){
+ if(submerged(e))return 0;
  const before=e.hp;
  if(e.nightDuel){
    if(e.legendScene||e.art?.transform||before<=0)return 0;
@@ -27182,8 +27190,44 @@ function startFeuArt(e){
    put(e.x,e.y,105,48,tell);
    if(rage)put(e.x,e.y,145,64,tell+24);
  }
+ if(type===1&&rage)put(W*.5,marks[0].y,W*.46,13,tell+48);
  e.art={feu:true,transform,type,time:0,spec:{name:["Wandering Lights","Phantom Crossing","Soul Burst"][type],color:"#7fffe6"},marks};
  e.vx=e.vy=0;e.route=null;state(e,"special");
+}
+function drawSpiritSplit(e,a){
+ const g=ctx,t=a.time,until=a.marks.at(-1).at+18-t;
+ const spread=routeEase(t/15)*routeEase(until/18);
+ const h=fighterWorldHeight(e.y),gap=Math.min(W*.22,h*1.65);
+ const side=e.x<W/2?1:-1;
+ const nearEdge=Math.min(e.x,W-e.x)<gap+W*.055;
+ const sources=[{x:e.x,y:e.y-h*.68}];
+ for(let j=0;j<2;j++){
+   const offset=nearEdge?side*(1+j)*gap:(j?1:-1)*gap;
+   const x=e.x+spread*(offset+Math.sin(t*.065+j*3)*gap*.08);
+   const y=e.y-spread*h*(.22+.1*Math.cos(t*.08+j*3));
+   sources.push({x,y:y-h*.52});
+   g.save();g.globalAlpha*=.64*spread;
+   g.translate(x,y);g.scale(.79,.79);g.translate(-x,-y);
+   drawFeuFollets({...e,x,y,facing:Math.sign(player.x-x)||1,fever:false});
+   g.restore();
+ }
+ // The gold diamond stays with the only damageable spirit.
+ g.save();g.translate(e.x,e.y-h*1.35);g.rotate(Math.PI/4);
+ g.fillStyle="#ffe895";g.strokeStyle="#513418";g.lineWidth=1.4;
+ g.fillRect(-5,-5,10,10);g.strokeRect(-5,-5,10,10);g.restore();
+ a.marks.forEach((m,i)=>{
+   const left=m.at-t;
+   if(m.evaded||m.hit||left<0||left>19)return;
+   const p=sources[a.type===1?1+i%2:i%3];
+   const dest=m.lane?clamp(p.x,m.x-m.rx,m.x+m.rx):m.x;
+   g.save();
+   for(let j=5;j>=0;j--){
+     const u=clamp(1-(left+j*.85)/19,0,1);
+     g.globalAlpha=(6-j)/6;g.fillStyle=j?(e.fever?"#c994ff":"#4effdb"):"#efffff";
+     g.beginPath();g.arc(lerp(p.x,dest,u),lerp(p.y,m.y,u)-h*1.35*u*(1-u),7-j,0,Math.PI*2);g.fill();
+   }
+   g.restore();
+ });
 }
 function tickFeuArt(e){
  const a=e.art;a.time++;
@@ -27220,7 +27264,15 @@ function tickFeuMove(e){
 // Check the center of the player's feet. Leave a safe strip just inside the paint.
 const titanInset=4;
 function titanImminent(a,m){
- if(m.hit||m.evaded||m.at-a.time>10||!dangerZone(m,titanInset))return false;
+ if(m.hit||m.evaded||m.at-a.time>10)return false;
+ if(m.wave){
+   // Let the player react before the approaching crest reaches their feet.
+   if(a.connected||a.time>=m.at+m.duration)return false;
+   const steps=Math.min(9-Math.max(0,m.at-a.time-1),m.duration-1-Math.max(0,a.time-m.at+1));
+   const end=m.x+m.step*Math.max(0,steps);
+   return dangerZone({...m,x:clamp(player.x,Math.min(m.x,end),Math.max(m.x,end))},titanInset);
+ }
+ if(!dangerZone(m,titanInset))return false;
  return m.lane?a.time<m.at+17:a.time<m.at;
 }
 // The lane starts at the boss and shortens as he passes. Collision clips the
@@ -27240,8 +27292,17 @@ function startTitanArt(e,force=null){
  const tell=rage?38:52,marks=[];
  const put=(x,y,rx,ry,at,lane=false)=>marks.push({x:clamp(x,W*.025,W*.975),y:clamp(y,roadTop(),roadBottom()),rx,ry,at,lane,hit:false});
  e.facing=Math.sign(player.x-e.x)||e.facing||1;
- const a={titan:true,transform,type,time:0,tell,marks,fromX:e.x,spec:{name:["Earthshaker","Bayou Bulldozer","Quake Breaker","Crushing Fist"][type],color:rage?"#ff955c":"#e7c078"}};
- if(type===0)put(e.x,e.y,122,52,tell);
+ const a={titan:true,transform,type,time:0,tell,marks,fromX:e.x,spec:{name:["Earthshaker","Bayou Bulldozer","Quake Breaker","Crushing Fist","Bayou Toss"][type],color:rage?"#ff955c":"#e7c078"}};
+ if(type===0){
+   put(e.x,e.y,122,52,tell);
+   // Only the leading crests can hit. An entire slam can deal damage once.
+   for(const side of [-1,1]){
+     const start=e.x+side*136;
+     if(start<-28||start>W+28)continue;
+     marks.push({wave:true,start,x:start,y:e.y,rx:32,ry:23,at:tell+12,
+       step:side*(rage?6.3:5.4),duration:34,hit:false});
+   }
+ }
  if(type===1){
    a.dir=e.facing;a.reach=23;a.end=clamp(e.x+a.dir*300,W*.025,W*.975);
    put(e.x,e.y,0,25,tell,true);titanLane(a,marks[0],e.x);
@@ -27253,10 +27314,51 @@ function startTitanArt(e,force=null){
    // screen edge would slide the fist back through the boss.
    marks.push({x:e.x+e.facing*50,y:e.y,rx:50,ry:27,at:a.tell,hit:false});
  }
+ if(type===4){
+   a.tell=rage?31:38;
+   marks.push({x:e.x+e.facing*44,y:e.y,rx:44,ry:28,at:a.tell,hit:false});
+ }
  e.titanRecovery=0;e.art=a;e.vx=e.vy=0;e.route=null;state(e,"special");
+}
+function titanCatch(e,a,m){
+ if(m.evaded||player.inv>0||respawning||gameOver||bossIntroActive||nightmare||voidTrial?.veil||!dangerZone(m,titanInset))return;
+ const hand=clamp(e.x+e.facing*fighterWorldHeight(e.y)*.55,W*.06,W*.94);
+ const dir=(e.facing>0?W-hand:hand)<W*.24?-e.facing:e.facing;
+ a.grab={x:player.x,y:player.y,hand,end:clamp(hand+dir*Math.min(W*.42,207),W*.065,W*.935),lift:0,angle:0};
+ clearInput();player.vx=player.vy=0;
+}
+function advanceThrow(e,a){
+ const b=a.grab,t=a.time-a.tell,up=routeEase(t/11),flight=clamp((t-11)/19,0,1);
+ player.x=lerp(lerp(b.x,b.hand,up),b.end,flight);
+ player.y=lerp(b.y,e.y,up);
+ b.lift=fighterWorldHeight(e.y)*(.78*up*(1-flight)+2.9*flight*(1-flight));
+ b.angle=impactReduced()?0:Math.sign(b.end-b.hand)*(.35*up*(1-flight)+1.25*Math.sin(Math.PI*flight));
+ if(t<30)return;
+ a.grab=null;
+ damagePlayer(Math.round(e.damage*1.32),e);
+ legendBurst(e,player.x,player.y,45,18);camera(5,8);
 }
 function tickTitanArt(e){
  const a=e.art;a.time++;
+ if(a.grab){
+   advanceThrow(e,a);
+   if(a.grab)return;
+ }
+ if(a.type===4&&a.time===a.tell){
+   const m=a.marks[0];m.hit=true;titanCatch(e,a,m);
+   if(a.grab)return;
+ }
+ if(a.type===0){
+   for(const m of a.marks){
+     if(!m.wave||m.hit||m.evaded||a.time<m.at)continue;
+     // Resolve the position that was painted on the previous frame.
+     if(!a.connected&&player.inv<=0&&dangerZone(m,titanInset)){
+       a.connected=true;damagePlayer(Math.round(e.damage*.88),e);
+     }
+     m.x=m.start+m.step*(a.time-m.at+1);
+     if(a.connected||a.time>=m.at+m.duration||m.x<-m.rx||m.x>W+m.rx)m.hit=true;
+   }
+ }
  if(a.type===1&&a.time>=a.tell&&a.time<a.tell+18){
    const m=a.marks[0];
    e.x=lerp(a.fromX,a.end,(a.time-a.tell+1)/18);constrain(e);
@@ -27267,16 +27369,23 @@ function tickTitanArt(e){
    titanLane(a,m,e.x);
  }
  for(const m of a.marks){
-   if(m.lane||m.hit||a.time<m.at)continue;
+   if(m.lane||m.wave||m.hit||a.time<m.at)continue;
    m.hit=true;
    bossBreak(m.x,m.y,m.rx,m.ry);
-   if(!m.evaded&&dangerZone(m,titanInset))damagePlayer(Math.round(e.damage*(a.type===3?1:1.42)),e);
+   if(!m.evaded&&dangerZone(m,titanInset)){
+     if(a.type===0&&player.inv<=0){
+       a.connected=true;
+       for(const wave of a.marks)if(wave.wave)wave.hit=true;
+     }
+     damagePlayer(Math.round(e.damage*(a.type===3?1:1.42)),e);
+   }
    legendBurst(e,m.x,m.y,m.rx,m.ry);camera(a.type===3?3:6,10);
  }
- const end=a.type===1?a.tell+18:a.marks[a.marks.length-1].at+8;
+ if(a.type===0&&a.marks.some(m=>m.wave&&!m.hit&&!m.evaded))return;
+ const end=a.type===1?a.tell+18:a.type===0?a.tell+8:a.marks[a.marks.length-1].at+8;
  if(a.time<end)return;
  if(a.type===1){legendBurst(e,e.x,e.y,65,28);camera(5,8);}
- e.art=null;e.titanRecovery=a.type===3?24:e.titanRage?48:65;
+ e.art=null;e.titanRecovery=a.type===3?24:e.titanRage?54:68;
  e.recoveryLength=e.locked=e.titanRecovery;e.specialCd=e.specialCdBase;e.attackCd=e.attackCdBase;state(e,"idle");
 }
 function tickTitanMove(e){
@@ -27284,7 +27393,7 @@ function tickTitanMove(e){
  if(e.stun>0||e.locked>0){e.vx=e.vy=0;state(e,"idle");return;}
  if(specialReady(e)){startTitanArt(e);return;}
  const dx=player.x-e.x,dy=player.y-e.y;
- if(Math.abs(dx)<75&&Math.abs(dy)<30&&e.attackCd<=0){startTitanArt(e,3);return;}
+ if(Math.abs(dx)<75&&Math.abs(dy)<30&&e.attackCd<=0){e.tossNext=!e.tossNext;startTitanArt(e,e.tossNext?4:3);return;}
  e.facing=Math.sign(dx)||e.facing;
  e.vx=lerp(e.vx,Math.abs(dx)>60?Math.sign(dx)*e.speed:0,.1);
  e.vy=lerp(e.vy,Math.abs(dy)>16?Math.sign(dy)*e.speed*.55:0,.1);
@@ -27295,14 +27404,65 @@ function tickTitanMove(e){
    legendSound("titan","step");e.nextStomp=fxTick+17;
  }
 }
+function submerged(e){
+ const a=e.art;
+ return a?.letiche&&a.spec.target&&a.time>=7&&a.time<=a.spec.tell-18;
+}
+function tickDive(e,a){
+ const t=a.time,breach=a.spec.tell-18;
+ if(t<=breach){
+   const q=routeEase((t-7)/(breach-7));
+   e.x=lerp(a.originX,a.fromX,q);e.y=lerp(a.originY,a.fromY,q);
+   if(t===breach)e.facing=Math.sign(a.x-a.fromX)||1;
+ }else{
+   const q=routeEase((t-breach-6)/12);
+   e.x=lerp(a.fromX,a.x,q);e.y=lerp(a.fromY,a.y,q);
+ }
+ constrain(e);
+}
+function drawDive(e){
+ const a=e.art,t=a.time,g=ctx;
+ const depthRatio=Math.min(routeEase(t/7),routeEase((a.spec.tell-12-t)/6));
+ const h=fighterWorldHeight(e.y);
+ g.save();g.translate(e.x,e.y);g.scale(h/90,h/90);
+ g.fillStyle="#0b414eef";g.beginPath();g.ellipse(0,0,42,10,0,0,Math.PI*2);g.fill();
+ g.strokeStyle="#94ffde";g.lineWidth=1.8;
+ for(let j=0;j<3;j++){
+   const k=((t+j*5)%15)/15;
+   g.globalAlpha=1-k;g.beginPath();g.ellipse(0,0,32+29*k,8+8*k,0,0,Math.PI*2);g.stroke();
+ }
+ g.restore();
+ if(!submerged(e)){
+   g.save();g.beginPath();g.rect(e.x-2*h,e.y-2*h,4*h,2*h+2);g.clip();
+   g.translate(0,depthRatio*h*1.35);drawLetiche(e);g.restore();
+ }
+ g.save();g.fillStyle="#c2ffed";
+ for(let j=0;j<10;j++){
+   const q=((t+j*7)%17)/17;
+   g.globalAlpha=1-q;
+   g.fillRect(e.x+(j%2?1:-1)*(10+j*2+20*q),e.y-(12+j%4*7)*4*q*(1-q),3,3);
+ }
+ g.restore();
+}
 function startLeticheArt(e){
  bossSignature(e.name);
  const rage=e.hp<=e.maxHp*legendPhaseTwoRatio,transform=rage&&!e.apex;
- if(transform){e.apex=true;e.speed*=1.15;e.specialCdBase=Math.max(45,Math.round(e.specialCdBase*.72));msg("LETICHE · APEX INSTINCT");}
- const spec=leticheArts[(e.leticheCycle||0)%leticheArts.length];e.leticheCycle=(e.leticheCycle||0)+1;
+ if(transform){e.apex=true;e.speed*=1.24;e.specialCdBase=Math.max(45,Math.round(e.specialCdBase*.63));msg("LETICHE · APEX INSTINCT");}
+ if(transform)e.leticheCycle=0;
+ const n=e.leticheCycle||0;
+ const spec=leticheArts[rage?[0,1,0,3,2][n%5]:n%4];e.leticheCycle=n+1;
  const art={...spec,tell:rage?Math.max(25,spec.tell-7):spec.tell};
  e.route=null;e.vx=e.vy=0;e.facing=Math.sign(player.x-e.x)||e.facing;
  e.art={spec:art,time:0,x:art.target?player.x:e.x,y:art.target?player.y:e.y,end:clamp(e.x+e.facing*240,W*.025,W*.975),fromX:e.x,fromY:e.y,hit:false,letiche:true,transform};
+ if(art.target){
+   const a=e.art;
+   a.originX=e.x;a.originY=e.y;
+   // Commit the landing point now. Favor the blind side, but never surface offstage.
+   const gap=Math.min(102,W*.23);
+   let side=(Math.random()<.72?-1:1)*(player.facing||1);
+   if(a.x+side*gap<W*.055||a.x+side*gap>W*.945)side=-side;
+   a.fromX=clamp(a.x+side*gap,W*.055,W*.945);a.fromY=a.y;
+ }
  e.leticheLastArt=null;
  state(e,"special");
 }
@@ -27344,7 +27504,7 @@ function tickLegendArt(e){
  if(a.letiche&&s.rush&&a.time>=s.tell&&(a.time-s.tell)%5===0){
    legendBurst(e,e.x,e.y,22,9,false,true);
  }
- if(a.letiche&&s.target&&a.time>s.tell-12){const t=clamp((a.time-s.tell+12)/12,0,1);e.x=lerp(a.fromX,a.x,t);e.y=lerp(a.fromY,a.y,t);constrain(e);}
+ if(a.letiche&&s.target)tickDive(e,a);
  if(a.time<s.tell)return;
  if(!s.rush)bossBreak(a.x,a.y,s.radius,s.radius*.5);
  if(s.rush){
@@ -27379,11 +27539,38 @@ function drawFightMarker(e){
    const a=e.art,s=a.spec;
    if(a.original){originalMarkers(e);return;}
    if(a.feu){
-     for(const m of a.marks)if(!m.hit&&!m.evaded&&m.at-a.time<=(m.retarget?34:49))
-       fightMarker(m.x,m.y,m.rx,m.ry,m.retarget?"#ffbf83":s.color,m.retarget?"LAST LIGHT":s.name,m.lane);
+     for(const m of a.marks){
+       const left=m.at-a.time;
+       if(m.hit||m.evaded||left>(m.retarget?34:m.lane?39:49))continue;
+       const color=left<=10?"#ffdf70":m.retarget?"#ffbf83":s.color;
+       fightMarker(m.x,m.y,m.rx,m.ry,color,m.retarget?"LAST LIGHT":s.name,m.lane);
+     }
      return;
    }
    if(a.titan){
+     if(a.type===0){
+       const main=a.marks[0];
+       if(!main.hit&&!main.evaded)fightMarker(main.x,main.y,main.rx,main.ry,a.tell-a.time<=10?"#ffdf70":s.color,s.name);
+       for(const m of a.marks){
+         if(!m.wave||m.hit||m.evaded||a.time<a.tell-10)continue;
+         const dir=Math.sign(m.step),color=a.time>=m.at-10?"#ffdf70":s.color;
+         fightMarker(m.x,m.y,m.rx,m.ry,color,"");
+         ctx.save();ctx.translate(m.x,m.y);ctx.scale(dir,1);
+         ctx.strokeStyle=color;ctx.lineWidth=3;
+         if(a.time>=m.at){
+           ctx.lineWidth=3.5;ctx.beginPath();
+           ctx.ellipse(0,0,m.rx-3,m.ry-3,0,-1.36,1.36);ctx.stroke();
+           ctx.globalAlpha=.65;ctx.lineWidth=2;
+           ctx.beginPath();ctx.ellipse(-6,0,m.rx-6,m.ry-7,0,-1.22,1.22);ctx.stroke();
+           ctx.globalAlpha=1;
+         }
+         for(const x of [-10,1]){
+           ctx.beginPath();ctx.moveTo(x,-12);ctx.lineTo(x+11,0);ctx.lineTo(x,12);ctx.stroke();
+         }
+         ctx.restore();
+       }
+       return;
+     }
      // A quake shows its next impact, not overlapping previews of every hit.
      const m=a.marks.find(z=>!z.hit&&!z.evaded&&(!z.lane||a.time<z.at+17));
      if(m&&m.at-a.time<=52){
@@ -31539,7 +31726,7 @@ function drawPlayerAura(){
  ctx.strokeStyle="#fff";ctx.lineWidth=1.35;ctx.globalAlpha=fade;ctx.stroke();
  ctx.restore();
 }
-function drawPlayer(){
+function drawPlayer(held=false){
  if(riposte?.strike)return;
  if(voidTrial){if(!respawning)paintVoidTrial();return}
  if(nightmare){drawSleeper();return;}
@@ -31550,10 +31737,7 @@ function drawPlayer(){
    return;
  }
  
- shadow(
-   player,
-   1.08
- );
+ if(!held)shadow(player,1.08);
  if((surgeTime||emberActive()&&infernoTime)&&!respawning){
    const height=fighterWorldHeight(player.y),still=impactReduced();
    ctx.save();ctx.translate(player.x,player.y-height*.5);ctx.globalCompositeOperation="lighter";
@@ -31742,6 +31926,10 @@ function startEmberFight(){
  player.inv=Math.max(player.inv,75);msg(captiveName()+" · BREAK THE HOLD");
 }
 function drawEnemy(enemy){
+ const dive=enemy.art;
+ if(dive?.letiche&&dive.spec.target&&!enemy.dying&&!enemy.legendScene&&dive.time<dive.spec.tell-12){
+   drawDive(enemy);return;
+ }
  if(training&&enemy===training.target&&enemy.impactDummy){practiceDummy(enemy);return}
  if(isBrute(enemy)&&enemy.dying){
    const q=clamp(1-enemy.deathTimer/15,0,1);
@@ -31887,6 +32075,12 @@ function casinoBossFrame(e,spirit,clock){
      return clip(a.marks.length>1?48:30,8,(delta+14)/30);
    }
    const delta=t-tell;
+   if(a.type===4){
+     if(delta<0)return clip(18,4,(delta+18)/18);
+     if(!a.grab)return clip(22,2,delta/8);
+     return delta<11?clip(48,7,delta/11):clip(24,6,(delta-11)/16);
+   }
+   if(a.type===0&&delta>7)return clip(6,4,(delta-7)/38);
    if(a.type===1)return delta<0?clip(6,4,t/tell):clip(10,8,delta/18);
    if(a.type===2){
      if(delta<0)return clip(48,7,t/tell);
@@ -32025,7 +32219,11 @@ function drawEnemyBody(enemy,skipShadow=false,bodyOnly=false){
    drawOriginalPose(enemy,fxTick,wind*.66,strike,5*wind-2*strike);
  }
  else if(enemy.name==="LETICHE"){drawLetiche(enemy);}
- else if(enemy.name==="FEU FOLLETS"){drawFeuFollets(enemy);}
+ else if(enemy.name==="FEU FOLLETS"){
+   const a=enemy.art;
+   if(a?.feu&&a.type!==2&&!enemy.dying&&!enemy.legendScene)drawSpiritSplit(enemy,a);
+   drawFeuFollets(enemy);
+ }
  else if(enemy.name==="HONEY ISLAND SWAMP MONSTER"){
    drawCasinoBoss(enemy,false);
  }
@@ -33882,6 +34080,9 @@ function update(){
    return;
  }
  
+ // The throw is one short, interrupt-free hit. Pause and restart still work.
+ const holder=enemies.find(titanHolding);
+ if(holder){tickTitanArt(holder);return}
  if(riposte&&counterTick())return;
  if(!bossIntroActive&&!respawning&&!nightmare&&tickCinematicImpact()){
    resolveInput();captureActionBuffers();return;
@@ -34174,6 +34375,14 @@ function lightFloor(){
 }
 let heroLayers;
 function lightPlayer(){
+ const grip=enemies.find(titanHolding)?.art.grab;
+ if(grip){
+   shadow(player,1.08);
+   const pivot=fighterWorldHeight(player.y)*.48;
+   ctx.save();ctx.translate(player.x,player.y-pivot-grip.lift);ctx.rotate(grip.angle);
+   ctx.translate(-player.x,pivot-player.y);
+   drawPlayer(true);ctx.restore();return;
+ }
  // Keep large, unbounded dash trails and special effects on the main canvas.
  if(!lightActive||!lightRich||respawning||nightmare||riposte||manualAir||player.state==="dash"||
     player.locked>0||player.hitFlash||voidTrial?.veil||chosenDashTrail.length||effects.some(f=>f.type==="leviGhost"||f.type==="emberGhost")||assistFrame>0&&assistFrame<assistEnd){drawPlayer();return}
@@ -35665,7 +35874,7 @@ function setEvent(a,x,y,extra={}){
  setEvents.push({...a,x,y,age:0,life:[16,25,48,40,24][a.f],...extra});
 }
 function setTarget(e){
- return e.hp>0&&!e.entering&&!e.dead&&!e.dying&&!e.art?.transform&&!(e.duel?.dodge>0||e.rivalEvade>0||chosenDodging(e));
+ return e.hp>0&&!e.entering&&!e.dead&&!e.dying&&!submerged(e)&&!e.art?.transform&&!(e.duel?.dodge>0||e.rivalEvade>0||chosenDodging(e));
 }
 // Bonus damage cannot roll another critical, lifesteal or elemental proc.
 function setDamage(e,d){
@@ -37163,9 +37372,9 @@ const bookBosses=[
  ["MARDI GRAS","Mardi Gras","A parade king who calls down explosive beads and false faces.","Bait the sidestep. Let the beads land before you close on his cane."],
  ["ROUXGAROUX","Rougaroux","The bayou’s wolf walks through blows. Under the Blood Moon, one leap can become two.","Wait for the gold EXPOSED ring. Only then can he stagger, and hits deal 25% extra damage."],
  ["KOOSHMA","Kooshma","The nightmare that sits on a sleeper’s chest now stalks the waking city.","In a duel, three quick hits can make him blink. Follow the violet wisps. Dodge Night Terror on gold, leave each seal and punish his landing."],
- ["LETICHE","Letiche","A child of the marsh, summoned into the Clan’s service. Its Death Roll cuts across a whole lane.","Move across the lane. After Death Roll, your hits deal 30% extra damage."],
- ["FEU FOLLETS","Feu Follets","Marsh lights that lead travelers off the path. Follow one flame and a second ignites underfoot.","Wait out the last flare. Strike during recovery for 20% extra damage."],
- ["HONEY ISLAND SWAMP MONSTER","Honey Island Swamp Monster","A giant from Honey Island. Each heavy step shakes the ground long before its fist lands.","Leave the marked lane. The gold ring after a slam signals a 35% damage bonus."]
+ ["LETICHE","Letiche","A child of the marsh, summoned into the Clan’s service. Its Death Roll cuts across a whole lane.","Watch the wake and leave the ambush circle. Strike after Death Roll for 30% extra damage."],
+ ["FEU FOLLETS","Feu Follets","Marsh lights that lead travelers off the path. Follow one flame and a second ignites underfoot.","The gold diamond marks the real spirit. Dodge the last flare and strike for 20% extra damage."],
+ ["HONEY ISLAND SWAMP MONSTER","Honey Island Swamp Monster","A giant from Honey Island. Each heavy step shakes the ground long before its fist lands.","Sidestep the grab and move above or below the shockwaves. Attack during the gold ring for 35% extra damage."]
 ];
 // Clearing a file reveals one fragment of the intercepted transmission.
 const bookTransmissions=[
