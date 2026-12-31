@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- After editing either inline script, run node scripts/refresh-csp.mjs before publishing. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-Y+YABvbvZjlsZqTYZRfnmUK8A2LpqdxwWWQZXDdkDo8=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-8awgh7aXt/L0klV5cPezhJdJxsB+Qx3BW0VcYeNIho0=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
 <meta name="referrer" content="no-referrer">
 <meta name="author" content="CHOS3N GAMING">
 <meta name="copyright" content="© 2026 CHOS3N GAMING. All rights reserved.">
@@ -7743,6 +7743,7 @@ function perfectStep(e){
  else if(e.clanAction)e.clanAction.parried=true;
  else if(e.bead)e.bead.parried=true;
  else if(e.windDuel?.attack)e.windDuel.attack.parried=true;
+ else if(e.trainingPartner&&e.chosenKit?.attack?.finisher)e.chosenKit.attack.parried=true;
  else if(e.art?.titan){
    // A perfect dodge covers this charge or quake, never later quakes.
    for(const m of e.art.marks)if(titanImminent(e.art,m))m.evaded=true;
@@ -13160,11 +13161,14 @@ function enterDome(){
  const {name,cast}=casinoRooms[roomAt()],i=domeRoster.findIndex(d=>d[0]===cast);
  $("enemyText").textContent=name.toUpperCase();
  if(i<0){
-   enemies=cast.split(" ").map((kind,j,list)=>{
+   // A fresh flanker on the approach to each boss. Keep one lane out.
+   const lineup=cast.split(" ");
+   if(wave%10===8||wave%10===9)lineup.splice(2,0,"runner");
+   enemies=lineup.map((kind,j,list)=>{
      const e=roomFighter(kind,j,list);
-     e.hp=e.maxHp=Math.ceil(e.maxHp*(e.classType==="guard"?1.86:1.56));
+     e.hp=e.maxHp=Math.ceil(e.maxHp*(e.classType==="guard"?1.86:1.56)*(e.elite?1.15:1));
      e.attackCdScale*=.82;
-     e.damage*=1.08;
+     e.damage*=1.08*(isBrute(e)?1.15:!e.unit&&e.classType==="standard"?1.10:1);
      return e;
    });
    if(wave===81)startDomeFilm(null);
@@ -14350,9 +14354,9 @@ function drawBlitz(){
 }
 function beginDomePhase(e){
  if(e.dome==null||e.awakened||e.dead||e.dying||respawning||gameOver||e.hp>e.maxHp*.5)return false;
- e.awakened=true;e.play=null;e.stun=e.hit=e.locked=e.vx=e.vy=0;e.attackCd=32;
+ e.awakened=true;e.play=null;e.stun=e.hit=e.locked=e.vx=e.vy=0;e.attackCd=18;
  // Each transformation leads directly into its signature pattern.
- e.rounds=[0,0,1,2][e.dome];
+ e.followUp=false;e.rounds=[0,0,1,2][e.dome];
  startDomeScene(e,false);
  return true;
 }
@@ -14381,7 +14385,11 @@ function planDomeAttack(e){
      // Only the lane forward of his starting point is dangerous.
      const near=e.x,far=e.facing>0?W:0;
      add((near+far)/2,y,Math.abs(far-near)/2,Math.min(26,gap*.59),0,"rush",1,true);
-     if(power)add(a.destX,y,86,radius,32,"slam",.56);
+     if(power){
+       add(a.destX,y,86,radius,32,"slam",.56);
+       // The shock travels back down his charge lane to the original target.
+       add(x,y,76,radius,66,"quake",.78);
+     }
    }else{
      a.destX=x;
      add(x,y,k===1?94:68,radius,0,"slam");
@@ -14407,6 +14415,7 @@ function planDomeAttack(e){
    }else{
      const pattern=k===0?[0,1,2,0]:[0,2,0,1];
      for(let j=0;j<(power?4:3);j++)row((first+pattern[j])%3,j*spacing,.65);
+     if(power&&k===1)row(first,4*spacing,.60);
    }
  }else if(i===2){
    if(k===1){
@@ -14417,6 +14426,7 @@ function planDomeAttack(e){
      if(power){
        const other=y>H*.705?roadTop()+gap*.5:roadBottom()-gap*.5;
        add(W/2,other,W/2,w,36,"echo",.78,true);
+       add(x,y,79,radius,72,"seal",.82);
      }
    }else{
      a.label=k===2?"Crown of Thorns":"Blood Seal";
@@ -14449,7 +14459,10 @@ function planDomeAttack(e){
      a.pull=k===1&&!power;
      add(x,y,87,r,0,a.pull?"pull":"cleave",.78);
      if(k===1||power)add(a.destX,y,76,r,22,"cross",.78);
-     if(k===1&&power)add(W/2,y,W/2,Math.min(29,gap*.59),53,"sweep",.65,true);
+     if(power){
+       if(k===1)add(W/2,y,W/2,Math.min(29,gap*.59),53,"sweep",.65,true);
+       else add(x,y,62,r,55,"rain",.68);
+     }
    }
  }
  return a;
@@ -14513,8 +14526,11 @@ function domeBossStep(e){
    }
  }
  if(t>last.at+16){
-   // Keep all marked impacts and punish windows intact. Close the idle gap between attacks.
-   e.play=null;e.locked=a.recovery;e.attackCd=e.locked+(e.awakened?9:21);
+   // In phase two pair two patterns, then leave a full opening to punish.
+   // Every follow-up plans fresh marks and plays its entire warning.
+   const follow=e.awakened&&!e.followUp;
+   e.followUp=follow;
+   e.play=null;e.locked=follow?6:a.recovery;e.attackCd=e.locked+(e.awakened?2:21);
  }
 }
 function drawDomeEcho(a,m,dt){
@@ -24095,14 +24111,16 @@ function planPatrol(){
    const nearEdge=Math.min(player.y-top,bottom-player.y)<29;
    const lane=nearEdge?(player.y-top<29?1:-1):(index%2?1:-1)*side;
    const rank=Math.floor(index/2);
-   const far=e.unit===squadRoles[0]?195:151;
-   const distance=e.cover?Math.min(far,W*.36):85+rank*40;
-   const offset=e.cover?44:nearEdge?17+index%2*34:18+rank%2*12;
+   const marksman=atDome()&&e.unit===squadRoles[0];
+   const far=marksman?245:e.unit===squadRoles[0]?195:151;
+   const distance=e.cover?Math.min(far,W*(marksman ? .43 : .36)):85+rank*40;
+   const offset=marksman?66:e.cover?44:nearEdge?17+index%2*34:18+rank%2*12;
    // Fold the line along the wall instead of stacking behind a cornered hero.
    const tight=room<distance;
    const shift=tight?(nearEdge?1+index:1+rank)*31:offset;
    e.goalX=player.x+side*Math.min(room,distance);
    e.goalY=clamp(player.y+lane*shift+(tight||nearEdge||e.cover?0:laneLead),top,bottom);
+   if(marksman&&room<100)e.goalY=player.y<(top+bottom)/2?bottom:top;
  }
 }
 // Estimate contact from the visible animation. Only delay new commitments,
@@ -24122,7 +24140,7 @@ function patrolOpening(e,delay){
    else if(a.phase==="flank")remaining=(v.rushRange?13:20)+34-a.age;
    else if(a.phase==="tell")remaining=(a.kind==="runner"?34:a.kind==="bash"?26:24)-a.age;
    else remaining=Math.max(0,Math.ceil((a.span||10)*.6)-a.age);
-   if(++count>=2||Math.abs(delay-remaining)<(Math.abs(runLead)+Math.abs(laneLead)>20?16:29))return false;
+   if(++count>=2||Math.abs(delay-remaining)<(Math.abs(runLead)+Math.abs(laneLead)>20?16:atDome()?24:29))return false;
  }
  return true;
 }
@@ -24176,6 +24194,13 @@ function allyInReach(e,v){
    !v.manualLift&&!v.skyLift&&!v.stormLift&&!(v.windLift>fxTick)&&!(v.tackle&&fxTick-v.tackle.start<64)&&
    Math.hypot(v.x-e.x,v.y-e.y)<285;
 }
+function mendPriority(v){
+ const missing=1-v.hp/v.maxHp;
+ // Save critically wounded allies first. Otherwise favor the front line.
+ if(missing>=.75)return missing;
+ const bonus=isBrute(v)||v.elite ? .18 : v.pointMan ? .10 : 0;
+ return Math.min(.74,missing+bonus);
+}
 function squadAI(e){
  if(e.skillWait>0)e.skillWait--;
  if(e.stun>0){
@@ -24185,14 +24210,23 @@ function squadAI(e){
  if(e.locked>0||e.attackCommitted)return false;
  let a=e.clanAction;
  if(!a){
-   if(e.skillWait>0||enemies.some(v=>v!==e&&v.clanAction?.skill&&!v.dying))return false;
+   if(e.skillWait>0)return false;
+   // In the Dome one specialist may cover a healer, never two attacks at once.
+   if(enemies.some(v=>v!==e&&v.clanAction?.skill&&!v.dying&&
+      (!atDome()||(e.unit===squadRoles[3])===(v.clanAction.kind==="mend"))))return false;
    const dx=player.x-e.x,dy=player.y-e.y,d=Math.hypot(dx,dy);
    const id=squadRoles.indexOf(e.unit);
    a={skill:true,kind:["shot","ambush","slam","mend"][id],duration:[45,52,42,55][id],age:0,x:player.x,y:player.y};
    if(id!==3&&!patrolOpening(e,a.duration-1))return false;
    if(id===0){
-     if(d<85||d>365)return false;
-     Object.assign(a,{sx:e.x,sy:e.y,ux:dx/d,uy:dy/d,length:d+60});
+     if(d<85||d>(atDome()?410:365))return false;
+     // Lead a steady run once. The sight and the shot use the same fixed line.
+     if(atDome()&&e.formation){
+       a.x=clamp(a.x+runLead,W*.025,W*.975);
+       a.y=clamp(a.y+laneLead,roadTop(),roadBottom());
+     }
+     const range=Math.hypot(a.x-e.x,a.y-e.y);
+     Object.assign(a,{sx:e.x,sy:e.y,ux:(a.x-e.x)/range,uy:(a.y-e.y)/range,length:range+60});
    }else if(id===1){
      if(d>250)return false;
      let side=-player.facing;
@@ -24203,7 +24237,7 @@ function squadAI(e){
      Object.assign(a,{x:e.x+Math.sign(dx)*36,y:e.y,rx:81,ry:48});
    }else{
      if(!e.uses)return false;
-     const ally=enemies.filter(v=>allyInReach(e,v)).sort((l,r)=>l.hp/l.maxHp-r.hp/r.maxHp)[0];
+     const ally=enemies.filter(v=>allyInReach(e,v)).sort((l,r)=>atDome()?mendPriority(r)-mendPriority(l):l.hp/l.maxHp-r.hp/r.maxHp)[0];
      if(!ally){
        if(e.formation)return false;
        // Stay in the back line briefly, then close in if there is nobody to heal.
@@ -25454,7 +25488,7 @@ function closeDistance(e,dx,dy,range){
  e.vx=lerp(e.vx,Math.sign(dx)*Math.min(pace,gap*.16),.24);
  e.vy=lerp(e.vy,clamp(dy*.14,-3.2,3.2),.24);
 }
-function armored(e){return !!(e.shade&&e.specialQueued)||holdsGround(e)|| !!e.play||(e.dome===0&&!e.locked)||(e.officer?.i===0&&!!e.cast)||(e.name==="ROUXGAROUX"&&!e.exposed)||(e.brace>0&&!e.locked)||(e.name==="LETICHE"&&e.attackCommitted)||(e.name==="HONEY ISLAND SWAMP MONSTER"&&!e.titanRecovery)||!!(e.rescueTarget||e.trainingPartner||e.windDuel)||!!(e.art||e.chosenKit?.attack)||tracking(e)||nightmare?.boss===e||!!(e.duel&&(e.duel.dodge||e.duel.ignite||e.duel.attack))}
+function armored(e){return !!(e.shade&&e.specialQueued)||holdsGround(e)|| !!e.play||(e.dome!=null&&(e.dome===0||e.awakened)&&!e.locked)||(e.officer?.i===0&&!!e.cast)||(e.name==="ROUXGAROUX"&&!e.exposed)||(e.brace>0&&!e.locked)||(e.name==="LETICHE"&&e.attackCommitted)||(e.name==="HONEY ISLAND SWAMP MONSTER"&&!e.titanRecovery)||!!(e.rescueTarget||e.trainingPartner||e.windDuel)||!!(e.art||e.chosenKit?.attack)||tracking(e)||nightmare?.boss===e||!!(e.duel&&(e.duel.dodge||e.duel.ignite||e.duel.attack))}
 function closeCast(e){
  const a=e.cast;
  return !!a&&!e.dead&&!e.dying&&!e.evaded&&a.left<=12&&Math.abs(player.x-a.x)<70&&Math.abs(player.y-a.y)<52;
@@ -25489,6 +25523,11 @@ function zoneMarker(m,color,label=""){
 }
 function imminent(e){
  if(!setTarget(e)||e.stun>0||e.locked>0)return false;
+ if(e.trainingPartner&&e.chosenKit?.attack?.finisher){
+   // Only the closing strike of a sword combo opens a counter in Levi's duel.
+   const a=e.chosenKit.attack;
+   return !a.parried&&a.age<a.impact&&a.impact-a.age<=10&&dangerZone(chosenZone(e,a));
+ }
  if(e.windDuel){
    const a=e.windDuel.attack;
    return !!a&&!a.parried&&a.key!=="guard"&&!windForms[a.key]&&a.age<a.impact&&
@@ -27913,7 +27952,7 @@ function tickChosenDuel(e){
    if(a.age===a.impact){
      const ground=fx==="shockFloor"||fx==="burst";
      effect(fx,e.x+(ground?0:e.facing*20),e.y-(ground?4:42),1,19,{radius:range,facing:e.facing});
-     if(a.state!=="dash"&&dangerZone(chosenZone(e,a)))
+     if(!a.parried&&a.state!=="dash"&&dangerZone(chosenZone(e,a)))
        damagePlayer(Math.max(1,Math.round(e.damage*power)),e);
      sfx(a.state==="light"?"slash":a.state==="heavy"?"heavy":"zap");
    }
@@ -27939,7 +27978,7 @@ function tickChosenDuel(e){
  if(k.wait>0){k.wait--;return}
  if(Math.abs(dx)>reach||Math.abs(dy)>32)return;
  const [duration,impact]=({light:[15,5],heavy:[26,11],special:[32,17],dash:[19,5]})[move]||[combo.duration,combo.impact];
- k.queue.shift();k.attack={state:move,duration,impact,age:0};state(e,move);e.frame=e.ft=0;
+ k.queue.shift();k.attack={state:move,duration,impact,age:0,finisher:!!combo};state(e,move);e.frame=e.ft=0;
  if(move==="light")e.backhand=!e.backhand;
  if(combo||move==="special"||move==="dash")pickmsg("CHOSEN · "+chosenAttacks[move][0].toUpperCase());
 }
@@ -28187,7 +28226,7 @@ function updateEnemies(){
      if(enemy.boss&&!enemy.dead&&!enemy.dying)bossBalance(enemy);
      if(nightmare?.boss===enemy)return;
      if(respawning||enemy.dead||enemy.dying||gameOver){
-       if(enemy.dome!=null)enemy.play=null;
+       if(enemy.dome!=null){enemy.play=null;enemy.followUp=false}
        enemy.art=null;enemy.linkedLeap=null;enemy.clanAction=null;enemy.cast=null;
        if(enemy.nightDuel)enemy.pressHits.length=0;
        if(enemy.chosenKit){enemy.chosenKit.attack=null;enemy.chosenKit.queue=[];enemy.chosenKit.wait=24}
@@ -33905,7 +33944,7 @@ ATTACK TELEGRAPHS
  
 function drawDuelTell(e){
  const a=e.windDuel?.attack||e.duel?.attack||e.chosenKit?.attack;
- if(!a||a.hit)return;
+ if(!a||a.hit||(a.parried&&e.chosenKit))return;
  if(a.state==="dash"){
    if(a.age<12)zoneMarker(chosenZone(e,a,12-Math.max(4,a.age)),"#81daff");
    return;
@@ -36311,10 +36350,14 @@ function recordEquipmentKill(enemy,credit){
 // A wave is credited at most once, after the finisher and before the exit or shop.
 // Cumulative thresholds in basis points, starting with Divine.
 function waveTier(w,boss,r){
- const band=Math.floor((clamp(w,1,80)-1)/20);
+ // Story only. Keep the existing late-game table for other modes.
+ const dome=casino&&campaignRules()&&w>=81&&w<=120;
+ const band=Math.floor((clamp(w,1,dome?120:80)-1)/20);
  const limits=boss?[[0,0,10,150,2500,10000],[0,2,25,250,3200,10000],
- [1,5,50,400,4000,10000],[2,12,100,600,5000,10000]][band]:
- [[0,0,0,0,300,3000],[0,0,0,10,500,3800],[0,0,1,25,800,4800],[0,0,3,50,1200,6000]][band];
+ [1,5,50,400,4000,10000],[2,12,100,600,5000,10000],
+ [2,16,130,850,5600,10000],[2,22,175,1200,6400,10000]][band]:
+ [[0,0,0,0,300,3000],[0,0,0,10,500,3800],[0,0,1,25,800,4800],[0,0,3,50,1200,6000],
+ [0,1,5,80,1450,6500],[0,2,8,120,1750,7000]][band];
  for(let i=0;i<limits.length;i++)if(r<limits[i])return 6-i;
  return 0;
 }
