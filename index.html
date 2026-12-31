@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- After editing either inline script, run node scripts/refresh-csp.mjs before publishing. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-eVmwIQxa4UYv1eBkcuYgPeJBe8fAGfmhooIpdnLmTw4=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-Y+YABvbvZjlsZqTYZRfnmUK8A2LpqdxwWWQZXDdkDo8=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
 <meta name="referrer" content="no-referrer">
 <meta name="author" content="CHOS3N GAMING">
 <meta name="copyright" content="© 2026 CHOS3N GAMING. All rights reserved.">
@@ -7015,7 +7015,7 @@ function reflowStreet(oldW,oldH){
    }
    if(actor.specialQueued){actor.landingX*=sx;actor.landingY*=sy}
    const dash=actor.windDuel?.attack;
-   if(dash?.key==="dash"){dash.startX*=sx;dash.startY*=sy;dash.goalX*=sx;dash.goalY*=sy}
+   if(dash?.key==="dash"||dash?.key==="dive"){dash.startX*=sx;dash.startY*=sy;dash.goalX*=sx;dash.goalY*=sy}
    if(actor.art&&!actor.art.titan){
      const a=actor.art;
      for(const key of ["x","end","fromX","originX"])if(Number.isFinite(a[key]))a[key]*=sx;
@@ -7742,6 +7742,7 @@ function perfectStep(e){
  else if(e.attackCommitted)e.parried=true;
  else if(e.clanAction)e.clanAction.parried=true;
  else if(e.bead)e.bead.parried=true;
+ else if(e.windDuel?.attack)e.windDuel.attack.parried=true;
  else if(e.art?.titan){
    // A perfect dodge covers this charge or quake, never later quakes.
    for(const m of e.art.marks)if(titanImminent(e.art,m))m.evaded=true;
@@ -10576,6 +10577,11 @@ secondary=
 // health starts a phase break, even during a multi-hit finisher or a burn.
 function subtractFoeHp(e,amount){
  if(submerged(e))return 0;
+ if(e.windDuel){
+   if(e.legendScene||aboveStaffRange(e))return 0;
+   // The first round ends at the existing Seraph threshold, even on a multi-hit finisher.
+   if(!e.windDuel.advanced)amount=Math.min(amount,Math.max(0,e.hp-e.maxHp*.55));
+ }
  const before=e.hp;
  if(e.nightDuel){
    if(e.legendScene||e.art?.transform||before<=0)return 0;
@@ -10795,6 +10801,9 @@ options=null
  
        if(forward && dx*forward < -10)return;
        if(enemy.rivalEvade>0||enemy.duel?.dodge>0||chosenDodging(enemy))return;
+       const staffInput=enemy.windDuel&&!secondary&&!ability&&
+         (lightStrike?"A":options?.heavy||emberStrike?.key==="heavy"?"H":null);
+       if(staffInput&&staffDeflect(enemy,staffInput))return;
        if(enemy.clanAction?.kind==="guard"&&!healShield(enemy)){
          if(lightStrike && (player.x-enemy.x)*enemy.facing>=0){
            effect("hit",enemy.x+enemy.facing*13,enemy.y-42,1,8);pickmsg("GUARD · BREAK WITH HEAVY");return;
@@ -10810,6 +10819,7 @@ options=null
        );
  
        if(enemy.hp>=beforeHp)return;
+       if(staffInput)readStaffPattern(enemy,staffInput);
        if(knockback>=20&&!secondary&&!options?.hitY)launchFoe(enemy,dx);
        if(enemy.hp<beforeHp&&(!contact||enemy.boss&&!contact.boss))contact={x:enemy.x,y:options?.hitY?options.hitY(enemy):enemy.y-40,boss:enemy.boss};
        if(!armored(enemy)&&!enemy.flight){
@@ -14896,12 +14906,13 @@ function spawnTrainingRival(){
  const rival=isLevi()?makeBoss("CHOSEN",false,1):makeVoodoo(true);
  const hp=Math.round(wave+950*(1+Math.min(35,upgrades.power-1)*.12)+(upgrades.thunderBurst-1)*35);
  Object.assign(rival,{name:"LEVI",boss:true,home:false,entering:false,tier:1,x:W*.74,y:player.y,
-   facing:-1,hp,maxHp:hp,speed:Math.max(3.4,rival.speed*1.3),damage:Math.max(19,rival.damage||0),windDuel:{attack:null,wait:20,beat:0,phase:0}});
+   facing:-1,hp,maxHp:hp,speed:Math.max(3.4,rival.speed*1.3),damage:Math.max(19,rival.damage||0),windDuel:{attack:null,wait:20,beat:0,phase:0,advanced:false,reads:"",guardCd:0,open:0}});
  if(isLevi()){
    delete rival.windDuel;
    Object.assign(rival,{name:"CHOSEN",trainingPartner:true,chosenKit:{attack:null,index:0,wait:34,queue:[]}});
  }
- enemies=[rival];$("enemyText").textContent="TRAINING DUEL";msg("LEVI • A WARRIOR’S RESOLVE");pickmsg(isLevi()?"Watch his blades. Move between the arcs.":"Watch his staff. Step out of the wind lane.");
+ if(rival.windDuel){prepareLeviStaff();loadEmotes()}
+ enemies=[rival];$("enemyText").textContent="TRAINING DUEL";msg("LEVI • A WARRIOR’S RESOLVE");pickmsg(isLevi()?"Watch his blades. Move between the arcs.":"Switch attacks when he guards. Step out of the wind.");
 }
 // Story-only introductions: the same battle instance resumes after the film or Skip.
 const legendIntros={
@@ -15995,33 +16006,284 @@ function paintVortex(g,x,y,age,tint){
  }
  g.restore();
 }
+// The salon duel owns its own move state. Playable Levi uses windCombat below.
+function paintTempestSpin(g,p,t,hue,lit){
+ const {sin,cos,PI}=Math,tau=2*PI;
+ const ramp=x=>clamp(x,0,1),smooth=routeEase;
+ function halo(x,y,r,color,alpha,sy=1){
+   g.save();g.translate(x,y);g.scale(1,sy);g.globalAlpha*=alpha;
+   const grad=g.createRadialGradient(0,0,0,0,0,r);
+   grad.addColorStop(0,color);grad.addColorStop(1,color+'00');
+   g.fillStyle=grad;g.fillRect(-r,-r,2*r,2*r);g.restore();
+ }
+ function stroke(color,width,a){
+   g.save();g.strokeStyle=color;g.lineWidth=width;g.globalAlpha*=a;g.stroke();g.restore();
+ }
+ // The updraft starts at the floor. Register the three drawings by the crown
+ // of Levi's head so pulling his knees up doesn't jerk his torso upwards.
+ const lift=smooth((p-.09)/.4),settle=smooth((p-.49)/.48);
+ const wind=smooth(p/.24),catchStaff=smooth((p-.12)/.28);
+ const bob=.038*settle+.019*lift*sin(t*6);
+ const head=-.968-.234*lift+bob;
+ const center=-.065-.03*lift;
+ const frame=p<.195?0:p<.343?1:2;
+ const [sx,sy,sw,sh,anchor]=poses[2][frame];
+ const crown=[893,849,909][frame],unit=1/350;
+ const raised=head+150*unit;
+ // One stationary shadow and a pair of climbing helices, wider at the top.
+ halo(center,0,.38-.15*lift,'#00050a',.94-.52*lift,.16);
+ halo(center,-.22,.43,hue,wind*.5,.88);
+ function spiral(front){
+   for(let j=0;j<2;j++){
+     const path=[],steps=86;
+     for(let k=0;k<=steps;k++){
+       const u=k/steps,a=1.47*tau*u-t*8+j*PI;
+       const radius=.125+.34*u+.024*sin(a+t*3);
+       path.push([center+radius*cos(a),-.018-(.29+.44*lift)*u+.19*radius*sin(a),sin(a)]);
+     }
+     // Taper the ribbon at both ends and split at the silhouette's depth plane.
+     for(let first=0;first<steps;){
+       const near=path[first][2]>0;
+       let end=first+1;
+       while(end<steps&&(path[end][2]>0)===near)end++;
+       if(near===front){
+         g.beginPath();
+         for(let k=first;k<=end;k++)g.lineTo(path[k][0],path[k][1]);
+         for(let k=end;k>=first;k--)g.lineTo(path[k][0],path[k][1]+.05*sin(PI*k/steps));
+         g.closePath();g.fillStyle='rgba(59,255,188,'+(.26*wind)+')';g.fill();
+         g.beginPath();
+         for(let k=first;k<=end;k++)g.lineTo(path[k][0],path[k][1]);
+         stroke(hue,.04,.19*wind);stroke('#c7ffef',.007,wind*.94);
+       }
+       first=end;
+     }
+   }
+ }
+ spiral(false);
+ if(!emotes.naturalWidth){
+   // A first visit on a slow connection may still be loading the pose sheet.
+   if(leviStaffAtlas.naturalWidth){
+     const frames=leviPoses.wheel.frames;
+     const f=frames[Math.round((frames.length-1)*smooth((p-.08)/.87))];
+     g.drawImage(leviStaffAtlas,f[0],f[1],f[2],f[3],f[4]/136,f[5]/136-.22*lift,f[2]/136,f[3]/136);
+   }else allyPose(g,0,1,0,-.22*lift,1);
+   spiral(true);return;
+ }
+ halo(center,head+.36,.64,hue,.3+.27*lift);
+ g.drawImage(emotes,sx,sy,sw,sh,center+(sx-anchor)*unit,head+(sy-crown)*unit,sw*unit,sh*unit);
+ spiral(true);
+ // Spin in a tilted plane around the open palm, braking into an upright catch.
+ const gripX=center+.44-.157*catchStaff,gripY=-.524+(raised+.524)*catchStaff;
+ const phase=ramp((p-.08)/.9),speed=sin(PI*phase);
+ const angle=-PI/2+tau*2.535*(phase-sin(tau*phase)/tau);
+ // Foreshorten the far end as the shaft swings past his shoulder.
+ const tilt=1-.33*speed;
+ g.save();g.translate(gripX,gripY);
+ halo(0,0,.15,hue,.32+catchStaff*.53);
+ g.transform(tilt,0,-.34*speed,1-.12*speed,0,0);
+ for(const side of [0,PI]){
+   const end=angle+side;
+   for(let i=0;i<3;i++){
+     const r=.507-i*.015;
+     g.beginPath();g.arc(0,0,r,end-(1.64-i*.38)*speed,end);
+     stroke(hue,.042,.14*speed);stroke(i===0?'#eaffd5':lit,.008,speed*(.95-.27*i));
+   }
+   halo(.506*cos(end),.506*sin(end),.106,lit,.36+.63*speed);
+ }
+ g.rotate(angle);
+ g.beginPath();g.moveTo(-.508,0);g.lineTo(.508,0);
+ stroke('#101714',.038,1);stroke('#177148',.028,1);
+ g.fillStyle='#92db91';g.fillRect(-.498,-.009,.996,.005);
+ for(const sign of [-1,1]){
+   g.save();g.scale(sign,1);
+   for(const k of [.069,.372,.444,.477,.505]){
+     g.fillStyle='#44290e';g.fillRect(k-.012,-.021,.024,.042);
+     g.fillStyle='#eaa344';g.fillRect(k-.009,-.018,.018,.036);
+     g.fillStyle='#fff8bc';g.fillRect(k-.009,-.013,.018,.011);
+   }
+   g.restore();
+ }
+ g.restore();
+ // The curled fingertips pass in front of the grip.
+ if(frame===2){
+   g.save();g.beginPath();g.arc(center+100*unit,raised+9*unit,14*unit,0,tau);g.clip();
+   g.drawImage(emotes,sx,sy,sw,sh,center+(sx-anchor)*unit,head+(sy-crown)*unit,sw*unit,sh*unit);g.restore();
+   halo(gripX,gripY,.052,'#d0ff89',.46);
+ }
+}
+function paintSeraphScene(e){
+ const s=e.legendScene,g=ctx,calm=impactReduced(),t=s.t;
+ const fade=routeEase(t/12)*routeEase((s.duration-t)/13);
+ const p=calm?.92:clamp((t-9)/94,0,1),wing=calm?1:routeEase((t-39)/34);
+ const unit=Math.min(H*.43,W*.51),cx=W*.5,base=Math.min(H*.69,H*.5+unit*.58);
+ g.save();g.drawImage(s.still,0,0,W,H);
+ g.globalAlpha=fade;g.fillStyle="#03141b";g.fillRect(0,0,W,H);
+ const glow=g.createRadialGradient(cx,base-unit*.65,0,cx,base-unit*.65,unit*1.62);
+ glow.addColorStop(0,"#17796c");glow.addColorStop(.65,"#073333");glow.addColorStop(1,"#03141b");
+ g.fillStyle=glow;g.fillRect(0,0,W,H);
+ g.translate(cx,base);g.scale(unit,unit);g.lineCap="round";g.lineJoin="round";
+ // Shaped gusts unfurl behind the staff in two banks, like flight feathers.
+ for(const dir of [-1,1]){
+   g.save();g.scale(dir,1);
+   for(let j=0;j<8;j++){
+     const u=j/7,k=Math.min(1,W*.32/unit)*wing*(calm?1:1+.034*Math.sin(t*.084+j*.26));
+     const x=.09+k*(1.34-.92*u),y=-.61-k*(.69-1.2*u);
+     g.beginPath();g.moveTo(0,-.59);g.quadraticCurveTo(.51*k,-.83+.23*u,x,y);
+     g.quadraticCurveTo(.63*k,-.42+.55*u,0,-.48);
+     g.fillStyle='rgba(84,255,189,'+(.115*wing)+')';g.fill();
+     g.beginPath();g.moveTo(.13,-.58);g.quadraticCurveTo(.47*k,-.76+.28*u,x,y);
+     g.lineWidth=.006;g.strokeStyle='rgba(206,255,220,'+(.73*wing)+')';g.stroke();
+   }
+   g.restore();
+ }
+ if(!calm)for(let j=0;j<34;j++){
+   const u=(j*.617+t*.009)%1,a=j*2.4+t*.035;
+   g.save();g.translate(Math.cos(a)*(.64+u*.87),.11-1.48*u);g.rotate(a);
+   g.fillStyle=j%3?"#a5ffd8":"#ffde89";g.globalAlpha=fade*Math.sin(u*Math.PI)*.82;
+   g.beginPath();g.ellipse(0,0,.025,.006,0,0,Math.PI*2);g.fill();g.restore();
+ }
+ paintTempestSpin(g,p,calm?0:t/60,"#00e79e","#e6ffb2");
+ g.restore();g.save();g.globalAlpha=fade;g.textAlign="center";
+ const size=Math.min(H*.077,W*.094);
+ g.fillStyle="#effff4";g.font="italic 1000 "+size+"px Arial";g.fillText("SERAPH WIND",cx,base+size*1.65);
+ g.fillStyle="#99ffdb";g.font="bold "+Math.min(18,W*.037,H*.036)+"px Arial";
+ g.fillText("LEVI   /   SECOND STANCE",cx,base+size*2.46);
+ g.restore();
+}
+function paintWindRival(e){
+ const d=e.windDuel,a=d.attack,g=ctx,h=fighterWorldHeight(e.y);
+ const dive=a?.key==="dive",guard=a?.key==="guard";
+ const progress=dive?clamp(a.age/a.impact,0,1):0;
+ const height=Math.max(0,Math.min(h*1.24,e.y-h*1.7))*(impactReduced()?.36:1)*4*progress*(1-progress);
+ const vault=a?.key==="lance"&&d.advanced&&a.age<a.impact;
+ const hover=vault?Math.sin(Math.PI*a.age/a.impact)*h*(impactReduced()?.09:.53):0;
+ const y=e.y-height-hover;
+ shadow(e);
+ g.save();
+ if(vault){
+   g.save();g.translate(e.x,y);g.scale(e.facing,1);
+   g.lineWidth=2;g.strokeStyle="#8affdc";
+   for(let j=0;j<3;j++){
+     g.beginPath();g.moveTo(-h*.42,j*5-8);g.quadraticCurveTo(-h*.15,hover+4,h*.78,hover-3);g.stroke();
+   }
+   g.restore();
+ }
+ if(d.advanced||dive){
+   const power=dive?Math.sin(Math.PI*progress):0;
+   g.lineWidth=1.6;
+   for(let j=0;j<3;j++){
+     const spin=j*2+(impactReduced()?0:fxTick*.11);
+     g.strokeStyle=j===1?"#f8df89cf":"#77ffdcbe";
+     g.beginPath();g.ellipse(e.x,y-h*(.1+.15*j),h*(.32+j*.06+.21*power),h*.1,-.15*e.facing,spin,spin+3.6);g.stroke();
+   }
+ }
+ if(dive&&a.age>=a.impact){
+   const q=(a.age-a.impact)/(a.duration-a.impact),m=leviZone(e,a);
+   g.save();g.globalAlpha=1-q;g.strokeStyle="#b3ffdd";g.lineWidth=3;
+   g.beginPath();g.ellipse(e.x,e.y,m.rx*(.7+.6*q),m.ry*(.7+.6*q),0,0,Math.PI*2);g.stroke();g.restore();
+ }
+ const pose=dive?{...a,step:4}:guard?{...a,key:"heavy",beat:2,impact:15}:a?.key==="counter"?{...a,key:"light"}:a;
+ paintLevi(g,e.x,y,h,e.facing,!a&&Math.hypot(e.vx,e.vy)>.3,d.phase,pose,d.advanced?10:5);
+ if(guard){
+   const color=a.read==="A"?"#80ddff":"#ffda79";
+   g.strokeStyle=color;g.lineWidth=3;
+   g.beginPath();g.ellipse(e.x+e.facing*h*.37,y-h*.5,h*.15,h*.5,.12*e.facing,0,Math.PI*2);g.stroke();
+   const x=clamp(e.x,64,W-64);
+   g.fillStyle="#041421ec";g.fillRect(x-60,y-h*1.24-14,120,20);
+   g.textAlign="center";g.font="bold 11px Arial";g.fillStyle=color;
+   g.fillText(a.read==="A"?"LIGHT GUARD":"HEAVY GUARD",x,y-h*1.24);
+ }
+ g.restore();
+}
+function aboveStaffRange(e){
+ const a=e.windDuel?.attack;
+ return a?.key==="dive"&&a.age>=8&&a.age<a.impact-10;
+}
+function readStaffPattern(e,input){
+ const d=e.windDuel;
+ if(d.guardCd||d.open)return;
+ d.reads=((fxTick-d.lastContact<=52?d.reads:"")+input).slice(-4);
+ d.lastContact=fxTick;
+}
+function staffDeflect(e,input){
+ const d=e.windDuel,a=d.attack;
+ if(a?.key!=="guard")return false;
+ if(a.read!==input||(player.x-e.x)*e.facing<0){
+   d.attack=null;d.wait=0;d.open=22;
+   combatFoley("staffHit");return false;
+ }
+ // Catch one matching swing. The reply has a new warning and can be countered.
+ effect("hit",e.x+e.facing*26,e.y-42,1,10);combatFoley("staffHit");
+ d.attack={key:"counter",rank:a.rank,age:0,impact:d.advanced?17:21,duration:d.advanced?36:40};
+ return true;
+}
+function staffRead(d){
+ if(d.guardCd||fxTick-d.lastContact>42)return null;
+ const r=d.reads;
+ if(r.endsWith("AA")||r.endsWith("HH"))return r.at(-1);
+ return r.length===4&&r.slice(0,2)===r.slice(2)?r[0]:null;
+}
+function startSkyDive(e){
+ const d=e.windDuel,impact=d.advanced?32:40;
+ e.vx=e.vy=0;
+ d.attack={key:"dive",rank:d.advanced?10:5,age:0,impact,duration:impact+19,
+   startX:e.x,startY:e.y,goalX:player.x,goalY:player.y};
+ combatFoley("windSwing");
+}
+function riseToSeraph(e){
+ const d=e.windDuel;
+ d.advanced=true;d.beat=0;d.reads="";d.guardCd=55;d.open=0;d.wait=0;
+ e.facing=Math.sign(player.x-e.x)||e.facing;
+ // No projectiles left over from round one under the first landing marker.
+ effects=effects.filter(f=>f.owner!==e);
+ startSkyDive(e);
+ startLegendScene(e,false);
+ e.legendScene.duration=impactReduced()?64:126;
+ $("casinoSkip").style.setProperty("--cue-color","#86ffe0");
+}
 function updateWindDuel(e){
  const d=e.windDuel;
  if(respawning||gameOver){d.attack=null;d.wait=30;e.vx=e.vy=0;return}
+ if(!d.advanced&&e.hp<=e.maxHp*.55+.0001){riseToSeraph(e);return}
+ if(d.guardCd>0)d.guardCd--;
+ if(d.open>0){d.open--;return}
  const a=d.attack;
  if(a){
    a.age++;
-   if(a.key==="dash"&&a.age>=a.impact-7&&a.age<a.impact){
-     e.x+=(a.goalX-a.startX)/7;e.y+=(a.goalY-a.startY)/7;constrain(e);
+   if(a.key==="guard"){
+     if(a.age>=a.duration){d.attack=null;d.wait=0;d.open=12}
+     return;
+   }
+   if(a.key==="dive"||a.key==="dash"){
+     const u=a.key==="dive"?routeEase((a.age-7)/(a.impact-7)):clamp((a.age-a.impact+8)/7,0,1);
+     e.x=lerp(a.startX,a.goalX,u);e.y=lerp(a.startY,a.goalY,u);constrain(e);
    }
    if(a.age===a.impact){
-     if(a.key==="dash"){e.x=a.goalX;e.y=a.goalY;constrain(e)}
      if(windForms[a.key])castWindForm(e,a.key,a.rank);
-     else if(dangerZone(leviZone(e,a)))
-       damagePlayer({light:13,sweep:22,dash:16,special:25}[a.key],e);
-     if(a.key==="special"&&a.rank===10)vortexPair(e,10);
-     tone(a.key==="heavy"?294:659,.14,.045,"sine");
+     else if(!a.parried&&dangerZone(leviZone(e,a)))
+       damagePlayer({light:13,sweep:22,dash:16,special:25,counter:17,dive:d.advanced?24:20}[a.key],e);
+     if(a.key==="special"&&a.rank===10&&!a.parried)vortexPair(e,10);
+     if(a.key==="dive"){
+       combatFoley("windHeavy");if(!impactReduced())camera(3,6);
+     }else combatFoley(a.key==="counter"||a.key==="light"?"staffHit":"windSwing");
    }
-   if(a.age>=a.duration){d.attack=null;d.wait=a.key==="special"?28:a.key==="sweep"?15:7}
+   if(a.age>=a.duration){
+     d.attack=null;d.wait=a.key==="special"?28:a.key==="sweep"?15:7;
+     if(a.key==="counter"||a.key==="dive"){d.open=a.parried?20:9;d.wait=0}
+   }
    return;
  }
  const dx=player.x-e.x,dy=player.y-e.y;
  e.facing=Math.sign(dx)||e.facing;
- if(e.stun>0){e.stun--;return}
- const advanced=e.hp<=e.maxHp*.55;
- const seq=advanced?["dash","sweep","rising","special","light","reel","crescent","wake","lance"]:["light","sweep","crescent","dash","light","special","reel"];
+ const advanced=d.advanced,read=staffRead(d);
+ if(read&&Math.abs(dx)<138&&Math.abs(dy)<46){
+   d.attack={key:"guard",age:0,duration:advanced?27:32,read,rank:advanced?10:5};
+   d.guardCd=advanced?115:145;d.reads="";e.vx=e.vy=0;combatFoley("windSwing");return;
+ }
+ const seq=advanced?["lance","sweep","rising","special","dive","reel","crescent","wake","dive"]:["light","sweep","dive","crescent","dash","light","special","reel"];
  let key=seq[d.beat%seq.length];
- if(Math.abs(dx)>145&&key!=="special")key="dash";
+ if(key==="dive"&&d.wait<=0){d.beat++;startSkyDive(e);return}
+ if(key==="dive"||Math.abs(dx)>145&&key!=="special"&&key!=="lance")key="dash";
  const reach=key==="dash"?Infinity:(key==="light"?112:windMoves[key].reach)*.88;
  if(d.wait>0||Math.abs(dx)>reach||Math.abs(dy)>35){
    const target=Math.abs(dx)>64?e.facing*(advanced?7.1:5.9):0;
@@ -16032,7 +16294,7 @@ function updateWindDuel(e){
    if(d.wait>0)d.wait--;return;
  }
  d.beat++;e.vx=e.vy=0;
- const impact={light:10,sweep:17,dash:20,special:29,crescent:18,reel:21,rising:20,wake:17,lance:15}[key];
+ const impact={light:13,sweep:17,dash:20,special:29,crescent:18,reel:21,rising:20,wake:17,lance:24}[key];
  d.attack={key,rank:advanced?10:5,age:0,impact,duration:impact+(key==="light"?8:16),
    startX:e.x,startY:e.y,goalX:clamp(player.x-e.facing*24,W*.025,W*.975),goalY:player.y};
 }
@@ -17681,10 +17943,10 @@ function emberControls(){
 }
 const fireSpeed=shape=>shape==="pierce"?16:12;
 const fireAngles=shape=>shape==="fan"?[-2.6,0,2.6]:[0];
-function fireShot(move,rank,facing,dy=0,owner=player,launch=false){
+function fireShot(move,rank,facing,dy=0,owner=player,launch=false,staffInput=null){
  const [,shape,range,damage]=move,speed=fireSpeed(shape);
  effect("emberShot",owner.x,owner.y,4,Math.ceil(range/speed),{
-   owner,launch,rank,formRank:owner===player?emberLevel:1,vx:facing*speed,vy:dy,shape,damage:(damage+3*(rank-1))*1.85,targets:new Set()
+   owner,launch,staffInput,rank,formRank:owner===player?emberLevel:1,vx:facing*speed,vy:dy,shape,damage:(damage+3*(rank-1))*1.85,targets:new Set()
  });
 }
 function shotZone(x,y,vx,vy){
@@ -17704,7 +17966,13 @@ function tickFireShot(f){
  for(const e of enemies){
    if(e.dead||e.dying||e.entering||f.targets.has(e)||Math.abs(e.y-f.y)>29||
      e.x<Math.min(last,f.x)-16||e.x>Math.max(last,f.x)+16)continue;
-   f.targets.add(e);const hpBefore=e.hp;applyAbilityDamage(e,f.damage);
+   if(e.windDuel&&(aboveStaffRange(e)||e.rivalEvade>0))continue;
+   f.targets.add(e);
+   if(e.windDuel&&f.staffInput&&staffDeflect(e,f.staffInput)){
+     f.life=0;break;
+   }
+   const hpBefore=e.hp;applyAbilityDamage(e,f.damage);
+   if(e.windDuel&&e.hp<hpBefore&&f.staffInput)readStaffPattern(e,f.staffInput);
    if(e.hp<hpBefore){
      if(training?.mode==="combo"&&f.launch)drillDamage("AAAA");
      if(f.shape==="pierce")strikeChandelier();
@@ -17732,7 +18000,9 @@ function emberImpact(strike,owner=player){
  const [name,shape,reach,damage]=move;
  if(owner===player)combatFoley(strike.hot||key==="dash"?"fire":key==="heavy"||shape==="slam"?"chainHeavy":"chainSwing",rank);
  if(["bolt","pierce","fan"].includes(shape)){
-   for(const dy of fireAngles(shape))fireShot(move,rank,facing,dy,owner,strike.step===4||strike.beat===3);
+   // Inferno alternates bolt and pierce sprites on the same light chain.
+   const staffInput=key==="light"?"A":key==="heavy"?"H":null;
+   for(const dy of fireAngles(shape))fireShot(move,rank,facing,dy,owner,strike.step===4||strike.beat===3,staffInput);
  }else{
    const radius=chainRange(move,rank,upgrades.power);
    // Basic melee combos strike forward throughout. The AHA spin
@@ -22936,99 +23206,6 @@ function paintLock(p,t){
      g.restore();
    }
  }
- // The updraft starts at the floor. Register the three drawings by the crown
- // of Levi's head so pulling his knees up doesn't jerk his torso upwards.
- function tempest(){
-   const lift=smooth((p-.09)/.4),settle=smooth((p-.49)/.48);
-   const wind=smooth(p/.24),catchStaff=smooth((p-.12)/.28);
-   const bob=.038*settle+.019*lift*sin(t*6);
-   const head=-.968-.234*lift+bob;
-   const center=-.065-.03*lift;
-   const frame=p<.195?0:p<.343?1:2;
-   const [sx,sy,sw,sh,anchor]=poses[2][frame];
-   const crown=[893,849,909][frame],unit=1/350;
-   const raised=head+150*unit;
-   // One stationary shadow and a pair of climbing helices, wider at the top.
-   halo(center,0,.38-.15*lift,'#00050a',.94-.52*lift,.16);
-   halo(center,-.22,.43,hue,wind*.5,.88);
-   function spiral(front){
-     for(let j=0;j<2;j++){
-       const path=[],steps=86;
-       for(let k=0;k<=steps;k++){
-         const u=k/steps,a=1.47*tau*u-t*8+j*PI;
-         const radius=.125+.34*u+.024*sin(a+t*3);
-         path.push([center+radius*cos(a),-.018-(.29+.44*lift)*u+.19*radius*sin(a),sin(a)]);
-       }
-       // Taper the ribbon at both ends and split at the silhouette's depth plane.
-       for(let first=0;first<steps;){
-         const near=path[first][2]>0;
-         let end=first+1;
-         while(end<steps&&(path[end][2]>0)===near)end++;
-         if(near===front){
-           g.beginPath();
-           for(let k=first;k<=end;k++)g.lineTo(path[k][0],path[k][1]);
-           for(let k=end;k>=first;k--)g.lineTo(path[k][0],path[k][1]+.05*sin(PI*k/steps));
-           g.closePath();g.fillStyle='rgba(59,255,188,'+(.26*wind)+')';g.fill();
-           g.beginPath();
-           for(let k=first;k<=end;k++)g.lineTo(path[k][0],path[k][1]);
-           stroke(hue,.04,.19*wind);stroke('#c7ffef',.007,wind*.94);
-         }
-         first=end;
-       }
-     }
-   }
-   spiral(false);
-   if(!emotes.naturalWidth){
-     // A first visit on a slow connection may still be loading the pose sheet.
-     if(leviStaffAtlas.naturalWidth){
-       const frames=leviPoses.wheel.frames;
-       const f=frames[Math.round((frames.length-1)*smooth((p-.08)/.87))];
-       g.drawImage(leviStaffAtlas,f[0],f[1],f[2],f[3],f[4]/136,f[5]/136-.22*lift,f[2]/136,f[3]/136);
-     }else allyPose(g,0,1,0,-.22*lift,1);
-     spiral(true);return;
-   }
-   halo(center,head+.36,.64,hue,.3+.27*lift);
-   g.drawImage(emotes,sx,sy,sw,sh,center+(sx-anchor)*unit,head+(sy-crown)*unit,sw*unit,sh*unit);
-   spiral(true);
-   // Spin in a tilted plane around the open palm, braking into an upright catch.
-   const gripX=center+.44-.157*catchStaff,gripY=-.524+(raised+.524)*catchStaff;
-   const phase=ramp((p-.08)/.9),speed=sin(PI*phase);
-   const angle=-PI/2+tau*2.535*(phase-sin(tau*phase)/tau);
-   // Foreshorten the far end as the shaft swings past his shoulder.
-   const tilt=1-.33*speed;
-   g.save();g.translate(gripX,gripY);
-   halo(0,0,.15,hue,.32+catchStaff*.53);
-   g.transform(tilt,0,-.34*speed,1-.12*speed,0,0);
-   for(const side of [0,PI]){
-     const end=angle+side;
-     for(let i=0;i<3;i++){
-       const r=.507-i*.015;
-       g.beginPath();g.arc(0,0,r,end-(1.64-i*.38)*speed,end);
-       stroke(hue,.042,.14*speed);stroke(i===0?'#eaffd5':lit,.008,speed*(.95-.27*i));
-     }
-     halo(.506*cos(end),.506*sin(end),.106,lit,.36+.63*speed);
-   }
-   g.rotate(angle);
-   g.beginPath();g.moveTo(-.508,0);g.lineTo(.508,0);
-   stroke('#101714',.038,1);stroke('#177148',.028,1);
-   g.fillStyle='#92db91';g.fillRect(-.498,-.009,.996,.005);
-   for(const sign of [-1,1]){
-     g.save();g.scale(sign,1);
-     for(const k of [.069,.372,.444,.477,.505]){
-       g.fillStyle='#44290e';g.fillRect(k-.012,-.021,.024,.042);
-       g.fillStyle='#eaa344';g.fillRect(k-.009,-.018,.018,.036);
-       g.fillStyle='#fff8bc';g.fillRect(k-.009,-.013,.018,.011);
-     }
-     g.restore();
-   }
-   g.restore();
-   // The curled fingertips pass in front of the grip.
-   if(frame===2){
-     g.save();g.beginPath();g.arc(center+100*unit,raised+9*unit,14*unit,0,tau);g.clip();
-     g.drawImage(emotes,sx,sy,sw,sh,center+(sx-anchor)*unit,head+(sy-crown)*unit,sw*unit,sh*unit);g.restore();
-     halo(gripX,gripY,.052,'#d0ff89',.46);
-   }
- }
  orbit(false);
  if(active===0){
    if(p>.26&&p<.78){
@@ -23091,7 +23268,7 @@ function paintLock(p,t){
    }
    flames(0,.014,.63,.115+.03*sin(t*10),15);
  }else{
-   tempest();
+   paintTempestSpin(g,p,t,hue,lit);
  }
  orbit(true);g.restore();
 }
@@ -25312,6 +25489,11 @@ function zoneMarker(m,color,label=""){
 }
 function imminent(e){
  if(!setTarget(e)||e.stun>0||e.locked>0)return false;
+ if(e.windDuel){
+   const a=e.windDuel.attack;
+   return !!a&&!a.parried&&a.key!=="guard"&&!windForms[a.key]&&a.age<a.impact&&
+     a.impact-a.age<=10&&dangerZone(leviZone(e,a));
+ }
  const dx=player.x-e.x,dy=Math.abs(player.y-e.y);
  if(e.attackCommitted&&!e.parried&&e.attackWindup>0&&e.attackWindup<=(e.drill?(training?.defense?[26,16,8][training.level]:30):8))
    return e.boss?dangerZone(bossSwing(e)):dx*e.facing>=-10&&Math.abs(dx)<72&&dy<32;
@@ -27106,6 +27288,11 @@ function tickLegendScene(e){
  const s=e.legendScene;
  if(s.victory){if(tickVictory(s.victory))finishLegendScene(e);return}
  s.t++;
+ if(e.windDuel){
+   if(s.t===44)combatFoley("windPower");
+   if(s.t>=s.duration)finishLegendScene(e);
+   return;
+ }
  if(s.dome){
    if(!s.defeat&&s.t===36)tone([73,196,147,55][e.dome],.72,.065,"triangle");
    if(!s.defeat)blackoutSound(e.dome,s.t,true);
@@ -27129,6 +27316,7 @@ function tickLegendScene(e){
  if(s.t>=s.duration)finishLegendScene(e);
 }
 function drawLegendScene(e){
+ if(e.windDuel)return paintSeraphScene(e);
  if(e.legendScene.victory)return paintVictory(e.legendScene.victory);
  if(e.legendScene.dome){paintDomeScene(e);return}
  if(e.legendScene.defeat)return drawBossFinish(e,e.legendScene);
@@ -27708,6 +27896,8 @@ function emberZone(e,a){
  return strikeLane(x,x+a.facing*r,y,46);
 }
 function leviZone(e,a){
+ if(a.key==="dive")return {x:a.goalX,y:a.goalY,rx:a.rank===10?83:72,ry:a.rank===10?37:33};
+ if(a.key==="counter")return strikeLane(e.x,e.x+126*e.facing,e.y,27);
  if(a.key==="light")return strikeLane(e.x,e.x+112*e.facing,e.y,30);
  const dash=a.key==="dash";
  return {x:dash?a.goalX:e.x,y:dash?a.goalY:e.y,rx:windMoves[a.key].reach+(a.key==="special"?18:0),ry:45};
@@ -27765,7 +27955,12 @@ function tickRivalEvade(e){
  if(respawning||gameOver||e.entering||e.dying||e.dead||e.specialQueued||e.art||e.windDuel?.attack||e.chosenKit?.attack||e.duel?.attack||e.duel?.ignite||e.rivalEvadeCd>0)return false;
  const m=windStrike||emberStrike||combatMotion||activeFinish;
  if(!m||m.age<1||m.age>=(m.impact||8)||Math.abs(e.x-player.x)>170||Math.abs(e.y-player.y)>55)return false;
- const chance=e.windDuel?.44:e.trainingPartner?.34:.29;
+ if(e.windDuel){
+   const d=e.windDuel;
+   if(d.open||d.seenSwing===m||(!d.advanced&&e.hp<=e.maxHp*.55+.0001))return false;
+   d.seenSwing=m;
+ }
+ const chance=e.windDuel?(e.windDuel.advanced?.46:.32):e.trainingPartner?.34:.29;
  if(Math.random()>chance)return false;
  e.rivalEvade=8;e.rivalEvadeCd=e.windDuel?64:86;
  e.rivalEvadeX=(Math.sign(e.x-player.x)||1)*(e.windDuel?6:4);
@@ -32158,9 +32353,7 @@ function drawEnemyBody(enemy,skipShadow=false,bodyOnly=false){
  }
  
  if(enemy.windDuel){
-   const d=enemy.windDuel,a=d.attack;
-   shadow(enemy);
-   paintLevi(ctx,enemy.x,enemy.y,fighterWorldHeight(enemy.y),enemy.facing,Math.hypot(enemy.vx,enemy.vy)>.3,d.phase,a,a?.rank||5);
+   paintWindRival(enemy);
    return;
  }
  homeAura(enemy);
@@ -33735,8 +33928,18 @@ function drawDuelTell(e){
    }
    zoneMarker(emberZone(e,a),"#ff9c63");return;
  }
- const c=windPalette[a.rank-1],form=windForms[a.key];
- if(!form){zoneMarker(leviZone(e,a),c);return}
+ if(a.key==="guard"||a.parried)return;
+ const c=a.impact-a.age<=10?"#ffdf70":windPalette[a.rank-1],form=windForms[a.key];
+ if(!form){
+   const m=leviZone(e,a);
+   zoneMarker(m,c,a.key==="dive"?"SKYFALL":a.key==="counter"?"RIPOSTE":"");
+   if(a.key==="dive"){
+     const k=1-a.age/a.impact;
+     ctx.save();ctx.lineWidth=2;ctx.strokeStyle=c;ctx.beginPath();
+     ctx.ellipse(m.x,m.y,m.rx*k,m.ry*k,0,0,Math.PI*2);ctx.stroke();ctx.restore();
+   }
+   return;
+ }
  const r=windTravelReach(a.key,a.rank),last=1-1/windTravelTicks(a.key);
  if(a.key==="crescent"||a.key==="lance"){
    const start=windPatch(a.key,e.x,e.y,e.facing,r,0);
@@ -33891,7 +34094,7 @@ function updateBossHud(){
      "bossName"+
      i
    ).textContent=
-     boss.windDuel?"LEVI • "+(boss.hp<=boss.maxHp*.55?"SERAPH WIND":"WIND STAFF"):(boss.home?districtName(turf[boss.name]).toUpperCase()+" • HOME BOOST • ":"")+displayName+
+     boss.windDuel?"LEVI • "+(boss.windDuel.advanced?"SERAPH WIND":"WIND STAFF"):(boss.home?districtName(turf[boss.name]).toUpperCase()+" • HOME BOOST • ":"")+displayName+
      " — TIER "+
      boss.tier+
      (
@@ -35874,7 +36077,7 @@ function setEvent(a,x,y,extra={}){
  setEvents.push({...a,x,y,age:0,life:[16,25,48,40,24][a.f],...extra});
 }
 function setTarget(e){
- return e.hp>0&&!e.entering&&!e.dead&&!e.dying&&!submerged(e)&&!e.art?.transform&&!(e.duel?.dodge>0||e.rivalEvade>0||chosenDodging(e));
+ return e.hp>0&&!e.entering&&!e.dead&&!e.dying&&!submerged(e)&&!aboveStaffRange(e)&&!e.art?.transform&&!(e.duel?.dodge>0||e.rivalEvade>0||chosenDodging(e));
 }
 // Bonus damage cannot roll another critical, lifesteal or elemental proc.
 function setDamage(e,d){
