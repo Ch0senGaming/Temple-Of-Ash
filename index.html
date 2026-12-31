@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- After editing either inline script, run node scripts/refresh-csp.mjs before publishing. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-hQhdbde0HujBf+StdGFVcnu9d9PJ+IJFbnF5JkALcQM=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-kDH19Xo3WTW9M5IZyAQD2vYxowvupZedx4RNOWxHszA=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
 <meta name="referrer" content="no-referrer">
 <meta name="author" content="CHOS3N GAMING">
 <meta name="copyright" content="© 2026 CHOS3N GAMING. All rights reserved.">
@@ -1458,6 +1458,9 @@ border:2px solid #bf80ff;border-radius:10px;padding:7px 11px;font-weight:bold;fo
 #choices button[aria-pressed=true]{border-color:#73edff;background:#124261;box-shadow:inset 3px 0 #78edff}
 #choices small{display:flex;justify-content:space-between;color:#aec7de;margin-top:3px}
 #choices b{color:#ffdc87}
+#choices .chapterLimit b{color:#88eaf6}
+#station #shopHeading{font-size:clamp(13px,4vw,18px)}
+#details{overflow-y:auto;max-height:100%}
 #station footer button{font-size:14px;border:0}
 #purchase{background:#ffcf69;color:#1e1725!important}
 #purchase:disabled{background:#263348;color:#cfdaeb!important}
@@ -3572,7 +3575,7 @@ SHOP
  
 <div class="overlay" id="shop" role="dialog" aria-label="Upgrade shop" aria-modal="true">
  <section id="station">
-  <header>UPGRADES <span>⚡ <b id="shopVoltage"></b> Voltage</span></header>
+  <header><strong id="shopHeading">UPGRADES</strong> <span>⚡ <b id="shopVoltage"></b> Voltage</span></header>
   <div id="showcase">
    <canvas id="demo" width="600" height="300" aria-hidden="true"></canvas>
    <div id="details" aria-live="polite"><strong id="demoName"></strong><div id="demoInfo"></div></div>
@@ -3895,12 +3898,8 @@ PAUSE
        </div>
  
        <p>
-         Extra lives are earned at
-         50,000, 100,000, 150,000
-         and 200,000 points.
-         After 200,000, the next
-         life requires another
-         150,000 points.
+         Story awards lives at 50,000 and 150,000 points, then every 150,000 points.
+         Survival awards them every 50,000 through 200,000, then every 150,000.
        </p>
  
      </div>
@@ -5368,20 +5367,9 @@ amount
      42
    );
  
-   if(
-     milestone<
-     200000
-   ){
- 
-     nextExtraLifeScore+=
-       50000;
- 
-   }else{
- 
-     nextExtraLifeScore+=
-       150000;
- 
-   }
+   // A continued run keeps its promised next life, even on an older save.
+   if(campaignRules())nextExtraLifeScore+=milestone<150000?100000:150000;
+   else nextExtraLifeScore+=milestone<200000?50000:150000;
  
  }
  
@@ -13157,7 +13145,8 @@ function enterDome(){
    enemies=cast.split(" ").map((kind,j,list)=>{
      const e=roomFighter(kind,j,list);
      e.hp=e.maxHp=Math.ceil(e.maxHp*(e.classType==="guard"?1.86:1.56));
-     e.attackCdScale*=.92;
+     e.attackCdScale*=.82;
+     e.damage*=1.08;
      return e;
    });
    if(wave===81)startDomeFilm(null);
@@ -13165,6 +13154,7 @@ function enterDome(){
  }else{
    const b=makeBoss(cast,false,1);
    b.dome=i;b.home=false;b.rounds=0;b.awakened=false;
+   b.damage*=1.12+.03*i;
    b.hp=b.maxHp=Math.round(b.hp*[1.94,1.65,1.8,2.14][i]);
    enemies=[b];startDomeFilm(b);
  }
@@ -14505,7 +14495,8 @@ function domeBossStep(e){
    }
  }
  if(t>last.at+16){
-   e.play=null;e.locked=a.recovery;e.attackCd=e.locked+(e.awakened?20:37);
+   // Keep all marked impacts and punish windows intact. Close the idle gap between attacks.
+   e.play=null;e.locked=a.recovery;e.attackCd=e.locked+(e.awakened?9:21);
  }
 }
 function drawDomeEcho(a,m,dt){
@@ -14774,6 +14765,7 @@ function casinoRound(){
  wave=roomStage(duelLoadout.roomId);enterCasinoRoom();
 }
 function enterCasinoRoom(arrived=false){
+ bloodMoonHealed=0;
  hurtThisWave=false;
  passage=null;wallDrift=0;
  resetRoomReactions();if(!atDome())prepareCrescent(wave);paradeThrow=null;paradeWait=78;
@@ -21508,7 +21500,10 @@ const checkpointPlaces=Object.fromEntries(Array.from({length:40},(_,i)=>[i+1,dis
 // Continue Story tracks the current room. An immutable chapter entry and,
 // during a finale, a separate boss entry travel with that same save.
 let chapterEntry=null,finaleEntry=null,storyLoss=null;
-const chapterOf=w=>w<=40?1:w<=80?2:3;
+const chapterOf=w=>Math.max(1,Math.ceil(w/40));
+function campaignRules(){
+ return (story||casino)&&!cheatRun&&!training&&!gauntlet&&!voidTrial;
+}
 const chapterFirst=n=>1+(n-1)*40;
 const saveStage=s=>s?.roomId?roomStage(s.roomId):s?.wave;
 function finaleName(){
@@ -21518,12 +21513,13 @@ function finaleName(){
  return "";
 }
 function combatSnapshot(){
- return {charge,ultElapsed,surgeTime,surgeRest,freeEnergy,
+ return {charge,ultElapsed,surgeTime,surgeRest,freeEnergy,bloodMoonHealed,
    timers:[player.lightCd,player.heavyCd,player.specialCd,player.dashCd],
    position:[player.x/W,player.y/H,player.facing]};
 }
 function restoreCombat(s){
  const num=(n,max)=>Number.isFinite(n)?clamp(n,0,max):0;
+ bloodMoonHealed=num(s.bloodMoonHealed,player.maxHp*bloodMoonLimit);
  charge=num(s.charge,100);ultElapsed=num(s.ultElapsed,999.999);ultStamp=null;ultReadout="";
  surgeTime=num(s.surgeTime,600);surgeRest=num(s.surgeRest,3600);
  freeEnergy=num(s.freeEnergy,600);
@@ -24423,6 +24419,7 @@ function patrolMember(i,elite){
 }
 
 function spawnWave(){
+ bloodMoonHealed=0;
  if(cheatRun&&cheatStart?.drill){startDodgeDrill();return}
  if(voidTrial){startVoidRound();return}
  embersLeft=0;hurtThisWave=false;
@@ -29880,15 +29877,20 @@ const entries={
 };
 let selected="thunderBurst", demoStart=0, lastDemo=-Infinity;
 const fmt=n=>n.toLocaleString();
+// Story caps limit purchases. Saved ranks and unspent Voltage travel with the run.
+const storyRanks={
+ standard:[5,7,9,10],speed:[4,6,8,9],vitality:[2,3,4,5]
+};
 function quote(k){
- if(k==="inferno"){
-   const l=emberLevel,n=Math.min(10,l+1);
-   return {l,n,max:l===10,price:l===10?0:300+l*150};
- }
- const l=upgrades[k],cap=k==="power"?Infinity:k==="speed"?9:k==="vitality"?5:10;
+ const l=k==="inferno"?emberLevel:upgrades[k];
+ const track=k==="speed"||k==="vitality"?storyRanks[k]:storyRanks.standard;
+ const chapter=campaignRules()?Math.min(4,chapterOf(wave)):0;
+ const cap=chapter?track[chapter-1]:k==="power"?Infinity:track[3];
  const max=l>=cap,n=max?l:l+1;
- const price=max?0:k==="vitality"?vitCost[n]:entries[k][4]?abilityCost(k):coreCost(k);
- return {l,n,max,price};
+ // Legacy ranks may skip a chapter or already exceed the final cap.
+ const unlock=max&&chapter?track.findIndex(limit=>limit>l)+1:0;
+ const price=max?0:k==="inferno"?300+l*150:k==="vitality"?vitCost[n]:entries[k][4]?abilityCost(k):coreCost(k);
+ return {l,n,max,price,cap,unlock};
 }
 for(const k of [...Object.keys(entries),"inferno"]){
  const b=document.createElement("button");
@@ -29898,6 +29900,8 @@ for(const k of [...Object.keys(entries),"inferno"]){
 }
 function updateShop(){
  $("shopVoltage").textContent=fmt(voltage);
+ const chapter=campaignRules()?chapterOf(wave):0;
+ $("shopHeading").textContent=chapter?"CH. "+chapter+" · UPGRADES":"UPGRADES";
  const ember=emberActive(),levi=isLevi();
  const windNames={power:"Staff Power",speed:"Staff Speed",vitality:"Vitality",thunderBurst:"Seraph Gale",lightningDash:"Wingstep",voltRush:"Crescent Flight",electricCross:"Slipstream Reel",twinThunder:"Heavenward Spiral"};
  for(const k of Object.keys(entries))$("select-"+k).hidden=levi&&!windNames[k];
@@ -29905,11 +29909,14 @@ function updateShop(){
  $("select-inferno").hidden=!ember;
  const emberNames={power:"Attack Power",speed:"Attack Speed",vitality:"Vitality",thunderBurst:"Cinder Ring",lightningDash:"Hotstep",voltRush:"Furnace Hook",electricCross:"Chainwheel",twinThunder:"Foundry Break",inferno:"Inferno Mode"};
  for(const k of levi?Object.keys(windNames):ember?Object.keys(emberNames):Object.keys(entries)){
-  const {l,price,max}=quote(k),b=$("select-"+k);
+  const {l,price,max,cap,unlock}=quote(k),b=$("select-"+k);
+  b.classList.toggle("chapterLimit",!!unlock);
+  const rank=chapter&&l<=cap?l+" / "+cap:l;
+  const label=unlock?"Ch. "+unlock:max?"MAX":"⚡ "+fmt(price);
   b.setAttribute("aria-pressed",String(k===selected));
-  b.innerHTML=(levi?windNames[k]:ember?emberNames[k]:entries[k][0])+'<small>Lv '+l+'<b>'+(max?'MAX':'⚡ '+fmt(price))+'</b></small>';
+  b.innerHTML=(levi?windNames[k]:ember?emberNames[k]:entries[k][0])+'<small>Lv '+rank+'<b>'+label+'</b></small>';
  }
- const k=selected,[name,keys,,,desc,e1,e2]=entries[k]||["Inferno Duration","Transform"],{l,n,price,max}=quote(k);
+ const k=selected,[name,keys,,,desc,e1,e2]=entries[k]||["Inferno Duration","Transform"],{l,n,price,max,unlock}=quote(k);
  const stat=f=>max?f(l):f(l)+" → "+f(n);
  let info;
  if(k==="inferno")info="Inferno duration "+stat(i=>formSeconds(i)+"s")+" · Cooldown "+stat(i=>formCooldown(i)+"s")+" · Hair, aura and chain fire: "+stat(i=>emberFlame(i).name);
@@ -29940,23 +29947,24 @@ function updateShop(){
    if(keys.length)info+=" · "+keys.map(id=>windMoves[id].name+": "+evolutionText(windEvolutions[id])).join(" · ");
  }
  const windLabel={power:"Staff / wind",speed:"Recovery",vitality:"Passive",thunderBurst:"Power",lightningDash:"Dodge",voltRush:"A → A → H",electricCross:"A → H → A",twinThunder:"H → A → H"};
- $("demoName").textContent=(levi?windNames[k]:ember?emberNames[k]:name)+" · "+(levi?windLabel[k]:ember&&k==="speed"?"Chain / Slam":keys)+" · "+(max?"Max":"Lv "+l+" → "+n);
+ $("demoName").textContent=(levi?windNames[k]:ember?emberNames[k]:name)+" · "+(levi?windLabel[k]:ember&&k==="speed"?"Chain / Slam":keys)+" · "+(max?"Lv "+l+(unlock?"":" · Max"):"Lv "+l+" → "+n);
  if(ember&&(Object.values(fireRanks).includes(k)||k==="power")){
    const ids=k==="power"?["light","heavy","HAA"]:[Object.keys(fireRanks).find(id=>fireRanks[id]===k)];
    info+=" · "+emberFlame(n).name+" · "+ids.map(id=>emberMoves[id][0]+": "+evolutionText(forgeTraits[id])).join(" · ");
  }
  if(ember&&k==="inferno")info+=" · "+evolutionText(infernoEvolutions.ignite);
  if(!ember&&!levi&&k==="power")info+=" · "+Object.entries(chosenCoreEvolutions).map(([id,e])=>({light:"Slash",heavy:"Heavy",sky:"Sky Circuit",air:"Rising Blade"}[id]+": "+evolutionText(e))).join(" · ");
- $("demoInfo").textContent=info;
+ $("demoInfo").textContent=unlock?"Level "+(l+1)+" unlocks in Chapter "+unlock+". Unspent Voltage carries over.":info;
  const buy=$("purchase");
  buy.disabled=max||price>voltage;
- buy.textContent=max?"Max level":buy.disabled?"Need ⚡ "+fmt(price-voltage)+" more":"Upgrade ⚡ "+fmt(price);
+ buy.textContent=unlock?"Unlocks in Ch. "+unlock:max?"Max level":buy.disabled?"Need ⚡ "+fmt(price-voltage)+" more":"Upgrade ⚡ "+fmt(price);
  demoStart=performance.now();lastDemo=-Infinity;
 }
 $("purchase").onclick=()=>{
  const k=selected,{price,max}=quote(k);
  if($("shop").style.display!=="flex"||max||price>voltage)return;
- if(k==="inferno"&&emberActive()){
+ if(k==="inferno"){
+   if(!emberActive())return;
    voltage-=price;emberLevel++;
    if(emberLevel===5||emberLevel===10)msg(infernoEvolutions.ignite[emberLevel===5?0:1].toUpperCase()+" UNLOCKED!");
    if(infernoRest)infernoRest=Math.max(0,infernoRest-300);
@@ -29996,7 +30004,7 @@ function previewShop(now){
  if(emberActive()){
    ctx.clearRect(0,0,600,300);
    const elapsed=(now-demoStart)/1000,slot=Math.floor(elapsed/1.8);
-   const {l,n,max}=quote(selected),rank=slot%2?n:l;
+   const {l,n,max,unlock}=quote(selected),rank=slot%2?n:l;
    const keys=selected==="power"?["light","heavy","HAA"]:selected==="speed"?["light","heavy"]:selected==="inferno"?["special","light","heavy"]:selected==="vitality"?["idle"]:[Object.keys(fireRanks).find(id=>fireRanks[id]===selected)];
    const key=keys[Math.floor(slot/4)%keys.length];
    const hot=selected==="inferno"||Math.floor(slot/2)%2===1;
@@ -30015,7 +30023,7 @@ function previewShop(now){
      strike={move:pre,rank:clamp(power,1,10),age:cycle%.30,duration:.30};
    }else if(key!=="idle"&&age>=0&&age<duration)strike={move,rank:moveRank,age,duration};
    ctx.fillStyle="#eac9a0";ctx.font="bold 18px Arial";ctx.textAlign="left";
-   ctx.fillText((max?"MAX":slot%2?"UPGRADED":"CURRENT")+" · LV "+rank+"   "+(hot?"INFERNO":"CHAIN"),14,26);
+   ctx.fillText((unlock?"CURRENT":max?"MAX":slot%2?"UPGRADED":"CURRENT")+" · LV "+rank+"   "+(hot?"INFERNO":"CHAIN"),14,26);
    ctx.font="15px Arial";ctx.fillText(key==="idle"?"Vitality · "+(vitHp[rank]+characterDefinitions.ember.baseHp-100)+" HP":move[0],14,50);
    ctx.save();ctx.translate(175,240);ctx.scale(1.12,1.12);
    const travel=key==="dash"?80*clamp(age/.30,0,1):0;
@@ -30101,19 +30109,8 @@ function openShop(){
 function buyCore(
 type
 ){
- 
- const price=
-   coreCost(
-     type
-   );
- 
- if(
-   voltage<
-   price
- ){
-   return;
- }
- 
+ const {price,max}=quote(type);
+ if(max||voltage<price)return;
  voltage-=
    price;
  
@@ -30130,30 +30127,8 @@ type
 }
  
 function buyVitality(){
- 
- if(
-   upgrades.vitality>=
-   5
- ){
-   return;
- }
- 
- const next=
-   upgrades.vitality+
-   1;
- 
- const price=
-   vitCost[
-     next
-   ];
- 
- if(
-   voltage<
-   price
- ){
-   return;
- }
- 
+ const {price,max,n:next}=quote("vitality");
+ if(max||voltage<price)return;
  const oldMax=
    player.maxHp;
  
@@ -30196,28 +30171,8 @@ function buyVitality(){
 function buyAbility(
 type
 ){
- 
- if(
-   upgrades[
-     type
-   ]>=
-   10
- ){
-   return;
- }
- 
- const price=
-   abilityCost(
-     type
-   );
- 
- if(
-   voltage<
-   price
- ){
-   return;
- }
- 
+ const {price,max}=quote(type);
+ if(max||voltage<price)return;
  voltage-=
    price;
  
@@ -30421,6 +30376,7 @@ $("playAgainButton").onclick=
 };
  
 function resetRun(withOpening=false,checkpoint=null){
+ bloodMoonHealed=0;
  loadEmotes();
  leaveGuest();
  ultStamp=null;ultElapsed=0;
@@ -35680,10 +35636,12 @@ function armorHit(value){
 }
 const awakenNames=["Thunder Dominion","Crimson Hunger","Tempest Step","Eternal Flame","Shadow Legion"];
 const awakenColors=["#54cdff","#ff4167","#67ffcc","#ff913e","#bd74ff"];
+const bloodMoonLimit=.20;
+let bloodMoonHealed=0;
 function awakenInfo(f,t){
  return [
   (15+3*t)+"% chance to chain "+(25+5*t)+"% hit damage to up to two nearby foes. ½s cooldown.",
-  "Recover "+(2+t)+"% of damage dealt, excluding overkill.",
+  "Recover "+(2+t)+"% of damage dealt, excluding overkill. Story restores up to "+Math.round(100*bloodMoonLimit)+"% of max HP this way per wave.",
   "Perfect dodge a boss cue to summon a tornado for "+(20+6*t)+" damage over four pulses.",
   "Revive once per run at "+(25+5*t)+"% HP and blast nearby enemies for "+(40+10*t)+" damage. Shares the Phoenix Sigil revive. With both, restore an extra 15% of max HP.",
   "Critical hits summon a clone that strikes for "+(35+5*t)+"% of the critical hit. ½s cooldown."
@@ -35721,7 +35679,11 @@ function setStrike(e,dealt,hit,crit){
  if(!a||dealt<=0||respawning||gameOver)return;
  const {f,t}=a;
  if(f===1&&player.hp<player.maxHp){
-   recoverGear(dealt*(2+t)/100);
+   const limited=campaignRules(),before=player.hp;
+   const remaining=limited?player.maxHp*bloodMoonLimit-bloodMoonHealed:Infinity;
+   if(remaining<=0)return;
+   recoverGear(Math.min(remaining,dealt*(2+t)/100));
+   if(limited)bloodMoonHealed+=player.hp-before;
    setEvent(a,e.x,e.y-44,{tx:player.x,ty:player.y-50});
  }
  if(setWait)return;
