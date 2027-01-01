@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- After editing either inline script, run node scripts/refresh-csp.mjs before publishing. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-8awgh7aXt/L0klV5cPezhJdJxsB+Qx3BW0VcYeNIho0=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-sFPWT9HleohkFtyQjez4b0GyGA2+tDN0HgK91l8YLVY=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
 <meta name="referrer" content="no-referrer">
 <meta name="author" content="CHOS3N GAMING">
 <meta name="copyright" content="© 2026 CHOS3N GAMING. All rights reserved.">
@@ -2742,6 +2742,17 @@ html[data-game-launch] #startGameButton::before{
  #practiceBar button{font-size:10px;min-height:26px;padding:3px 5px}
 }
 
+/* Scripted focus does not always match :focus-visible in Edge. */
+html[data-pad] :is(.overlay,dialog) :is(button,input):focus{
+ outline:3px solid #ffdb70!important;outline-offset:-3px!important;
+ box-shadow:inset 0 0 0 5px #091322!important;
+}
+html[data-pad] #layoutPanel button{scroll-margin-block:72px 12px}
+html[data-pad] #pauseMenu .page button{scroll-margin-block:10px}
+html[data-pad] #movesPage button{scroll-margin-top:64px}
+.padTip{display:none}
+html[data-pad] .padTip{display:inline;color:#ffe097;font-size:12px;font-style:normal;letter-spacing:0}
+@media(max-width:580px){#station .padTip{display:none}}
 </style>
 </head>
  
@@ -3575,7 +3586,7 @@ SHOP
  
 <div class="overlay" id="shop" role="dialog" aria-label="Upgrade shop" aria-modal="true">
  <section id="station">
-  <header><strong id="shopHeading">UPGRADES</strong> <span>⚡ <b id="shopVoltage"></b> Voltage</span></header>
+  <header><strong id="shopHeading">UPGRADES</strong><small class="padTip">A · Select / confirm　 B · Go to Continue</small> <span>⚡ <b id="shopVoltage"></b> Voltage</span></header>
   <div id="showcase">
    <canvas id="demo" width="600" height="300" aria-hidden="true"></canvas>
    <div id="details" aria-live="polite"><strong id="demoName"></strong><div id="demoInfo"></div></div>
@@ -3600,7 +3611,7 @@ PAUSE
    </div>
  
    <div class="sub">
-     PAUSED
+     PAUSED <span class="padTip"> · LB / RB Tabs　 A Select　 B Back</span>
    </div>
  
    <div class="tabs">
@@ -7335,7 +7346,7 @@ function refreshGuide(){
 }
 function helpBindings(){
  $("bindingHelp").textContent=(layoutDevice==="keys"?"Escape always pauses or goes back.":
-   (padConnected?"Controller connected.":"Press a button to connect.")+" Left stick always moves. D-pad navigates menus.")+
+   (padConnected?"Controller connected.":"Press a button to connect.")+" Stick or D-pad to navigate. A selects, B goes back. X removes an extra shortcut.")+
    " Select a shortcut, then press its replacement. Assigned buttons swap.";
 }
 function renderBindings(){
@@ -7351,9 +7362,9 @@ function renderBindings(){
      btn.setAttribute("aria-label",name+" · "+btn.textContent);
      btn.id="bind-"+action+"-"+index;
      btn.onclick=()=>{
-       captureSlot={action,index};
+       captureSlot={action,index};padStickBlocked=true;
        $("captureTitle").textContent="Assign "+name.toLowerCase();
-       $("captureHelp").textContent=keyboard?"Press a key. Escape cancels.":"Press a controller button. Escape cancels.";
+       $("captureHelp").textContent=keyboard?"Press a key. Escape or B cancels.":"Press a button to assign it, including B. Move the left stick to cancel.";
        $("removeBind").hidden=layout[layoutDevice][action].length===1;
        $("bindCapture").hidden=false;$("bindingRows").inert=true;$("cancelBind").focus({preventScroll:true});
      };
@@ -7369,7 +7380,10 @@ function persistBindings(){
 }
 function stopCapture(){
  const slot=captureSlot;captureSlot=null;$("bindCapture").hidden=true;$("bindingRows").inert=false;
- if(slot)($("bind-"+slot.action+"-"+slot.index)||$("bind-"+slot.action+"-0")).focus({preventScroll:true});
+ if(slot&&$("layoutPanel").open){
+   const btn=$("bind-"+slot.action+"-"+slot.index)||$("bind-"+slot.action+"-0");
+   if(padUI())padFocus(btn);else btn.focus({preventScroll:true});
+ }
 }
 function assignBinding(code){
  const {action,index}=captureSlot,map=layout[layoutDevice],old=map[action][index];
@@ -7395,57 +7409,200 @@ $("layoutDone").onclick=()=>$("layoutPanel").close();
 $("layoutPanel").oncancel=e=>{if(captureSlot){e.preventDefault();stopCapture()}};
 $("layoutPanel").onclose=()=>{stopCapture();clearInput()};
 $("modeControls").onclick=$("pauseControls").onclick=()=>{
+ if(padUI())layoutDevice="pad";
  clearInput();renderBindings();$("layoutPanel").showModal();$("layoutPanel").scrollTop=0;
+ if(padUI())padFocus($("usePad"));
 };
+// Menu actions stay physical even after a combat button swap. Only directions
+// repeat. Each confirm, purchase and assignment requires a new button press.
+let padDirection=null,padRepeatAt=0,padStickBlocked=false;
+const padUI=()=>document.documentElement.hasAttribute("data-pad");
+function leavePadUI(){document.documentElement.removeAttribute("data-pad")}
+document.addEventListener("pointerdown",leavePadUI,true);
+document.addEventListener("keydown",leavePadUI,true);
+function padFocus(el){
+ if(!el)return;
+ el.focus({preventScroll:true});
+ el.scrollIntoView({block:"nearest",inline:"nearest",behavior:"instant"});
+}
+function menuButtons(menu){
+ return [...menu.querySelectorAll('button,input[type="range"],input[type="checkbox"]')].filter(b=>
+   !b.matches(":disabled")&&!b.closest("[inert]")&&b.getClientRects().length&&getComputedStyle(b).visibility==="visible");
+}
+function padMove(list,key){
+ const i=list.indexOf(document.activeElement),step=key===12||key===14?-1:1;
+ padFocus(list[i<0?0:(i+list.length+step)%list.length]);
+}
+function shopPad(key){
+ const tiles=menuButtons($("choices")),buy=$("purchase"),next=$("continueButton");
+ const focus=document.activeElement,i=tiles.indexOf(focus);
+ const selectedTile=tiles.find(t=>t.getAttribute("aria-pressed")==="true")||tiles[0];
+ const preview=tile=>{if(tile!==selectedTile){tile.click();$("details").scrollTop=0}padFocus(tile)};
+ if(key===1){padFocus(focus===next?selectedTile:next);return}
+ if(key===4||key===5){
+   const details=$("details");
+   details.scrollBy(0,(key===4?-1:1)*details.clientHeight*.7);return;
+ }
+ if(key===0){
+   if(i>=0){preview(focus);if(!buy.disabled)padFocus(buy)}
+   else if(focus===buy&&!buy.disabled){buy.click();padFocus(selectedTile)}
+   else if(focus===next)next.click();
+   else preview(selectedTile);
+   return;
+ }
+ if(key<12||key>15)return;
+ if(i<0){
+   if(focus!==buy&&focus!==next||key===12||key===13)preview(selectedTile);
+   else padFocus(focus===next&&!buy.disabled?buy:next);
+   return;
+ }
+ if(key===12&&i<2||key===13&&i+2>=tiles.length){
+   padFocus(i%2||buy.disabled?next:buy);return;
+ }
+ const target=i+[-2,2,-1,1][key-12];
+ preview(tiles[(target+tiles.length)%tiles.length]);
+}
+function pausePad(key){
+ const menu=$("pauseMenu"),page=menu.querySelector(".page.active"),focus=document.activeElement;
+ if(!page)return;
+ const tabs=menuButtons(menu.querySelector(".tabs")),tab=menu.querySelector(".tab.active");
+ const onTab=tabs.includes(focus);
+ if(key===1){
+   if(page.id==="drillsPage")$("drillBack").click();
+   else if(page.id==="reportPage")$("reportBack").click();
+   else if(page.id!=="pauseHome"){setPage("pauseHome");padFocus(menu.querySelector(".tab.active"))}
+   else closePause();
+   return;
+ }
+ if(key===0){
+   if(menu.contains(focus)&&!focus.disabled)focus.click();
+   else padFocus(tab||menuButtons(page)[0]);
+   return;
+ }
+ if(tabs.length&&(key===4||key===5||onTab&&(key===14||key===15))){
+   const i=tabs.indexOf(tab),delta=key===4||key===14?-1:1;
+   const next=tabs[(i+tabs.length+delta)%tabs.length];
+   next.click();padFocus(next);return;
+ }
+ if(key===4||key===5)return;
+ if(layout.pad.pause.includes(key)&&!(key>=12&&key<=15)){closePause();return}
+ if(key<12||key>15)return;
+ if(focus?.type==="range"&&(key===14||key===15)){
+   focus.valueAsNumber+=key===14?-5:5;
+   focus.dispatchEvent(new Event("input",{bubbles:true}));return;
+ }
+ const buttons=menuButtons(page);
+ if(page.id==="movesPage"||page.id==="evolutionPage"){
+   const card=menu.querySelector(".card");
+   if(key===12||key===13){
+     if(key===13&&!card.scrollTop&&onTab&&buttons.length){padFocus(buttons[0]);return}
+     card.scrollBy(0,(key===12?-1:1)*card.clientHeight*.55);
+     if(!card.scrollTop&&key===12)padFocus(tab);
+   }else padMove(buttons,key);
+   return;
+ }
+ // Training lays out the same controls in two columns, with Resume first.
+ if(training)buttons.sort((a,b)=>a.getBoundingClientRect().top-b.getBoundingClientRect().top);
+ padMove(tab?[tab,...buttons]:buttons,key);
+}
 function pollMenuPad(){
  const pad=activePad();
  if(!pad&&!padConnected)return;
  const down=new Set();
- if(!!pad!==padConnected){padConnected=!!pad;if($("layoutPanel").open)helpBindings()}
+ if(!!pad!==padConnected){
+   padConnected=!!pad;
+   if(!pad){leavePadUI();if(captureSlot&&layoutDevice==="pad")stopCapture()}
+   if($("layoutPanel").open)helpBindings();
+ }
  if(pad)for(let i=0;i<pad.buttons.length;i++)if(pad.buttons[i]?.pressed)down.add(i);
  for(const i of consumedPad)if(!down.has(i))consumedPad.delete(i);
- const press=[...down].find(i=>!lastButtons.has(i));lastButtons=down;
- if(press===undefined)return;
+ const fresh=[...down].find(i=>!lastButtons.has(i));lastButtons=down;
+ const x=pad?.axes?.[0]||0,y=pad?.axes?.[1]||0,size=Math.max(Math.abs(x),Math.abs(y));
+ if(size<.35)padStickBlocked=false;
+ const stick=!padStickBlocked&&size>.55?(Math.abs(x)>Math.abs(y)?x<0?14:15:y<0?12:13):null;
+ const direction=[12,13,14,15].find(i=>down.has(i))??stick;
+ const changed=direction!==padDirection,now=performance.now();
+ padDirection=direction;
+ if(changed)padRepeatAt=now+365;
+ if(!pad||document.hidden)return;
+ if(paused||picking||captureSlot||interruption.open)for(const i of down)consumedPad.add(i);
  if(interruption.open){
-   consumedPad.add(press);
-   if(press===0||layout.pad.pause.includes(press))resumeRun();
+   if(fresh!==undefined){
+     if(fresh===0||layout.pad.pause.includes(fresh))resumeRun();
+   }
    return;
  }
  if(captureSlot){
-   if(layoutDevice==="pad"&&press<64){consumedPad.add(press);assignBinding(press)}
+   if(stick!==null){padStickBlocked=true;stopCapture();return}
+   if(fresh===undefined)return;
+   if(layoutDevice==="pad"&&fresh<64)assignBinding(fresh);
+   else if(fresh===1)stopCapture();
    return;
  }
+ // Never turn stick motion into combat actions, including while a scene plays.
+ if(fresh===undefined){
+   if(direction===null||(!changed&&now<padRepeatAt))return;
+   if(!changed)padRepeatAt=now+130;
+ }
  const modal=$("surgeRadio").open?$("surgeRadio"):$("bellows").open?$("bellows"):$("security").open?$("security"):$("gate").open?$("gate"):$("gearFilm").open?$("gearFilm"):$("setCinema").open?$("setCinema"):$("rewards").open?$("rewards"):$("armory").open?$("armory"):$("masterPanel").open?$("masterPanel"):$("codex").open?$("codex"):$("layoutPanel").open?$("layoutPanel"):$("leaderboard").open?$("leaderboard"):$("playerHub").open?$("playerHub"):null;
- if(!modal&&!pauseOpen&&gameStarted&&!gameOver&&layout.pad.pause.includes(press)){
-   if(!paused)openPause();return;
+ const shop=$("shop").style.display==="flex";
+ const overlay=["sparYield","casinoBrief","casinoReport","victory"].find(id=>$(id).style.display==="flex");
+ const menu=modal||(shop?$("shop"):pauseOpen?$("pauseMenu"):overlay?$(overlay):
+   choosing&&!picking?$("mode"):gameOver?$("gameOver"):null);
+ if(!menu&&!picking){
+   if(fresh===undefined)return;
+   document.documentElement.setAttribute("data-pad","");
+   if(!gameStarted&&$("titleScreen").getClientRects().length){
+     consumedPad.add(fresh);
+     if(fresh===0||fresh===9){
+       $("startGameButton").click();
+       if($("gate").open&&!$("playLocal").hidden)padFocus($("playLocal"));
+     }
+     return;
+   }
+   if(gameStarted&&!paused&&layout.pad.pause.includes(fresh)){
+     consumedPad.add(fresh);padStickBlocked=size>=.35;openPause();return;
+   }
+   if(!paused&&(fresh===0||fresh===1)){
+     if(victoryPlaying()){consumedPad.add(fresh);skipVictory()}
+     else if(soloIntro()){consumedPad.add(fresh);finishBossIntro()}
+   }
+   return;
  }
- if(!modal&&!paused&&(press===0||press===1)&&victoryPlaying()){
-   consumedPad.add(press);skipVictory();return;
+ const press=fresh??direction;
+ if(fresh!==undefined&&size>=.35&&!(fresh>=12&&fresh<=15))padStickBlocked=true;
+ if(fresh!==undefined)consumedPad.add(fresh);
+ document.documentElement.setAttribute("data-pad","");
+ if(picking&&!modal){fighterPicker.pad(press);return}
+ if(!menu?.getClientRects().length)return;
+ if(menu===$("shop")){shopPad(press);return}
+ if(menu===$("pauseMenu")){pausePad(press);return}
+ if(press===1){
+   if(menu===$("mode")&&!$("morePage").hidden){menuPage(false);return}
+   if(modal===$("security")&&securityBusy||modal===$("gate")&&cloudBusy||modal===$("gearFilm")&&$("gearDone").disabled)return;
+   if(modal)modal.close();
+   return;
  }
- if(soloIntro()&&!paused&&!modal&&(press===0||press===1)){
-   consumedPad.add(press);finishBossIntro();return;
- }
- if(picking&&!modal){consumedPad.add(press);fighterPicker.pad(press);return}
- const menu=modal||(choosing&&!picking?$("mode"):pauseOpen&&paused?$("pauseMenu"):gameOver?$("gameOver"):null);
- if(!menu||!menu.getClientRects().length)return;
- consumedPad.add(press);
- if(press===1){if(menu===$("mode")&&!$("morePage").hidden){menuPage(false);return}if(modal===$("security")&&securityBusy||modal===$("gate")&&cloudBusy||modal===$("gearFilm")&&$("gearDone").disabled)return;if(modal)modal.close();else if(pauseOpen)closePause();return}
- if(!modal&&pauseOpen&&layout.pad.pause.includes(press)&&press!==0&&!(press>=12&&press<=15)){closePause();return}
- if(!modal&&pauseOpen&&$("movesPage").classList.contains("active")&&(press===12||press===13)){
-   const card=menu.querySelector(".card");
-   card.scrollBy(0,(press===12?-1:1)*card.clientHeight*.55);return;
+ const focus=document.activeElement;
+ if(modal===$("layoutPanel")&&press===2&&focus?.closest(".bindRow")){
+   focus.click();
+   if(!$("removeBind").hidden)$("removeBind").click();else stopCapture();
+   return;
  }
  if(modal===$("codex")&&(press===12||press===13)){
    modal.scrollBy(0,(press===12?-1:1)*modal.clientHeight*.55);return;
  }
- const buttons=[...menu.querySelectorAll("button")].filter(b=>!b.disabled&&b.getClientRects().length);
- if(!buttons.length)return;
- const i=buttons.indexOf(document.activeElement);
- if(press===0&&i>=0)buttons[i].click();
- else if(press>=12&&press<=15){
-   const step=press===12||press===14?-1:1;
-   buttons[i<0?0:(i+buttons.length+step)%buttons.length].focus();
+ if(focus?.type==="range"&&menu.contains(focus)&&(press===14||press===15)){
+   focus.valueAsNumber+=press===14?-5:5;
+   focus.dispatchEvent(new Event("input",{bubbles:true}));return;
  }
+ const buttons=menuButtons(menu);
+ if(!buttons.length)return;
+ if(press===0){
+   if(buttons.includes(focus))focus.click();
+   else if(modal===$("gearFilm"))$("gearDone").click();
+   else padFocus(buttons[0]);
+ }else if(press>=12&&press<=15)padMove(buttons,press);
 }
 document.addEventListener("keydown",event=>{
  if(!captureSlot)return;
@@ -7586,7 +7743,7 @@ function updateKeyboardInput(){
 }
 function updateGamepadInput(){
  const pad=activePad(),held=id=>padHeld(pad,id);
- const axis=i=>Math.abs(pad?.axes?.[i]||0)<.18?0:clamp(pad.axes[i],-1,1);
+ const axis=i=>padStickBlocked||Math.abs(pad?.axes?.[i]||0)<.18?0:clamp(pad.axes[i],-1,1);
  gamepadInput.x=held("left")?-1:held("right")?1:axis(0);
  gamepadInput.y=held("up")?-1:held("down")?1:axis(1);
  for(const id of combatKeys)gamepadInput[id]=held(id);
@@ -8449,9 +8606,8 @@ function openPause(){
  $("pauseMenu").style.display=
    "flex";
  
- setPage(
-   "pauseHome"
- );
+ setPage("pauseHome");
+ if(padUI())padFocus($("pauseMenu").querySelector(".tab.active"));
  
 }
  
@@ -30522,8 +30678,8 @@ function openShop(){
  
  updateShop();
  
- $("shop").style.display=
-   "flex";
+ $("shop").style.display="flex";
+ if(padUI())padFocus($("select-"+selected));
  
 }
  
