@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- After editing either inline script, run node scripts/refresh-csp.mjs before publishing. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-soucEK2aMNl4lBqFgnH+alLPEu6sLV2vRTBB1QAfRng=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'sha256-IfjhhyOPZ8LZL5fVzGOTtizTwpbk3L23gLfTMnma2jo=' 'sha256-CpxvHjNAl3rJFTFMwZxLMNvooITB78Wf94aNI5lY5zM=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js; script-src-attr 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fwfljirqpwihwbzwnhcg.supabase.co">
 <meta name="referrer" content="no-referrer">
 <meta name="author" content="CHOS3N GAMING">
 <meta name="copyright" content="© 2026 CHOS3N GAMING. All rights reserved.">
@@ -2427,7 +2427,7 @@ html[data-game-launch] #startGameButton::before{
 }
 #interruption::backdrop{background:#010615ae}
 #interruption h2{font:italic 900 26px Arial;margin:0 0 18px}
-#resumeRun{border:0;min-width:154px;height:48px;background:#67e5ff;color:#021628;cursor:pointer;border-radius:10px;font:bold 16px Arial}
+#resumeRun,#pauseFromBreak{border:0;min-width:154px;height:48px;background:#67e5ff;color:#021628;cursor:pointer;border-radius:10px;font:bold 16px Arial}
 /* Story defeat keeps both choices reachable above the score and rewards. */
 #gameOver.storyLoss .card{
  width:min(96vw,570px);max-height:94dvh;padding:16px;display:flex;flex-direction:column;
@@ -2756,6 +2756,25 @@ html[data-pad] #gate input,html[data-pad] #security input{scroll-margin-top:80px
 html[data-pad] #gate input[type=checkbox]:focus{outline-offset:3px!important;box-shadow:none!important}
 html[data-pad] #titleScreen button:focus{outline:3px solid #ffdb70;outline-offset:3px;border-radius:12px}
 @media(max-height:440px){#padKeys{padding:8px 12px}#padFieldPreview{font-size:15px;margin:4px 0}}
+/* Keep the controller selection visible when the browser moves DOM focus. */
+#pauseMenu[data-nav] .tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
+#pauseMenu[data-nav] .tab{padding-inline:2px;font-size:clamp(10px,2.3vw,14px)}
+body:not(.practicing) #pauseMenu[data-nav] #pauseHome.active{display:grid;grid-template-columns:minmax(0,1fr)}
+#pauseMenu[data-nav] #resumeButton{order:-1}
+#pauseMenu[data-nav] .sub{opacity:1}
+#pauseMenu[data-nav] .padTip{display:inline;color:#ffe097;font-size:12px}
+#pauseMenu[data-nav] [data-pause-choice],#interruption [data-pause-choice]{
+ outline:3px solid #ffdb70!important;outline-offset:-3px!important;
+ box-shadow:inset 0 0 0 5px #091322,0 0 12px #ffd65055!important;
+}
+#pauseMenu[data-nav] button[data-pause-choice],#interruption button[data-pause-choice]{
+ background:#ffdc74!important;color:#141a26!important;text-shadow:none!important;
+}
+#pauseMenu[data-nav] input[data-pause-choice]{outline-offset:3px!important}
+#pauseMenu[data-nav] .audioRow:focus-within{border-color:#ffdb70}
+#interruption #pauseFromBreak{display:block;margin:10px auto 0;background:#17334f;color:#fff;border:1px solid #7be1ff}
+#interruption #pauseFromBreak[hidden]{display:none}
+#pauseMenu[data-nav] ~ #honorToast{z-index:54}
 /* Scripted focus does not always match :focus-visible in Edge. */
 html[data-pad] :is(.overlay,dialog) :is(button,input):focus{
  outline:3px solid #ffdb70!important;outline-offset:-3px!important;
@@ -3256,6 +3275,7 @@ GAME
 <dialog id="interruption" aria-labelledby="interruptionTitle">
  <h2 id="interruptionTitle">Game paused</h2>
  <button id="resumeRun" autofocus>Resume</button>
+ <button id="pauseFromBreak" hidden>Pause menu</button>
 </dialog>
 <div id="parrySignal" hidden><span id="parryTitle"></span><span id="parryHelp"></span><i id="parryTime"></i></div>
 <div id="dodgeCue" hidden></div>
@@ -7514,48 +7534,78 @@ function shopPad(key){
  const target=i+[-2,2,-1,1][key-12];
  preview(tiles[(target+tiles.length)%tiles.length]);
 }
+// The browser can blur a button when View is pressed or a subdialog closes.
+// Track the selected action on the pause screen independently of :focus.
+const pausePanel=$("pauseMenu");
+function markPauseChoice(panel,el){
+ const prev=panel.querySelector("[data-pause-choice]");
+ if(prev===el)return;
+ prev?.removeAttribute("data-pause-choice");
+ el?.setAttribute("data-pause-choice","");
+}
+function selectPause(el){
+ if(!el)return;
+ markPauseChoice(pausePanel,el);
+ padFocus(el);
+}
+pausePanel.addEventListener("focusin",event=>{
+ if(pausePanel.hasAttribute("data-nav")&&event.target.matches("button,input"))
+   markPauseChoice(pausePanel,event.target);
+});
+function pauseNavigation(enabled){
+ pausePanel.toggleAttribute("data-nav",enabled);
+ if(!enabled)markPauseChoice(pausePanel,null);
+}
+// A pointer press should never move the control out from under the pointer.
+pausePanel.addEventListener("pointerdown",()=>markPauseChoice(pausePanel,null),true);
 function pausePad(key){
- const menu=$("pauseMenu"),page=menu.querySelector(".page.active"),focus=document.activeElement;
+ const page=pausePanel.querySelector(".page.active");
  if(!page)return;
- const tabs=menuButtons(menu.querySelector(".tabs")),tab=menu.querySelector(".tab.active");
- const onTab=tabs.includes(focus);
+ pauseNavigation(true);
+ const tabs=menuButtons(pausePanel.querySelector(".tabs"));
+ const tab=tabs.find(t=>t.classList.contains("active"));
+ const buttons=menuButtons(page);
+ if(page.id==="pauseHome")buttons.sort((a,b)=>a.getBoundingClientRect().top-b.getBoundingClientRect().top);
+ const items=tab?[tab,...buttons]:buttons;
+ const selected=pausePanel.querySelector("[data-pause-choice]");
+ const focus=items.includes(selected)?selected:items.includes(document.activeElement)?document.activeElement:null;
  if(key===1){
    if(page.id==="drillsPage")$("drillBack").click();
    else if(page.id==="reportPage")$("reportBack").click();
-   else if(page.id!=="pauseHome"){setPage("pauseHome");padFocus(menu.querySelector(".tab.active"))}
+   else if(page.id!=="pauseHome"){setPage("pauseHome");selectPause($("resumeButton"))}
    else closePause();
    return;
  }
  if(key===0){
-   if(menu.contains(focus)&&!focus.disabled)focus.click();
-   else padFocus(tab||menuButtons(page)[0]);
+   if(!focus||focus===tab)selectPause(buttons[0]||tab);
+   else focus.click();
    return;
  }
- if(tabs.length&&(key===4||key===5||onTab&&(key===14||key===15))){
-   const i=tabs.indexOf(tab),delta=key===4||key===14?-1:1;
-   const next=tabs[(i+tabs.length+delta)%tabs.length];
-   next.click();padFocus(next);return;
+ const horizontal=key===14||key===15;
+ if(tabs.length&&(key===4||key===5||horizontal&&(focus===tab||focus===$("resumeButton")))){
+   const delta=key===4||key===14?-1:1;
+   const next=tabs[(tabs.indexOf(tab)+tabs.length+delta)%tabs.length];
+   next.click();selectPause(next);return;
  }
  if(key===4||key===5)return;
  if(layout.pad.pause.includes(key)&&!(key>=12&&key<=15)){closePause();return}
  if(key<12||key>15)return;
- if(focus?.type==="range"&&(key===14||key===15)){
+ if(!focus){selectPause(buttons[0]||tab);return}
+ if(focus.type==="range"&&horizontal){
    focus.valueAsNumber+=key===14?-5:5;
    focus.dispatchEvent(new Event("input",{bubbles:true}));return;
  }
- const buttons=menuButtons(page);
  if(page.id==="movesPage"||page.id==="evolutionPage"){
-   const card=menu.querySelector(".card");
-   if(key===12||key===13){
-     if(key===13&&!card.scrollTop&&onTab&&buttons.length){padFocus(buttons[0]);return}
+   const card=pausePanel.querySelector(".card");
+   if(!horizontal){
+     if(key===13&&!card.scrollTop&&focus===tab&&buttons.length){selectPause(buttons[0]);return}
      card.scrollBy(0,(key===12?-1:1)*card.clientHeight*.55);
-     if(!card.scrollTop&&key===12)padFocus(tab);
-   }else padMove(buttons,key);
+     if(!card.scrollTop&&key===12)selectPause(tab);
+   }else if(buttons.length)selectPause(buttons[(buttons.indexOf(focus)+buttons.length+(key===14?-1:1))%buttons.length]);
    return;
  }
- // Training lays out the same controls in two columns, with Resume first.
- if(training)buttons.sort((a,b)=>a.getBoundingClientRect().top-b.getBoundingClientRect().top);
- padMove(tab?[tab,...buttons]:buttons,key);
+ const step=key===12||key===14?-1:1;
+ selectPause(items[(items.indexOf(focus)+items.length+step)%items.length]);
 }
 function pollMenuPad(){
  const pad=activePad(true);
@@ -7588,8 +7638,9 @@ function pollMenuPad(){
  }
  if(paused||picking||captureSlot||interruption.open)for(const i of down)consumedPad.add(i);
  if(interruption.open){
-   if(fresh!==undefined){
-     if(fresh===0||layout.pad.pause.includes(fresh))resumeRun();
+   if(fresh!==undefined||changed&&direction!==null){
+     document.documentElement.setAttribute("data-pad","pad");
+     breakPad(fresh??direction);
    }
    return;
  }
@@ -8717,7 +8768,10 @@ function interruptRun(){
  paused=true;
  ultStamp=null;
  clearInput(true);
+ $("pauseFromBreak").hidden=true;
+ markPauseChoice(interruption,null);
  interruption.showModal();
+ if(activePad()||padUI()||document.documentElement.hasAttribute("data-xbox"))breakPad();
  const now=performance.now();
  for(const t of combatTimers){
    clearTimeout(t.id);
@@ -8738,7 +8792,28 @@ function resumeRun(){
  ensureAudio();
  surgeRadio.visibility();
 }
+// Edge can open the interruption prompt instead of the regular pause panel.
+function breakPad(key){
+ const resume=$("resumeRun"),more=$("pauseFromBreak");
+ more.hidden=!canOpenPause();
+ const onMenu=!more.hidden&&more.hasAttribute("data-pause-choice");
+ if(key===0){(onMenu?more:resume).click();return}
+ if(key!==undefined&&layout.pad.pause.includes(key)){resumeRun();return}
+ const toggle=key>=12&&key<=15;
+ const button=!more.hidden&&(toggle?!onMenu:onMenu)?more:resume;
+ markPauseChoice(interruption,button);
+ padFocus(button);
+}
+interruption.addEventListener("focusin",e=>{
+ if(!$("pauseFromBreak").hidden&&e.target.matches("button"))markPauseChoice(interruption,e.target);
+});
 $("resumeRun").onclick=resumeRun;
+$("pauseFromBreak").onclick=()=>{
+ if(!interruption.open||document.hidden||!canOpenPause())return;
+ // Switch in a single event, without running a gameplay frame.
+ resumeRun();
+ openPause();
+};
 interruption.oncancel=e=>e.preventDefault();
 window.addEventListener("blur",interruptRun);
 window.addEventListener("pagehide",interruptRun);
@@ -8750,18 +8825,23 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden)interruptRu
 window.addEventListener("keydown",event=>{
  if(!interruption.open)return;
  event.stopImmediatePropagation();
- if(event.key==="Enter"||event.key===" "||event.key==="Escape"){
+ if(event.key.startsWith("Arrow")){
    event.preventDefault();
-   if(!event.repeat)resumeRun();
+   if(!event.repeat)breakPad(navKeys[event.key]);
+ }else if(event.key==="Enter"||event.key===" "||event.key==="Escape"){
+   event.preventDefault();
+   if(!event.repeat){
+     if(event.key==="Escape")resumeRun();else breakPad(0);
+   }
  }
 },true);
 
-function openPause(){
- if(riposte?.strike)return;
- if(guestScene)return;
- if(ultimate||heroFilm)return;
- if(activeLegendScene()||chapterTitleTicks||legendIntro||ritualFilm||casino&&(casinoScene||$("casinoBrief").style.display==="flex"||$("sparYield").style.display==="flex"))return;
- if(pierState==="scene"||boxPhase==="film"||opening||calling||(assistFrame>0&&assistFrame<assistEnd))return;
+function canOpenPause(){
+ if(riposte?.strike)return false;
+ if(guestScene)return false;
+ if(ultimate||heroFilm)return false;
+ if(activeLegendScene()||chapterTitleTicks||legendIntro||ritualFilm||casino&&(casinoScene||$("casinoBrief").style.display==="flex"||$("sparYield").style.display==="flex"))return false;
+ if(pierState==="scene"||boxPhase==="film"||opening||calling||(assistFrame>0&&assistFrame<assistEnd))return false;
  
  if(
    !gameStarted ||
@@ -8771,9 +8851,12 @@ function openPause(){
    $("shop").style.display===
    "flex"
  ){
-   return;
+   return false;
  }
- 
+ return true;
+}
+function openPause(){
+ if(!canOpenPause())return;
  ensureAudio();
  
  paused=
@@ -8788,7 +8871,9 @@ function openPause(){
    "flex";
  
  setPage("pauseHome");
- if(padUI())padFocus($("pauseMenu").querySelector(".tab.active"));
+ const usePad=padUI()||!!activePad()||document.documentElement.hasAttribute("data-xbox");
+ pauseNavigation(usePad);
+ if(usePad)selectPause($("resumeButton"));
  
 }
  
@@ -8808,7 +8893,7 @@ function closePause(){
  
  $("pauseMenu").style.display=
    "none";
- 
+ pauseNavigation(false);
  refreshAudio();
  
  ensureAudio();
